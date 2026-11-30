@@ -205,15 +205,21 @@
   const ftHM = (m) => `${Math.floor(m / 60)} ชม.${m % 60 ? ` ${m % 60} นาที` : ''}`;
   const ftB = (n) => Number(n).toLocaleString('en-US');
   const ftNext8 = (t) => { let d = Date.parse(`${bkk(t).date}T08:00:00+07:00`); if (d <= t) d += 864e5; return d; };
+  // local209: Free Time ลูกค้าตาม "ชื่อสถานที่วางบิล" (job.billing_place เท่านั้น — ไม่ใช้ชื่อลูกค้า) · สถานที่อื่น = สูตรเดิม (FT_HOURS / FT_RATE)
+  //   SAFROUND LOGISTICS (THAILAND) CO., LTD. (HEAD OFFICE) = Free Time 5 ชม. · เกินคิด 100 บาท/ชม. (คำนวณแยกรายตู้ · จุดเริ่ม / สิ้นสุด / ปัดเศษ / ค้างคืน ตามระบบเดิม · ค่าค้างคืนตามเดิม)
+  const FT_PLACE = [{ place: 'SAFROUND LOGISTICS (THAILAND) CO., LTD. (HEAD OFFICE)', hours: 5, rate: 100 }];
+  const ftPlaceNorm = (v) => String(v || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  const ftRule = (job) => { const p = ftPlaceNorm(job && job.billing_place); const r = p ? FT_PLACE.find((x) => ftPlaceNorm(x.place) === p) : null; return r ? { hours: r.hours, rate: r.rate, place: r.place } : { hours: FT_HOURS, rate: FT_RATE, place: '' }; };
+  T._ftRule = ftRule; // ใช้ทดสอบ
   function freeTime(job, ct) {
-    ct = ct || ctOf(job, 'c1');
-    const base = { hours: FT_HOURS, over_min: 0, end_id: null, charge: 0, bill_hours: 0, nights: 0, night_fee: 0, total: 0, rounds: [], driver_text: '' };
-    if (!ct.factory_date || !ct.factory_time) return Object.assign(base, { state: 'nosched', text: `🆓 Free Time ${FT_HOURS} ชม. | ยังไม่ระบุกำหนดส่ง — ยังคำนวณไม่ได้` });
+    ct = ct || ctOf(job, 'c1'); const FR = ftRule(job), FH = FR.hours, FRATE = FR.rate;
+    const base = { hours: FH, over_min: 0, end_id: null, charge: 0, bill_hours: 0, nights: 0, night_fee: 0, total: 0, rounds: [], driver_text: '' };
+    if (!ct.factory_date || !ct.factory_time) return Object.assign(base, { state: 'nosched', text: `🆓 Free Time ${FH} ชม. | ยังไม่ระบุกำหนดส่ง — ยังคำนวณไม่ได้` });
     const items = hlItems(job, ct);
     const arr = items.find((t) => FT_ARRIVE[t.title]); // รถถึงครั้งแรกของตู้นี้ (สถานะ 1 / 2)
-    if (!arr) return Object.assign(base, { state: 'noarr', text: `🆓 Free Time ${FT_HOURS} ชม. | ไม่มีสถานะรถถึงโรงงาน (1 / 2) — คำนวณไม่ได้` });
+    if (!arr) return Object.assign(base, { state: 'noarr', text: `🆓 Free Time ${FH} ชม. | ไม่มีสถานะรถถึงโรงงาน (1 / 2) — คำนวณไม่ได้` });
     const pair = items.filter((t) => t.title === FT_ARRIVE[arr.title]); const ends = pair.length ? pair : items.filter((t) => FT_END.includes(t.title)); // 1 → 5 · 2 → 10 (ไม่มีคู่ = ใช้ 5 / 10 ที่มี)
-    if (!ends.length) return Object.assign(base, { state: 'wait', text: `🆓 Free Time ${FT_HOURS} ชม. | ไม่มีสถานะออกจากโรงงาน — คำนวณไม่ได้` });
+    if (!ends.length) return Object.assign(base, { state: 'wait', text: `🆓 Free Time ${FH} ชม. | ไม่มีสถานะออกจากโรงงาน — คำนวณไม่ได้` });
     const end = ends[ends.length - 1]; const endAt = new Date(end.event_at).getTime(); // ออกโรงงานล่าสุดตามวันเวลาจริง
     const sched = Date.parse(`${String(ct.factory_date).slice(0, 10)}T${String(ct.factory_time).slice(0, 5)}:00+07:00`); const arrAt = new Date(arr.event_at).getTime();
     const start = Math.max(sched, arrAt);
@@ -223,17 +229,17 @@
     for (const c of nightAt) { if (nights.length && c < s0) continue; rounds.push({ from: s0, to: Math.max(s0, c), night: true }); nights.push(Math.max(s0, c)); s0 = ftNext8(Math.max(s0, c)); if (s0 >= endAt) break; }
     if (s0 < endAt) rounds.push({ from: s0, to: endAt, night: false });
     const calc = (freeH) => rounds.map((r) => { const m = Math.max(0, Math.floor((r.to - (r.from + freeH * 3600e3)) / 60000)); return { over: m, bill: ftBillH(m), free_to: r.from + freeH * 3600e3 }; });
-    const cu = calc(FT_HOURS), dr = calc(DRV_HOURS);
-    const overMin = cu.reduce((a, x) => a + x.over, 0), billH = cu.reduce((a, x) => a + x.bill, 0), charge = billH * FT_RATE, nightFee = nights.length * FT_NIGHT, total = charge + nightFee;
+    const cu = calc(FH), dr = calc(DRV_HOURS);
+    const overMin = cu.reduce((a, x) => a + x.over, 0), billH = cu.reduce((a, x) => a + x.bill, 0), charge = billH * FRATE, nightFee = nights.length * FT_NIGHT, total = charge + nightFee;
     Object.assign(base, { end_id: end.id, end_title: end.title, end_at: end.event_at, arrive_at: arr.event_at, start_at: new Date(start).toISOString(), start_src: arrAt > sched ? 'arrival' : 'schedule',
-      free_end: new Date(start + FT_HOURS * 3600e3).toISOString(), over_min: overMin, bill_hours: billH, charge, nights: nights.length, night_fee: nightFee, total,
-      rounds: rounds.map((r, i) => ({ from: new Date(r.from).toISOString(), to: new Date(r.to).toISOString(), free_to: new Date(cu[i].free_to).toISOString(), over_min: cu[i].over, bill_hours: cu[i].bill, charge: cu[i].bill * FT_RATE })) });
+      free_end: new Date(start + FH * 3600e3).toISOString(), over_min: overMin, bill_hours: billH, charge, nights: nights.length, night_fee: nightFee, total,
+      rounds: rounds.map((r, i) => ({ from: new Date(r.from).toISOString(), to: new Date(r.to).toISOString(), free_to: new Date(cu[i].free_to).toISOString(), over_min: cu[i].over, bill_hours: cu[i].bill, charge: cu[i].bill * FRATE })) });
     // ข้อความ: 1 รอบ = 1 บรรทัด · ค้างคืน = บรรทัด 🌙 · มีค้างคืน → 💰 รวม
     const L = []; let ni = 0;
     rounds.forEach((r, i) => {
       if (i > 0 && rounds[i - 1].night) { L.push(`🌙 ค้างคืน 1 คืน = ${ftB(FT_NIGHT)} บาท`); ni++; }
-      const head = i === 0 ? `🆓 Free Time ${FT_HOURS} ชม. ถึง ${bkk(cu[i].free_to).time} น.` : `🆓 Free Time รอบใหม่ ${FT_HOURS} ชม. ถึง ${bkk(cu[i].free_to).time} น.`;
-      L.push(cu[i].over > 0 ? `${head} | เกิน ${ftHM(cu[i].over)} | คิด ${cu[i].bill} ชม. = ${ftB(cu[i].bill * FT_RATE)} บาท` : `${head} | ${total > 0 ? 'ไม่เกินเวลา' : 'ไม่เกินเวลา — ไม่มีค่าใช้จ่าย'}`);
+      const head = i === 0 ? `🆓 Free Time ${FH} ชม. ถึง ${bkk(cu[i].free_to).time} น.` : `🆓 Free Time รอบใหม่ ${FH} ชม. ถึง ${bkk(cu[i].free_to).time} น.`;
+      L.push(cu[i].over > 0 ? `${head} | เกิน ${ftHM(cu[i].over)} | คิด ${cu[i].bill} ชม. = ${ftB(cu[i].bill * FRATE)} บาท` : `${head} | ${total > 0 ? 'ไม่เกินเวลา' : 'ไม่เกินเวลา — ไม่มีค่าใช้จ่าย'}`);
     });
     for (; ni < nights.length; ni++) L.push(`🌙 ค้างคืน 1 คืน = ${ftB(FT_NIGHT)} บาท`); // ค้างคืนแล้วออกก่อน 08:00
     // คนขับ (ข้อมูลภายใน): ค่าเที่ยว 500/เที่ยว เสมอ · ค่ารอ (ฟรี 5 ชม. · 100/ชม.) + ค้างคืน 500/คืน จ่ายเฉพาะเมื่อสำนักงานเลือก "เรียกเก็บลูกค้าได้"
@@ -247,7 +253,7 @@
     else { rounds.forEach((r, i) => { if (i > 0 && rounds[i - 1].night) D.push(`🌙 ค่าค้างคืน 1 คืน = ${ftB(DRV_NIGHT)} บาท`); D.push(`⏱️ ค่ารอ${i === 0 ? 'รอบแรก' : 'รอบใหม่'} ${dr[i].bill} ชม. = ${ftB(dr[i].bill * DRV_RATE)} บาท`); });
       for (let k = rounds.filter((r) => r.night).length - (rounds.length - 1); k > 0; k--) D.push(`🌙 ค่าค้างคืน 1 คืน = ${ftB(DRV_NIGHT)} บาท`); // ค้างคืนแล้วออกก่อน 08:00
       D.push(`💵 รวมคนขับ = ${ftB(dTotal)} บาท`); }
-    return Object.assign(base, { state: total > 0 ? 'over' : 'ok', text: L.join('\n'), driver: { trip: DRV_TRIP, over_min: dOver, bill_hours: dBill, wait: dWait, night: dNight, total: dTotal, billable }, close_id: closeRow ? closeRow.id : null, driver_text: D.join('\n') });
+    return Object.assign(base, { state: total > 0 ? 'over' : 'ok', text: L.join('\n'), driver: { trip: DRV_TRIP, over_min: dOver, bill_hours: dBill, wait: dWait, night: dNight, total: dTotal, billable, pot_wait: dBill * DRV_RATE, pot_night: nights.length * DRV_NIGHT }, close_id: closeRow ? closeRow.id : null, driver_text: D.join('\n') });
   }
   T.freeTime = freeTime;
   // ---- ข้อมูลตู้ (ระดับ JOB: ลูกค้า / B/L / ท่านำเข้า / คืนตู้เปล่า · รายตู้: ตู้ / ซีล / กำหนดส่ง / คนขับ / หัว-หาง / เบอร์โทร) ----
@@ -1661,7 +1667,8 @@
         const drvId = k ? (inh ? job.driver_id : k.driver_id) : job.driver_id; const drvName = k ? (inh ? job.driver_name : k.driver_name) : job.driver_name;
         out.push({ key: `${job.id}:${ct.id || 'c1'}`, job_id: job.id, job_no: job.job_no || '', bl_no: job.bl_no || '', customer: job.customer_name || '', ct_no: ct.no, container_no: ct.container_no || '',
           plate: ct.license_plate || (k && inh ? job.license_plate : '') || '', date: ct.factory_date ? String(ct.factory_date).slice(0, 10) : close ? bkk(close.event_at).date : '',
-          dk: dpDriverKey(drvId, drvName, drivers), driver_name: drvName || '', trip: dpTripOf(job.customer_name), wait: d ? d.wait : 0, night: d ? d.night : 0, wait_h: d ? d.bill_hours : 0, nights: d && d.billable === true ? ft.nights : 0, billable: d ? d.billable : null });
+          dk: dpDriverKey(drvId, drvName, drivers), driver_name: drvName || '', trip: dpTripOf(job.customer_name), wait: d ? d.wait : 0, night: d ? d.night : 0, wait_h: d ? d.bill_hours : 0, nights: d && d.billable === true ? ft.nights : 0, billable: d ? d.billable : null,
+          pend: !!d && d.billable === null, pot_wait: d && d.billable === null ? d.pot_wait : 0, pot_night: d && d.billable === null ? d.pot_night : 0 }); // local209: ยังไม่เลือกเรียกเก็บ = รออนุมัติ (ไม่รวมในรายได้)
       });
     });
     return out;
@@ -1743,9 +1750,12 @@
     const SUMK = ['salary', 'phone', 'trip', 'night', 'wait', 'topup', 'gross', 'adv', 'fuel', 'ss', 'net', 'fuel_pending'];
     const num = (v, cls = '') => `<td class="r ${cls}">${dpF(v)}</td>`;
     // ---- รายละเอียด (คลิกแถว) ----
+    const pendCell = (pot) => `<td class="r dp-pend">รออนุมัติ${pot > 0 ? `<div class="xs">(${dpF(pot)})</div>` : ''}</td>`; // local209
+    const pendInfo = (us) => { const p = us.filter((u) => u.pend); const amt = dpR2(p.reduce((a, u) => a + (u.pot_wait || 0) + (u.pot_night || 0), 0)); return { n: p.length, amt }; };
+    const pendNote = (us) => { const p = pendInfo(us); return p.n ? `<div class="alert warn dp-pnote">⏳ รออนุมัติ ${p.n} ตู้ — ยังไม่ได้เลือก “เรียกเก็บลูกค้าได้ / ไม่ได้” ที่ ✅ ปิดงาน ของตู้ · ค่ารอ / ค้างคืนที่รออนุมัติ ${dpF(p.amt)} บาท (ยังไม่รวมในรายได้) · เลือกย้อนหลังได้ที่หน้าประวัติ JOB โดยไม่ต้องเปิดงานใหม่</div>` : ''; };
     const unitTable = (us) => `<div class="tbl-wrap"><table class="tbl dp-tbl"><thead><tr><th>วันที่</th><th>JOB No.</th><th>ลูกค้า</th><th>ตู้</th><th>ทะเบียน</th><th class="r">ค่าเที่ยว</th><th class="r">ค้างคืน</th><th class="r">ค่ารอ</th><th class="r">รวมรายได้</th></tr></thead><tbody>
-      ${us.map((u) => `<tr><td class="nowrap">${hlDMY(u.date)}</td><td class="b nowrap">${h(u.job_no || '-')}${u.bl_no ? `<div class="xs muted">B/L ${h(u.bl_no)}</div>` : ''}</td><td>${h(u.customer)}</td><td class="nowrap">${h(u.container_no || '-')}${u.ct_no > 1 ? ` <span class="xs muted">(ตู้ ${u.ct_no})</span>` : ''}</td><td class="nowrap">${h(u.plate || '-')}</td>${num(u.trip, 'dp-inc')}${num(u.night, 'dp-inc')}${num(u.wait, 'dp-inc')}${num(u.trip + u.night + u.wait, 'dp-net')}</tr>`).join('') || '<tr><td colspan="9" class="empty">ไม่มี JOB</td></tr>'}
-      ${us.length ? `<tr class="dp-tot"><td colspan="5">รวม ${us.length} เที่ยว</td>${num(us.reduce((a, u) => a + u.trip, 0))}${num(us.reduce((a, u) => a + u.night, 0))}${num(us.reduce((a, u) => a + u.wait, 0))}${num(us.reduce((a, u) => a + u.trip + u.night + u.wait, 0))}</tr>` : ''}</tbody></table></div>`;
+      ${us.map((u) => `<tr><td class="nowrap">${hlDMY(u.date)}</td><td class="b nowrap">${h(u.job_no || '-')}${u.bl_no ? `<div class="xs muted">B/L ${h(u.bl_no)}</div>` : ''}</td><td>${h(u.customer)}</td><td class="nowrap">${h(u.container_no || '-')}${u.ct_no > 1 ? ` <span class="xs muted">(ตู้ ${u.ct_no})</span>` : ''}</td><td class="nowrap">${h(u.plate || '-')}</td>${num(u.trip, 'dp-inc')}${u.pend ? pendCell(u.pot_night) : num(u.night, 'dp-inc')}${u.pend ? pendCell(u.pot_wait) : num(u.wait, 'dp-inc')}${num(u.trip + u.night + u.wait, 'dp-net')}</tr>`).join('') || '<tr><td colspan="9" class="empty">ไม่มี JOB</td></tr>'}
+      ${us.length ? `<tr class="dp-tot"><td colspan="5">รวม ${us.length} เที่ยว</td>${num(us.reduce((a, u) => a + u.trip, 0))}${num(us.reduce((a, u) => a + u.night, 0))}${num(us.reduce((a, u) => a + u.wait, 0))}${num(us.reduce((a, u) => a + u.trip + u.night + u.wait, 0))}</tr>` : ''}</tbody></table></div>${pendNote(us)}`;
     const itemTable = (its) => `<div class="tbl-wrap"><table class="tbl dp-tbl"><thead><tr><th>วันที่</th><th>งวด</th><th class="r">เบิกล่วงหน้า</th><th class="r">ประกันสังคม</th><th>หมายเหตุ</th></tr></thead><tbody>
       ${its.map((i) => `<tr><td>${hlDMY(i.item_date)}</td><td class="nowrap">${dpPeriodLabel(dpPeriod(String(i.period_start).slice(0, 10)))}</td>${num(i.advance_amount, 'dp-ded')}${num(i.social_security, 'dp-ded')}<td>${h(i.note || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div>`;
     const dedTable = (ds, canAp) => `<div class="tbl-wrap"><table class="tbl dp-tbl"><thead><tr><th>วันที่</th><th>JOB / บิล</th><th>ทะเบียน</th><th class="r">กม./ลิตร</th><th class="r">ส่วนต่าง</th><th class="r">ราคา/ลิตร</th><th class="r">ยอดหัก</th><th>สถานะ</th>${canAp ? '<th></th>' : ''}</tr></thead><tbody>
@@ -1827,7 +1837,7 @@
     const rPeriod = () => { const st = S.p; const rows = sumRows(st.from, st.to, st.drv, true); const t = totalOf(rows, SUMK); const full = dpIsFull(st.from, st.to);
       $('#dpBody').innerHTML = `${filterBar('pp', st, { period: true, xls: true })}<div class="card dp-sec dp-sec-g"><div class="dp-sec-h"><span class="dp-no">2</span><h3>สรุปสิ้นเดือน ${hlDMY(st.from)} – ${hlDMY(st.to)}</h3><span class="muted small">${full ? '✅ ครบงวด 26–25' : '⚠ ไม่ครบงวด — ไม่รวมเงินเดือน / โทรศัพท์ / ขั้นต่ำ'} · คนขับ 1 คน = 1 แถว</span></div>
         <div class="tbl-wrap"><table class="tbl dp-tbl dp-sum" id="dpSum"><thead><tr><th>ชื่อคนขับ</th><th class="r">เงินเดือน</th><th class="r">โทรศัพท์</th><th class="r">ค่าเที่ยว</th><th class="r">ค้างคืน</th><th class="r">ค่ารอ</th><th class="r">เงินเพิ่มขั้นต่ำ</th><th class="r">รายได้ก่อนหัก</th><th class="r">เบิกล่วงหน้า</th><th class="r">หักน้ำมัน</th><th class="r">ประกันสังคม</th><th class="r">เงินสุทธิ</th><th>จัดการ</th></tr></thead><tbody>
-        ${rows.map((r, i) => `<tr class="click" data-si="${i}"><td class="b"><span class="nowrap">👤 ${h(r.name)}</span>${r.locked || r.snap || r.adj ? `<div class="dp-bdg">${r.locked ? '<span class="badge green" title="ยืนยันงวดแล้ว">🔒</span>' : r.snap ? '<span class="badge amber" title="ปลดล็อกแล้ว — กด 🔒 เพื่อยืนยันงวดอีกครั้ง">🔓</span>' : ''}${r.adj ? '<span class="badge amber" title="มีรายการปรับปรุงทางการเงิน (แก้ไขแล้ว)" aria-label="ปรับปรุง">✏️</span>' : ''}</div>` : ''}</td>${num(r.salary, 'dp-inc')}${num(r.phone, 'dp-inc')}${num(r.trip, 'dp-inc')}${num(r.night, 'dp-inc')}${num(r.wait, 'dp-inc')}${num(r.topup, 'dp-top')}${num(r.gross, 'b')}${num(r.adv, 'dp-ded')}<td class="r dp-ded">${dpF(r.fuel)}${r.fuel_pending > 0 ? `<div class="xs" style="color:var(--amber)">รออนุมัติ ${dpF(r.fuel_pending)}</div>` : ''}</td>${num(r.ss, 'dp-ded')}${num(r.net, 'dp-net')}
+        ${rows.map((r, i) => `<tr class="click" data-si="${i}"><td class="b"><span class="nowrap">👤 ${h(r.name)}</span>${r.locked || r.snap || r.adj || pendInfo(r.units).n ? `<div class="dp-bdg">${r.locked ? '<span class="badge green" title="ยืนยันงวดแล้ว">🔒</span>' : r.snap ? '<span class="badge amber" title="ปลดล็อกแล้ว — กด 🔒 เพื่อยืนยันงวดอีกครั้ง">🔓</span>' : ''}${r.adj ? '<span class="badge amber" title="มีรายการปรับปรุงทางการเงิน (แก้ไขแล้ว)" aria-label="ปรับปรุง">✏️</span>' : ''}${pendInfo(r.units).n ? `<span class="badge amber" title="ค่ารอ / ค้างคืน ยังไม่เลือกเรียกเก็บลูกค้า (ไม่รวมในรายได้)">⏳ รออนุมัติ ${pendInfo(r.units).n}</span>` : ''}</div>` : ''}</td>${num(r.salary, 'dp-inc')}${num(r.phone, 'dp-inc')}${num(r.trip, 'dp-inc')}${num(r.night, 'dp-inc')}${num(r.wait, 'dp-inc')}${num(r.topup, 'dp-top')}${num(r.gross, 'b')}${num(r.adv, 'dp-ded')}<td class="r dp-ded">${dpF(r.fuel)}${r.fuel_pending > 0 ? `<div class="xs" style="color:var(--amber)">รออนุมัติ ${dpF(r.fuel_pending)}</div>` : ''}</td>${num(r.ss, 'dp-ded')}${num(r.net, 'dp-net')}
           <td class="nowrap dp-act-c"><button class="btn btn-sm btn-p" data-sv="${i}">👁 ดู</button><button class="btn btn-sm" data-svd="${i}" title="เอกสารประจำรถ" aria-label="เอกสารประจำรถ">📁</button>${full && r.dk.startsWith('D:') ? `<button class="btn btn-sm btn-o" data-se="${i}" title="แก้ไขข้อมูลรายได้คนขับ">✏️ แก้ไข</button>` : ''}${full && r.dk.startsWith('D:') ? `<button class="btn btn-sm" data-sc="${i}" title="ยืนยันงวด (เก็บ Snapshot รักษายอดย้อนหลัง)" aria-label="ยืนยันงวด">🔒</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="13" class="empty">ไม่มีข้อมูลในช่วงวันที่เลือก</td></tr>'}
         ${rows.length ? `<tr class="dp-tot"><td class="nowrap">รวม (${rows.length} คน)</td>${['salary', 'phone', 'trip', 'night', 'wait', 'topup', 'gross', 'adv', 'fuel', 'ss'].map((k) => num(t[k])).join('')}${num(t.net, 'dp-net')}<td></td></tr>` : ''}</tbody></table></div>
         <div class="xs muted dp-note">รายได้พื้นฐาน = 9,000 + 300 + ค่าเที่ยว + ค้างคืน + ค่ารอ · ต่ำกว่า 20,000 → เพิ่มส่วนต่างก่อนหัก (ครบงวดเท่านั้น) · เงินสุทธิ = รายได้รวมก่อนหัก − เบิกล่วงหน้า − หักน้ำมันที่อนุมัติ − ประกันสังคม</div></div>`;
@@ -1883,7 +1893,8 @@
         sec: { fill: { patternType: 'solid', fgColor: { rgb: 'DCEBFF' } }, font: { bold: true, color: { rgb: '0F2B4C' } }, border: B },
         txt: { border: B, alignment: { vertical: 'center' } }, inc: { border: B, numFmt: NF, font: { color: { rgb: '15803D' } } }, ded: { border: B, numFmt: NF, font: { color: { rgb: 'DC2626' } } },
         top: { border: B, numFmt: NF, font: { color: { rgb: 'B45309' }, bold: true } }, net: { border: B, numFmt: NF, font: { bold: true, color: { rgb: '166534' } }, fill: { patternType: 'solid', fgColor: { rgb: 'E8F8EE' } } },
-        n: { border: B, numFmt: NF }, tot: { border: B, numFmt: NF, font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } } }, totT: { border: B, font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } } } };
+        n: { border: B, numFmt: NF }, tot: { border: B, numFmt: NF, font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } } }, totT: { border: B, font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } } },
+        pend: { border: B, alignment: { horizontal: 'right' }, font: { color: { rgb: 'B45309' }, bold: true } }, pendN: { font: { color: { rgb: 'B45309' }, bold: true } } }; // local209
       const sheet = (aoa, styles, widths, merges) => { const ws = X.utils.aoa_to_sheet(aoa); aoa.forEach((row, R) => row.forEach((v, C) => { const a = X.utils.encode_cell({ r: R, c: C }); if (!ws[a]) ws[a] = { v: '', t: 's' }; const s = styles[R] && (Array.isArray(styles[R]) ? styles[R][C] : styles[R]); if (s) ws[a].s = s; }));
         ws['!cols'] = widths.map((w) => ({ wch: w })); if (merges) ws['!merges'] = merges; ws['!margins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }; return ws; };
       const issued = hlDMY(today); const range = `${hlDMY(from)} – ${hlDMY(to)}${dpIsFull(from, to) ? ' (ครบงวด 26–25)' : ' (ไม่ครบงวด)'}`; const wb = X.utils.book_new();
@@ -1904,8 +1915,10 @@
             DP_EK.filter(([k]) => Math.abs(r[k] - r.sys[k]) > 0.004).forEach(([k, l]) => { aoa.push([l, r.sys[k], r[k], dpR2(r[k] - r.sys[k])]); sty.push([ST.txt, ST.n, ST.tot, ST.n]); }); }
           aoa.push([]); sty.push(null); aoa.push(['รายการรายวัน / JOB']); sty.push([ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec]);
           aoa.push(['วันที่', 'JOB No.', 'ลูกค้า', 'ตู้', 'ทะเบียน', 'ค่าเที่ยว', 'ค้างคืน', 'ค่ารอ', 'รวมรายได้']); sty.push(ST.head);
-          const us = r.units.slice().sort((a, b) => a.date.localeCompare(b.date)); us.forEach((u) => { aoa.push([hlDMY(u.date), u.job_no || u.bl_no, u.customer, u.container_no + (u.ct_no > 1 ? ` (ตู้ ${u.ct_no})` : ''), u.plate, u.trip, u.night, u.wait, dpR2(u.trip + u.night + u.wait)]); sty.push([ST.txt, ST.txt, ST.txt, ST.txt, ST.txt, ST.inc, ST.inc, ST.inc, ST.net]); });
+          const us = r.units.slice().sort((a, b) => a.date.localeCompare(b.date)); const pTx = (pot) => (pot > 0 ? `รออนุมัติ (${dpF(pot)})` : 'รออนุมัติ'); // local209: ยังไม่เลือกเรียกเก็บ = รออนุมัติ (ไม่รวมในรายได้)
+          us.forEach((u) => { aoa.push([hlDMY(u.date), u.job_no || u.bl_no, u.customer, u.container_no + (u.ct_no > 1 ? ` (ตู้ ${u.ct_no})` : ''), u.plate, u.trip, u.pend ? pTx(u.pot_night) : u.night, u.pend ? pTx(u.pot_wait) : u.wait, dpR2(u.trip + u.night + u.wait)]); sty.push([ST.txt, ST.txt, ST.txt, ST.txt, ST.txt, ST.inc, u.pend ? ST.pend : ST.inc, u.pend ? ST.pend : ST.inc, ST.net]); });
           aoa.push([`รวม ${us.length} เที่ยว`, '', '', '', '', r.trip, r.night, r.wait, dpR2(r.trip + r.night + r.wait)]); sty.push([ST.totT, ST.totT, ST.totT, ST.totT, ST.totT, ST.tot, ST.tot, ST.tot, ST.net]);
+          { const pi = pendInfo(us); if (pi.n) { aoa.push([`⏳ รออนุมัติ ${pi.n} ตู้ — ค่ารอ / ค้างคืนที่รออนุมัติ ${dpF(pi.amt)} บาท (ยังไม่รวมในรายได้ · เลือก “เรียกเก็บลูกค้าได้ / ไม่ได้” ที่ ✅ ปิดงาน ของตู้)`]); sty.push([ST.pendN]); } }
           aoa.push([]); sty.push(null); aoa.push(['เบิกล่วงหน้า / ประกันสังคม']); sty.push([ST.sec, ST.sec, ST.sec, ST.sec, ST.sec]);
           aoa.push(['วันที่', 'งวด', 'เบิกล่วงหน้า', 'ประกันสังคม', 'หมายเหตุ']); sty.push(ST.head);
           r.items.forEach((i) => { aoa.push([hlDMY(i.item_date), dpPeriodLabel(dpPeriod(String(i.period_start).slice(0, 10))), Number(i.advance_amount) || 0, Number(i.social_security) || 0, i.note || '']); sty.push([ST.txt, ST.txt, ST.ded, ST.ded, ST.txt]); });
