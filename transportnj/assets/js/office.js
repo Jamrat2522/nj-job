@@ -1643,6 +1643,12 @@
     const fn = drivers.filter((d) => String(d.full_name || '').trim().split(/\s+/)[0] === n); if (fn.length === 1) return 'D:' + fn[0].id;
     return 'N:' + n;
   }
+  // local208: ค่าเที่ยวคนขับตามลูกค้า — ใช้เฉพาะเมนู 👨‍✈️ ประวัติคนขับ (ทุกแท็บ + Export Excel) · คำนวณตอนแสดงผลเท่านั้น (ไม่แก้ / ไม่บันทึกข้อมูลใน DB)
+  //   KUANG PEI SAN FOOD PRODUCTS PUBLIC CO., LTD. = 5,000 บาท / เที่ยว คงที่ทุกครั้ง · ลูกค้าอื่น = ค่าเที่ยวเดิม (DRV_TRIP)
+  const DP_TRIP_CUST = [{ name: 'KUANG PEI SAN FOOD PRODUCTS', trip: 5000 }];
+  const dpCustNorm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  const dpTripOf = (customer) => { const c = dpCustNorm(customer); const x = c && DP_TRIP_CUST.find((y) => c.startsWith(y.name)); return x ? x.trip : DRV_TRIP; };
+  T._dpTripOf = dpTripOf; // ใช้ทดสอบ
   // รายได้รายตู้จาก Timeline ของ JOB ที่ปิดแล้ว (เฉพาะตู้ที่ปิดงาน) — วันที่ = กำหนดส่งของตู้ (ไม่มี = วันที่ปิดตู้ เวลาไทย)
   function dpIncomeUnits(jobs, drivers) {
     const out = [];
@@ -1655,7 +1661,7 @@
         const drvId = k ? (inh ? job.driver_id : k.driver_id) : job.driver_id; const drvName = k ? (inh ? job.driver_name : k.driver_name) : job.driver_name;
         out.push({ key: `${job.id}:${ct.id || 'c1'}`, job_id: job.id, job_no: job.job_no || '', bl_no: job.bl_no || '', customer: job.customer_name || '', ct_no: ct.no, container_no: ct.container_no || '',
           plate: ct.license_plate || (k && inh ? job.license_plate : '') || '', date: ct.factory_date ? String(ct.factory_date).slice(0, 10) : close ? bkk(close.event_at).date : '',
-          dk: dpDriverKey(drvId, drvName, drivers), driver_name: drvName || '', trip: DRV_TRIP, wait: d ? d.wait : 0, night: d ? d.night : 0, wait_h: d ? d.bill_hours : 0, nights: d && d.billable === true ? ft.nights : 0, billable: d ? d.billable : null });
+          dk: dpDriverKey(drvId, drvName, drivers), driver_name: drvName || '', trip: dpTripOf(job.customer_name), wait: d ? d.wait : 0, night: d ? d.night : 0, wait_h: d ? d.bill_hours : 0, nights: d && d.billable === true ? ft.nights : 0, billable: d ? d.billable : null });
       });
     });
     return out;
