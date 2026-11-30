@@ -1662,15 +1662,13 @@
       const job = Object.assign({}, j, { containers: j.containers || [], timeline: j.timeline || [] });
       hlContainers(job).forEach((ct) => {
         if (!ctClosed(job, ct)) return;
-        const ft = freeTime(job, ct); const d = ft.driver || null; const saf = !!ftRule(job).place; const close = hlItems(job, ct).filter((t) => t.title === HL_CLOSE).pop();
+        const ft = freeTime(job, ct); const d = ft.driver || null; const close = hlItems(job, ct).filter((t) => t.title === HL_CLOSE).pop();
         const k = ct.id ? job.containers.find((x) => x.id === ct.id) || {} : null; const inh = k && !k.driver_id && !String(k.driver_name || '').trim();
         const drvId = k ? (inh ? job.driver_id : k.driver_id) : job.driver_id; const drvName = k ? (inh ? job.driver_name : k.driver_name) : job.driver_name;
         out.push({ key: `${job.id}:${ct.id || 'c1'}`, job_id: job.id, job_no: job.job_no || '', bl_no: job.bl_no || '', customer: job.customer_name || '', ct_no: ct.no, container_no: ct.container_no || '',
           plate: ct.license_plate || (k && inh ? job.license_plate : '') || '', date: ct.factory_date ? String(ct.factory_date).slice(0, 10) : close ? bkk(close.event_at).date : '',
-          dk: dpDriverKey(drvId, drvName, drivers), driver_name: drvName || '', trip: dpTripOf(job.customer_name), wait: d ? (saf ? d.pot_wait : d.wait) : 0, night: d ? (saf ? d.pot_night : d.night) : 0, wait_h: d ? d.bill_hours : 0, nights: d && (saf || d.billable === true) ? ft.nights : 0, billable: d ? d.billable : null,
-          pend: !saf && !!d && d.billable === null, pot_wait: !saf && d && d.billable === null ? d.pot_wait : 0, pot_night: !saf && d && d.billable === null ? d.pot_night : 0, saf });
-        // local214: เฉพาะสถานที่วางบิล SAFROUND (ตรวจจาก billing_place เท่านั้น · ftRule เดิม) = ค่ารอ / ค้างคืนคนขับจาก Timeline จริงทันที ไม่ต้องรอเลือกเรียกเก็บ (Free Time 5 ชม. · 100/ชม. · ค้างคืน 500/คืน)
-        // สถานที่วางบิลอื่น = เงื่อนไขเดิม 100% (local209/212: นับเมื่อเลือก “เรียกเก็บลูกค้าได้” · ยังไม่เลือก = ⏳ รอเลือกเรียกเก็บ ไม่รวมสุทธิ · “ไม่ได้” = 0) · ไม่แตะ freeTime / ยอดเรียกเก็บลูกค้า / วางบิล
+          dk: dpDriverKey(drvId, drvName, drivers), driver_name: drvName || '', trip: dpTripOf(job.customer_name), wait: d ? d.pot_wait : 0, night: d ? d.pot_night : 0, wait_h: d ? d.bill_hours : 0, nights: d ? ft.nights : 0, billable: d ? d.billable : null,
+          pend: false, pot_wait: 0, pot_night: 0 }); // local213: รายได้คนขับ = ค่ารอ / ค้างคืนจาก Timeline จริงทันที (สูตรเดิม: Free Time 5 ชม. · 100/ชม. · ค้างคืน 500/คืน) ไม่ต้องรอเลือกเรียกเก็บลูกค้า · ไม่แตะ freeTime / ยอดเรียกเก็บลูกค้า / วางบิล
       });
     });
     return out;
@@ -1896,7 +1894,7 @@
         ${rows.map((r, i) => { const nEd = DAYK.filter(([k]) => dayMan(r.app[k])).length, isD = r.dk.startsWith('D:');
           return `<tr class="click" data-di="${i}"><td class="c">${i + 1}</td><td class="nowrap">${hlDMY(r.date)}</td><td class="b">👤 ${h(r.name)}${nEd || r.locked ? `<div class="dp-bdg">${r.locked ? '<span class="badge green" title="งวดนี้ยืนยันแล้ว">🔒</span>' : ''}${nEd ? `<span class="badge amber" title="แก้ไขยอดด้วยตนเอง ${nEd} หัวข้อ (อนุมัติอัตโนมัติ · ใช้แทนยอดระบบ)">✏️ แก้ไขแล้ว ${nEd}</span>` : ''}</div>` : ''}</td>${num(r.trip, 'dp-inc')}${waitCell(r.wait, r.wait_pend)}${num(r.night, 'dp-inc')}${num(r.adv, 'dp-ded')}${num(r.net, 'dp-net')}<td class="nowrap dp-act-d"><button class="btn btn-sm btn-p" data-dv="${i}" title="ดูรายละเอียด">👁 ดู</button><button class="btn btn-sm" data-dvd="${i}" title="เอกสารประจำรถ">📁 เอกสารรถ</button><button class="btn btn-sm btn-o" data-de="${i}" title="${isD ? 'แก้ไขยอดรายการประจำวัน' : 'ไม่มีคนขับในทะเบียน'}"${isD ? '' : ' disabled'}>✏️ แก้ไข</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">ไม่มีข้อมูลในช่วงวันที่เลือก</td></tr>'}
         ${rows.length ? `<tr class="dp-tot"><td colspan="3">รวมทั้งหมด</td>${num(t.trip)}${waitCell(t.wait, t.wait_pend)}${num(t.night)}${num(t.adv, 'dp-ded')}${num(t.net, 'dp-net')}<td></td></tr>` : ''}</tbody></table></div>
-        <div class="xs muted dp-note">เงินสุทธิรายวัน = ค่าเที่ยว + ค่ารอ + ค้างคืน − เบิกเงินล่วงหน้า · สถานที่วางบิล SAFROUND: ค่ารอ / ค้างคืน จาก Timeline จริงทันที (Free Time 5 ชม. · 100 บาท/ชม. · ค้างคืน 500 บาท/คืน) · สถานที่วางบิลอื่น: นับเมื่อเลือก “เรียกเก็บลูกค้าได้” ที่ ✅ ปิดงาน (⏳ รอเลือกเรียกเก็บ = ยังไม่รวมเงินสุทธิ) · ทุกยอดอนุมัติอัตโนมัติ · ✏️ แก้ไขแล้ว = ใช้ยอดที่แก้ไขด้วยตนเองแทนยอดระบบ (ส่งต่อ สรุปสิ้นเดือน / Export) · อัปเดตอัตโนมัติเมื่อมีข้อมูลใหม่</div></div>`;
+        <div class="xs muted dp-note">เงินสุทธิรายวัน = ค่าเที่ยว + ค่ารอ + ค้างคืน − เบิกเงินล่วงหน้า · ค่ารอ / ค้างคืน คำนวณจาก Timeline จริงทันที (Free Time 5 ชม. · 100 บาท/ชม. · ค้างคืน 500 บาท/คืน) · ทุกยอดอนุมัติอัตโนมัติ · ✏️ แก้ไขแล้ว = ใช้ยอดที่แก้ไขด้วยตนเองแทนยอดระบบ (ส่งต่อ สรุปสิ้นเดือน / Export) · อัปเดตอัตโนมัติเมื่อมีข้อมูลใหม่</div></div>`;
       bindFilter('dd', st); $$('#dpDaily [data-di]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('[data-dvd],[data-de]')) return; openDay(rows[+tr.dataset.di]); });
       $$('#dpDaily [data-dvd]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openVdocs(rows[+b.dataset.dvd]); });
       $$('#dpDaily [data-de]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openDayEdit(rows[+b.dataset.de]); }); };
