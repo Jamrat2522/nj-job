@@ -773,7 +773,7 @@ html, body { overflow-x: hidden !important; }
 <body>
 
 <!-- ══ DEPLOY VERSION (แสดงมุมขวาบน) ══ -->
-<div id="deployVerBadge" data-version="local111" style="position:fixed;top:4px;right:8px;z-index:300;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.3px;color:#F5A623;background:#111827;border:1px solid #374151;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:2px 8px;white-space:nowrap;">Deploy github local111</div>
+<div id="deployVerBadge" data-version="local112" style="position:fixed;top:4px;right:8px;z-index:300;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.3px;color:#F5A623;background:#111827;border:1px solid #374151;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:2px 8px;white-space:nowrap;">Deploy github local112</div>
 
 <!-- ══ LOGIN ══ -->
 <div id="loginScreen">
@@ -991,7 +991,7 @@ html, body { overflow-x: hidden !important; }
 
     </div>
     <!-- ══ /ปิดบัญชีชิปปิ้ง TAB ══ -->
-    <!-- ══ 📋 OVERDUE TAB (local102 · แยกอิสระจากโหมดอื่น · local103 เพิ่มรูปแบบ DSV AIR SERVICE · local104 แยก SERVICE / ADVANCE · local105 เพิ่ม DSV AIR ADVANCE · local106 SERVICE / ADVANCE รายงานเดียวต่อเมนู · local107 KPI ยอดเงินค้างจ่าย · local108 แท็บสถานะแบบปุ่ม · local109 เลขที่ใบเสร็จ · local110 สิทธิ์ลบ SUPER_ADMIN + อัปเดตข้อมูลซ้ำ · local111 PASTE INVOICE) ══ -->
+    <!-- ══ 📋 OVERDUE TAB (local102 · แยกอิสระจากโหมดอื่น · local103 เพิ่มรูปแบบ DSV AIR SERVICE · local104 แยก SERVICE / ADVANCE · local105 เพิ่ม DSV AIR ADVANCE · local106 SERVICE / ADVANCE รายงานเดียวต่อเมนู · local107 KPI ยอดเงินค้างจ่าย · local108 แท็บสถานะแบบปุ่ม · local109 เลขที่ใบเสร็จ · local110 สิทธิ์ลบ SUPER_ADMIN + อัปเดตข้อมูลซ้ำ · local111 PASTE INVOICE · local112 สลับ SERVICE/ADVANCE แล้ว RESET หน้าต่าง PASTE INVOICE) ══ -->
     <div class="tab-panel" id="tab-overdue">
       <div class="ovd-wrap">
         <div class="ovd-head">
@@ -4325,7 +4325,8 @@ window.renderShipClose = renderShipClose;
 //    · local110: ลบได้เฉพาะ SUPER_ADMIN (ซ่อนปุ่ม + ตรวจสิทธิ์ในฐานข้อมูลผ่าน RPC overdue_delete_invoices · RUN-04)
 //                Upload ซ้ำ: ยังไม่จ่าย → อัปเดตจากไฟล์ล่าสุด · จ่ายแล้ว → ข้าม · JOB ไม่ตรง → ไม่อัปเดต
 //                (หมายเหตุ / สถานะชำระเงิน / เลขที่ใบเสร็จ / ID เดิม ไม่ถูกเปลี่ยนทุกกรณี)
-//    · local111: วันที่ใบเสร็จ (receipt_date · RUN-05) + 📋 PASTE INVOICE บันทึกจ่ายแล้วหลายรายการ (จับคู่เฉพาะเมนูของตัวเอง))
+//    · local111: วันที่ใบเสร็จ (receipt_date · RUN-05) + 📋 PASTE INVOICE บันทึกจ่ายแล้วหลายรายการ (จับคู่เฉพาะเมนูของตัวเอง)
+//    · local112: PASTE INVOICE — สลับ SERVICE ↔ ADVANCE แล้ว RESET ข้อมูล/ยอดสรุป/ผลการตรวจสอบในหน้าต่างทั้งหมด (ไม่แตะฐานข้อมูล))
 //   โมดูลอิสระ: ใช้เฉพาะตาราง overdue_files / overdue_invoices (app_code='overdue')
 //   ไม่อ่าน/ไม่เขียนตารางของโหมดอื่น · ไม่แก้ฟังก์ชันส่วนกลาง (ใช้ sb / toast / CU / renderPager แบบอ่านอย่างเดียว)
 //   สถานะชำระเงินมาจาก is_paid เท่านั้น — ไม่ตีความ Status (เช่น POSTED) จากไฟล์ Excel
@@ -4780,7 +4781,7 @@ window.renderShipClose = renderShipClose;
   //   SERVICE รับ NJL / NJD / NJ · ADVANCE รับ ADV-NJ / NJAD (ตรวจ ADV-NJ / NJAD ก่อน NJ เสมอ)
   //   จับคู่เลข Invoice เต็มตรงกัน 100% กับฐานข้อมูลทั้งหมดของเมนูที่เลือก · ไม่จับคู่ข้ามเมนู · ไม่แก้ตัวอักษร/ขีดของเลขต้นฉบับ
   const PASTE_CHUNK = 150;
-  const PST = {cat: 'service', check: null, busy: false, sig: ''};
+  const PST = {cat: 'service', check: null, busy: false, sig: '', gen: 0, last: null, result: null};
   const invType = t => { const u = String(t).toUpperCase(); return (u.startsWith('ADV-NJ') || u.startsWith('NJAD')) ? 'advance' : (u.startsWith('NJ') ? 'service' : ''); };
   const isHeaderTok = t => /^(invoice|inv|no\.?|invoiceno\.?|invoice_no|เลขที่|เลข|ใบแจ้งหนี้|invoicenj|invoiceadv|adv|nj)$/i.test(String(t).replace(/[:#]/g, ''));
   function parsePaste(text){
@@ -4829,10 +4830,25 @@ window.renderShipClose = renderShipClose;
     pSaveState();
     const t = $('ovd_pText'); if (t) t.focus();
   }
+  // ── local112: สลับ SERVICE ↔ ADVANCE → RESET ข้อมูลชั่วคราวในหน้าต่าง PASTE INVOICE ทั้งหมด ──
+  //   ล้างเฉพาะข้อมูลในหน้าต่างนี้ (เลขที่ใบเสร็จ / วันที่ใบเสร็จ / PASTE / ผลการตรวจสอบ / ยอดสรุป / WARNING-ERROR / ข้อมูลจับคู่ชั่วคราว)
+  //   ไม่แตะฐานข้อมูล · ไม่แตะรายการที่บันทึกจ่ายแล้ว · ไม่แตะส่วนอื่นของ OVERDUE
+  const pZeroKpis = () => [['k-all', '🔵 PASTE ทั้งหมด', '0'], ['k-ok', '🟢 พร้อมบันทึก', '0'], ['k-paid', '🟡 จ่ายแล้ว', '0'],
+                           ['k-nf', '🔴 ไม่พบ', '0'], ['k-wrong', '🟠 ผิดประเภท', '0'], ['k-amt', '💰 ยอดพร้อมบันทึก', money(0)]];
+  function pResetAll(){
+    PST.gen++;                                           // ยกเลิกผลการตรวจสอบที่กำลังทำงานอยู่ ไม่ให้ย้อนกลับมาแสดงหลังสลับประเภท
+    PST.check = null; PST.last = null; PST.result = null; // ล้างข้อมูลจับคู่ชั่วคราวทั้งหมด (รวม COPY จากรอบก่อน)
+    ['ovd_pRcpt', 'ovd_pText'].forEach(id => { const x = $(id); if (x){ x.value = ''; x.classList.remove('bad'); } });
+    const d = $('ovd_pDate'); if (d){ d.value = ''; d.classList.remove('bad'); }
+    pSet('ovd_pErr', ''); pSet('ovd_pStatus', '', 'ovd-p-status');
+    pKpis(pZeroKpis());                                  // ยอดสรุปทุกช่อง = 0
+    const dt = $('ovd_pDetail'); if (dt) dt.innerHTML = ''; // ล้างไม่พบ / ผิดประเภท / จ่ายแล้ว / พร้อมบันทึก / ซ้ำ
+    pSaveState();                                        // ปิดปุ่ม 💾 บันทึกจ่ายแล้ว จนกว่าจะตรวจสอบรายการใหม่สำเร็จ
+  }
   // ── ตรวจสอบรายการ: อ่านสถานะล่าสุดจากฐานข้อมูลของเมนูที่เลือก (ทุกรายการ ไม่จำกัดเฉพาะที่แสดงบนจอ) ──
   async function checkPaste(){
     if (PST.busy) return;
-    const cat = PST.cat, cfg = CATS[cat], txt = $('ovd_pText');
+    const cat = PST.cat, cfg = CATS[cat], txt = $('ovd_pText'), gen = PST.gen;   // local112: gen = รอบการตรวจสอบของประเภทนี้
     const p = parsePaste(txt ? txt.value : '');
     pSet('ovd_pErr', '');
     if (!p.uniq.length){ if (txt) txt.classList.add('bad'); pSet('ovd_pErr', 'กรุณาวางเลข Invoice อย่างน้อย 1 รายการ'); PST.check = null; pSaveState(); return; }
@@ -4844,6 +4860,7 @@ window.renderShipClose = renderShipClose;
     const found = new Map();
     try{
       for (let i = 0; i < mine.length; i += PASTE_CHUNK){
+        if (gen !== PST.gen){ PST.busy = false; pSaveState(); return; }   // local112: สลับประเภทระหว่างตรวจสอบ → หยุดและไม่แสดงผลเก่า
         pSet('ovd_pStatus', `⏳ กำลังตรวจสอบกับฐานข้อมูล ${Math.min(i + PASTE_CHUNK, mine.length).toLocaleString('en-US')}/${mine.length.toLocaleString('en-US')} ...`, 'ovd-p-status');
         const chunk = mine.slice(i, i + PASTE_CHUNK);
         const {data, error} = await sb.from(cfg.T_INV).select('*').eq('app_code', cfg.APP).in('invoice_no', chunk);
@@ -4853,10 +4870,12 @@ window.renderShipClose = renderShipClose;
       }
     }catch(e){
       PST.busy = false; PST.check = null; pSaveState();
+      if (gen !== PST.gen) return;                                       // local112: ผลของประเภทเดิม → ไม่แสดง
       pSet('ovd_pStatus', '⚠️ ตรวจสอบไม่สำเร็จ: ' + msg(e), 'ovd-p-status err');
       return;
     }
     PST.busy = false;
+    if (gen !== PST.gen){ pSaveState(); return; }                        // local112: ผลของประเภทเดิม → ทิ้งทั้งหมด
     const c = {sig, cat, total: p.uniq.length, raw: p.raw, headers: p.headers, dups: p.dups, ready: [], paid: [], notFound: [], wrong, amb: []};
     mine.forEach(t => {
       const list = found.get(t) || [];                     // เทียบเลขเต็มแบบตรงตัว 100%
@@ -5743,7 +5762,7 @@ window.renderShipClose = renderShipClose;
     on('ovd_pClear', 'click', () => clearPaste());
     on('ovd_pCancel', 'click', () => closePaste());
     on('ovd_pX', 'click', () => closePaste());
-    on('ovd_pCats', 'click', e => { const b = e.target.closest('button[data-cat]'); if (b && !PST.busy && b.dataset.cat !== PST.cat){ PST.cat = b.dataset.cat; pCats(); pSaveState(); } });
+    on('ovd_pCats', 'click', e => { const b = e.target.closest('button[data-cat]'); if (b && !PST.busy && b.dataset.cat !== PST.cat){ PST.cat = b.dataset.cat; pCats(); pResetAll(); } });   // local112: สลับประเภท → RESET ทั้งหน้าต่าง
     on('ovd_pText', 'input', () => pSaveState());
     on('ovd_pRcpt', 'input', () => { const x = $('ovd_pRcpt'); if (x.value.trim()) x.classList.remove('bad'); });
     on('ovd_pDate', 'change', () => { const x = $('ovd_pDate'); if (isIsoDate(x.value)) x.classList.remove('bad'); });
