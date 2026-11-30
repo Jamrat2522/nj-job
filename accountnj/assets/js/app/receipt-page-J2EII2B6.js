@@ -732,14 +732,14 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
   let A8 = () => ids.filter((z) => !/^rx:/.test(z)), B8 = () => ids.filter((z) => /^rx:/.test(z)).map((z) => z.slice(3));   /* V.830 : FLOW A = invoice_id (RPC เดิม) · FLOW B = rx823_id (RPC Excel) — ไม่ส่ง ID ข้าม RPC */
   if (ids.length > 3000) { k("เลือกได้สูงสุด 3,000 Invoice ต่อครั้ง — กรุณาค้นหาให้แคบลง", "err"); return; }
   let st = { pv: null, seen: !1, req: RQ795(), busy: !1, done: null, dr: dr0 ? { id: dr0.id, ver: dr0.ver, label: dr0.draft_label } : null, dirty: !1 };   /* V.931 : dr = ฉบับร่างของหน้าต่างนี้ · dirty = แก้ไขแล้วยังไม่บันทึก */
-  let body = document.createElement("div"); body.className = "rcp795-m";
+  let body = document.createElement("div"); body.className = "rcp795-m rcp940"; ST940(); ST941();   /* V.940 · V.941 */
   body.innerHTML = `<div id="rcp795-pane-form"><div id="rdf931-bn" class="rdf931-bn" hidden></div><div id="rdf938-bar" class="rdf938-bar" hidden></div><div class="rcp795-f">
-      <label>วันที่ใบเสร็จ <span class="req">*</span><input type="date" class="inp" id="rcp795-date" value="${dr0 ? i(dr0.receipt_date || "") : TD795()}" min="2026-11-01"></label>
+      <label>วันที่ใบเสร็จ <span class="req">*</span><span class="rcp941-dt"><input type="date" class="inp" id="rcp795-date" value="${dr0 ? i(dr0.receipt_date || "") : TD795()}" min="2026-11-01"><span class="rcp941-dv" aria-hidden="true"></span></span></label>
       <label>วิธีรับชำระ <span class="req">*</span><select class="sel" id="rcp795-method"><option value="">— เลือก —</option>${PM795.map((p) => `<option value="${p[0]}"${dr0 && dr0.payment_method === p[0] ? " selected" : ""}>${i(p[1])} (${i(p[2])})</option>`).join("")}</select></label>
     </div><div id="rcp795-sum" class="rcp795-sum"><div class="load-row"><div class="spin"></div></div></div></div><div id="rcp795-pane-doc" hidden></div><div id="rdf938-pane" class="rdf938-pane" hidden></div>`;
   let foot = document.createElement("div"); foot.className = "rcp795-foot";
   foot.innerHTML = `<button class="btn btn-o" data-close>ปิด</button><button class="btn btn-o" id="rcp795-pv" disabled>👁️ ดูตัวอย่าง</button><button class="btn rdf931-sv" id="rdf931-save" disabled title="บันทึกไว้ก่อน — ยังไม่ออกเลข RCP / ADV · ยังไม่ตัดยอดรับชำระ">🔵 บันทึกฉบับร่าง (SAVE DRAFT)</button><button class="btn btn-p rdf931-po" id="rcp795-ok" disabled>🟢 POST ออกเลขใบเสร็จ</button>`; foot.classList.add("rdf931-foot");   /* V.931 */
-  Q({ title: "ใบเสร็จรับเงิน / RECEIPT", body, footer: foot, fullscreen: !0, wide: !0 });
+  Q({ title: "ใบเสร็จรับเงิน / RECEIPT", body, footer: foot, fullscreen: !0, wide: !0, cls: "rcp941" }); DW941(body);   /* V.941 */
   let q = (s) => body.querySelector(s) || foot.querySelector(s), sum = q("#rcp795-sum"), pf = q("#rcp795-pane-form"), pd = q("#rcp795-pane-doc");
   let back = () => { pd.hidden = !0; pd.innerHTML = ""; pf.hidden = !1; };
   let ask = (html) => new Promise((res) => {
@@ -755,26 +755,25 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
     { let sv = q("#rdf931-save"); sv && (sv.disabled = !(st.pv && st.pv.groups.length && !st.pv.errors.length) || st.busy || !!st.done || !CAN795(), sv.hidden = !!st.done); }   /* V.931 : บันทึกฉบับร่างได้แม้ยังไม่เลือกวันที่ / วิธีรับชำระ */
     q("#rcp795-pv").disabled = !(st.pv && st.pv.groups.length && q("#rcp795-date").value && q("#rcp795-method").value) || st.busy || !!st.done;
     q("#rcp795-ok").disabled = !ok || !st.seen || st.busy;
-    q("#rcp795-ok").title = NC836(st.pv) ? "กรุณาตรวจสอบ / ยืนยัน CUSTOMER ของรายการ UPLOAD EXCEL ก่อน" : ok && !st.seen ? "กรุณากดดูตัวอย่างก่อนยืนยัน" : ""; ab938();   /* V.938 */
+    q("#rcp795-ok").title = NC836(st.pv) ? "กรุณาตรวจสอบ / ยืนยัน CUSTOMER ของรายการ UPLOAD EXCEL ก่อน" : ok && !st.seen ? "กรุณากดดูตัวอย่างก่อนยืนยัน" : ""; ab938(); DT941(body);   /* V.938 · V.941 */
   };
   let draw = () => {
     let p = st.pv; if (!p) return;
     let tot = p.groups.reduce((s, g) => s + C795(g.total), 0), atot = p.groups.reduce((s, g) => s + C795(g.adv && g.adv.total), 0);
     sum.innerHTML = (p.errors.length ? `<div class="rcp795-err"><b>⚠ รายการที่ออกใบเสร็จไม่ได้ (${p.errors.length}) — ระงับการยืนยัน</b><ul>${p.errors.map((e) => `<li>${i(e.invoice_no || "-")}${e.job_no ? " · " + i(e.job_no) : ""} — ${i(e.reason)}</li>`).join("")}</ul><button class="btn btn-sm btn-o" id="rcp795-drop">นำรายการที่มีปัญหาออกจากรายการที่เลือก</button></div>` : "")
-      + `<div class="rcp795-hd">ใบเสร็จที่จะออก : SERVICE (RCP) <b>${nR()}</b> ฉบับ · ADVANCE (ADV) <b>${nA()}</b> ฉบับ (ต่อลูกค้า 1 RCP + 1 ADV) · Payment Received รวม <b>${M795(tot / 100)}</b>${atot ? ` · Advance รวม <b>${M795(atot / 100)}</b>` : ""}</div>`
+      + KP941(p, nR(), nA(), tot, atot)   /* V.941 : KPI CARD (ตัวเลขเดิม) */
       + p.groups.map((g, k) => `<div class="rcp795-g"><div class="rcp795-gh"><span>ลูกค้าที่ ${k + 1} · <b>${i(g.customer_name)}</b></span><span>${Number(g.count) ? `RCP ${Number(g.count)} รายการ · <b>${M795(g.total)}</b>` : "ไม่มี SERVICE"}${g.adv ? ` · ADV ${Number(g.adv.count)} รายการ · <b>${M795(g.adv.total)}</b>` : ""}</span></div>`
-          + (g.src === "EXCEL" ? CB836(g) : "")   /* V.836 */
-          + (Number(g.count) ? `<div class="rcp814-cap">ใบที่ 1 · SERVICE — RECEIPT (RCP)</div><table class="tbl rcp795-t"><thead><tr><th>No.</th><th>Invoice</th><th>Invoice Date</th><th>เลขที่งาน</th><th class="r">Invoice Amount</th><th class="r">Withholding Tax (7%)</th><th class="r">Payment Received</th>${st.dr ? "<th></th>" : ""}</tr></thead><tbody>${(g.items || []).map((x, j) => `<tr><td class="center">${j + 1}</td><td>${i(x.invoice_no)}</td><td>${D795(x.invoice_date)}</td><td class="t-3">${i(x.job_no || "")}</td><td class="r">${M795(x.invoice_amount)}</td><td class="r">${M795(x.wht_amount)}</td><td class="r">${M795(x.received)}</td>${RM931(st, x)}</tr>`).join("")}</tbody></table>` : "")
-          + (g.adv ? `<div class="rcp814-cap rcp814-a">ใบที่ ${Number(g.count) ? 2 : 1} · ADVANCE — RECEIPT ADVANCE (ADV)</div><table class="tbl rcp795-t"><thead><tr><th>No.</th><th>Invoice</th><th>Invoice Date</th><th>เลขที่งาน</th><th class="r">Advance Amount</th>${st.dr ? "<th></th>" : ""}</tr></thead><tbody>${(g.adv.items || []).map((x, j) => `<tr><td class="center">${j + 1}</td><td>${i(x.invoice_no)}</td><td>${D795(x.invoice_date)}</td><td class="t-3">${i(x.job_no || "")}</td><td class="r">${M795(x.amount)}</td>${RM931(st, x)}</tr>`).join("")}</tbody></table>` : "")
+          /* V.940 : กรอบรายละเอียด CUSTOMER ซ่อน · ปุ่ม ตรวจสอบ / แก้ไข CUSTOMER อยู่แถบปุ่มด้านบน (CU940) */
+          + GT941(g, st)   /* V.941 : ตาราง SERVICE (RCP) / ADVANCE (ADV) — คอลัมน์ / ข้อมูล / ปุ่ม ✕ เดิม */
           + `</div>`).join("");
     sum.querySelectorAll("[data-rm931]").forEach((b) => { b.onclick = () => { if (st.busy || st.done) return; if (ids.length <= 1) { k("ฉบับร่างต้องมีอย่างน้อย 1 INVOICE — หากไม่ต้องการแล้วให้ลบฉบับร่างที่แท็บ ฉบับร่าง (DRAFT)", "err"); return; } RK938(st, b.dataset.rm931); ids = ids.filter((z) => z !== b.dataset.rm931); st.dirty = !0; bn(); load(); }; });   /* V.931 · V.938 : จำรายการที่นำออก (เพิ่มกลับได้ก่อนบันทึก) */
-    sum.querySelectorAll("[data-c836]").forEach((b) => { b.onclick = async () => { try { let m = await import("./adv-legacy-L836.js"); (await m.cust836(JSON.parse(b.dataset.c836), {})) && load(); } catch (e) { k("เปิดหน้าต่าง CUSTOMER ไม่สำเร็จ — " + (e && e.message || e), "err"); } }; });   /* V.836 */
+    ab938();   /* V.940 : ปุ่ม CUSTOMER (ระบบเก่า) = แถบปุ่มด้านบน · การทำงานเดิม (cust836 → โหลดใหม่) */
     let dr = q("#rcp795-drop"); dr && (dr.onclick = () => { p.errors.forEach((e) => SEL795.delete(e.rx823_id ? "rx:" + e.rx823_id : String(e.invoice_id))); RS795(t); t.querySelectorAll(".rcp795-cb[data-rcp]").forEach((c) => { c.checked = SEL795.has(c.dataset.rcp); }); ids = st.dr ? (st.dirty = !0, ids.filter((z) => !p.errors.some((e) => (e.rx823_id ? "rx:" + e.rx823_id : String(e.invoice_id)) === z))) : [...SEL795.keys()]; st.dr && bn(); /* V.931 */ ids.length ? load() : (sum.innerHTML = '<div class="empty">ไม่มีรายการที่เลือก</div>', st.pv = null, sync()); });
     sync();
   };
   let load = async () => {
     st.pv = null; st.seen = !1; sync(); sum.innerHTML = '<div class="load-row"><div class="spin"></div><div class="mt-1">กำลังตรวจข้อมูลล่าสุดจาก Server…</div></div>';
-    try { let r = B8().length ? await V("njacc_rcp835_preview", { p: { invoice_ids: A8(), rx_ids: B8() } }) : await V("njacc_rcp818_preview", { p: { invoice_ids: ids } }); st.pv = { errors: r && r.errors || [], groups: r && r.groups || [] }; draw(); }   /* V.830 */
+    try { let r = B8().length ? await V("njacc_rcp835_preview", { p: { invoice_ids: A8(), rx_ids: B8() } }) : await V("njacc_rcp818_preview", { p: { invoice_ids: ids } }); st.pv = { errors: r && r.errors || [], groups: r && r.groups || [] }; SO939(st.pv); draw(); }   /* V.830 · V.939 : INVOICE น้อย → มาก */
     catch (e) { sum.innerHTML = `<div class="rcp795-err">${i(RE795(e))}</div>`; sync(); }
   };
   let keys = (pairs) => (pairs || []).map((z) => [z.rcp && ((z.rcp.src === "EXCEL" ? "xl:" : "") + z.rcp.id), z.adv && (z.adv.src === "EXCEL" ? "xadv:" : "adv:") + z.adv.id].filter(Boolean).join(",")).filter(Boolean);   /* V.830 : ใบเสร็จ Excel = xl:<id> */
@@ -862,9 +861,11 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
   /* ═══ V.938 : ➕ เพิ่ม INVOICE ในฉบับร่างเดิม (เฉพาะหน้าต่างฉบับร่างที่ยังไม่ POST) ═══ */
   function ab938() {
     let b = q("#rdf938-bar"); if (!b) return;
-    let on = !!st.dr && !st.done; b.hidden = !on; if (!on) return;
-    if (!b.__w938) { b.__w938 = 1; ST938(); b.innerHTML = '<button type="button" class="btn rdf938-add" id="rdf938-add" title="เพิ่ม INVOICE รอรับชำระของลูกค้ารายเดิม เข้าฉบับร่างนี้">➕ เพิ่ม INVOICE</button><span class="rdf938-h">เพิ่มจากรายการรอรับชำระของลูกค้ารายเดิม · ✕ = นำออก · กด <b>บันทึกฉบับร่าง (SAVE DRAFT)</b> เพื่อบันทึกทับฉบับร่างเดิม</span>'; b.querySelector("#rdf938-add").onclick = () => { pk938(); }; }
-    b.querySelector("#rdf938-add").disabled = !!(st.busy || !st.pv || st.pick938);
+    let xg = !st.done && st.pv ? (st.pv.groups || []).filter((g) => g.src === "EXCEL") : [];   /* V.940 : กลุ่มระบบเก่า = ปุ่ม CUSTOMER */
+    let on = !st.done && (!!st.dr || xg.length > 0); b.hidden = !on; if (!on) return;
+    if (!b.__w938) { b.__w938 = 1; ST938(); b.innerHTML = '<button type="button" class="btn rdf938-add" id="rdf938-add" title="เพิ่ม INVOICE รอรับชำระของลูกค้ารายเดิม เข้าฉบับร่างนี้ · ✕ = นำออก · กด บันทึกฉบับร่าง (SAVE DRAFT) เพื่อบันทึกทับฉบับร่างเดิม">➕ เพิ่ม INVOICE</button><span class="rdf938-h">เพิ่มจากรายการรอรับชำระของลูกค้ารายเดิม · ✕ = นำออก · กด <b>บันทึกฉบับร่าง (SAVE DRAFT)</b> เพื่อบันทึกทับฉบับร่างเดิม</span>'; b.querySelector("#rdf938-add").onclick = () => { pk938(); }; }
+    let ad = b.querySelector("#rdf938-add"); ad.hidden = !st.dr; ad.disabled = !!(st.busy || !st.pv || st.pick938);
+    CU940(b, xg, () => { load(); });
   }
   async function pk938() {
     if (!st.dr || st.done || st.busy || !st.pv || st.pick938) return;
@@ -903,7 +904,7 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
         for (let a = 2; a <= last; a += 4) { let rs = await Promise.all([a, a + 1, a + 2, a + 3].filter((n) => n <= last).map(one1)); if (my !== seq) return; rs.forEach(put); }
         p("#rdf938-n").dataset.more = tot > 3000 ? "1" : "";
         let rmv = [...(st.rm938 || new Map()).values()].filter((z) => !seen.has(z.k) && (!qv || String(z.invoice_no || "").toLowerCase().includes(qv.toLowerCase())));
-        rows = rmv.map((z) => Object.assign({ rm: 1 }, z)).concat(out);
+        rows = SR939(rmv.map((z) => Object.assign({ rm: 1 }, z)).concat(out));   /* V.939 : INVOICE น้อย → มาก (รวมรายการที่นำออก) */
         [...sel].forEach((z) => { rows.some((r) => r.k === z) || sel.delete(z); });
         draw938();
       } catch (e) { if (my === seq) tb.innerHTML = `<tr><td colspan="7" class="rcp795-err">${i(RE795(e))}</td></tr>`; }
@@ -943,6 +944,120 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
   return { preview: () => { let b = q("#rcp795-pv"); if (b && !b.disabled) { b.click(); return !0; } return !1; } };   /* V.931 : แท็บฉบับร่าง — ปุ่ม ดูตัวอย่าง / POST */
 }
 /* V.938 : จำรายการที่นำออกจากฉบับร่างในหน้าต่างนี้ (ยังไม่บันทึก = ยังผูกกับฉบับร่างนี้ จึงไม่อยู่ในรอรับชำระ) → แสดงในหน้าต่างเพิ่ม INVOICE ให้เพิ่มกลับได้ */
+/* ═══ V.939 (RUN-939) : เรียง INVOICE จากน้อยไปมาก — คีย์เดียวกับ Server (njacc_natkey819 · V.819) : ช่วงตัวเลขเติม 0 ให้ยาว 20 หลัก · ตัวอักษรพิมพ์ใหญ่
+   เรียงด้วยเลข INVOICE เท่านั้น (เลขเท่ากัน = เลขดิบ · วันที่ เพื่อให้ลำดับคงที่) · ไม่เปลี่ยนรายการ / ยอด / ID ═══ */
+function NK939(v) { return (String(v == null ? "" : v).match(/[0-9]+|[^0-9]+/g) || []).map((t) => /^[0-9]/.test(t) ? t.padStart(20, "0") : t.toUpperCase()).join(""); }
+function CP939(a, b) {
+  let x = NK939(a && a.invoice_no), y = NK939(b && b.invoice_no);
+  if (x !== y) return x < y ? -1 : 1;
+  let p = String(a && a.invoice_no || ""), q = String(b && b.invoice_no || ""); if (p !== q) return p < q ? -1 : 1;
+  let d = String(a && a.invoice_date || ""), e = String(b && b.invoice_date || ""); return d < e ? -1 : d > e ? 1 : 0;
+}
+function SR939(a) { return Array.isArray(a) ? a.slice().sort(CP939) : a; }
+function SO939(pv) {   /* หน้าต่างออกใบเสร็จ / ฉบับร่าง / ตัวอย่าง PDF : รายการในแต่ละใบ (RCP · ADV) */
+  try { (pv && pv.groups || []).forEach((g) => { Array.isArray(g.items) && g.items.sort(CP939); g.adv && Array.isArray(g.adv.items) && g.adv.items.sort(CP939); Array.isArray(g.all) && g.all.sort(CP939); }); pv && Array.isArray(pv.errors) && pv.errors.sort(CP939); } catch (e) {}
+  return pv;
+}
+/* ═══ V.940 : หน้าต่างสร้างใบเสร็จ / ฉบับร่าง — ซ่อนรายละเอียด (การแสดงผลเท่านั้น) · ปุ่ม CUSTOMER อยู่แถบเดียวกับ ➕ เพิ่ม INVOICE ═══ */
+function ST940() {
+  if (document.getElementById("st940")) return;
+  let s = document.createElement("style"); s.id = "st940";
+  s.textContent = ".rcp940 #rdf931-bn,.rcp940 .rdf938-h,.rcp940 .rcp795-gh,.rcp940 .rcp795-f .req{display:none!important}"
+    + ".rcp940 .rcp795-g{border:0!important;border-radius:0!important;background:transparent!important;margin-bottom:8px}"
+    + ".rcp940 .rdf938-bar{flex-wrap:nowrap!important;gap:8px!important;justify-content:flex-start;overflow-x:auto;margin:0 0 10px}"
+    + ".rcp940 .rdf938-bar>.btn{flex:0 0 auto;height:40px;padding:0 16px;border-radius:8px!important;font-weight:700!important;color:#fff!important;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;line-height:1}"
+    + ".rcp940 .rdf938-bar>.btn[hidden]{display:none!important}"
+    + ".rcp940 .btn.cu940{background:#2563EB!important;border:1px solid #2563EB!important}.rcp940 .btn.cu940:disabled{opacity:.5}"
+    + ".rcp940 .rcp795-f{margin-bottom:8px}.rcp940 .rcp795-hd{margin-bottom:8px}";
+  document.head.appendChild(s);
+}
+function CU940(bar, xg, reload) {   /* ปุ่ม ตรวจสอบ / แก้ไข CUSTOMER (ระบบเก่า) : 1 ปุ่มต่อกลุ่มลูกค้า · เปิดหน้าต่างเดิม (adv-legacy-L836.js cust836) · ยืนยันแล้วโหลดใหม่ */
+  try {
+    let sig = JSON.stringify(xg.map((g) => [g.customer_keys || [g.customer_key], g.customer_status]));
+    if (bar.__cu940 === sig) return; bar.__cu940 = sig;
+    bar.querySelectorAll(".cu940").forEach((z) => z.remove());
+    xg.forEach((g, n) => {
+      let b = document.createElement("button"); b.type = "button"; b.className = "btn cu940"; b.dataset.c836 = JSON.stringify(g.customer_keys || [g.customer_key]);
+      b.textContent = "ตรวจสอบ / แก้ไข CUSTOMER" + (xg.length > 1 ? " " + (n + 1) : "") + (g.customer_status !== "OK" ? " (ต้องยืนยัน)" : "");
+      b.title = (g.customer_name || "") + (g.customer_status !== "OK" ? " — ยังไม่ยืนยัน CUSTOMER : ออกใบเสร็จไม่ได้จนกว่าจะยืนยัน" : " — ยืนยันแล้ว");
+      b.onclick = async () => { try { let m = await import("./adv-legacy-L836.js"); (await m.cust836(JSON.parse(b.dataset.c836), {})) && reload(); } catch (e) { k("เปิดหน้าต่าง CUSTOMER ไม่สำเร็จ — " + (e && e.message || e), "err"); } };
+      bar.appendChild(b);
+    });
+  } catch (e) {}
+}
+/* ═══ V.941 : REDESIGN หน้าต่างสร้างใบเสร็จ / ฉบับร่าง (ระบบใหม่ + ระบบเก่า) — การแสดงผลเท่านั้น ═══ */
+function ST941() {
+  if (document.getElementById("st941")) return;
+  let s = document.createElement("style"); s.id = "st941";
+  s.textContent = ".modal.rcp941>.modal-b{background:#F5F7FA}.modal.rcp941>.modal-f{background:#fff;border-top:1px solid #E2E8F0;box-shadow:0 -4px 14px rgba(15,23,42,.06);position:relative;z-index:6}"
+    + ".rcp940{font-size:14px;color:#0F172A}"
+    /* ปุ่มบน */
+    + ".rcp940 .rdf938-bar>.btn{font-size:14px;gap:6px}.rcp940 .rdf938-bar{margin:0 0 12px}"
+    /* วันที่ / วิธีรับชำระ */
+    + ".rcp940 .rcp795-f{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important;margin:0 0 12px!important}"
+    + ".rcp940 .rcp795-f label{min-width:0!important;gap:6px!important;font-size:13.5px!important;font-weight:700;color:#334155}"
+    + ".rcp940 .rcp795-f .inp,.rcp940 .rcp795-f .sel{box-sizing:border-box;width:100%;height:40px!important;min-height:40px;border:1px solid #CBD5E1;border-radius:8px!important;background:#fff;font-size:14.5px;padding:0 12px}"
+    + ".rcp941-dt{position:relative;display:block}.rcp941-dt input{color:transparent!important;cursor:pointer}.rcp941-dt input::-webkit-datetime-edit{opacity:0}"
+    + ".rcp941-dv{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:14.5px;font-weight:600;color:#0F172A}.rcp941-dv.e{color:#94A3B8;font-weight:400}"
+    /* KPI CARD */
+    + ".rcp940 .rcp941-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px!important;font-size:14px}"
+    + ".rcp941-k{border-radius:8px;padding:9px 14px;border:1px solid #E2E8F0;background:#fff;min-width:0}.rcp941-k .kl{font-size:12.5px;font-weight:700;letter-spacing:.03em;color:#475569}"
+    + ".rcp941-k .kv{font-size:23px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.rcp941-k .kv small{font-size:14px;font-weight:700;margin-left:4px}.rcp941-k .ks{font-size:12.5px;color:#64748B}"
+    + ".rcp941-k.k-s{background:#EFF6FF;border-color:#BFDBFE}.rcp941-k.k-s .kl,.rcp941-k.k-s .kv{color:#1E40AF}"
+    + ".rcp941-k.k-a{background:#FFF7ED;border-color:#FED7AA}.rcp941-k.k-a .kl,.rcp941-k.k-a .kv{color:#C2410C}"
+    + ".rcp941-k.k-p .kv{color:#15803D}.rcp941-k.k-v .kv{color:#C2410C}"
+    /* ตาราง */
+    + ".rcp940 .rcp941-c{background:#fff;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;margin:0 0 12px}"
+    + ".rcp940 .rcp941-c .rcp814-cap.rcp941-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;padding:9px 14px;background:#1E3A5F;color:#fff;font-size:14px;font-weight:800}"
+    + ".rcp940 .rcp941-c.rcp941-ca .rcp814-cap.rcp941-h{background:#C2410C;color:#fff}.rcp941-n{font-size:13px;font-weight:700;white-space:nowrap;opacity:.95}"
+    + ".rcp941-tw{overflow:auto;max-height:max(240px,calc(100vh - 520px));overscroll-behavior:contain}"
+    + ".rcp940 .rcp941-c .rcp795-t{width:100%;border-collapse:separate;border-spacing:0;margin:0}"
+    + ".rcp940 .rcp941-c .rcp795-t th{position:sticky;top:0;z-index:2;background:#E8EEF6;color:#1E3A5F;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;padding:9px 12px;border-bottom:1px solid #CBD5E1;white-space:nowrap}"
+    + ".rcp940 .rcp941-c .rcp795-t td{font-size:14px;padding:8px 12px;height:auto;border-bottom:1px solid #EEF2F7;white-space:nowrap;background:#fff}"
+    + ".rcp940 .rcp941-c .rcp795-t tbody tr:nth-child(even) td{background:#F8FAFC}.rcp940 .rcp941-c .rcp795-t tbody tr:hover td{background:#E0F2FE}"
+    + ".rcp940 .rcp941-c .rcp795-t td.r,.rcp940 .rcp941-c .rcp795-t th.r{text-align:right;font-variant-numeric:tabular-nums}"
+    + ".rcp940 .rcp941-c td.rcp941-iv{color:#1D4ED8;font-weight:700}.rcp940 .rcp941-c td.rcp941-pr{color:#15803D;font-weight:700}"
+    + ".rcp940 .rcp941-c .rcp795-t tfoot td{position:sticky;bottom:0;z-index:2;background:#F1F5F9;border-top:2px solid #CBD5E1;border-bottom:0;font-weight:800;color:#0F172A}"
+    + ".rcp940 .rcp941-c .rcp795-t tfoot td.rcp941-pr{color:#15803D}"
+    + ".rcp940 .btn.rdf931-rm{border:1px solid #DC2626!important;background:#FEF2F2!important;color:#DC2626!important;border-radius:8px}.rcp940 .btn.rdf931-rm:hover{background:#DC2626!important;color:#fff!important}"
+    /* ปุ่มล่าง */
+    + ".modal.rcp941 .rcp795-foot{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:8px}"
+    + ".modal.rcp941 .rcp795-foot>.btn{height:40px;padding:0 18px;border-radius:8px!important;font-size:14px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}"
+    + ".modal.rcp941 .rcp795-foot>[data-close]{background:#fff!important;border:1px solid #CBD5E1!important;color:#334155!important}"
+    + ".modal.rcp941 .rcp795-foot>#rcp795-pv{background:#475569!important;border:1px solid #475569!important;color:#fff!important}.modal.rcp941 .rcp795-foot>#rcp795-pv:disabled{opacity:.5}"
+    + "@media (max-width:760px){.rcp940 .rdf938-bar>.btn{padding:0 10px;font-size:13px}.rcp940 .rcp941-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.rcp941-k .kv{font-size:22px}.modal.rcp941 .rcp795-foot{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.modal.rcp941 .rcp795-foot>.btn{height:auto;min-height:40px;padding:4px 8px;font-size:13px;line-height:1.2;white-space:normal;text-align:center}.modal.rcp941 .rcp795-foot>.btn[hidden]{display:none!important}}";
+  document.head.appendChild(s);
+}
+function KP941(p, nr, na, tot, atot) {   /* KPI CARD : จำนวนฉบับ (nR / nA เดิม) · จำนวน INVOICE · ยอดรวม (tot / atot เดิม) */
+  let n = (v) => Number(v || 0).toLocaleString("en-US");
+  let ci = p.groups.reduce((s, g) => s + Number(g.count || 0), 0), ca = p.groups.reduce((s, g) => s + Number(g.adv && g.adv.count || 0), 0);
+  return `<div class="rcp795-hd rcp941-kpi">`
+    + `<div class="rcp941-k k-s"><div class="kl">SERVICE (RCP)</div><div class="kv">${n(nr)}<small>ฉบับ</small></div><div class="ks">${n(ci)} INVOICE</div></div>`
+    + `<div class="rcp941-k k-a"><div class="kl">ADVANCE (ADV)</div><div class="kv">${n(na)}<small>ฉบับ</small></div><div class="ks">${n(ca)} INVOICE</div></div>`
+    + `<div class="rcp941-k k-p"><div class="kl">PAYMENT RECEIVED</div><div class="kv">${M795(tot / 100)}</div><div class="ks">THB</div></div>`
+    + `<div class="rcp941-k k-v"><div class="kl">ADVANCE AMOUNT</div><div class="kv">${M795(atot / 100)}</div><div class="ks">THB</div></div></div>`;
+}
+function GT941(g, st) {   /* ตาราง : คอลัมน์ / ข้อมูล / ปุ่ม ✕ เดิม · TOTAL = ยอดกลุ่มจาก Server (ชุดเดียวกับ PDF ตัวอย่าง) */
+  let n = (v) => Number(v || 0).toLocaleString("en-US"), dc = st.dr ? "<th></th>" : "", df = st.dr ? "<td></td>" : "";
+  let si = g.items || [], ai = g.adv && g.adv.items || [];
+  return (Number(g.count) ? `<div class="rcp941-c rcp941-cs"><div class="rcp814-cap rcp941-h"><span>ใบที่ 1 · SERVICE — RECEIPT (RCP)</span><span class="rcp941-n">${n(si.length)} รายการ</span></div><div class="rcp941-tw"><table class="tbl rcp795-t"><thead><tr><th>No.</th><th>Invoice</th><th>Invoice Date</th><th>เลขที่งาน</th><th class="r">Invoice Amount</th><th class="r">Withholding Tax (7%)</th><th class="r">Payment Received</th>${dc}</tr></thead><tbody>${si.map((x, j) => `<tr><td class="center">${j + 1}</td><td class="rcp941-iv">${i(x.invoice_no)}</td><td>${D795(x.invoice_date)}</td><td class="t-3">${i(x.job_no || "")}</td><td class="r">${M795(x.invoice_amount)}</td><td class="r">${M795(x.wht_amount)}</td><td class="r rcp941-pr">${M795(x.received)}</td>${RM931(st, x)}</tr>`).join("")}</tbody><tfoot><tr class="rcp941-tot"><td colspan="4">TOTAL</td><td class="r">${M795(g.invoice_amount)}</td><td class="r">${M795(g.wht_amount)}</td><td class="r rcp941-pr">${M795(g.total)}</td>${df}</tr></tfoot></table></div></div>` : "")
+    + (g.adv ? `<div class="rcp941-c rcp941-ca"><div class="rcp814-cap rcp814-a rcp941-h"><span>ใบที่ ${Number(g.count) ? 2 : 1} · ADVANCE — RECEIPT ADVANCE (ADV)</span><span class="rcp941-n">${n(ai.length)} รายการ</span></div><div class="rcp941-tw"><table class="tbl rcp795-t"><thead><tr><th>No.</th><th>Invoice</th><th>Invoice Date</th><th>เลขที่งาน</th><th class="r">Advance Amount</th>${dc}</tr></thead><tbody>${ai.map((x, j) => `<tr><td class="center">${j + 1}</td><td class="rcp941-iv">${i(x.invoice_no)}</td><td>${D795(x.invoice_date)}</td><td class="t-3">${i(x.job_no || "")}</td><td class="r">${M795(x.amount)}</td>${RM931(st, x)}</tr>`).join("")}</tbody><tfoot><tr class="rcp941-tot"><td colspan="4">TOTAL</td><td class="r">${M795(g.adv.total)}</td>${df}</tr></tfoot></table></div></div>` : "");
+}
+function DT941(root) {   /* วันที่ใบเสร็จ แสดง DD/MM/YYYY — ค่าในช่อง (YYYY-MM-DD) ไม่เปลี่ยน */
+  try {
+    let inp = root.querySelector("#rcp795-date"), dv = root.querySelector(".rcp941-dv"); if (!inp || !dv) return;
+    let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(inp.value || "");
+    dv.textContent = m ? m[3] + "/" + m[2] + "/" + m[1] : "วว/ดด/ปปปป"; dv.classList.toggle("e", !m);
+  } catch (e) {}
+}
+function DW941(root) {   /* ผูกการแสดงวันที่ (ไม่แทน onchange เดิม) · คลิกช่อง = เปิดปฏิทิน */
+  try {
+    let inp = root.querySelector("#rcp795-date"); if (!inp || inp.__w941) return; inp.__w941 = 1;
+    ["input", "change", "blur"].forEach((ev) => inp.addEventListener(ev, () => DT941(root)));
+    inp.addEventListener("click", () => { try { inp.showPicker && inp.showPicker(); } catch (e) {} });
+    DT941(root);
+  } catch (e) {}
+}
 function RK938(st, z) {
   try {
     if (!st || !st.pv || !z) return; st.rm938 || (st.rm938 = new Map());
