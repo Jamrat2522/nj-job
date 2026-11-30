@@ -1711,7 +1711,8 @@
       const k = from + '|' + to; if (!force && src && srcKey === k) return true; const my = ++seq; const now = Date.now();
       if (force) { DPC.src.clear(); DPC.fuel = null; } const cs = DPC.src.get(k), cf = DPC.fuel; const hit = (x) => x && now - x.at < 60000;
       try { T.loading(true);
-        const [s, [fl, un, fs]] = await Promise.all([hit(cs) ? cs.v : T.auth('tnj_driver_pay_source', { p_from: from, p_to: to }, { silent: true }),
+        const [s, [fl, un, fs]] = await Promise.all([hit(cs) ? cs.v : Promise.all([T.auth('tnj_driver_pay_source', { p_from: from, p_to: to }, { silent: true }), // local210: + รายการประจำวันที่แก้ไข / อนุมัติ (RUN-54)
+            T.auth('tnj_driver_day_list', { p_from: from, p_to: to }, { silent: true }).then((x) => (x && x.rows) || [], (e) => { if (T.isNotInstalled(e)) return null; throw e; })]).then(([a, b]) => Object.assign({}, a, { day_approvals: b })),
           hit(cf) ? cf.v : Promise.all([T.auth('tnj_fuel_logs_list', { p: {} }, { silent: true }), T.auth('tnj_fuel_report_units', {}, { silent: true }).catch(() => []), T.auth('tnj_fuel_status_list', {}, { silent: true }).catch(() => ({}))])]);
         if (!hit(cs)) DPC.src.set(k, { at: now, v: s }); if (!hit(cf)) DPC.fuel = { at: now, v: [fl, un, fs] };
         if (my !== seq || !$('#dpBody')) return false;
@@ -1719,25 +1720,44 @@
         // ซ่อนคนขับใน DP.HIDE: จับคู่ Key ด้วยรายชื่อเต็มก่อน แล้วตัดออกจากทุกชุดข้อมูล (รายวัน / งวด / ประวัติ / ตัวเลือกคนขับ / ยอดรวม / Export)
         const hideK = new Set(drivers.filter((d) => dpHideName(d.full_name)).map((d) => 'D:' + d.id)); const hid = (dk, name) => hideK.has(dk) || dpHideName(name) || (!!dk && dk.startsWith('N:') && dpHideName(dk.slice(2)));
         src = Object.assign({}, s, { drivers: drivers.filter((d) => !hideK.has('D:' + d.id)), units: units.filter((u) => !hid(u.dk, u.driver_name)), items: (s.items || []).filter((i) => !hideK.has('D:' + i.driver_id)), snapshots: (s.snapshots || []).filter((x) => !hideK.has('D:' + x.driver_id)), adjusts: (s.adjusts || []).filter((x) => !hideK.has('D:' + x.driver_id)) }); srcKey = k;
-        fuel = ded.filter((x) => !hid(x.dk, x.driver_name)); return true;
+        fuel = ded.filter((x) => !hid(x.dk, x.driver_name));
+        // local210: ยอดระบบรายวัน (คนขับ + วันที่) + รายการแก้ไข / อนุมัติรายวัน
+        const dsm = new Map(); const dsg = (dk, date) => { const q = dk + '|' + date; if (!dsm.has(q)) dsm.set(q, { trip: 0, wait: 0, night: 0, adv: 0 }); return dsm.get(q); };
+        src.units.forEach((u) => { if (!u.dk) return; const x = dsg(u.dk, u.date); x.trip += u.trip; x.wait += u.wait; x.night += u.night; });
+        src.items.forEach((i) => { if (Number(i.advance_amount) > 0) dsg('D:' + i.driver_id, String(i.item_date).slice(0, 10)).adv += Number(i.advance_amount) || 0; });
+        const dam = new Map(); const da = Array.isArray(s.day_approvals) ? s.day_approvals.filter((x) => !hideK.has('D:' + x.driver_id)) : null;
+        (da || []).forEach((a) => { const q = 'D:' + a.driver_id + '|' + String(a.work_date).slice(0, 10); if (!dam.has(q)) dam.set(q, {}); dam.get(q)[a.item] = a; });
+        Object.assign(src, { daySys: dsm, dayApp: da, dayAppM: dam }); return true;
       } catch (e) { if (my === seq) T.toast('โหลดข้อมูลไม่สำเร็จ: ' + T.parseErr(e).text, 'err'); return false; } finally { T.loading(false); } // ลดทุกครั้ง (โหลดซ้อนก็ไม่ค้าง)
     };
     const dName = (dk) => { if (!dk) return '-'; if (dk.startsWith('D:')) { const d = (src.drivers || []).find((x) => 'D:' + x.id === dk); if (d) return d.full_name; } const u = src.units.find((x) => x.dk === dk); return (u && u.driver_name) || dk.slice(2); };
     const drvOpts = (sel) => `<option value="">ทั้งหมด</option>` + (src ? src.drivers : []).filter((d) => d.is_active !== false || sel === 'D:' + d.id).map((d) => `<option value="D:${h(d.id)}"${sel === 'D:' + d.id ? ' selected' : ''}>${h(d.full_name)}</option>`).join('');
     const inR = (d, from, to) => !!d && d >= from && d <= to;
+    // ---- local210: แก้ไข / อนุมัติ รายการประจำวัน · ยอดที่ใช้ = อนุมัติแล้ว → ยอดอนุมัติ · ยังไม่อนุมัติ (รวมแก้ไขแต่ยังไม่อนุมัติ) → ยอดระบบเดิม ----
+    const DAYK = [['trip', 'ค่าเที่ยว'], ['wait', 'ค่ารอ'], ['night', 'ค้างคืน'], ['adv', 'เบิกเงินล่วงหน้า']]; const DAYL = Object.fromEntries(DAYK);
+    const daySysOf = (dk, date) => { const x = src.daySys && src.daySys.get(dk + '|' + date); const o = {}; DAYK.forEach(([k]) => { o[k] = dpR2(x ? x[k] : 0); }); return o; };
+    const dayAppOf = (dk, date) => (src.dayAppM && src.dayAppM.get(dk + '|' + date)) || {};
+    const dayEff = (sys, app) => { const o = {}; DAYK.forEach(([k]) => { o[k] = app[k] && app[k].approved ? dpR2(Number(app[k].approved_amount) || 0) : sys[k]; }); return o; };
+    const dayLocked = (dk, date) => { if (!dk || !dk.startsWith('D:')) return false; const ps = dpPeriod(date).start; const x = (src.snapshots || []).find((y) => 'D:' + y.driver_id === dk && String(y.period_start).slice(0, 10) === ps); return !!x && x.locked !== false; };
+    const dayPendEdit = (a, sys) => !!a && !a.approved && Math.abs((Number(a.edit_amount) || 0) - sys) > 0.004; // แก้ไขแล้ว · รออนุมัติ
     // ---- ข้อมูลรายวัน (คนขับ 1 คน / 1 วัน = 1 แถว) ----
     const dailyRows = (from, to, drv) => { const m = new Map(); const get = (dk, date) => { const k = dk + '|' + date; if (!m.has(k)) m.set(k, { dk, date, trip: 0, night: 0, wait: 0, adv: 0, units: [], items: [] }); return m.get(k); };
       src.units.filter((u) => u.dk && inR(u.date, from, to) && (!drv || u.dk === drv)).forEach((u) => { const r = get(u.dk, u.date); r.trip += u.trip; r.night += u.night; r.wait += u.wait; r.units.push(u); });
       src.items.filter((i) => inR(String(i.item_date).slice(0, 10), from, to) && (!drv || 'D:' + i.driver_id === drv) && Number(i.advance_amount) > 0).forEach((i) => { const r = get('D:' + i.driver_id, String(i.item_date).slice(0, 10)); r.adv += Number(i.advance_amount) || 0; r.items.push(i); });
-      return [...m.values()].map((r) => Object.assign(r, { trip: dpR2(r.trip), night: dpR2(r.night), wait: dpR2(r.wait), adv: dpR2(r.adv), net: dpR2(r.trip + r.night + r.wait - r.adv), name: dName(r.dk) }))
+      (src.dayApp || []).forEach((a) => { const dk = 'D:' + a.driver_id, dt = String(a.work_date).slice(0, 10); if (a.approved && Number(a.approved_amount) > 0 && inR(dt, from, to) && (!drv || dk === drv)) get(dk, dt); }); // local210: อนุมัติไว้แต่ยอดระบบเป็น 0 = ยังแสดงแถว
+      return [...m.values()].map((r) => { const sys = { trip: dpR2(r.trip), wait: dpR2(r.wait), night: dpR2(r.night), adv: dpR2(r.adv) }; const app = dayAppOf(r.dk, r.date); const v = dayEff(sys, app); // local210: ยอดที่อนุมัติแทนยอดระบบ (ไม่นับซ้ำ)
+        return Object.assign(r, v, { sys, app, net: dpR2(v.trip + v.night + v.wait - v.adv), name: dName(r.dk), locked: dayLocked(r.dk, r.date) }); })
         .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'th')); };
     // ---- สรุปช่วง / งวด (คนขับ 1 คน = 1 แถว) ----
     // adj = ใช้รายการปรับปรุงทางการเงิน (RUN-29 · เฉพาะงวดครบ 26–25 · สรุปสิ้นเดือน + Export) — ค่าที่แสดง = ค่าจากระบบ + ส่วนต่าง (ไม่เขียนทับ Timeline)
-    const sumRows = (from, to, drv, adj) => { const full = dpIsFull(from, to); const m = new Map(); const get = (dk) => { if (!m.has(dk)) m.set(dk, { dk, trip: 0, night: 0, wait: 0, adv: 0, ss: 0, fuel: 0, fuel_pending: 0, units: [], items: [], deducts: [] }); return m.get(dk); };
+    const sumRows = (from, to, drv, adj) => { const full = dpIsFull(from, to); const m = new Map(); const get = (dk) => { if (!m.has(dk)) m.set(dk, { dk, trip: 0, night: 0, wait: 0, adv: 0, ss: 0, fuel: 0, fuel_pending: 0, units: [], items: [], deducts: [], dayAdj: [] }); return m.get(dk); };
       src.units.filter((u) => u.dk && inR(u.date, from, to) && (!drv || u.dk === drv)).forEach((u) => { const r = get(u.dk); r.trip += u.trip; r.night += u.night; r.wait += u.wait; r.units.push(u); });
       src.items.filter((i) => inR(String(i.item_date).slice(0, 10), from, to) && (!drv || 'D:' + i.driver_id === drv)).forEach((i) => { const r = get('D:' + i.driver_id); r.adv += Number(i.advance_amount) || 0; r.ss += Number(i.social_security) || 0; r.items.push(i); });
       fuel.filter((x) => x.dk && inR(x.date, from, to) && (!drv || x.dk === drv)).forEach((x) => { const r = get(x.dk); const ap = src.deducts[x.key]; const ok = !!(ap && ap.approved); const amt = ok ? Number(ap.amount) : x.amount;
         r.deducts.push(Object.assign({}, x, { approved: ok, use: dpR2(amt) })); if (ok) r.fuel += amt; else r.fuel_pending += x.amount; });
+      (src.dayApp || []).forEach((a) => { const dk = 'D:' + a.driver_id, dt = String(a.work_date).slice(0, 10); if (!a.approved || !inR(dt, from, to) || (drv && dk !== drv)) return; // local210
+        const sy = daySysOf(dk, dt)[a.item], amt = dpR2(Number(a.approved_amount) || 0), d = dpR2(amt - sy); if (!m.has(dk) && Math.abs(d) < 0.005) return;
+        const r = get(dk); r[a.item] += d; r.dayAdj.push({ date: dt, item: a.item, sys: sy, amt, d, by: a.approved_by_name, at: a.approved_at }); });
       const pStart = full ? from : null;
       if (adj && full) (src.adjusts || []).forEach((a) => { if (String(a.period_start).slice(0, 10) === from && (!drv || 'D:' + a.driver_id === drv) && DP_EK.some(([k]) => Math.abs(Number(a[k]) || 0) > 0.004)) get('D:' + a.driver_id); }); // แก้ไขไว้แต่ไม่มีงาน = ยังแสดงแถว
       return [...m.values()].map((r) => { const s0 = dpSummary({ full, trip: r.trip, night: r.night, wait: r.wait, adv: r.adv, fuel: r.fuel, fuel_pending: r.fuel_pending, ss: r.ss });
@@ -1761,9 +1781,15 @@
     const dedTable = (ds, canAp) => `<div class="tbl-wrap"><table class="tbl dp-tbl"><thead><tr><th>วันที่</th><th>JOB / บิล</th><th>ทะเบียน</th><th class="r">กม./ลิตร</th><th class="r">ส่วนต่าง</th><th class="r">ราคา/ลิตร</th><th class="r">ยอดหัก</th><th>สถานะ</th>${canAp ? '<th></th>' : ''}</tr></thead><tbody>
       ${ds.map((x) => `<tr data-dkey="${h(x.key)}"><td>${hlDMY(x.date)}</td><td>${h(x.src)} ${h(x.ref)}</td><td>${h(x.plate)}</td><td class="r" style="color:var(--red);font-weight:700">${dpF(x.kpl)}</td>${num(x.diff)}${num(x.ppl)}${num(x.use, 'dp-ded')}<td>${x.approved ? '<span class="badge green">✅ อนุมัติแล้ว</span>' : '<span class="badge amber">⏳ รออนุมัติ</span>'}</td>${canAp ? `<td class="nowrap">${x.approved ? `<button class="btn btn-sm" data-dunap="${h(x.key)}">ยกเลิกอนุมัติ</button>` : `<button class="btn btn-sm btn-p" data-dap="${h(x.key)}">อนุมัติหัก</button>`}</td>` : ''}</tr>`).join('') || `<tr><td colspan="${canAp ? 9 : 8}" class="empty">ไม่มีรายการต่ำกว่าเกณฑ์ ${dpF(DP.KPL)} กม./ลิตร</td></tr>`}</tbody></table></div>`;
     const openDay = (r) => T.modal({ title: `👁 ${r.name} — ${hlDMY(r.date)}`, size: 'w dp-m', body: `<div class="dp-cards">${[['ค่าเที่ยว', r.trip, 'g'], ['ค้างคืน', r.night, 'g'], ['ค่ารอ', r.wait, 'g'], ['เบิกล่วงหน้า', r.adv, 'r'], ['เงินสุทธิรายวัน', r.net, 'n']].map(([l, v, c]) => `<div class="dp-card dp-c-${c}"><div class="l">${l}</div><div class="v">${dpF(v)}</div></div>`).join('')}</div>
-      <div class="xs muted mb1">เงินสุทธิรายวัน = ค่าเที่ยว + ค้างคืน + ค่ารอ − เบิกล่วงหน้า (ยอดรายได้จากงาน ไม่ใช่เงินเดือนสุทธิทั้งงวด)</div><h4 class="dp-h4">🚚 JOB ของวันนี้</h4>${unitTable(r.units)}<h4 class="dp-h4">💵 เบิกล่วงหน้า</h4>${itemTable(r.items)}`, foot: '<button class="btn" data-close>ปิด</button>' });
+      <div class="xs muted mb1">เงินสุทธิรายวัน = ค่าเที่ยว + ค้างคืน + ค่ารอ − เบิกล่วงหน้า (ยอดรายได้จากงาน ไม่ใช่เงินเดือนสุทธิทั้งงวด)</div>${dayStatTable(r)}<h4 class="dp-h4">🚚 JOB ของวันนี้</h4>${unitTable(r.units)}<h4 class="dp-h4">💵 เบิกล่วงหน้า</h4>${itemTable(r.items)}`, foot: '<button class="btn" data-close>ปิด</button>' });
+    const dayStatTxt = (a, sys) => !a ? '<span class="muted">ยังไม่อนุมัติ (ใช้ยอดระบบ)</span>' : a.approved ? `<span class="badge green">✅ อนุมัติแล้ว</span><div class="xs muted">${h(a.approved_by_name || '-')}${a.approved_at ? ' · ' + T.fmtDT(a.approved_at) : ''}</div>`
+      : dayPendEdit(a, sys) ? `<span class="badge amber">✏️ แก้ไขแล้ว · รออนุมัติ</span><div class="xs muted">${h(a.updated_by_name || '-')}${a.updated_at ? ' · ' + T.fmtDT(a.updated_at) : ''}</div>` : '<span class="muted">ยังไม่อนุมัติ (ใช้ยอดระบบ)</span>';
+    const dayStatTable = (r) => !DAYK.some(([k]) => r.app && r.app[k]) ? '' : `<h4 class="dp-h4">✅ แก้ไข / อนุมัติ รายการประจำวัน</h4><div class="tbl-wrap"><table class="tbl dp-tbl" id="dpDayStat"><thead><tr><th>รายการ</th><th class="r">ยอดระบบ</th><th class="r">ยอดแก้ไข</th><th class="r">ยอดที่ใช้</th><th>สถานะ</th></tr></thead><tbody>
+      ${DAYK.map(([k, l]) => { const a = r.app[k]; return `<tr><td>${l}</td>${num(r.sys[k])}${num(a ? a.edit_amount : r.sys[k])}${num(r[k], 'b')}<td>${dayStatTxt(a, r.sys[k])}</td></tr>`; }).join('')}</tbody></table></div>`;
+    const dayAdjTable = (r) => { const xs = (r.dayAdj || []).filter((x) => Math.abs(x.d) > 0.004); return !xs.length ? '' : `<h4 class="dp-h4">✅ รายการประจำวันที่อนุมัติ (ใช้แทนยอดระบบ · เฉพาะที่ยอดต่างจากระบบ)</h4><div class="tbl-wrap"><table class="tbl dp-tbl" id="dpDayAdj"><thead><tr><th>วันที่</th><th>รายการ</th><th class="r">ยอดระบบ</th><th class="r">ยอดอนุมัติ</th><th class="r">ส่วนต่าง</th><th>ผู้อนุมัติ</th></tr></thead><tbody>
+      ${xs.slice().sort((a, b) => a.date.localeCompare(b.date) || DAYK.findIndex(([k]) => k === a.item) - DAYK.findIndex(([k]) => k === b.item)).map((x) => `<tr><td class="nowrap">${hlDMY(x.date)}</td><td>${DAYL[x.item]}</td>${num(x.sys)}${num(x.amt, 'b')}${num(x.d, (x.item === 'adv' ? x.d <= 0 : x.d >= 0) ? 'dp-inc' : 'dp-ded')}<td class="xs">${h(x.by || '-')}${x.at ? ' · ' + T.fmtDT(x.at) : ''}</td></tr>`).join('')}</tbody></table></div>` };
     const openSum = (r) => T.modal({ title: `👁 ${r.name} — ${hlDMY(r.from)} ถึง ${hlDMY(r.to)}${r.locked ? ' · 🔒 ยืนยันงวดแล้ว' : ''}`, size: 'w dp-m', body: `${sumCards(r)}${adjTable(r)}
-      <h4 class="dp-h4">🚚 JOB ทั้งหมด (${r.units.length} เที่ยว)</h4>${unitTable(r.units.slice().sort((a, b) => a.date.localeCompare(b.date)))}<h4 class="dp-h4">💵 เบิกล่วงหน้า / ประกันสังคม</h4>${itemTable(r.items)}
+      ${dayAdjTable(r)}<h4 class="dp-h4">🚚 JOB ทั้งหมด (${r.units.length} เที่ยว)</h4>${unitTable(r.units.slice().sort((a, b) => a.date.localeCompare(b.date)))}<h4 class="dp-h4">💵 เบิกล่วงหน้า / ประกันสังคม</h4>${itemTable(r.items)}
       <h4 class="dp-h4">⛽ หักน้ำมันต่ำกว่าเกณฑ์ ${dpF(DP.KPL)} กม./ลิตร</h4><div class="xs muted mb1">ส่วนต่าง = MAX(0, 3.00 − กม./ลิตรจริง) · ยอดหัก = ส่วนต่าง × ราคาน้ำมันต่อลิตร · หักจริงเฉพาะรายการที่อนุมัติแล้ว (ตรวจสอบตามสิทธิ์และข้อกำหนดกฎหมายก่อนอนุมัติ)</div>${dedTable(r.deducts, true)}`,
       foot: '<button class="btn" data-close>ปิด</button>', onOpen: (el, close) => { $$('[data-dap],[data-dunap]', el).forEach((b) => b.onclick = async () => { const key = b.dataset.dap || b.dataset.dunap; const x = r.deducts.find((d) => d.key === key); if (!x) return; const ap = !!b.dataset.dap;
         if (ap && !(await T.confirm('อนุมัติหักน้ำมัน', `ยืนยันอนุมัติหัก ${dpF(x.amount)} บาท (${h(x.src)} ${h(x.ref)} · ${hlDMY(x.date)} · ${dpF(x.kpl)} กม./ลิตร) — ตรวจสอบตามสิทธิ์และข้อกำหนดกฎหมายแล้ว`, 'อนุมัติหัก', 'btn-p'))) return;
@@ -1804,6 +1830,54 @@
             busy = true; const sb = el.querySelector('#dpeSave'); sb.disabled = true;
             try { T.loading(true); await T.auth('tnj_driver_pay_adjust_save', { p_driver_id: r.dk.slice(2), p_period_start: r.from, p: { orig, vals, note } }, { silent: true }); T.toast('บันทึกการแก้ไขแล้ว ✓', 'ok'); close(); await refresh(true); }
             catch (er) { showErr('บันทึกไม่สำเร็จ: ' + T.parseErr(er).text); } finally { busy = false; T.loading(false); if (sb.isConnected) sb.disabled = false; } }; } }); };
+    // ---- local210: ✏️ แก้ไข / ✅ อนุมัติ รายการประจำวัน (คนขับ + วันที่ · แยกรายการ · บันทึก Supabase RUN-54) ----
+    const DLOG_ACT = { EDIT: '✏️ แก้ไข', APPROVE: '✅ อนุมัติ', UNAPPROVE: '↩ ยกเลิกอนุมัติ', UNAPPROVE_EDIT: '↩ ยกเลิกอนุมัติ (แก้ยอด)' };
+    const openDayEdit = (r, preAll) => { if (!r) return;
+      if (!r.dk.startsWith('D:')) return T.toast('แถวนี้ไม่มีคนขับในทะเบียน — แก้ไข / อนุมัติไม่ได้', 'warn');
+      if (!src.dayApp) return T.toast('ต้องติดตั้ง SQL RUN-54 ก่อนใช้งานแก้ไข / อนุมัติรายการประจำวัน', 'warn', 5000);
+      const ro = r.locked; const per = dpPeriodLabel(dpPeriod(r.date)); const v2 = (x) => String(+dpR2(x).toFixed(2));
+      const row = ([k, l]) => { const a = r.app[k]; const ed = a ? Number(a.edit_amount) : r.sys[k];
+        return `<tr data-k="${k}"><td class="b">${l}</td>${num(r.sys[k])}<td class="r"><input type="number" min="0" step="0.01" inputmode="decimal" class="inp dp-dae-in" data-amt="${k}" value="${v2(ed)}"${ro ? ' disabled' : ''} aria-label="ยอดแก้ไข ${l}"></td>
+          <td class="c"><input type="checkbox" data-sel="${k}"${preAll && !ro ? ' checked' : ''}${ro ? ' disabled' : ''} aria-label="อนุมัติ ${l}"></td><td>${dayStatTxt(a, r.sys[k])}${a && Math.abs((Number(a.sys_amount) || 0) - r.sys[k]) > 0.004 ? `<div class="xs" style="color:var(--amber)">ยอดระบบเปลี่ยน (เดิม ${dpF(a.sys_amount)})</div>` : ''}</td></tr>`; };
+      const sysNet = dpR2(r.sys.trip + r.sys.wait + r.sys.night - r.sys.adv);
+      T.modal({ title: `✏️ แก้ไข / อนุมัติ รายการประจำวัน`, size: 'w dp-m dp-dae', body: `<div class="dp-ed-info"><div>👤 คนขับ: <b id="ddeName">${h(r.name)}</b></div><div>📅 วันที่: <b id="ddeDate">${hlDMY(r.date)}</b></div><div>🗓 งวด: <b>${per}</b></div></div>
+          ${ro ? `<div class="alert warn mb1">🔒 งวด ${per} ของ ${h(r.name)} ยืนยันแล้ว — แก้ไข / อนุมัติไม่ได้ (ปลดล็อกที่แท็บ สรุปสิ้นเดือน ก่อน)</div>` : ''}
+          <div class="tbl-wrap"><table class="tbl dp-tbl" id="ddeT"><thead><tr><th>รายการ</th><th class="r">ยอดเดิม</th><th class="r">ยอดแก้ไข</th><th class="c">อนุมัติ ☐</th><th>สถานะ</th></tr></thead><tbody>${DAYK.map(row).join('')}
+          <tr class="dp-tot"><td>เงินสุทธิ</td>${num(sysNet)}<td class="r" id="ddeNet"></td><td></td><td class="xs muted">ยอดที่ใช้ปัจจุบัน ${dpF(r.net)}</td></tr></tbody></table></div>
+          <div class="xs muted mt1">เงินสุทธิ = ค่าเที่ยว + ค่ารอ + ค้างคืน − เบิกเงินล่วงหน้า · ยอดที่ใช้ใน สรุปสิ้นเดือน / Export Excel = ยอดที่อนุมัติล่าสุด (รายการที่ยังไม่อนุมัติ / แก้ไขแต่ยังไม่อนุมัติ = ยอดระบบเดิม) · แก้ยอดรายการที่อนุมัติแล้ว = ยกเลิกอนุมัติเฉพาะรายการนั้น · ไม่แก้ไข Timeline / JOB / รายการกรอกเอง</div>
+          <div class="alert err hidden mt1" id="ddeErr"></div><h4 class="dp-h4">🕘 ประวัติการแก้ไข / อนุมัติ</h4><div id="ddeLog" class="xs muted">กำลังโหลด…</div>`,
+        foot: `<button class="btn" data-close>ปิด</button>${ro ? '' : '<button class="btn" id="ddeAll">☑ เลือกทั้งหมด</button><button class="btn btn-r" id="ddeUn">↩ ยกเลิกการอนุมัติ</button><button class="btn btn-o" id="ddeSave">💾 บันทึกการแก้ไข</button><button class="btn btn-g" id="ddeAp">✅ บันทึกและอนุมัติ</button>'}`,
+        onOpen: (el, close) => { const q = (sel) => el.querySelector(sel); let busy = false;
+          const N = (k) => { const t = String(q(`[data-amt=${k}]`).value).replace(/,/g, '').trim(); return t === '' ? NaN : Number(t); };
+          const sel = (k) => q(`[data-sel=${k}]`).checked;
+          const chk = () => DAYK.find(([k]) => { const v = N(k); return !(isFinite(v) && v >= 0); }) ? 'ยอดแก้ไขต้องเป็นตัวเลข 0 ขึ้นไป (แก้เป็น 0 ได้)' : DAYK.some(([k]) => N(k) > 9999999) ? 'ยอดเงินเกิน 9,999,999 บาท' : '';
+          const showErr = (t) => { q('#ddeErr').textContent = t ? '⚠ ' + t : ''; q('#ddeErr').classList.toggle('hidden', !t); };
+          const recalc = () => { const e = chk(); q('#ddeNet').textContent = e ? '-' : dpF(dpR2(N('trip') + N('wait') + N('night') - N('adv'))); return e; };
+          DAYK.forEach(([k]) => q(`[data-amt=${k}]`).addEventListener('input', () => { showErr(''); recalc(); })); recalc();
+          T.auth('tnj_driver_day_log', { p_driver_id: r.dk.slice(2), p_date: r.date }, { silent: true }).then((d) => { const lg = q('#ddeLog'); if (!lg) return; const rows = (d && d.rows) || [];
+            lg.classList.toggle('muted', !rows.length); lg.innerHTML = rows.length ? `<div class="tbl-wrap"><table class="tbl dp-tbl"><thead><tr><th>วันเวลา</th><th>การทำรายการ</th><th>รายการ</th><th class="r">ยอดเดิม</th><th class="r">ยอดใหม่</th><th>ผู้ทำรายการ</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="nowrap">${x.changed_at ? T.fmtDT(x.changed_at) : '-'}</td><td class="nowrap">${DLOG_ACT[x.action] || h(x.action)}</td><td>${DAYL[x.item] || h(x.item || '')}</td><td class="r">${x.old_value == null ? '-' : dpF(x.old_value)}</td><td class="r">${x.new_value == null ? '-' : dpF(x.new_value)}</td><td>${h(x.user_name || '-')}</td></tr>`).join('')}</tbody></table></div>` : 'ยังไม่มีประวัติ'; })
+            .catch((e) => { const lg = q('#ddeLog'); if (lg) lg.textContent = 'โหลดประวัติไม่สำเร็จ: ' + T.parseErr(e).text; });
+          if (ro) return;
+          q('#ddeAll').onclick = () => { const all = DAYK.every(([k]) => sel(k)); DAYK.forEach(([k]) => { q(`[data-sel=${k}]`).checked = !all; }); };
+          const items = () => DAYK.map(([k]) => ({ item: k, sys: r.sys[k], amount: dpR2(N(k)), sel: sel(k) }));
+          const cur = (k) => (r.app[k] ? Number(r.app[k].edit_amount) : r.sys[k]);
+          const lost = (its) => its.filter((x) => r.app[x.item] && r.app[x.item].approved && Math.abs(Number(r.app[x.item].approved_amount) - x.amount) > 0.004 && !(act === 'approve' && x.sel)).map((x) => DAYL[x.item]);
+          let act = '';
+          const run = async (a) => { if (busy) return; act = a; const e = recalc(); showErr(e); if (e) return; const its = items();
+            if (a === 'save' && its.every((x) => Math.abs(x.amount - cur(x.item)) < 0.005)) { T.toast('ไม่มีการเปลี่ยนแปลง', 'warn'); return; }
+            if (a === 'approve' && !its.some((x) => x.sel)) return showErr('กรุณาเลือก ☐ อนุมัติ อย่างน้อย 1 รายการ');
+            if (a === 'unapprove' && !its.some((x) => x.sel && r.app[x.item] && r.app[x.item].approved)) return showErr('กรุณาเลือก ☐ รายการที่อนุมัติแล้ว เพื่อยกเลิกการอนุมัติ');
+            const ls = a === 'unapprove' ? [] : lost(its); const who = `${h(r.name)} · ${hlDMY(r.date)}`;
+            const msg = a === 'approve' ? `อนุมัติรายการประจำวันของ ${who}<br>${its.filter((x) => x.sel).map((x) => `• ${DAYL[x.item]} <b>${dpF(x.amount)}</b> บาท`).join('<br>')}`
+              : a === 'unapprove' ? `ยกเลิกการอนุมัติของ ${who}<br>${its.filter((x) => x.sel && r.app[x.item] && r.app[x.item].approved).map((x) => `• ${DAYL[x.item]}`).join('<br>')}<br><span class="xs muted">ยอดที่ใช้จะกลับเป็นยอดระบบเดิม</span>`
+              : `บันทึกยอดแก้ไขของ ${who} (ยังไม่อนุมัติ — สรุปสิ้นเดือนใช้ยอดระบบเดิมจนกว่าจะอนุมัติ)`;
+            if (!(await T.confirm(a === 'approve' ? 'บันทึกและอนุมัติ' : a === 'unapprove' ? 'ยกเลิกการอนุมัติ' : 'บันทึกการแก้ไข', msg + (ls.length ? `<div class="alert warn mt1">⚠ แก้ยอดรายการที่อนุมัติแล้ว → ยกเลิกอนุมัติเฉพาะ: ${ls.join(', ')}</div>` : ''), 'ยืนยัน', a === 'unapprove' ? 'btn-r' : a === 'approve' ? 'btn-g' : 'btn-o'))) return;
+            busy = true; $$('.modal-f .btn', el).forEach((b) => { b.disabled = true; });
+            try { T.loading(true); await T.auth('tnj_driver_day_save', { p_driver_id: r.dk.slice(2), p_date: r.date, p_items: its, p_action: a }, { silent: true });
+              T.toast(a === 'approve' ? 'บันทึกและอนุมัติแล้ว ✓' : a === 'unapprove' ? 'ยกเลิกการอนุมัติแล้ว' : 'บันทึกการแก้ไขแล้ว ✓', 'ok'); close(); await refresh(true); }
+            catch (er) { showErr((T.isNotInstalled(er) ? 'ต้องติดตั้ง SQL RUN-54 — ' : 'บันทึกไม่สำเร็จ: ') + T.parseErr(er).text); }
+            finally { busy = false; T.loading(false); $$('.modal-f .btn', el).forEach((b) => { b.disabled = false; }); } };
+          q('#ddeSave').onclick = () => run('save'); q('#ddeAp').onclick = () => run('approve'); q('#ddeUn').onclick = () => run('unapprove'); } }); };
     const openVdocs = async (r) => { if (!r) return;
       try { await loadMasters(); } catch (e) { return T.err(e); } if (!$('#dpBody')) return;
       const d = r.dk.startsWith('D:') ? (M.drivers || []).find((x) => 'D:' + x.id === r.dk) : null; const vs = [];
@@ -1829,11 +1903,14 @@
     const rDaily = () => { const st = S.d; const rows = dailyRows(st.from, st.to, st.drv); const t = totalOf(rows, ['trip', 'night', 'wait', 'adv', 'net']);
       $('#dpBody').innerHTML = `${filterBar('dd', st, { xls: true })}<div class="card dp-sec dp-sec-b"><div class="dp-sec-h"><span class="dp-no">1</span><h3>ตารางรายงานประจำวัน (รวมยอดตามคนขับ)</h3><span class="muted small">${rows.length} แถว · คนขับ 1 คน / 1 วัน = 1 แถว · คลิกแถวเพื่อดู JOB</span></div>
         <div class="tbl-wrap"><table class="tbl dp-tbl" id="dpDaily"><thead><tr><th>ลำดับ</th><th>วันที่</th><th>ชื่อคนขับ</th><th class="r">ค่าเที่ยว (บาท)</th><th class="r">ค้างคืน (บาท)</th><th class="r">เบิกล่วงหน้า (บาท)</th><th class="r">เงินสุทธิ (บาท)</th><th>จัดการ</th></tr></thead><tbody>
-        ${rows.map((r, i) => `<tr class="click" data-di="${i}"><td class="c">${i + 1}</td><td class="nowrap">${hlDMY(r.date)}</td><td class="b">👤 ${h(r.name)}</td>${num(r.trip, 'dp-inc')}${num(r.night, 'dp-inc')}${num(r.adv, 'dp-ded')}${num(r.net, 'dp-net')}<td class="nowrap"><button class="btn btn-sm btn-p" data-dv="${i}" title="ดูรายละเอียด">👁 ดู</button> <button class="btn btn-sm" data-dvd="${i}" title="เอกสารประจำรถ">📁 เอกสารรถ</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">ไม่มีข้อมูลในช่วงวันที่เลือก</td></tr>'}
+        ${rows.map((r, i) => { const nAp = DAYK.filter(([k]) => r.app[k] && r.app[k].approved).length, nEd = DAYK.filter(([k]) => dayPendEdit(r.app[k], r.sys[k])).length, isD = r.dk.startsWith('D:');
+          return `<tr class="click" data-di="${i}"><td class="c">${i + 1}</td><td class="nowrap">${hlDMY(r.date)}</td><td class="b">👤 ${h(r.name)}${nAp || nEd || r.locked ? `<div class="dp-bdg">${r.locked ? '<span class="badge green" title="งวดนี้ยืนยันแล้ว">🔒</span>' : ''}${nAp ? `<span class="badge green" title="อนุมัติรายการประจำวันแล้ว ${nAp} รายการ (ใช้ยอดที่อนุมัติ)">✅ อนุมัติ ${nAp}/4</span>` : ''}${nEd ? `<span class="badge amber" title="แก้ไขแล้ว ${nEd} รายการ — รออนุมัติ (ยังใช้ยอดระบบ)">✏️ รออนุมัติ ${nEd}</span>` : ''}</div>` : ''}</td>${num(r.trip, 'dp-inc')}${num(r.night, 'dp-inc')}${num(r.adv, 'dp-ded')}${num(r.net, 'dp-net')}<td class="nowrap dp-act-d"><button class="btn btn-sm btn-p" data-dv="${i}" title="ดูรายละเอียด">👁 ดู</button><button class="btn btn-sm" data-dvd="${i}" title="เอกสารประจำรถ">📁 เอกสารรถ</button><button class="btn btn-sm btn-o" data-de="${i}" title="${isD ? 'แก้ไขยอดรายการประจำวัน' : 'ไม่มีคนขับในทะเบียน'}"${isD ? '' : ' disabled'}>✏️ แก้ไข</button><button class="btn btn-sm btn-g" data-da="${i}" title="${isD ? 'อนุมัติรายการประจำวัน' : 'ไม่มีคนขับในทะเบียน'}"${isD ? '' : ' disabled'}>✅ อนุมัติ</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">ไม่มีข้อมูลในช่วงวันที่เลือก</td></tr>'}
         ${rows.length ? `<tr class="dp-tot"><td colspan="3">รวมทั้งหมด</td>${num(t.trip)}${num(t.night)}${num(t.adv, 'dp-ded')}${num(t.net, 'dp-net')}<td></td></tr>` : ''}</tbody></table></div>
-        <div class="xs muted dp-note">ค่ารอรวมอยู่ในเงินสุทธิ (ค่ารอรวม ${dpF(t.wait)} บาท — ดูรายละเอียดเมื่อคลิกแถว) · เงินสุทธิรายวัน = ค่าเที่ยว + ค้างคืน + ค่ารอ − เบิกล่วงหน้า</div></div>`;
-      bindFilter('dd', st); $$('#dpDaily [data-di]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('[data-dvd]')) return; openDay(rows[+tr.dataset.di]); });
-      $$('#dpDaily [data-dvd]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openVdocs(rows[+b.dataset.dvd]); }); };
+        <div class="xs muted dp-note">ค่ารอรวมอยู่ในเงินสุทธิ (ค่ารอรวม ${dpF(t.wait)} บาท — ดูรายละเอียดเมื่อคลิกแถว) · เงินสุทธิรายวัน = ค่าเที่ยว + ค้างคืน + ค่ารอ − เบิกล่วงหน้า · ✅ อนุมัติแล้ว = ใช้ยอดที่อนุมัติ (ส่งต่อ สรุปสิ้นเดือน / Export) · ยังไม่อนุมัติ = ยอดระบบเดิม</div></div>`;
+      bindFilter('dd', st); $$('#dpDaily [data-di]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('[data-dvd],[data-de],[data-da]')) return; openDay(rows[+tr.dataset.di]); });
+      $$('#dpDaily [data-dvd]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openVdocs(rows[+b.dataset.dvd]); });
+      $$('#dpDaily [data-de]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openDayEdit(rows[+b.dataset.de], false); });
+      $$('#dpDaily [data-da]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openDayEdit(rows[+b.dataset.da], true); }); };
     const rPeriod = () => { const st = S.p; const rows = sumRows(st.from, st.to, st.drv, true); const t = totalOf(rows, SUMK); const full = dpIsFull(st.from, st.to);
       $('#dpBody').innerHTML = `${filterBar('pp', st, { period: true, xls: true })}<div class="card dp-sec dp-sec-g"><div class="dp-sec-h"><span class="dp-no">2</span><h3>สรุปสิ้นเดือน ${hlDMY(st.from)} – ${hlDMY(st.to)}</h3><span class="muted small">${full ? '✅ ครบงวด 26–25' : '⚠ ไม่ครบงวด — ไม่รวมเงินเดือน / โทรศัพท์ / ขั้นต่ำ'} · คนขับ 1 คน = 1 แถว</span></div>
         <div class="tbl-wrap"><table class="tbl dp-tbl dp-sum" id="dpSum"><thead><tr><th>ชื่อคนขับ</th><th class="r">เงินเดือน</th><th class="r">โทรศัพท์</th><th class="r">ค่าเที่ยว</th><th class="r">ค้างคืน</th><th class="r">ค่ารอ</th><th class="r">เงินเพิ่มขั้นต่ำ</th><th class="r">รายได้ก่อนหัก</th><th class="r">เบิกล่วงหน้า</th><th class="r">หักน้ำมัน</th><th class="r">ประกันสังคม</th><th class="r">เงินสุทธิ</th><th>จัดการ</th></tr></thead><tbody>
@@ -1894,7 +1971,8 @@
         txt: { border: B, alignment: { vertical: 'center' } }, inc: { border: B, numFmt: NF, font: { color: { rgb: '15803D' } } }, ded: { border: B, numFmt: NF, font: { color: { rgb: 'DC2626' } } },
         top: { border: B, numFmt: NF, font: { color: { rgb: 'B45309' }, bold: true } }, net: { border: B, numFmt: NF, font: { bold: true, color: { rgb: '166534' } }, fill: { patternType: 'solid', fgColor: { rgb: 'E8F8EE' } } },
         n: { border: B, numFmt: NF }, tot: { border: B, numFmt: NF, font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } } }, totT: { border: B, font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } } },
-        pend: { border: B, alignment: { horizontal: 'right' }, font: { color: { rgb: 'B45309' }, bold: true } }, pendN: { font: { color: { rgb: 'B45309' }, bold: true } } }; // local209
+        pend: { border: B, alignment: { horizontal: 'right' }, font: { color: { rgb: 'B45309' }, bold: true } }, pendN: { font: { color: { rgb: 'B45309' }, bold: true } }, // local209
+        apT: { border: B, font: { color: { rgb: '1E6FE8' }, bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'F1F7FF' } } }, apN: { border: B, numFmt: NF, font: { color: { rgb: '1E6FE8' }, bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'F1F7FF' } } } }; // local210
       const sheet = (aoa, styles, widths, merges) => { const ws = X.utils.aoa_to_sheet(aoa); aoa.forEach((row, R) => row.forEach((v, C) => { const a = X.utils.encode_cell({ r: R, c: C }); if (!ws[a]) ws[a] = { v: '', t: 's' }; const s = styles[R] && (Array.isArray(styles[R]) ? styles[R][C] : styles[R]); if (s) ws[a].s = s; }));
         ws['!cols'] = widths.map((w) => ({ wch: w })); if (merges) ws['!merges'] = merges; ws['!margins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }; return ws; };
       const issued = hlDMY(today); const range = `${hlDMY(from)} – ${hlDMY(to)}${dpIsFull(from, to) ? ' (ครบงวด 26–25)' : ' (ไม่ครบงวด)'}`; const wb = X.utils.book_new();
@@ -1917,11 +1995,14 @@
           aoa.push(['วันที่', 'JOB No.', 'ลูกค้า', 'ตู้', 'ทะเบียน', 'ค่าเที่ยว', 'ค้างคืน', 'ค่ารอ', 'รวมรายได้']); sty.push(ST.head);
           const us = r.units.slice().sort((a, b) => a.date.localeCompare(b.date)); const pTx = (pot) => (pot > 0 ? `รออนุมัติ (${dpF(pot)})` : 'รออนุมัติ'); // local209: ยังไม่เลือกเรียกเก็บ = รออนุมัติ (ไม่รวมในรายได้)
           us.forEach((u) => { aoa.push([hlDMY(u.date), u.job_no || u.bl_no, u.customer, u.container_no + (u.ct_no > 1 ? ` (ตู้ ${u.ct_no})` : ''), u.plate, u.trip, u.pend ? pTx(u.pot_night) : u.night, u.pend ? pTx(u.pot_wait) : u.wait, dpR2(u.trip + u.night + u.wait)]); sty.push([ST.txt, ST.txt, ST.txt, ST.txt, ST.txt, ST.inc, u.pend ? ST.pend : ST.inc, u.pend ? ST.pend : ST.inc, ST.net]); });
+          { const g = new Map(); (r.dayAdj || []).filter((x) => x.item !== 'adv' && Math.abs(x.d) > 0.004).forEach((x) => { if (!g.has(x.date)) g.set(x.date, []); g.get(x.date).push(x); }); // local210: ✅ อนุมัติรายวัน = ปรับยอดระบบ → ยอดอนุมัติ (ยอดรวม = ยอดที่ใช้ · ไม่นับซ้ำ)
+            [...g.keys()].sort().forEach((dt) => { const xs = g.get(dt); const dd = (k) => dpR2(xs.filter((x) => x.item === k).reduce((a, x) => a + x.d, 0)); aoa.push([hlDMY(dt), '✅ อนุมัติรายวัน', xs.map((x) => `${DAYL[x.item]} ${dpF(x.sys)} → ${dpF(x.amt)}`).join(' · '), '', '', dd('trip'), dd('night'), dd('wait'), dpR2(dd('trip') + dd('night') + dd('wait'))]); sty.push([ST.apT, ST.apT, ST.apT, ST.apT, ST.apT, ST.apN, ST.apN, ST.apN, ST.apN]); }); }
           aoa.push([`รวม ${us.length} เที่ยว`, '', '', '', '', r.trip, r.night, r.wait, dpR2(r.trip + r.night + r.wait)]); sty.push([ST.totT, ST.totT, ST.totT, ST.totT, ST.totT, ST.tot, ST.tot, ST.tot, ST.net]);
           { const pi = pendInfo(us); if (pi.n) { aoa.push([`⏳ รออนุมัติ ${pi.n} ตู้ — ค่ารอ / ค้างคืนที่รออนุมัติ ${dpF(pi.amt)} บาท (ยังไม่รวมในรายได้ · เลือก “เรียกเก็บลูกค้าได้ / ไม่ได้” ที่ ✅ ปิดงาน ของตู้)`]); sty.push([ST.pendN]); } }
           aoa.push([]); sty.push(null); aoa.push(['เบิกล่วงหน้า / ประกันสังคม']); sty.push([ST.sec, ST.sec, ST.sec, ST.sec, ST.sec]);
           aoa.push(['วันที่', 'งวด', 'เบิกล่วงหน้า', 'ประกันสังคม', 'หมายเหตุ']); sty.push(ST.head);
           r.items.forEach((i) => { aoa.push([hlDMY(i.item_date), dpPeriodLabel(dpPeriod(String(i.period_start).slice(0, 10))), Number(i.advance_amount) || 0, Number(i.social_security) || 0, i.note || '']); sty.push([ST.txt, ST.txt, ST.ded, ST.ded, ST.txt]); });
+          (r.dayAdj || []).filter((x) => x.item === 'adv' && Math.abs(x.d) > 0.004).sort((a, b) => a.date.localeCompare(b.date)).forEach((x) => { aoa.push([hlDMY(x.date), '✅ อนุมัติรายวัน', x.d, 0, `เบิกเงินล่วงหน้า ${dpF(x.sys)} → ${dpF(x.amt)}`]); sty.push([ST.apT, ST.apT, ST.apN, ST.apN, ST.apT]); }); // local210
           aoa.push(['รวม', '', r.adv, r.ss, '']); sty.push([ST.totT, ST.totT, ST.tot, ST.tot, ST.totT]);
           aoa.push([]); sty.push(null); aoa.push(['หักน้ำมันต่ำกว่าเกณฑ์ 3.00 กม./ลิตร (ส่วนต่าง × ราคาต่อลิตร)']); sty.push([ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec, ST.sec]);
           aoa.push(['วันที่', 'JOB / บิล', 'ทะเบียน', 'กม./ลิตร', 'ส่วนต่าง', 'ราคา/ลิตร', 'ยอดหัก', 'สถานะ']); sty.push(ST.head);
