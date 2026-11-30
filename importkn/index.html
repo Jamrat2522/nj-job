@@ -545,6 +545,13 @@ tbody tr:last-child td{border-bottom:none}
       <div class="item" data-view="decathlon" onclick="switchView('decathlon')">
         <span class="ic">📁</span><span class="lbl">Project Decathlon</span>
       </div>
+      <div class="sec">📦 MASTER</div>
+      <div class="item" data-view="permit-master" onclick="switchView('permit-master')">
+        <span class="ic">📑</span><span class="lbl">พิกัดใบอนุญาต</span>
+      </div>
+      <div class="item" data-view="hs-master" onclick="switchView('hs-master')">
+        <span class="ic">📑</span><span class="lbl">HS CODE</span>
+      </div>
       <div class="sec">SYSTEM</div>
       <div class="item" data-view="users" id="nav-users" onclick="switchView('users')">
         <span class="ic">👥</span><span class="lbl">ผู้ใช้งาน</span>
@@ -758,10 +765,12 @@ async function doLogin(username, password){
     department:u.department||'', role:u.role||'user', is_active:u.is_active
   });
   try{ await njAiMintTokens(uname, pass); }catch(e){ console.warn('[AI auth]', (e&&e.message)||e); }
+  try{ await pmLogin(uname, pass); }catch(e){ console.warn('[MASTER auth]', (e&&e.message)||e); }
   return CUR;
 }
 function doLogout(){
   setCurrentUser(null);
+  try{ pmLogout(); }catch(e){}
   try{ njAiClearTokens(); }catch(e){}
   location.reload();
 }
@@ -907,6 +916,8 @@ function switchView(v){
   else if (v==='borgwaner') borgRenderView();
   else if (v==='staedtler') staeRenderView();
   else if (v==='decathlon') decaRenderView();
+  else if (v==='permit-master') pmRenderView();
+  else if (v==='hs-master') hsmRenderView();
   else if (v==='users') loadUsersPage();
   else if (v==='settings') renderSettings();
 }
@@ -8477,7 +8488,7 @@ function cvtReset(){
 #grSummary .gr-banner.err{display:none}
 #grSummary .nj-issuebox{display:none}
 </style>
-<div id="njDeployVer">Deploy github local018</div>
+<div id="njDeployVer">Deploy github local020</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -13171,6 +13182,689 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       ['dragleave', 'drop'].forEach(t => el.addEventListener(t, e => { e.preventDefault(); el.classList.remove('over'); }));
       el.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files) decaAdd(b.k, e.dataTransfer.files); }); }
     render();
+  };
+})();
+</script>
+<style id="pm-style">
+/* ===== REPORT ALL — MASTER พิกัดใบอนุญาต (local019) · จำกัดเฉพาะ .pm-* ไม่กระทบโหมดอื่น ===== */
+.pm-view{position:relative;background:#fff;color:#1f2328;border-radius:16px;border:1px solid #e3e8ef;padding:20px 22px 18px;width:100%;box-sizing:border-box;font-size:14px}
+.pm-view *{box-sizing:border-box}
+.pm-head{background:#141c2e;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.pm-h1{color:#f5a524;font-weight:800;font-size:16px;margin-bottom:10px}
+.pm-h2{background:#3a3330;color:#ffd08a;font-weight:700;font-size:18px;border-radius:8px;padding:12px 16px}
+.pm-btns{display:flex;gap:10px;justify-content:flex-start;flex-wrap:nowrap;margin-bottom:12px}
+.pm-btn{border:0;border-radius:10px;padding:11px 20px;font-weight:800;font-size:14.5px;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.pm-btn:disabled{opacity:.55;cursor:not-allowed}
+.pm-btn.purple{background:#7c4dea}.pm-btn.purple:hover:not(:disabled){background:#6a3bd8}
+.pm-btn.blue{background:#0b84c6}.pm-btn.blue:hover:not(:disabled){background:#0872ab}
+.pm-btn.green{background:#0f9d6b}.pm-btn.green:hover:not(:disabled){background:#0c8559}
+.pm-btn.orange{background:#e07b12}.pm-btn.red{background:#d1242f}
+.pm-btn.ghost{background:#fff;color:#1f2328;border:1px solid #d0d7de}
+.pm-search{display:flex;gap:8px;margin-bottom:12px}
+.pm-sbox{flex:1;display:flex;align-items:center;gap:8px;border:1px solid #d0d7de;border-radius:10px;padding:0 14px;background:#fff;color:#57606a}
+.pm-sbox input{flex:1;border:0;outline:0;font-size:15px;padding:12px 0;background:transparent;color:#1f2328;font-family:inherit}
+.pm-sbox:focus-within{border-color:#0b84c6;box-shadow:0 0 0 3px rgba(11,132,198,.15)}
+.pm-clear{border:1px solid #d0d7de;background:#fff;color:#1f2328;border-radius:10px;padding:0 18px;font-size:15px;cursor:pointer;font-family:inherit}
+.pm-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.pm-kpi{border:0;border-radius:10px;padding:12px 8px;background:#eef2f8;color:#1d2a44;text-align:center;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:4px;outline:2px solid transparent;transition:outline-color .15s}
+.pm-kpi span{font-size:14.5px;font-weight:600}.pm-kpi b{font-size:24px;font-weight:800}
+.pm-kpi.none{background:#fff3cd;color:#8a4b08}
+.pm-kpi.on{background:#2563eb;color:#fff}.pm-kpi.none.on{background:#e07b12;color:#fff}
+.pm-kpi:hover:not(.on){outline-color:#93b4f5}
+.pm-msg{font-size:14px;margin:4px 0 10px;min-height:20px;color:#1a7f37}
+.pm-msg.err{color:#d1242f;font-weight:700}.pm-msg.info{color:#0b6aa6}
+.pm-tw{width:100%;max-height:calc(100vh - 380px);min-height:260px;overflow:auto;border-top:1px solid #eaeef2}
+.pm-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.pm-tbl th{position:sticky;top:0;z-index:1;background:#fff;text-align:left;font-weight:700;padding:10px 8px;border-bottom:1px solid #d0d7de;white-space:normal;line-height:1.25;vertical-align:bottom}
+.pm-tbl td{padding:8px 8px;border-bottom:1px solid #eef1f4;white-space:nowrap;vertical-align:middle;color:#1f2328;background:#fff}
+.pm-tbl th{color:#1f2328}
+.pm-tbl tbody tr:hover td{background:#f6f8fa}
+.pm-tbl td.n,.pm-tbl th.n{width:60px}.pm-tbl td.n{color:#57606a}.pm-tbl .c{text-align:center}.pm-tbl .mono{font-variant-numeric:tabular-nums}
+.pm-tbl td.ag{max-width:clamp(150px,20vw,360px);overflow:hidden;text-overflow:ellipsis}
+.pm-tbl .act{width:80px;text-align:center}
+.pm-y{display:inline-block;min-width:40px;padding:4px 10px;border-radius:7px;background:#dcf7e4;color:#1a7f37;font-weight:700}
+.pm-na{color:#8c959f}
+.pm-mode{display:inline-block;padding:4px 10px;border-radius:7px;background:#dcf7e4;color:#1a7f37;font-weight:700}
+.pm-nomode{display:inline-block;padding:4px 10px;border-radius:7px;background:#fff1e0;color:#c2410c;font-weight:700}
+.pm-st{font-size:12.5px;padding:2px 8px;border-radius:6px;background:#eef2f8;color:#1d2a44}.pm-st.upd{background:#fff3cd;color:#8a4b08}
+.pm-ib{border:0;background:transparent;cursor:pointer;padding:3px 4px;border-radius:6px;line-height:0}
+.pm-ib.edit{color:#c25e0a}.pm-ib.del{color:#d1242f}.pm-ib:hover{background:#f1f3f5}
+.pm-empty{text-align:center;color:#57606a;padding:28px!important}
+.pm-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;color:#57606a;font-size:13.5px}
+.pm-pg{display:flex;align-items:center;gap:6px}
+.pm-pg button{border:1px solid #d0d7de;background:#fff;border-radius:7px;min-width:32px;height:30px;cursor:pointer;font-family:inherit}
+.pm-pg button:disabled{opacity:.4;cursor:default}
+.pm-pg input{width:64px;height:30px;border:1px solid #d0d7de;border-radius:7px;text-align:center;font-family:inherit}
+.pm-view.busy .pm-tw{opacity:.6}
+.pm-drop{display:none;position:absolute;inset:0;border:3px dashed #0b84c6;border-radius:16px;background:rgba(11,132,198,.08);color:#0b6aa6;font-size:20px;font-weight:800;align-items:center;justify-content:center;pointer-events:none}
+.pm-view.drag .pm-drop{display:flex}
+.pm-ovl{position:fixed;inset:0;background:rgba(13,17,23,.55);display:flex;align-items:center;justify-content:center;z-index:9999}
+.pm-mdl{background:#fff;color:#1f2328;border-radius:14px;width:min(560px,94vw);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);font-size:14px}
+.pm-mdl.wide{width:min(980px,96vw)}
+.pm-mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #eaeef2;font-size:16px}
+.pm-x{border:0;background:transparent;font-size:24px;cursor:pointer;color:#57606a;line-height:1}
+.pm-mb{padding:14px 18px;overflow:auto}
+.pm-mb h4{margin:14px 0 6px;font-size:14px;color:#8a4b08}.pm-mb h4.err{color:#d1242f}
+.pm-mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #eaeef2}
+.pm-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pm-sum div{background:#f6f8fa;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.pm-sum div span{font-size:12.5px;color:#57606a}.pm-sum div b{font-size:18px}
+.pm-sum .ok b{color:#1a7f37}.pm-sum .warn b{color:#c25e0a}.pm-sum .err b{color:#d1242f}
+.pm-list{max-height:180px;overflow:auto;border:1px solid #eaeef2;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.7}
+.pm-list .old{color:#8c959f;text-decoration:line-through}.pm-more{color:#57606a}
+.pm-ck{display:flex;gap:8px;align-items:center;margin:8px 0 4px;font-weight:700}
+.pm-warn{margin-top:10px;color:#8a4b08;background:#fff8e6;border-radius:8px;padding:8px 10px}
+.pm-help{color:#57606a;margin:0 0 8px;line-height:1.6}
+.pm-ta{width:100%;min-height:300px;border:1px solid #d0d7de;border-radius:8px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:pre;resize:vertical}
+.pm-perr{color:#d1242f;font-weight:700;margin-top:8px;min-height:18px}
+.pm-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.pm-f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#57606a}
+.pm-f input,.pm-f select{border:1px solid #d0d7de;border-radius:8px;padding:9px 10px;font-size:14px;color:#1f2328;font-family:inherit;background:#fff}
+.pm-f input[readonly]{background:#f6f8fa}
+.pm-delrow{background:#fff1f0;border-radius:8px;padding:10px;margin:8px 0;color:#82071e;font-weight:700}
+.pm-tbl td.tx{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1600px){.pm-tbl{font-size:12.5px}.pm-tbl th,.pm-tbl td{padding-left:6px;padding-right:6px}.pm-tbl td.ag{max-width:132px}.pm-tbl td.tx{max-width:108px}
+  .pm-mode,.pm-nomode{padding:3px 6px;font-size:12px}.pm-y{min-width:32px;padding:3px 6px}.pm-tbl td.n,.pm-tbl th.n{width:34px}.pm-ib{padding:2px}}
+@media (max-width:900px){.pm-btns{flex-wrap:wrap}.pm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script id="pm-core">
+/* ===== REPORT ALL — MASTER พิกัดใบอนุญาต (local019) · CORE (ไม่มี DOM · ใช้ได้ทั้งหน้าเว็บและ Node test) =====
+   อ่าน Excel / CSV / PASTE ตรง ๆ (ไม่ใช้ AI / OCR) · เก็บทุกรหัสเป็น TEXT ตามต้นฉบับ (ไม่เติม/ไม่ตัดเลข 0) · EXPORT 7 คอลัมน์ตามไฟล์ต้นฉบับ */
+(function(root){
+  'use strict';
+  const HEAD = ['Tariff Classification(12 N)', 'Tariff Statistical Code (3N)', 'Company Tax Number(17A)', 'หน่วยงาน', 'IMPORT', 'EXPORT', 'MODE'];
+  const KEYS = ['tariff', 'stat', 'tax_no', 'agency', 'imp', 'exp', 'mode'];
+  const SHEET = 'MASTER พิกัดใบอนุญาต';
+  const str = v => (v == null ? '' : String(v));
+  const hk = v => str(v).toLowerCase().replace(/\s+/g, '');
+  const modeOf = (i, e) => (i === 'Y' && e === 'Y' ? 'IMPORT+EXPORT' : i === 'Y' ? 'IMPORT' : e === 'Y' ? 'EXPORT' : '');
+  // หัวตาราง: ต้องตรง 7 คอลัมน์ตามลำดับ (ไม่สนช่องว่าง / ตัวพิมพ์)
+  function checkHead(row){
+    const got = (row || []).slice(0, 7).map(str), bad = HEAD.map((h, i) => hk(got[i]) === hk(h) ? null : `คอลัมน์ ${'ABCDEFG'[i]}: ต้องเป็น "${h}" (พบ "${got[i] || ''}")`).filter(Boolean);
+    return { ok:!bad.length && (row || []).slice(7).every(v => str(v).trim() === ''), errors:bad.length ? bad : (row || []).slice(7).some(v => str(v).trim() !== '') ? ['มีคอลัมน์เกิน 7 คอลัมน์'] : [] };
+  }
+  const toRow = (a, idx) => { const o = { idx }; KEYS.forEach((k, i) => { o[k] = str(a[i]).trim(); }); return o; };
+  const isBlank = a => (a || []).every(v => str(v).trim() === '');
+  // ข้อความของเซลล์ตามที่แสดงในไฟล์: เซลล์ข้อความใช้ค่าเดิม · เซลล์ตัวเลขใช้ข้อความที่แสดง (แจ้งเตือน: เลข 0 ด้านหน้าอาจหายไปตั้งแต่ในไฟล์)
+  function cellText(c, warn, ref){ if(!c) return ''; if(c.t === 's' || c.t === 'str') return str(c.v); if(c.t === 'n'){ warn.push(ref); return str(c.w != null ? c.w : c.v); } if(c.t === 'b') return c.v ? 'TRUE' : 'FALSE'; return str(c.w != null ? c.w : c.v); }
+  // UPLOAD: XLSX / XLS / CSV → rows (Sheet ชื่อ MASTER พิกัดใบอนุญาต ถ้ามี ไม่งั้น Sheet แรก)
+  function readFile(XLSX, buf, name){
+    const isCsv = /\.csv$/i.test(name || '');
+    let wb; if(isCsv){ const txt = new TextDecoder('utf-8').decode(buf).replace(/^﻿/, ''); wb = XLSX.read(txt, { type:'string', raw:true }); }
+    else wb = XLSX.read(buf, { type:'array', cellText:true, cellDates:false });
+    const sn = wb.SheetNames.includes(SHEET) ? SHEET : wb.SheetNames[0], ws = wb.Sheets[sn];
+    if(!ws || !ws['!ref']) return { ok:false, sheet:sn, errors:['ไม่พบข้อมูลในไฟล์'], rows:[] };
+    const R = XLSX.utils.decode_range(ws['!ref']), warn = [], aoa = [];
+    for(let r = R.s.r; r <= R.e.r; r++){ const a = []; for(let c = 0; c <= Math.max(R.e.c, 6); c++){ const ref = XLSX.utils.encode_cell({ r, c }); a.push(cellText(ws[ref], warn, ref)); } aoa.push(a); }
+    const h = checkHead(aoa[0]); if(!h.ok) return { ok:false, sheet:sn, errors:h.errors, rows:[] };
+    const rows = []; for(let i = 1; i < aoa.length; i++) if(!isBlank(aoa[i])) rows.push(toRow(aoa[i], i + 1));
+    return { ok:true, sheet:sn, rows, numericCells:warn.filter(r => !/^[A-G]1$/.test(r)), errors:[] };
+  }
+  // PASTE จาก Excel: แยกบรรทัด / Tab · ถ้าบรรทัดแรกเป็นหัวตารางต้องตรง 7 คอลัมน์ · ไม่มีหัวตาราง = ทุกบรรทัดเป็นข้อมูล 7 คอลัมน์
+  function parsePaste(text){
+    const lines = str(text).replace(/\r\n?/g, '\n').split('\n'), aoa = lines.map(l => l.split('\t'));
+    while(aoa.length && isBlank(aoa[aoa.length - 1])) aoa.pop();
+    if(!aoa.length) return { ok:false, errors:['ยังไม่ได้วางข้อมูล'], rows:[], header:false };
+    let start = 0, header = false; if(/tariff/i.test(aoa[0][0] || '')){ const h = checkHead(aoa[0]); if(!h.ok) return { ok:false, errors:h.errors, rows:[], header:true }; start = 1; header = true; }
+    const errors = [], rows = [];
+    for(let i = start; i < aoa.length; i++){ if(isBlank(aoa[i])) continue; const a = aoa[i]; if(a.length > 7 && a.slice(7).some(v => str(v).trim() !== '')) errors.push(`บรรทัด ${i + 1}: มีมากกว่า 7 คอลัมน์`); else rows.push(toRow(a, i + 1)); }
+    return { ok:!errors.length, errors, rows, header };
+  }
+  // ตรวจเบื้องต้นฝั่งหน้าเว็บ (Server ตรวจซ้ำเสมอ)
+  function check(r){
+    const e = [], t = str(r.tariff).trim(), s = str(r.stat).trim(), x = str(r.tax_no).trim(), a = str(r.agency).trim(), i = str(r.imp).trim().toUpperCase(), ex = str(r.exp).trim().toUpperCase();
+    if(!t) e.push('ไม่มี Tariff Classification'); else if(!/^[0-9][0-9.]{0,14}$/.test(t) || t.replace(/\D/g, '').length > 12) e.push('Tariff Classification ไม่ถูกต้อง');
+    if(!s) e.push('ไม่มี Stat Code'); else if(!/^\d{3}$/.test(s)) e.push('Stat Code ต้องเป็นตัวเลข 3 หลัก');
+    if(!x) e.push('ไม่มี Company Tax Number'); else if(x.length > 100) e.push('Company Tax Number ยาวเกิน 100 ตัวอักษร');   // คงตามต้นฉบับ (ไฟล์จริงมีค่าเกิน 17 ตัวอักษร 15 รายการ)
+    if(!a) e.push('ไม่มีหน่วยงาน'); if(!['', 'Y'].includes(i)) e.push('IMPORT ต้องเป็น Y หรือว่าง'); if(!['', 'Y'].includes(ex)) e.push('EXPORT ต้องเป็น Y หรือว่าง');
+    return e;
+  }
+  const keyOf = r => [r.tariff, r.stat, r.tax_no, str(r.agency).replace(/\s+/g, ' ')].map(v => str(v).trim()).join('\u0001');
+  function dupKeys(rows){ const m = new Map(); for(const r of rows){ const k = keyOf(r); m.set(k, (m.get(k) || 0) + 1); } return [...m.values()].filter(n => n > 1).length; }
+  // EXPORT: 7 คอลัมน์ตามต้นฉบับ · ทุกเซลล์เป็น TEXT (รูปแบบ @) · Sheet "MASTER พิกัดใบอนุญาต"
+  function buildExport(XLSX, rows){
+    const ws = {}, n = rows.length;
+    HEAD.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r:0, c })] = { t:'s', v:h, z:'@', s:{ font:{ bold:true } } }; });
+    rows.forEach((r, i) => KEYS.forEach((k, c) => { ws[XLSX.utils.encode_cell({ r:i + 1, c })] = { t:'s', v:str(r[k]), z:'@' }; }));
+    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:n, c:6 } }); ws['!cols'] = [16, 14, 18, 44, 9, 9, 16].map(w => ({ wch:w }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, SHEET);
+    return XLSX.write(wb, { bookType:'xlsx', type:'array', compression:true });
+  }
+  const p2 = n => String(n).padStart(2, '0');
+  function bkk(d){ const t = new Date(new Date(d).getTime() + 7 * 3600e3); return { y:t.getUTCFullYear(), m:p2(t.getUTCMonth() + 1), d:p2(t.getUTCDate()), H:p2(t.getUTCHours()), M:p2(t.getUTCMinutes()) }; }
+  const fileName = (d = new Date()) => { const b = bkk(d); return `พิกัดใบอนุญาต_${b.y}${b.m}${b.d}_${b.H}${b.M}.xlsx`; };
+  const fmtDate = v => { if(!v) return '-'; const b = bkk(v); return `${b.d}/${b.m}/${b.y} ${b.H}:${b.M}`; };
+  const api = { VER:'local019', HEAD, KEYS, SHEET, modeOf, checkHead, readFile, parsePaste, check, keyOf, dupKeys, buildExport, fileName, fmtDate };
+  if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.PM_CORE = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="pm-ui">
+/* ===== REPORT ALL — MASTER พิกัดใบอนุญาต (local019) · UI =====
+   ข้อมูลถาวรใน Supabase (ตาราง rpa_permit_master แยกเฉพาะโหมดนี้) ผ่าน RPC ที่ตรวจสิทธิ์ที่ Backend (Token จาก Login REPORT ALL เดิม)
+   แสดงข้อมูลทันทีเมื่อเปิดเมนู · Pagination 100 แถว/หน้า · ไม่แตะโหมดอื่น */
+(function(){
+  'use strict';
+  const C = window.PM_CORE, TK = 'njl_pm_tok', SIZE = 100, CH = 2000;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const nf = n => Number(n || 0).toLocaleString('en-US');
+  const P = window.pmState = { mode:'', q:'', page:1, total:0, rows:[], stats:null, busy:false, admin:false, msg:'', loaded:false };
+  // ── Token (ออกตอน Login REPORT ALL เดิม · หมดอายุ 12 ชม. · ตรวจที่ Server ทุกคำขอ) ──
+  const tok = () => { try{ const t = JSON.parse(localStorage.getItem(TK) || 'null'); return t && t.exp > Date.now() ? t : null; } catch(e){ return null; } };
+  window.pmLogin = async function(u, p){ const { data, error } = await initSupabase().rpc('rpa_pm_login', { p_username:u, p_password:p });
+    if(error) throw new Error(error.message); if(!data || data.ok !== true) throw new Error('MASTER: ออกสิทธิ์ไม่สำเร็จ');
+    try{ localStorage.setItem(TK, JSON.stringify({ token:data.token, username:data.username, admin:!!data.admin, exp:Date.now() + 11.5 * 3600e3 })); } catch(e){} return true; };
+  window.pmLogout = function(){ try{ localStorage.removeItem(TK); } catch(e){} };
+  async function rpc(fn, args){ const t = tok(); if(!t) throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่');
+    const { data, error } = await initSupabase().rpc(fn, { p_token:t.token, ...args }); if(error) throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้: ' + error.message);
+    if(data && data.ok === false){ if(data.error === 'auth'){ window.pmLogout(); throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'); }
+      const M = { forbidden:'ลบได้เฉพาะ SUPER_ADMIN เท่านั้น', duplicate:'มีรายการ Tariff + Stat + Company Tax Number + หน่วยงาน นี้อยู่แล้ว', not_found:'ไม่พบรายการนี้ (อาจถูกลบไปแล้ว)', invalid:'ข้อมูลไม่ถูกต้อง: ' + ((data.errors || []).join(' · ')), mode_mismatch:'MODE ไม่ตรงกับ IMPORT / EXPORT' };
+      const e = new Error(M[data.error] || ('บันทึกไม่สำเร็จ (' + data.error + ')')); e.code = data.error; throw e; }
+    return data; }
+  const say = (m, t) => { P.msg = m; P.msgT = t || 'ok'; const el = $('pmMsg'); if(el){ el.className = 'pm-msg ' + P.msgT; el.textContent = m; } };
+  // ── โหลด KPI + ตาราง (คำนวณจากฐานข้อมูลจริงทุกครั้ง) ──
+  async function load(){
+    P.busy = true; paint();
+    try{ const [s, l] = await Promise.all([rpc('rpa_pm_stats', {}), rpc('rpa_pm_list', { p_mode:P.mode, p_q:P.q, p_offset:(P.page - 1) * SIZE, p_limit:SIZE })]);
+      P.stats = s; P.admin = !!s.admin; P.total = l.total; P.rows = l.rows; P.loaded = true;
+      say(`✓ MASTER ปัจจุบัน ${nf(s.total)} รายการ — มี MODE ${nf(s.total - s.none)} รายการ` + (P.mode || P.q ? ` · แสดงตามเงื่อนไข ${nf(l.total)} รายการ` : ''), 'ok'); }
+    catch(e){ P.rows = []; P.total = 0; say(e.message, 'err'); }
+    P.busy = false; paint();
+  }
+  const KPI = [['', 'ทั้งหมด', 'total', 'all'], ['IMPORT', 'IMPORT', 'import', 'imp'], ['EXPORT', 'EXPORT', 'export', 'exp'], ['IMPORT+EXPORT', 'IMPORT+EXPORT', 'both', 'both'], ['NONE', 'ยังไม่มี MODE', 'none', 'none']];
+  function paint(){
+    const v = $('pmView'); if(!v) return; const s = P.stats || {};
+    $('pmKpi').innerHTML = KPI.map(([m, l, k, c]) => `<button type="button" class="pm-kpi ${c} ${P.mode === m ? 'on' : ''}" data-mode="${m}"><span>${l}</span><b>${P.stats ? nf(s[k]) : '–'}</b></button>`).join('');
+    const pages = Math.max(1, Math.ceil(P.total / SIZE)), a = P.total ? (P.page - 1) * SIZE + 1 : 0, b = Math.min(P.total, P.page * SIZE), del = P.admin;
+    $('pmBody').innerHTML = P.rows.length ? P.rows.map((r, i) => `<tr data-id="${r.id}">
+      <td class="n">${nf(a + i)}</td><td class="mono">${esc(r.tariff)}</td><td class="mono">${esc(r.stat)}</td><td class="mono tx" title="${esc(r.tax_no)}">${esc(r.tax_no)}</td><td class="ag" title="${esc(r.agency)}">${esc(r.agency)}</td>
+      <td class="c">${r.imp === 'Y' ? '<span class="pm-y">Y</span>' : '<span class="pm-na">-</span>'}</td><td class="c">${r.exp === 'Y' ? '<span class="pm-y">Y</span>' : '<span class="pm-na">-</span>'}</td>
+      <td class="c">${r.mode ? `<span class="pm-mode">${esc(r.mode)}</span>` : '<span class="pm-nomode">ยังไม่มี MODE</span>'}</td>
+      <td class="mono">${esc(C.fmtDate(r.created_at))}</td><td>${r.updated_at ? `<span class="pm-st upd" title="แก้ไขล่าสุด ${esc(C.fmtDate(r.updated_at))} โดย ${esc(r.updated_by || '-')}">แก้ไขแล้ว</span>` : '<span class="pm-st new">บันทึกแล้ว</span>'}</td>
+      <td>${esc(r.created_by || '-')}</td>
+      <td class="act"><button type="button" class="pm-ib edit" data-act="edit" title="แก้ไข" aria-label="แก้ไข">${IC.edit}</button>${del ? `<button type="button" class="pm-ib del" data-act="del" title="ลบ" aria-label="ลบ">${IC.del}</button>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="12" class="pm-empty">${P.busy ? 'กำลังโหลดข้อมูล...' : P.loaded ? 'ไม่พบข้อมูล' : '-'}</td></tr>`;
+    $('pmPager').innerHTML = `<span>แสดง ${nf(a)}–${nf(b)} จาก ${nf(P.total)} รายการ</span><span class="pm-pg"><button type="button" data-pg="1" ${P.page <= 1 ? 'disabled' : ''}>«</button><button type="button" data-pg="${P.page - 1}" ${P.page <= 1 ? 'disabled' : ''}>‹</button>
+      <span>หน้า <input id="pmPageIn" type="number" min="1" max="${pages}" value="${P.page}"> / ${nf(pages)}</span><button type="button" data-pg="${P.page + 1}" ${P.page >= pages ? 'disabled' : ''}>›</button><button type="button" data-pg="${pages}" ${P.page >= pages ? 'disabled' : ''}>»</button></span>`;
+    v.classList.toggle('busy', P.busy); ['pmPaste', 'pmUpload', 'pmExport'].forEach(id => { const b = $(id); if(b) b.disabled = P.busy; });
+  }
+  const IC = { edit:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    del:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' };
+  // ── หน้าต่าง (Modal) ──
+  function modal(title, body, btns, wide){ close(); const o = document.createElement('div'); o.className = 'pm-ovl'; o.id = 'pmOvl';
+    o.innerHTML = `<div class="pm-mdl ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><div class="pm-mh"><b>${title}</b><button type="button" class="pm-x" data-x aria-label="ปิด">×</button></div><div class="pm-mb">${body}</div><div class="pm-mf">${btns}</div></div>`;
+    document.body.appendChild(o); o.addEventListener('click', e => { if(e.target === o || e.target.closest('[data-x]')) close(); }); return o; }
+  function close(){ const o = $('pmOvl'); if(o) o.remove(); }
+  const list = (arr, f, n = 50) => arr.length ? `<div class="pm-list">${arr.slice(0, n).map(f).join('')}${arr.length > n ? `<div class="pm-more">… และอีก ${nf(arr.length - n)} รายการ</div>` : ''}</div>` : '';
+  const rowTxt = r => `${esc(r.tariff)} · ${esc(r.stat)} · ${esc(r.tax_no)} · ${esc(r.agency)}`;
+  // ── นำเข้า (UPLOAD / PASTE): ตรวจที่ Server ก่อน → แสดงสรุป → ผู้ใช้ยืนยันรายการที่เปลี่ยน / MODE ไม่ตรง → บันทึก (ไม่ลบ MASTER เดิม) ──
+  async function importRows(rows, source, file, extra){
+    if(!rows.length){ say('ไม่พบข้อมูลที่จะบันทึก', 'err'); return; }
+    P.busy = true; paint(); say(`กำลังตรวจสอบ ${nf(rows.length)} รายการ...`, 'info');
+    const agg = { insert:0, skip:0, update:[], mode_mismatch:[], invalid:[], dup_in_file:[] };
+    try{ for(let i = 0; i < rows.length; i += CH){ const r = await rpc('rpa_pm_preview', { p_rows:rows.slice(i, i + CH) }); agg.insert += r.insert; agg.skip += r.skip; ['update', 'mode_mismatch', 'invalid', 'dup_in_file'].forEach(k => agg[k].push(...r[k])); } }
+    catch(e){ P.busy = false; paint(); say(e.message, 'err'); return; }
+    // Key ซ้ำข้ามชุดย่อย (ไฟล์ > 2,000 แถว) — ตรวจที่หน้าเว็บอีกชั้น
+    const seen = new Map(); for(const r of rows){ const k = C.keyOf(r); if(seen.has(k)){ if(!agg.dup_in_file.some(d => d.idx === r.idx)) agg.dup_in_file.push({ idx:r.idx, row:r }); } else seen.set(k, r.idx); }
+    P.busy = false; paint(); say(P.msg, P.msgT);
+    const dupIdx = new Set(agg.dup_in_file.map(d => d.idx)), badIdx = new Set(agg.invalid.map(d => d.idx));
+    const body = `<div class="pm-sum">${[['ทั้งหมดในไฟล์', rows.length], ['เพิ่มใหม่', agg.insert, 'ok'], ['ซ้ำทุกค่า (ข้าม)', agg.skip], ['Key เดิม ข้อมูลเปลี่ยน', agg.update.length, agg.update.length ? 'warn' : ''], ['MODE ในไฟล์ไม่ตรง', agg.mode_mismatch.length, agg.mode_mismatch.length ? 'warn' : ''], ['ข้อมูลไม่ถูกต้อง (ข้าม)', agg.invalid.length, agg.invalid.length ? 'err' : ''], ['Key ซ้ำในไฟล์ (ข้าม)', agg.dup_in_file.length, agg.dup_in_file.length ? 'err' : '']]
+        .map(([l, n, c]) => `<div class="${c || ''}"><span>${l}</span><b>${nf(n)}</b></div>`).join('')}</div>
+      ${extra || ''}
+      ${agg.update.length ? `<h4>Key เดิมแต่ IMPORT / EXPORT / MODE เปลี่ยน — ต้องยืนยันก่อนอัปเดต</h4>${list(agg.update, u => `<div>แถว ${esc(u.idx)}: ${rowTxt(u.row)} — <span class="old">${esc(u.before.mode || 'ไม่มี MODE')}</span> → <b>${esc(u.after.mode || 'ไม่มี MODE')}</b></div>`)}<label class="pm-ck"><input type="checkbox" id="pmCkUpd"> ยืนยันอัปเดต ${nf(agg.update.length)} รายการ (ไม่ติ๊ก = ข้าม ไม่เปลี่ยนข้อมูลเดิม)</label>` : ''}
+      ${agg.mode_mismatch.length ? `<h4>MODE ในไฟล์ไม่ตรงกับ IMPORT / EXPORT</h4>${list(agg.mode_mismatch, m => `<div>แถว ${esc(m.idx)}: ${rowTxt(m.row)} — ไฟล์ <span class="old">${esc(m.file_mode || '(ว่าง)')}</span> · ตาม IMPORT/EXPORT <b>${esc(m.mode || '(ว่าง)')}</b></div>`)}<label class="pm-ck"><input type="checkbox" id="pmCkMode"> ยืนยันบันทึก MODE ตาม IMPORT / EXPORT (ไม่ติ๊ก = ไม่บันทึกรายการเหล่านี้)</label>` : ''}
+      ${agg.invalid.length ? `<h4 class="err">ข้อมูลไม่ถูกต้อง — จะไม่ถูกบันทึก</h4>${list(agg.invalid, x => `<div>แถว ${esc(x.idx)}: ${esc((x.errors || []).join(' · '))}</div>`)}` : ''}
+      ${agg.dup_in_file.length ? `<h4 class="err">Key ซ้ำภายในไฟล์ — บันทึกเฉพาะรายการแรก</h4>${list(agg.dup_in_file, x => `<div>แถว ${esc(x.idx)}: ${rowTxt(x.row)}</div>`)}` : ''}`;
+    const can = agg.insert + agg.update.length + agg.mode_mismatch.length > 0;
+    const o = modal(source === 'paste' ? 'ตรวจสอบข้อมูลที่วาง' : 'ตรวจสอบไฟล์ MASTER' + (file ? ' — ' + esc(file) : ''), body,
+      `<button type="button" class="pm-btn ghost" data-x>ยกเลิก</button><button type="button" class="pm-btn green" id="pmDoSave" ${can ? '' : 'disabled'}>บันทึก</button>`, true);
+    o.querySelector('#pmDoSave').onclick = async () => {
+      const upd = o.querySelector('#pmCkUpd') && o.querySelector('#pmCkUpd').checked ? agg.update.map(u => u.id) : [], cm = !!(o.querySelector('#pmCkMode') && o.querySelector('#pmCkMode').checked);
+      close(); P.busy = true; paint(); const tot = { inserted:0, updated:0, skipped:0, invalid:0, mode_unconfirmed:0 };
+      try{ const send = rows.filter(r => !dupIdx.has(r.idx) && !badIdx.has(r.idx)); for(let i = 0; i < send.length; i += CH){ say(`กำลังบันทึก ${nf(Math.min(send.length, i + CH))}/${nf(send.length)} รายการ...`, 'info');
+          const r = await rpc('rpa_pm_apply', { p_rows:send.slice(i, i + CH), p_update_ids:upd, p_confirm_mode:cm, p_source:source, p_file:file || null }); Object.keys(tot).forEach(k => { tot[k] += r[k] || 0; }); }
+        P.busy = false; P.page = 1; await load();
+        say(`✓ บันทึกแล้ว: เพิ่มใหม่ ${nf(tot.inserted)} · อัปเดต ${nf(tot.updated)} · ข้าม ${nf(tot.skipped + agg.invalid.length + agg.dup_in_file.length + tot.mode_unconfirmed)} — MASTER ปัจจุบัน ${nf(P.stats && P.stats.total)} รายการ`, 'ok'); }
+      catch(e){ P.busy = false; paint(); say(e.message, 'err'); } };
+  }
+  function openPaste(){
+    const o = modal('PASTE ข้อมูลจาก Excel', `<p class="pm-help">คัดลอกจาก Excel แล้ววาง (Ctrl+V) — 7 คอลัมน์ตามลำดับ: ${C.HEAD.map(esc).join(' · ')} · มีหรือไม่มีหัวตารางก็ได้ (ถ้ามีต้องตรงทั้ง 7 คอลัมน์)</p>
+      <textarea id="pmPasteTx" class="pm-ta" spellcheck="false" placeholder="วางข้อมูลที่นี่"></textarea><div id="pmPasteErr" class="pm-perr"></div>`,
+      `<button type="button" class="pm-btn ghost" data-x>ยกเลิก</button><button type="button" class="pm-btn purple" id="pmPasteGo">บันทึก</button>`, true);
+    o.querySelector('#pmPasteTx').focus();
+    o.querySelector('#pmPasteGo').onclick = () => { const r = C.parsePaste(o.querySelector('#pmPasteTx').value);
+      if(!r.ok){ o.querySelector('#pmPasteErr').textContent = r.errors.slice(0, 5).join(' · '); return; } close(); importRows(r.rows, 'paste', null); };
+  }
+  async function readUpload(f){
+    if(!/\.(xlsx|xls|csv)$/i.test(f.name)){ say('รองรับเฉพาะไฟล์ XLSX / XLS / CSV', 'err'); return; }
+    try{ const r = C.readFile(XLSX, new Uint8Array(await f.arrayBuffer()), f.name);
+      if(!r.ok){ say(`${f.name}: หัวตารางไม่ตรงกับ MASTER พิกัดใบอนุญาต — ${r.errors.slice(0, 3).join(' · ')}`, 'err'); return; }
+      const extra = r.numericCells.length ? `<div class="pm-warn">⚠ พบเซลล์ที่เป็นตัวเลขใน Excel ${nf(r.numericCells.length)} เซลล์ (เช่น ${esc(r.numericCells.slice(0, 5).join(', '))}) — ใช้ค่าตามที่แสดงในไฟล์ ไม่เติมเลข 0 ให้</div>` : '';
+      await importRows(r.rows, 'import', f.name, extra); }
+    catch(e){ say(`${f.name}: อ่านไฟล์ไม่สำเร็จ — ${(e && e.message) || e}`, 'err'); }
+  }
+  async function doExport(){
+    P.busy = true; paint(); const all = [];
+    try{ let off = 0, total = Infinity; while(off < total){ const r = await rpc('rpa_pm_list', { p_mode:'', p_q:'', p_offset:off, p_limit:5000 }); total = r.total; all.push(...r.rows); off += 5000; say(`กำลังเตรียม EXPORT ${nf(all.length)}/${nf(total)} รายการ...`, 'info'); if(!r.rows.length) break; }
+      const u8 = C.buildExport(XLSX, all), a = document.createElement('a'), url = URL.createObjectURL(new Blob([u8], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.href = url; a.download = C.fileName(new Date()); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      P.busy = false; paint(); say(`✓ EXPORT ${nf(all.length)} รายการ — ${a.download}`, 'ok'); }
+    catch(e){ P.busy = false; paint(); say(e.message, 'err'); }
+  }
+  function openEdit(r){
+    const f = (k, l, v, ex) => `<label class="pm-f"><span>${l}</span><input id="pmE_${k}" value="${esc(v)}" ${ex || ''}></label>`;
+    const o = modal('แก้ไขรายการ MASTER', `<div class="pm-form">${f('tariff', C.HEAD[0], r.tariff, 'maxlength="15"')}${f('stat', C.HEAD[1], r.stat, 'maxlength="3"')}${f('tax_no', C.HEAD[2], r.tax_no, 'maxlength="17"')}${f('agency', C.HEAD[3], r.agency)}
+      <label class="pm-f"><span>IMPORT</span><select id="pmE_imp"><option value="Y" ${r.imp === 'Y' ? 'selected' : ''}>Y</option><option value="" ${r.imp !== 'Y' ? 'selected' : ''}>- (ว่าง)</option></select></label>
+      <label class="pm-f"><span>EXPORT</span><select id="pmE_exp"><option value="Y" ${r.exp === 'Y' ? 'selected' : ''}>Y</option><option value="" ${r.exp !== 'Y' ? 'selected' : ''}>- (ว่าง)</option></select></label>
+      <label class="pm-f"><span>MODE (คำนวณจาก IMPORT / EXPORT)</span><input id="pmE_mode" value="${esc(r.mode)}" readonly></label></div><div id="pmEditErr" class="pm-perr"></div>`,
+      `<button type="button" class="pm-btn ghost" data-x>ยกเลิก</button><button type="button" class="pm-btn orange" id="pmEditGo">บันทึก</button>`);
+    const sync = () => { o.querySelector('#pmE_mode').value = C.modeOf(o.querySelector('#pmE_imp').value, o.querySelector('#pmE_exp').value) || '(ไม่มี MODE)'; };
+    o.querySelector('#pmE_imp').onchange = sync; o.querySelector('#pmE_exp').onchange = sync; sync();
+    o.querySelector('#pmEditGo').onclick = async () => { const row = {}; ['tariff', 'stat', 'tax_no', 'agency', 'imp', 'exp'].forEach(k => { row[k] = o.querySelector('#pmE_' + k).value; }); row.mode = C.modeOf(row.imp, row.exp);
+      const e = C.check(row); if(e.length){ o.querySelector('#pmEditErr').textContent = e.join(' · '); return; }
+      try{ await rpc('rpa_pm_update', { p_id:r.id, p_row:row, p_confirm_mode:false }); close(); await load(); say(`✓ แก้ไขแล้ว: ${row.tariff} · ${row.stat}`, 'ok'); }
+      catch(err){ o.querySelector('#pmEditErr').textContent = err.message; } };
+  }
+  function openDel(r){
+    if(!P.admin){ say('ลบได้เฉพาะ SUPER_ADMIN เท่านั้น', 'err'); return; }
+    const o = modal('ยืนยันลบรายการ', `<p>ลบรายการนี้ออกจาก MASTER พิกัดใบอนุญาต?</p><div class="pm-delrow">${rowTxt(r)} · ${esc(r.mode || 'ไม่มี MODE')}</div><p class="pm-help">ข้อมูลก่อนลบจะถูกเก็บในประวัติ (ผู้ลบ / วันที่) เพื่อตรวจสอบย้อนหลัง</p><div id="pmDelErr" class="pm-perr"></div>`,
+      `<button type="button" class="pm-btn ghost" data-x>ยกเลิก</button><button type="button" class="pm-btn red" id="pmDelGo">ยืนยันลบ</button>`);
+    o.querySelector('#pmDelGo').onclick = async () => { try{ await rpc('rpa_pm_delete', { p_id:r.id }); close(); await load(); say(`✓ ลบแล้ว: ${r.tariff} · ${r.stat}`, 'ok'); } catch(e){ o.querySelector('#pmDelErr').textContent = e.message; } };
+  }
+  let tq = null;
+  window.pmRenderView = function(){
+    $('pageTitle').textContent = 'MASTER พิกัดใบอนุญาต'; $('pageSub').textContent = 'Tariff Classification + Stat Code + Company Tax Number + หน่วยงาน · IMPORT / EXPORT / MODE'; $('pageActions').innerHTML = '';
+    $('content').innerHTML = `<div class="pm-view" id="pmView">
+      <div class="pm-head"><div class="pm-h1">📦 MASTER</div><div class="pm-h2">📑 พิกัดใบอนุญาต</div></div>
+      <div class="pm-btns"><button type="button" class="pm-btn purple" id="pmPaste">📋 PASTE ข้อมูล</button><button type="button" class="pm-btn blue" id="pmUpload">⬆️ UPLOAD MASTER</button><button type="button" class="pm-btn green" id="pmExport">📥 EXPORT EXCEL MASTER</button>
+        <input type="file" id="pmFile" accept=".xlsx,.xls,.csv" hidden></div>
+      <div class="pm-search"><div class="pm-sbox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pmQ" type="search" placeholder="ค้นหา Tariff Classification (มีจุดหรือไม่มีจุด) · Stat Code · Company Tax Number · หน่วยงาน" value="${esc(P.q)}" autocomplete="off"></div><button type="button" class="pm-clear" id="pmClear">Clear</button></div>
+      <div class="pm-kpis" id="pmKpi"></div>
+      <div class="pm-msg ${P.msgT || 'ok'}" id="pmMsg">${esc(P.msg)}</div>
+      <div class="pm-tw"><table class="pm-tbl"><thead><tr><th class="n">ลำดับ</th><th>Tariff Classification (12 N)</th><th>Stat (3N)</th><th>Company Tax Number (17A)</th><th>หน่วยงาน</th><th class="c">IMPORT</th><th class="c">EXPORT</th><th class="c">MODE</th><th>วันที่บันทึก</th><th>สถานะ</th><th>บันทึกโดย</th><th class="act">จัดการ</th></tr></thead><tbody id="pmBody"></tbody></table></div>
+      <div class="pm-pager" id="pmPager"></div>
+      <div class="pm-drop" id="pmDrop">วางไฟล์ MASTER (XLSX / XLS / CSV) เพื่อ UPLOAD</div></div>`;
+    const v = $('pmView');
+    $('pmPaste').onclick = openPaste; $('pmUpload').onclick = () => $('pmFile').click(); $('pmExport').onclick = doExport;
+    $('pmFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) readUpload(f); };
+    $('pmKpi').onclick = e => { const b = e.target.closest('[data-mode]'); if(!b || P.busy) return; P.mode = b.dataset.mode; P.page = 1; load(); };
+    $('pmQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { P.q = e.target.value.trim(); P.page = 1; load(); }, 350); };
+    $('pmQ').onkeydown = e => { if(e.key === 'Enter'){ clearTimeout(tq); P.q = e.target.value.trim(); P.page = 1; load(); } };
+    $('pmClear').onclick = () => { clearTimeout(tq); $('pmQ').value = ''; P.q = ''; P.mode = ''; P.page = 1; load(); };
+    $('pmPager').onclick = e => { const b = e.target.closest('[data-pg]'); if(!b || b.disabled) return; P.page = +b.dataset.pg; load(); };
+    $('pmPager').onchange = e => { if(e.target.id !== 'pmPageIn') return; const n = Math.max(1, Math.min(Math.ceil(P.total / SIZE) || 1, Math.floor(+e.target.value || 1))); P.page = n; load(); };
+    $('pmBody').onclick = e => { const b = e.target.closest('[data-act]'); if(!b) return; const r = P.rows.find(x => String(x.id) === b.closest('tr').dataset.id); if(!r) return; if(b.dataset.act === 'edit') openEdit(r); else openDel(r); };
+    let dc = 0; v.addEventListener('dragenter', e => { e.preventDefault(); dc++; v.classList.add('drag'); }); v.addEventListener('dragover', e => e.preventDefault());
+    v.addEventListener('dragleave', () => { if(--dc <= 0){ dc = 0; v.classList.remove('drag'); } });
+    v.addEventListener('drop', e => { e.preventDefault(); dc = 0; v.classList.remove('drag'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f && !P.busy) readUpload(f); });
+    paint(); load();
+  };
+})();
+</script>
+<style id="hsm-style">
+/* ===== REPORT ALL — MASTER HS CODE (local020) · จำกัดเฉพาะ .hsm-* ไม่กระทบโหมดอื่น ===== */
+.hsm-view{position:relative;background:#fff;color:#1f2328;border-radius:16px;border:1px solid #e3e8ef;padding:20px 22px 18px;width:100%;box-sizing:border-box;font-size:14px}
+.hsm-view *{box-sizing:border-box}
+.hsm-head{background:#141c2e;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.hsm-h1{color:#f5a524;font-weight:800;font-size:16px;margin-bottom:10px}
+.hsm-h2{background:#3a3330;color:#ffd08a;font-weight:700;font-size:18px;border-radius:8px;padding:12px 16px}
+.hsm-btns{display:flex;gap:10px;justify-content:flex-start;flex-wrap:nowrap;margin-bottom:12px}
+.hsm-btn{border:0;border-radius:10px;padding:11px 20px;font-weight:800;font-size:14.5px;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.hsm-btn:disabled{opacity:.55;cursor:not-allowed}
+.hsm-btn.purple{background:#7c4dea}.hsm-btn.purple:hover:not(:disabled){background:#6a3bd8}
+.hsm-btn.blue{background:#0b84c6}.hsm-btn.blue:hover:not(:disabled){background:#0872ab}
+.hsm-btn.green{background:#0f9d6b}.hsm-btn.green:hover:not(:disabled){background:#0c8559}
+.hsm-btn.orange{background:#e07b12}.hsm-btn.red{background:#d1242f}
+.hsm-btn.ghost{background:#fff;color:#1f2328;border:1px solid #d0d7de}
+.hsm-search{display:flex;gap:8px;margin-bottom:12px}
+.hsm-sbox{flex:1;display:flex;align-items:center;gap:8px;border:1px solid #d0d7de;border-radius:10px;padding:0 14px;background:#fff;color:#57606a}
+.hsm-sbox input{flex:1;border:0;outline:0;font-size:15px;padding:12px 0;background:transparent;color:#1f2328;font-family:inherit}
+.hsm-sbox:focus-within{border-color:#0b84c6;box-shadow:0 0 0 3px rgba(11,132,198,.15)}
+.hsm-clear{border:1px solid #d0d7de;background:#fff;color:#1f2328;border-radius:10px;padding:0 18px;font-size:15px;cursor:pointer;font-family:inherit}
+.hsm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.hsm-kpi{border:0;border-radius:10px;padding:12px 8px;background:#eef2f8;color:#1d2a44;text-align:center;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:4px;outline:2px solid transparent;transition:outline-color .15s}
+.hsm-kpi span{font-size:14.5px;font-weight:600}.hsm-kpi b{font-size:24px;font-weight:800}
+.hsm-kpi.none{background:#fff3cd;color:#8a4b08}
+.hsm-kpi.on{background:#2563eb;color:#fff}.hsm-kpi.none.on{background:#e07b12;color:#fff}
+.hsm-kpi:hover:not(.on){outline-color:#93b4f5}
+.hsm-msg{font-size:14px;margin:4px 0 10px;min-height:20px;color:#1a7f37}
+.hsm-msg.err{color:#d1242f;font-weight:700}.hsm-msg.info{color:#0b6aa6}
+.hsm-tw{width:100%;max-height:calc(100vh - 380px);min-height:260px;overflow:auto;border-top:1px solid #eaeef2}
+.hsm-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.hsm-tbl th{position:sticky;top:0;z-index:1;background:#fff;text-align:left;font-weight:700;padding:10px 8px;border-bottom:1px solid #d0d7de;white-space:normal;line-height:1.25;vertical-align:bottom}
+.hsm-tbl td{padding:8px 8px;border-bottom:1px solid #eef1f4;white-space:nowrap;vertical-align:middle;color:#1f2328;background:#fff}
+.hsm-tbl th{color:#1f2328}
+.hsm-tbl tbody tr:hover td{background:#f6f8fa}
+.hsm-tbl td.n,.hsm-tbl th.n{width:60px}.hsm-tbl td.n{color:#57606a}.hsm-tbl .c{text-align:center}.hsm-tbl .mono{font-variant-numeric:tabular-nums}
+.hsm-tbl td.ag{max-width:clamp(150px,20vw,360px);overflow:hidden;text-overflow:ellipsis}
+.hsm-tbl .act{width:80px;text-align:center}
+.hsm-y{display:inline-block;min-width:40px;padding:4px 10px;border-radius:7px;background:#dcf7e4;color:#1a7f37;font-weight:700}
+.hsm-na{color:#8c959f}
+.hsm-mode{display:inline-block;padding:4px 10px;border-radius:7px;background:#dcf7e4;color:#1a7f37;font-weight:700}
+.hsm-nomode{display:inline-block;padding:4px 10px;border-radius:7px;background:#fff1e0;color:#c2410c;font-weight:700}
+.hsm-st{font-size:12.5px;padding:2px 8px;border-radius:6px;background:#eef2f8;color:#1d2a44}.hsm-st.upd{background:#fff3cd;color:#8a4b08}
+.hsm-ib{border:0;background:transparent;cursor:pointer;padding:3px 4px;border-radius:6px;line-height:0}
+.hsm-ib.edit{color:#c25e0a}.hsm-ib.del{color:#d1242f}.hsm-ib:hover{background:#f1f3f5}
+.hsm-empty{text-align:center;color:#57606a;padding:28px!important}
+.hsm-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;color:#57606a;font-size:13.5px}
+.hsm-pg{display:flex;align-items:center;gap:6px}
+.hsm-pg button{border:1px solid #d0d7de;background:#fff;border-radius:7px;min-width:32px;height:30px;cursor:pointer;font-family:inherit}
+.hsm-pg button:disabled{opacity:.4;cursor:default}
+.hsm-pg input{width:64px;height:30px;border:1px solid #d0d7de;border-radius:7px;text-align:center;font-family:inherit}
+.hsm-view.busy .hsm-tw{opacity:.6}
+.hsm-drop{display:none;position:absolute;inset:0;border:3px dashed #0b84c6;border-radius:16px;background:rgba(11,132,198,.08);color:#0b6aa6;font-size:20px;font-weight:800;align-items:center;justify-content:center;pointer-events:none}
+.hsm-view.drag .hsm-drop{display:flex}
+.hsm-ovl{position:fixed;inset:0;background:rgba(13,17,23,.55);display:flex;align-items:center;justify-content:center;z-index:9999}
+.hsm-mdl{background:#fff;color:#1f2328;border-radius:14px;width:min(560px,94vw);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);font-size:14px}
+.hsm-mdl.wide{width:min(980px,96vw)}
+.hsm-mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #eaeef2;font-size:16px}
+.hsm-x{border:0;background:transparent;font-size:24px;cursor:pointer;color:#57606a;line-height:1}
+.hsm-mb{padding:14px 18px;overflow:auto}
+.hsm-mb h4{margin:14px 0 6px;font-size:14px;color:#8a4b08}.hsm-mb h4.err{color:#d1242f}
+.hsm-mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #eaeef2}
+.hsm-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hsm-sum div{background:#f6f8fa;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.hsm-sum div span{font-size:12.5px;color:#57606a}.hsm-sum div b{font-size:18px}
+.hsm-sum .ok b{color:#1a7f37}.hsm-sum .warn b{color:#c25e0a}.hsm-sum .err b{color:#d1242f}
+.hsm-list{max-height:180px;overflow:auto;border:1px solid #eaeef2;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.7}
+.hsm-list .old{color:#8c959f;text-decoration:line-through}.hsm-more{color:#57606a}
+.hsm-ck{display:flex;gap:8px;align-items:center;margin:8px 0 4px;font-weight:700}
+.hsm-warn{margin-top:10px;color:#8a4b08;background:#fff8e6;border-radius:8px;padding:8px 10px}
+.hsm-help{color:#57606a;margin:0 0 8px;line-height:1.6}
+.hsm-ta{width:100%;min-height:300px;border:1px solid #d0d7de;border-radius:8px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:pre;resize:vertical}
+.hsm-perr{color:#d1242f;font-weight:700;margin-top:8px;min-height:18px}
+.hsm-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.hsm-f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#57606a}
+.hsm-f input,.hsm-f select{border:1px solid #d0d7de;border-radius:8px;padding:9px 10px;font-size:14px;color:#1f2328;font-family:inherit;background:#fff}
+.hsm-f input[readonly]{background:#f6f8fa}
+.hsm-delrow{background:#fff1f0;border-radius:8px;padding:10px;margin:8px 0;color:#82071e;font-weight:700}
+.hsm-tbl td.tx{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1600px){.hsm-tbl{font-size:12.5px}.hsm-tbl th,.hsm-tbl td{padding-left:6px;padding-right:6px}.hsm-tbl td.ag{max-width:132px}.hsm-tbl td.tx{max-width:108px}
+  .hsm-mode,.hsm-nomode{padding:3px 6px;font-size:12px}.hsm-y{min-width:32px;padding:3px 6px}.hsm-tbl td.n,.hsm-tbl th.n{width:34px}.hsm-ib{padding:2px}}
+@media (max-width:900px){.hsm-btns{flex-wrap:wrap}.hsm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hsm-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.hsm-btn.gray{background:#64748b}.hsm-btn.gray:hover:not(:disabled){background:#556274}
+.hsm-search{flex-wrap:nowrap}
+.hsm-sel{border:1px solid #d0d7de;border-radius:10px;padding:0 10px;font-size:14.5px;background:#fff;color:#1f2328;font-family:inherit;min-width:150px;max-width:190px}
+.hsm-sel.wide{min-width:190px;max-width:240px}
+.hsm-seq{border:1px solid #d0d7de;border-radius:10px;padding:0 12px;font-size:14.5px;width:110px;color:#1f2328;background:#fff;font-family:inherit}
+.hsm-sel:focus,.hsm-seq:focus{outline:0;border-color:#0b84c6;box-shadow:0 0 0 3px rgba(11,132,198,.15)}
+.hsm-info{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.hsm-count{font-size:13.5px;color:#57606a;white-space:nowrap}.hsm-count b{color:#1f2328}
+.hsm-tbl td.hs{font-weight:700}
+.hsm-tbl td.du{max-width:clamp(140px,18vw,320px);overflow:hidden;text-overflow:ellipsis}
+.hsm-tbl .act{width:120px;white-space:nowrap}
+.hsm-pill{border:0;border-radius:7px;padding:4px 12px;margin:0 3px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.hsm-pill.edit{background:#fff1e0;color:#c2410c}.hsm-pill.edit:hover{background:#ffe2bf}
+.hsm-pill.del{background:#ffe4e6;color:#d1242f}.hsm-pill.del:hover{background:#ffcdd2}
+.hsm-pager select{height:30px;border:1px solid #d0d7de;border-radius:7px;font-family:inherit;margin-left:4px}
+.hsm-sum{grid-template-columns:repeat(5,minmax(0,1fr))}
+.hsm-dt{width:100%;border-collapse:collapse;font-size:14px}.hsm-dt th{text-align:left;width:150px;color:#57606a;font-weight:600;padding:5px 8px}.hsm-dt td{padding:5px 8px;color:#1f2328}
+.hsm-dt tr.chg td{background:#fff8e6}.hsm-dt .old{color:#8c959f;text-decoration:line-through}
+.hsm-delrow .hsm-dt td{color:#82071e;font-weight:700}
+.hsm-form{grid-template-columns:1fr 1fr}
+@media (max-width:1600px){.hsm-sel{min-width:120px;max-width:150px;font-size:13.5px}.hsm-sel.wide{min-width:150px;max-width:180px}.hsm-seq{width:90px}.hsm-pill{padding:3px 9px;margin:0 2px}}
+@media (max-width:1100px){.hsm-search{flex-wrap:wrap}.hsm-sbox{flex-basis:100%}}
+</style>
+<script id="hsm-core">
+/* ===== REPORT ALL — MASTER HS CODE (local020) · CORE (ไม่มี DOM · ใช้ได้ทั้งหน้าเว็บและ Node test) =====
+   อ่าน Excel / CSV / PASTE ตรง ๆ (ไม่ใช้ AI / OCR) · 5 คอลัมน์เป็น TEXT ตามต้นฉบับ (ไม่เติม/ไม่ตัดเลข 0 · DUTY RATE เก็บข้อความทั้งหมด) · EXPORT ตามไฟล์ต้นฉบับ */
+(function(root){
+  'use strict';
+  const HEAD = ['HS CODE', 'STAT CODE', 'DUTY RATE', 'PRIVILEGE CODE', 'SEQ'];
+  const KEYS = ['hs_code', 'stat_code', 'duty_rate', 'privilege_code', 'seq'];
+  const SHEET = 'MASTER', NC = HEAD.length, COLS = 'ABCDE';
+  const str = v => (v == null ? '' : String(v));
+  const hk = v => str(v).toLowerCase().replace(/\s+/g, '');
+  // หัวตาราง: ต้องตรง 5 คอลัมน์ตามลำดับ (ไม่สนช่องว่าง / ตัวพิมพ์) · ห้ามมีคอลัมน์เกิน
+  function checkHead(row){
+    const got = (row || []).slice(0, NC).map(str), bad = HEAD.map((h, i) => hk(got[i]) === hk(h) ? null : `คอลัมน์ ${COLS[i]}: ต้องเป็น "${h}" (พบ "${got[i] || ''}")`).filter(Boolean);
+    const extra = (row || []).slice(NC).some(v => str(v).trim() !== '');
+    return { ok:!bad.length && !extra, errors:bad.length ? bad : extra ? [`มีคอลัมน์เกิน ${NC} คอลัมน์`] : [] };
+  }
+  const toRow = (a, idx) => { const o = { idx }; KEYS.forEach((k, i) => { o[k] = str(a[i]).trim(); }); return o; };
+  const isBlank = a => (a || []).every(v => str(v).trim() === '');
+  // ข้อความของเซลล์ตามที่แสดงในไฟล์: เซลล์ข้อความใช้ค่าเดิม · เซลล์ตัวเลขใช้ข้อความที่แสดง + แจ้งเตือน (เลข 0 ด้านหน้าอาจหายไปตั้งแต่ในไฟล์ — ไม่เติมให้)
+  function cellText(c, warn, ref){ if(!c) return ''; if(c.t === 's' || c.t === 'str') return str(c.v); if(c.t === 'n'){ warn.push(ref); return str(c.w != null ? c.w : c.v); } if(c.t === 'b') return c.v ? 'TRUE' : 'FALSE'; return str(c.w != null ? c.w : c.v); }
+  // UPLOAD: XLSX / XLS / CSV → rows (Sheet "MASTER" ถ้ามี ไม่งั้น Sheet แรก)
+  function readFile(XLSX, buf, name){
+    const isCsv = /\.csv$/i.test(name || '');
+    let wb; if(isCsv){ const txt = new TextDecoder('utf-8').decode(buf).replace(/^﻿/, ''); wb = XLSX.read(txt, { type:'string', raw:true }); }
+    else wb = XLSX.read(buf, { type:'array', cellText:true, cellDates:false });
+    const sn = wb.SheetNames.includes(SHEET) ? SHEET : wb.SheetNames[0], ws = wb.Sheets[sn];
+    if(!ws || !ws['!ref']) return { ok:false, sheet:sn, errors:['ไม่พบข้อมูลในไฟล์'], rows:[], numericCells:[] };
+    const R = XLSX.utils.decode_range(ws['!ref']), warn = [], aoa = [], lastC = Math.max(R.e.c, NC - 1);
+    for(let r = R.s.r; r <= R.e.r; r++){ const a = []; for(let c = 0; c <= lastC; c++){ const ref = XLSX.utils.encode_cell({ r, c }); a.push(cellText(ws[ref], warn, ref)); } aoa.push(a); }
+    const h = checkHead(aoa[0]); if(!h.ok) return { ok:false, sheet:sn, errors:h.errors, rows:[], numericCells:[] };
+    const rows = []; for(let i = 1; i < aoa.length; i++) if(!isBlank(aoa[i])) rows.push(toRow(aoa[i], i + 1));
+    return { ok:true, sheet:sn, rows, cols:lastC + 1, numericCells:warn.filter(r => !/^[A-E]1$/.test(r)), errors:[] };
+  }
+  // PASTE จาก Excel: แยกบรรทัด / Tab · ถ้าบรรทัดแรกเป็นหัวตารางต้องตรง 5 คอลัมน์ · ไม่มีหัวตาราง = ทุกบรรทัดเป็นข้อมูล 5 คอลัมน์
+  function parsePaste(text){
+    const lines = str(text).replace(/\r\n?/g, '\n').split('\n'), aoa = lines.map(l => l.split('\t'));
+    while(aoa.length && isBlank(aoa[aoa.length - 1])) aoa.pop();
+    if(!aoa.length) return { ok:false, errors:['ยังไม่ได้วางข้อมูล'], rows:[], header:false };
+    let start = 0, header = false; if(/hs\s*code/i.test(aoa[0][0] || '')){ const h = checkHead(aoa[0]); if(!h.ok) return { ok:false, errors:h.errors, rows:[], header:true }; start = 1; header = true; }
+    const errors = [], rows = [];
+    for(let i = start; i < aoa.length; i++){ if(isBlank(aoa[i])) continue; const a = aoa[i];
+      if(a.length > NC && a.slice(NC).some(v => str(v).trim() !== '')) errors.push(`บรรทัด ${i + 1}: มีมากกว่า ${NC} คอลัมน์`); else rows.push(toRow(a, i + 1)); }
+    return { ok:!errors.length, errors, rows, header };
+  }
+  // ตรวจเบื้องต้นฝั่งหน้าเว็บ (Server ตรวจซ้ำเสมอด้วยเงื่อนไขเดียวกัน)
+  function check(r){
+    const e = [], h = str(r.hs_code).trim(), s = str(r.stat_code).trim(), d = str(r.duty_rate).trim(), p = str(r.privilege_code).trim(), q = str(r.seq).trim();
+    if(!h) e.push('ไม่มี HS CODE'); else if(!/^[0-9]+(\.[0-9]+)*$/.test(h) || h.replace(/\D/g, '').length > 12) e.push('HS CODE ต้องเป็นตัวเลข (มีจุดได้) ไม่เกิน 12 หลัก');
+    if(!s) e.push('ไม่มี STAT CODE'); else if(!/^\d{3}$/.test(s)) e.push('STAT CODE ต้องเป็นตัวเลข 3 หลัก');
+    if(!d) e.push('ไม่มี DUTY RATE'); else if(d.length > 200) e.push('DUTY RATE ยาวเกิน 200 ตัวอักษร');
+    if(!p) e.push('ไม่มี PRIVILEGE CODE'); else if(!/^[A-Z0-9]{2,10}$/.test(p)) e.push('PRIVILEGE CODE ต้องเป็นตัวอักษรพิมพ์ใหญ่/ตัวเลข 2-10 ตัว');
+    if(!q) e.push('ไม่มี SEQ'); else if(!/^\d{1,10}$/.test(q)) e.push('SEQ ต้องเป็นตัวเลข ไม่เกิน 10 หลัก');
+    return e;
+  }
+  // Key ซ้ำ = ข้อมูลครบทั้ง 5 คอลัมน์ (ไม่ใช้ HS CODE / SEQ ค่าเดียว)
+  const keyOf = r => KEYS.map(k => str(r[k]).trim()).join('\u0001');
+  function dupKeys(rows){ const m = new Map(); for(const r of rows){ const k = keyOf(r); m.set(k, (m.get(k) || 0) + 1); } return [...m.values()].filter(n => n > 1).length; }
+  // ค้นหา HS CODE มี/ไม่มีจุด — Normalize เฉพาะคำค้น (ไม่แก้ข้อมูล)
+  const qDigits = q => str(q).replace(/\D/g, '');
+  // EXPORT: 5 คอลัมน์ตามต้นฉบับ · ทุกเซลล์เป็น TEXT (รูปแบบ @) · Sheet "MASTER" · ไม่มีคอลัมน์จัดการ / วันที่ / Username
+  function buildExport(XLSX, rows){
+    const ws = {}, n = rows.length;
+    HEAD.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r:0, c })] = { t:'s', v:h, z:'@', s:{ font:{ bold:true } } }; });
+    for(let i = 0; i < n; i++){ const r = rows[i]; for(let c = 0; c < NC; c++) ws[XLSX.utils.encode_cell({ r:i + 1, c })] = { t:'s', v:str(r[KEYS[c]]), z:'@' }; }
+    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:n, c:NC - 1 } }); ws['!cols'] = [12, 11, 22, 16, 9].map(w => ({ wch:w }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, SHEET);
+    return XLSX.write(wb, { bookType:'xlsx', type:'array', compression:true });
+  }
+  const p2 = n => String(n).padStart(2, '0');
+  function bkk(d){ const t = new Date(new Date(d).getTime() + 7 * 3600e3); return { y:t.getUTCFullYear(), m:p2(t.getUTCMonth() + 1), d:p2(t.getUTCDate()), H:p2(t.getUTCHours()), M:p2(t.getUTCMinutes()) }; }
+  const fileName = (d = new Date()) => { const b = bkk(d); return `MASTER_HS_CODE_${b.y}${b.m}${b.d}_${b.H}${b.M}.xlsx`; };
+  const fmtDate = v => { if(!v) return '-'; const b = bkk(v); return `${b.d}/${b.m}/${b.y} ${b.H}:${b.M}`; };
+  const api = { VER:'local020', HEAD, KEYS, SHEET, checkHead, readFile, parsePaste, check, keyOf, dupKeys, qDigits, buildExport, fileName, fmtDate };
+  if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.HSM_CORE = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="hsm-ui">
+/* ===== REPORT ALL — MASTER HS CODE (local020) · UI =====
+   ข้อมูลถาวรใน Supabase (ตาราง rpa_hs_master แยกเฉพาะโหมดนี้) ผ่าน RPC rpa_hs_* ที่ตรวจสิทธิ์ที่ Backend
+   ใช้ Token เดียวกับ MASTER พิกัดใบอนุญาต (ออกตอน Login REPORT ALL เดิม) · แสดงข้อมูลทันทีเมื่อเปิดเมนู · Pagination (ไม่โหลด DOM ทั้งหมด) · ไม่แตะโหมดอื่น */
+(function(){
+  'use strict';
+  const C = window.HSM_CORE, TK = 'njl_pm_tok', CH = 2000, SIZES = [50, 100, 200, 500];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const nf = n => Number(n || 0).toLocaleString('en-US');
+  const H = window.hsmState = { q:'', stat:'', priv:'', duty:'', seq:'', distinct:false, page:1, size:100, total:0, rows:[], stats:null, busy:false, admin:false, msg:'', msgT:'ok', loaded:false };
+  const tok = () => { try{ const t = JSON.parse(localStorage.getItem(TK) || 'null'); return t && t.exp > Date.now() ? t : null; } catch(e){ return null; } };
+  const ERR = { forbidden:'ลบได้เฉพาะ SUPER_ADMIN เท่านั้น', duplicate:'มีรายการ HS CODE + STAT CODE + DUTY RATE + PRIVILEGE CODE + SEQ นี้อยู่แล้ว (ซ้ำครบ 5 คอลัมน์)',
+    not_found:'ไม่พบรายการนี้ (อาจถูกลบไปแล้ว)', confirm:'ต้องยืนยันก่อนแก้ไขรายการเดิม', rows:'จำนวนแถวต่อครั้งเกินกำหนด' };
+  async function rpc(fn, args){ const t = tok(); if(!t) throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่');
+    const { data, error } = await initSupabase().rpc(fn, { p_token:t.token, ...args }); if(error) throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้: ' + error.message);
+    if(data && data.ok === false){ if(data.error === 'auth'){ try{ window.pmLogout(); }catch(e){} throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'); }
+      const e = new Error(data.error === 'invalid' ? 'ข้อมูลไม่ถูกต้อง: ' + (data.errors || []).join(' · ') : (ERR[data.error] || ('บันทึกไม่สำเร็จ (' + data.error + ')'))); e.code = data.error; throw e; }
+    return data; }
+  const say = (m, t) => { H.msg = m; H.msgT = t || 'ok'; const el = $('hsmMsg'); if(el){ el.className = 'hsm-msg ' + H.msgT; el.textContent = m; } };
+  const filtered = () => !!(H.q || H.stat || H.priv || H.duty || H.seq || H.distinct);
+  // ── โหลด KPI + ตัวเลือก + ตาราง (คำนวณจากฐานข้อมูลจริงทุกครั้ง) ──
+  async function load(){
+    H.busy = true; paint();
+    try{ const [s, l] = await Promise.all([rpc('rpa_hs_stats', {}), rpc('rpa_hs_list', { p_q:H.q, p_stat:H.stat, p_priv:H.priv, p_duty:H.duty, p_seq:H.seq, p_distinct:H.distinct, p_offset:(H.page - 1) * H.size, p_limit:H.size })]);
+      H.stats = s; H.admin = !!s.admin; H.total = l.total; H.rows = l.rows; H.loaded = true;
+      say(`✓ MASTER HS CODE ปัจจุบัน ${nf(s.total)} รายการ · HS CODE ไม่ซ้ำ ${nf(s.hs)} พิกัด`, 'ok'); }
+    catch(e){ H.rows = []; H.total = 0; say(e.message, 'err'); }
+    H.busy = false; paint();
+  }
+  const KPI = [['all', 'รายการทั้งหมด', 'total'], ['HS', 'HS CODE ไม่ซ้ำ', 'hs'], ['000', 'STAT CODE 000', 'stat000'], ['090', 'STAT CODE 090', 'stat090']];
+  const kOn = k => k === 'all' ? !H.distinct && !H.stat : k === 'HS' ? H.distinct : H.stat === k;
+  const opts = (arr, cur, all) => `<option value="">${all}</option>` + (arr || []).map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('') + (cur && !(arr || []).includes(cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '');
+  function paint(){
+    const v = $('hsmView'); if(!v) return; const s = H.stats || {};
+    $('hsmKpi').innerHTML = KPI.map(([k, l, f]) => `<button type="button" class="hsm-kpi ${kOn(k) ? 'on' : ''}" data-k="${k}"><span>${l}</span><b>${H.stats ? nf(s[f]) : '–'}</b></button>`).join('');
+    $('hsmStat').innerHTML = opts(s.stats, H.stat, 'STAT CODE'); $('hsmPriv').innerHTML = opts(s.privs, H.priv, 'PRIVILEGE'); $('hsmDuty').innerHTML = opts(s.duties, H.duty, 'DUTY RATE');
+    const pages = Math.max(1, Math.ceil(H.total / H.size)), a = H.total ? (H.page - 1) * H.size + 1 : 0, b = Math.min(H.total, H.page * H.size), del = H.admin;
+    $('hsmCount').innerHTML = `ทั้งหมด <b>${H.stats ? nf(s.total) : '–'}</b> รายการ · หลังกรอง <b>${nf(H.total)}</b> รายการ${H.distinct ? ' (แสดงรายการแรกของแต่ละ HS CODE)' : ''}`;
+    $('hsmBody').innerHTML = H.rows.length ? H.rows.map((r, i) => `<tr data-id="${r.id}">
+      <td class="n">${nf(a + i)}</td><td class="mono hs">${esc(r.hs_code)}</td><td class="mono">${esc(r.stat_code)}</td><td class="du" title="${esc(r.duty_rate)}">${esc(r.duty_rate)}</td><td class="mono">${esc(r.privilege_code)}</td><td class="mono">${esc(r.seq)}</td>
+      <td class="mono">${esc(C.fmtDate(r.updated_at || r.created_at))}</td><td title="${r.updated_at ? esc('เพิ่มโดย ' + (r.created_by || '-') + ' · แก้ไขล่าสุดโดย ' + (r.updated_by || '-')) : ''}">${esc((r.updated_at ? r.updated_by : r.created_by) || '-')}</td>
+      <td class="act"><button type="button" class="hsm-pill edit" data-act="edit">แก้ไข</button>${del ? '<button type="button" class="hsm-pill del" data-act="del">ลบ</button>' : ''}</td></tr>`).join('')
+      : `<tr><td colspan="9" class="hsm-empty">${H.busy ? 'กำลังโหลดข้อมูล...' : H.loaded ? 'ไม่พบข้อมูล' : '-'}</td></tr>`;
+    $('hsmPager').innerHTML = `<span>แสดง ${nf(a)}–${nf(b)} จาก ${nf(H.total)} รายการ · <label>ต่อหน้า <select id="hsmSize">${SIZES.map(n => `<option ${n === H.size ? 'selected' : ''}>${n}</option>`).join('')}</select></label></span>
+      <span class="hsm-pg"><button type="button" data-pg="1" ${H.page <= 1 ? 'disabled' : ''}>«</button><button type="button" data-pg="${H.page - 1}" ${H.page <= 1 ? 'disabled' : ''}>‹</button>
+      <span>หน้า <input id="hsmPageIn" type="number" min="1" max="${pages}" value="${H.page}"> / ${nf(pages)}</span><button type="button" data-pg="${H.page + 1}" ${H.page >= pages ? 'disabled' : ''}>›</button><button type="button" data-pg="${pages}" ${H.page >= pages ? 'disabled' : ''}>»</button></span>`;
+    v.classList.toggle('busy', H.busy); ['hsmAdd', 'hsmPaste', 'hsmUpload', 'hsmExport'].forEach(id => { const x = $(id); if(x) x.disabled = H.busy; });
+  }
+  // ── หน้าต่าง (Modal) ──
+  function modal(title, body, btns, wide){ close(); const o = document.createElement('div'); o.className = 'hsm-ovl'; o.id = 'hsmOvl';
+    o.innerHTML = `<div class="hsm-mdl ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><div class="hsm-mh"><b>${title}</b><button type="button" class="hsm-x" data-x aria-label="ปิด">×</button></div><div class="hsm-mb">${body}</div><div class="hsm-mf">${btns}</div></div>`;
+    document.body.appendChild(o); o.addEventListener('click', e => { if(e.target === o || e.target.closest('[data-x]')) close(); }); return o; }
+  function close(){ const o = $('hsmOvl'); if(o) o.remove(); }
+  const list = (arr, f, n = 50) => arr.length ? `<div class="hsm-list">${arr.slice(0, n).map(f).join('')}${arr.length > n ? `<div class="hsm-more">… และอีก ${nf(arr.length - n)} รายการ</div>` : ''}</div>` : '';
+  const rowTxt = r => C.KEYS.map(k => esc(r[k])).join(' · ');
+  const detail = r => `<table class="hsm-dt">${C.HEAD.map((h, i) => `<tr><th>${h}</th><td>${esc(r[C.KEYS[i]])}</td></tr>`).join('')}${r.id ? `<tr><th>Record ID</th><td>${esc(r.id)}</td></tr><tr><th>บันทึกโดย</th><td>${esc(r.created_by || '-')} · ${esc(C.fmtDate(r.created_at))}</td></tr>` : ''}</table>`;
+  // ── นำเข้า (UPLOAD / PASTE): ตรวจที่ Server ก่อน → สรุป → ยืนยัน → เพิ่มเฉพาะรายการใหม่ (ซ้ำครบ 5 คอลัมน์ = ข้าม · ไม่ลบ/ไม่เขียนทับรายการเดิม) ──
+  async function importRows(rows, source, file, extra){
+    if(!rows.length){ say('ไม่พบข้อมูลที่จะบันทึก', 'err'); return; }
+    H.busy = true; paint(); say(`กำลังตรวจสอบ ${nf(rows.length)} รายการ...`, 'info');
+    const agg = { insert:0, skip:0, invalid:[], dup_in_file:[] };
+    try{ for(let i = 0; i < rows.length; i += CH){ const r = await rpc('rpa_hs_preview', { p_rows:rows.slice(i, i + CH) }); agg.insert += r.insert; agg.skip += r.skip; agg.invalid.push(...r.invalid); agg.dup_in_file.push(...r.dup_in_file);
+        say(`กำลังตรวจสอบ ${nf(Math.min(rows.length, i + CH))}/${nf(rows.length)} รายการ...`, 'info'); } }
+    catch(e){ H.busy = false; paint(); say(e.message, 'err'); return; }
+    // ซ้ำครบ 5 คอลัมน์ข้ามชุดย่อย (ไฟล์ > 2,000 แถว) — ตรวจที่หน้าเว็บอีกชั้น
+    const inDup = new Set(agg.dup_in_file.map(d => d.idx)), seen = new Map(); let crossNew = 0;
+    for(const r of rows){ const k = C.keyOf(r); if(seen.has(k)){ if(!inDup.has(r.idx)){ agg.dup_in_file.push({ idx:r.idx, row:r }); inDup.add(r.idx); crossNew++; } } else seen.set(k, r.idx); }
+    agg.insert = Math.max(0, agg.insert - crossNew);
+    H.busy = false; paint(); say(H.msg, H.msgT);
+    const badIdx = new Set(agg.invalid.map(d => d.idx));
+    const body = `<div class="hsm-sum">${[['ทั้งหมดในไฟล์', rows.length], ['เพิ่มใหม่', agg.insert, 'ok'], ['ซ้ำครบ 5 คอลัมน์ (ข้าม)', agg.skip], ['ข้อมูลไม่ถูกต้อง (ข้าม)', agg.invalid.length, agg.invalid.length ? 'err' : ''], ['ซ้ำภายในไฟล์ (ข้าม)', agg.dup_in_file.length, agg.dup_in_file.length ? 'err' : '']]
+        .map(([l, n, c]) => `<div class="${c || ''}"><span>${l}</span><b>${nf(n)}</b></div>`).join('')}</div>
+      <p class="hsm-help">บันทึกเพิ่มเฉพาะรายการใหม่ · ไม่ลบ ไม่แก้ไข และไม่ Merge รายการ MASTER เดิม · ข้อมูลที่ต่างกันแม้เพียงคอลัมน์เดียวจะเก็บเป็นรายการแยกตามต้นฉบับ</p>${extra || ''}
+      ${agg.invalid.length ? `<h4 class="err">ข้อมูลไม่ถูกต้อง — จะไม่ถูกบันทึก</h4>${list(agg.invalid, x => `<div>แถว ${esc(x.idx)}: ${esc((x.errors || []).join(' · '))}</div>`)}` : ''}
+      ${agg.dup_in_file.length ? `<h4 class="err">ซ้ำครบ 5 คอลัมน์ภายในไฟล์ — บันทึกเฉพาะรายการแรก</h4>${list(agg.dup_in_file, x => `<div>แถว ${esc(x.idx)}: ${rowTxt(x.row)}</div>`)}` : ''}`;
+    const o = modal(source === 'paste' ? 'ตรวจสอบข้อมูลที่วาง' : 'ตรวจสอบไฟล์ MASTER HS CODE' + (file ? ' — ' + esc(file) : ''), body,
+      `<button type="button" class="hsm-btn ghost" data-x>ยกเลิก</button><button type="button" class="hsm-btn green" id="hsmDoSave" ${agg.insert > 0 ? '' : 'disabled'}>บันทึก</button>`, true);
+    o.querySelector('#hsmDoSave').onclick = async () => {
+      close(); H.busy = true; paint(); const tot = { inserted:0, skipped:0, invalid:0 };
+      try{ const send = rows.filter(r => !inDup.has(r.idx) && !badIdx.has(r.idx));
+        for(let i = 0; i < send.length; i += CH){ say(`กำลังบันทึก ${nf(Math.min(send.length, i + CH))}/${nf(send.length)} รายการ...`, 'info');
+          const r = await rpc('rpa_hs_apply', { p_rows:send.slice(i, i + CH), p_source:source, p_file:file || null }); Object.keys(tot).forEach(k => { tot[k] += r[k] || 0; }); }
+        H.busy = false; H.page = 1; await load();
+        say(`✓ บันทึกแล้ว: เพิ่มใหม่ ${nf(tot.inserted)} · ข้าม ${nf(tot.skipped + agg.invalid.length + agg.dup_in_file.length)} — MASTER HS CODE ปัจจุบัน ${nf(H.stats && H.stats.total)} รายการ`, 'ok'); }
+      catch(e){ H.busy = false; paint(); say(e.message, 'err'); } };
+  }
+  function openPaste(){
+    const o = modal('PASTE ข้อมูลจาก Excel', `<p class="hsm-help">คัดลอกจาก Excel แล้ววาง (Ctrl+V) — 5 คอลัมน์ตามลำดับ: ${C.HEAD.map(esc).join(' · ')} · มีหรือไม่มีหัวตารางก็ได้ (ถ้ามีต้องตรงทั้ง 5 คอลัมน์)</p>
+      <textarea id="hsmPasteTx" class="hsm-ta" spellcheck="false" placeholder="วางข้อมูลที่นี่"></textarea><div id="hsmPasteErr" class="hsm-perr"></div>`,
+      `<button type="button" class="hsm-btn ghost" data-x>ยกเลิก</button><button type="button" class="hsm-btn purple" id="hsmPasteGo">ตรวจสอบและบันทึก</button>`, true);
+    o.querySelector('#hsmPasteTx').focus();
+    o.querySelector('#hsmPasteGo').onclick = () => { const r = C.parsePaste(o.querySelector('#hsmPasteTx').value);
+      if(!r.ok){ o.querySelector('#hsmPasteErr').textContent = r.errors.slice(0, 5).join(' · '); return; } close(); importRows(r.rows, 'paste', null); };
+  }
+  async function readUpload(f){
+    if(!/\.(xlsx|xls|csv)$/i.test(f.name)){ say('รองรับเฉพาะไฟล์ XLSX / XLS / CSV', 'err'); return; }
+    H.busy = true; paint(); say(`กำลังอ่านไฟล์ ${f.name}...`, 'info');
+    try{ await new Promise(r => setTimeout(r, 30)); const r = C.readFile(XLSX, new Uint8Array(await f.arrayBuffer()), f.name); H.busy = false; paint();
+      if(!r.ok){ say(`${f.name}: หัวตารางไม่ตรงกับ MASTER HS CODE (Sheet ${r.sheet || '-'}) — ${r.errors.slice(0, 3).join(' · ')}`, 'err'); return; }
+      const extra = r.numericCells.length ? `<div class="hsm-warn">⚠ พบเซลล์ที่เป็นตัวเลขใน Excel ${nf(r.numericCells.length)} เซลล์ (เช่น ${esc(r.numericCells.slice(0, 5).join(', '))}) — ใช้ค่าตามที่แสดงในไฟล์ ไม่เติมเลข 0 ให้</div>` : '';
+      await importRows(r.rows, 'import', f.name, `<div class="hsm-help">Sheet: <b>${esc(r.sheet)}</b> · ${r.cols} คอลัมน์</div>` + extra); }
+    catch(e){ H.busy = false; paint(); say(`${f.name}: อ่านไฟล์ไม่สำเร็จ — ${(e && e.message) || e}`, 'err'); }
+  }
+  async function doExport(){
+    H.busy = true; paint(); const all = [];
+    try{ let off = 0, total = Infinity; while(off < total){ const r = await rpc('rpa_hs_list', { p_q:'', p_stat:'', p_priv:'', p_duty:'', p_seq:'', p_distinct:false, p_offset:off, p_limit:5000 });
+        total = r.total; all.push(...r.rows); off += 5000; say(`กำลังเตรียม EXPORT ${nf(all.length)}/${nf(total)} รายการ...`, 'info'); if(!r.rows.length) break; }
+      await new Promise(r => setTimeout(r, 30));
+      const u8 = C.buildExport(XLSX, all), a = document.createElement('a'), url = URL.createObjectURL(new Blob([u8], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.href = url; a.download = C.fileName(new Date()); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      H.busy = false; paint(); say(`✓ EXPORT ${nf(all.length)} รายการ — ${a.download}`, 'ok'); }
+    catch(e){ H.busy = false; paint(); say(e.message, 'err'); }
+  }
+  // ── เพิ่ม / แก้ไข (5 คอลัมน์ · ตรวจซ้ำก่อนบันทึก · แก้ไขอ้างอิง Record ID และต้องยืนยัน) ──
+  function openForm(r){
+    const isNew = !r, v = r || {}, f = (k, i, ex) => `<label class="hsm-f"><span>${C.HEAD[i]}</span><input id="hsmF_${k}" value="${esc(v[k] || '')}" autocomplete="off" ${ex || ''}></label>`;
+    const o = modal(isNew ? 'เพิ่มข้อมูล MASTER HS CODE' : `แก้ไขรายการ MASTER HS CODE (Record ID ${esc(r.id)})`,
+      `<div class="hsm-form">${f('hs_code', 0, 'maxlength="15" inputmode="numeric" placeholder="เช่น 01012100"')}${f('stat_code', 1, 'maxlength="3" inputmode="numeric" placeholder="000"')}${f('duty_rate', 2, 'maxlength="200" placeholder="เช่น 5% | 3.75 THB/KGM"')}${f('privilege_code', 3, 'maxlength="10" placeholder="000 / ACN / AJ1 ..."')}${f('seq', 4, 'maxlength="10" inputmode="numeric"')}</div>
+      <p class="hsm-help">เก็บเป็นข้อความตามที่กรอก (ไม่เติม/ไม่ตัดเลข 0 · DUTY RATE เก็บข้อความทั้งหมด) · ห้ามซ้ำครบ 5 คอลัมน์กับรายการอื่น</p><div id="hsmFormErr" class="hsm-perr"></div>`,
+      `<button type="button" class="hsm-btn ghost" data-x>ยกเลิก</button><button type="button" class="hsm-btn green" id="hsmFormGo">บันทึก</button>`);
+    o.querySelector('#hsmF_hs_code').focus();
+    o.querySelector('#hsmFormGo').onclick = async () => {
+      const row = {}; C.KEYS.forEach(k => { row[k] = o.querySelector('#hsmF_' + k).value.trim(); }); const e = C.check(row), er = o.querySelector('#hsmFormErr');
+      if(e.length){ er.textContent = e.join(' · '); return; }
+      if(isNew){ try{ const x = await rpc('rpa_hs_save', { p_id:null, p_row:row, p_confirm:false }); close(); await load(); say(`✓ เพิ่มข้อมูลแล้ว: ${row.hs_code} · ${row.stat_code} · ${row.privilege_code} · ${row.seq} (Record ID ${x.row.id})`, 'ok'); }
+        catch(err){ er.textContent = err.message; } return; }
+      const ch = C.KEYS.filter(k => row[k] !== String(r[k] == null ? '' : r[k]));
+      if(!ch.length){ er.textContent = 'ไม่มีการเปลี่ยนแปลง'; return; }
+      confirmEdit(r, row, ch);
+    };
+  }
+  function confirmEdit(r, row, ch){
+    const o = modal(`ยืนยันแก้ไข Record ID ${esc(r.id)}`, `<p>ยืนยันแก้ไขรายการนี้เท่านั้น (ไม่กระทบรายการอื่นที่มี HS CODE เดียวกัน)</p>
+      <table class="hsm-dt">${C.KEYS.map((k, i) => `<tr class="${ch.includes(k) ? 'chg' : ''}"><th>${C.HEAD[i]}</th><td>${ch.includes(k) ? `<span class="old">${esc(r[k])}</span> → <b>${esc(row[k])}</b>` : esc(r[k])}</td></tr>`).join('')}</table><div id="hsmCfErr" class="hsm-perr"></div>`,
+      `<button type="button" class="hsm-btn ghost" id="hsmCfBack">ยกเลิก</button><button type="button" class="hsm-btn green" id="hsmCfGo">ยืนยันบันทึก</button>`);
+    o.querySelector('#hsmCfBack').onclick = () => close();
+    o.querySelector('#hsmCfGo').onclick = async () => { try{ await rpc('rpa_hs_save', { p_id:r.id, p_row:row, p_confirm:true }); close(); await load(); say(`✓ แก้ไขแล้ว: Record ID ${r.id} · ${row.hs_code} · ${row.stat_code}`, 'ok'); }
+      catch(e){ o.querySelector('#hsmCfErr').textContent = e.message; } };
+  }
+  function openDel(r){
+    if(!H.admin){ say('ลบได้เฉพาะ SUPER_ADMIN เท่านั้น', 'err'); return; }
+    const o = modal('ยืนยันลบรายการ', `<p>ลบเฉพาะรายการนี้ (Record ID ${esc(r.id)}) ออกจาก MASTER HS CODE? — รายการอื่นที่มี HS CODE เดียวกันจะไม่ถูกลบ</p><div class="hsm-delrow">${detail(r)}</div>
+      <p class="hsm-help">ข้อมูลก่อนลบจะถูกเก็บในประวัติ (ผู้ลบ / วันที่) เพื่อตรวจสอบย้อนหลัง</p><div id="hsmDelErr" class="hsm-perr"></div>`,
+      `<button type="button" class="hsm-btn ghost" data-x>ยกเลิก</button><button type="button" class="hsm-btn red" id="hsmDelGo">ยืนยันลบ</button>`);
+    o.querySelector('#hsmDelGo').onclick = async () => { try{ await rpc('rpa_hs_delete', { p_id:r.id }); close(); await load(); say(`✓ ลบแล้ว: Record ID ${r.id} · ${r.hs_code} · ${r.stat_code} · ${r.privilege_code} · ${r.seq}`, 'ok'); }
+      catch(e){ o.querySelector('#hsmDelErr').textContent = e.message; } };
+  }
+  let tq = null;
+  const reload = () => { H.page = 1; load(); };
+  window.hsmRenderView = function(){
+    $('pageTitle').textContent = 'MASTER — HS CODE'; $('pageSub').textContent = 'HS CODE · STAT CODE · DUTY RATE · PRIVILEGE CODE · SEQ'; $('pageActions').innerHTML = '';
+    $('content').innerHTML = `<div class="hsm-view" id="hsmView">
+      <div class="hsm-head"><div class="hsm-h1">📦 MASTER</div><div class="hsm-h2">📑 HS CODE</div></div>
+      <div class="hsm-btns"><button type="button" class="hsm-btn gray" id="hsmAdd">＋ เพิ่มข้อมูล</button><button type="button" class="hsm-btn purple" id="hsmPaste">📋 PASTE ข้อมูล</button><button type="button" class="hsm-btn blue" id="hsmUpload">⬆️ UPLOAD MASTER</button><button type="button" class="hsm-btn green" id="hsmExport">📥 EXPORT EXCEL MASTER</button>
+        <input type="file" id="hsmFile" accept=".xlsx,.xls,.csv" hidden></div>
+      <div class="hsm-kpis" id="hsmKpi"></div>
+      <div class="hsm-search"><div class="hsm-sbox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hsmQ" type="search" placeholder="ค้นหา HS CODE (มีจุดหรือไม่มีจุด)" value="${esc(H.q)}" autocomplete="off"></div>
+        <select id="hsmStat" class="hsm-sel" aria-label="STAT CODE"></select><select id="hsmPriv" class="hsm-sel" aria-label="PRIVILEGE CODE"></select><select id="hsmDuty" class="hsm-sel wide" aria-label="DUTY RATE"></select>
+        <input id="hsmSeq" class="hsm-seq" type="search" placeholder="SEQ" value="${esc(H.seq)}" inputmode="numeric" autocomplete="off"><button type="button" class="hsm-clear" id="hsmClear">Clear</button></div>
+      <div class="hsm-info"><div class="hsm-msg ${H.msgT || 'ok'}" id="hsmMsg">${esc(H.msg)}</div><div class="hsm-count" id="hsmCount"></div></div>
+      <div class="hsm-tw"><table class="hsm-tbl"><thead><tr><th class="n">ลำดับ</th><th>HS CODE</th><th>STAT CODE</th><th>DUTY RATE</th><th>PRIVILEGE CODE</th><th>SEQ</th><th>วันที่บันทึก</th><th>บันทึกโดย</th><th class="act">จัดการ</th></tr></thead><tbody id="hsmBody"></tbody></table></div>
+      <div class="hsm-pager" id="hsmPager"></div>
+      <div class="hsm-drop">วางไฟล์ MASTER HS CODE (XLSX / XLS / CSV) เพื่อ UPLOAD</div></div>`;
+    const v = $('hsmView');
+    $('hsmAdd').onclick = () => openForm(null); $('hsmPaste').onclick = openPaste; $('hsmUpload').onclick = () => $('hsmFile').click(); $('hsmExport').onclick = doExport;
+    $('hsmFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) readUpload(f); };
+    $('hsmKpi').onclick = e => { const b = e.target.closest('[data-k]'); if(!b || H.busy) return; const k = b.dataset.k;
+      if(k === 'all'){ H.distinct = false; H.stat = ''; } else if(k === 'HS') H.distinct = !H.distinct; else H.stat = H.stat === k ? '' : k; reload(); };
+    $('hsmQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { H.q = e.target.value.trim(); reload(); }, 350); };
+    $('hsmQ').onkeydown = e => { if(e.key === 'Enter'){ clearTimeout(tq); H.q = e.target.value.trim(); reload(); } };
+    $('hsmSeq').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { H.seq = e.target.value.trim(); reload(); }, 350); };
+    $('hsmSeq').onkeydown = e => { if(e.key === 'Enter'){ clearTimeout(tq); H.seq = e.target.value.trim(); reload(); } };
+    $('hsmStat').onchange = e => { H.stat = e.target.value; reload(); }; $('hsmPriv').onchange = e => { H.priv = e.target.value; reload(); }; $('hsmDuty').onchange = e => { H.duty = e.target.value; reload(); };
+    $('hsmClear').onclick = () => { clearTimeout(tq); $('hsmQ').value = ''; $('hsmSeq').value = ''; Object.assign(H, { q:'', stat:'', priv:'', duty:'', seq:'', distinct:false }); reload(); };
+    $('hsmPager').onclick = e => { const b = e.target.closest('[data-pg]'); if(!b || b.disabled) return; H.page = +b.dataset.pg; load(); };
+    $('hsmPager').onchange = e => { if(e.target.id === 'hsmSize'){ H.size = +e.target.value || 100; reload(); return; }
+      if(e.target.id !== 'hsmPageIn') return; H.page = Math.max(1, Math.min(Math.ceil(H.total / H.size) || 1, Math.floor(+e.target.value || 1))); load(); };
+    $('hsmBody').onclick = e => { const b = e.target.closest('[data-act]'); if(!b) return; const r = H.rows.find(x => String(x.id) === b.closest('tr').dataset.id); if(!r) return; if(b.dataset.act === 'edit') openForm(r); else openDel(r); };
+    let dc = 0; v.addEventListener('dragenter', e => { e.preventDefault(); dc++; v.classList.add('drag'); }); v.addEventListener('dragover', e => e.preventDefault());
+    v.addEventListener('dragleave', () => { if(--dc <= 0){ dc = 0; v.classList.remove('drag'); } });
+    v.addEventListener('drop', e => { e.preventDefault(); dc = 0; v.classList.remove('drag'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f && !H.busy) readUpload(f); });
+    paint(); load();
   };
 })();
 </script>
