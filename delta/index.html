@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <!-- Build Metadata (local316): เลข Version ของ Build นี้ — กำหนดที่บรรทัดนี้ที่เดียว ใช้ทั้งเว็บไซต์ (ป้ายมุมขวาบนอ่านจากที่นี่) -->
-<meta name="nj-build" content="local336">
+<meta name="nj-build" content="local337">
 <title>Mapping Export Hi-Tech HTML</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -5272,7 +5272,7 @@ async function _doExportSHELLRun(){
   files.forEach(f => (f.rows || []).forEach(r => allRows.push(r)));
   if(!allRows.length){ toast('ไม่พบ data rows ใน invoice (ทุก row เป็น subtotal?)', 'err'); return false; }
 
-  // THE SHELL AI (local306): Invoice / Date / Description / Qty. ใบขน / Amount / Currency มาจาก INVOICE PDF (AI) เท่านั้น
+  // THE SHELL AI (local306): Invoice / Date / Description / Amount / Currency มาจาก INVOICE PDF (AI) · Qty. ใบขน สินค้าน้ำมัน = Excel → Total Vol.(L) (local310 / local337)
   //   ไม่มี PDF / อ่านไม่ได้ / ข้อมูลไม่ตรง → หยุด Export (ไม่มีค่าจำลอง 100 / วันที่ Export / ค่าจาก Excel)
   const _ai = await shellAiExport(allRows);
   if(!_ai.ok){ toast(_ai.msg, 'err'); return false; }
@@ -5356,7 +5356,7 @@ async function _doExportSHELLRun(){
           mapSU(r.su),                                           // F หน่วยนับหีบห่อ — จาก L SU
           r.nw,                                                  // G Net W./Qty. Inv
           r.gw,                                                  // H Gross Weight
-          _p.qtyBK,                                              // I Qty. ใบขน — PDF Quantity ที่ยืนยันหน่วยแล้ว
+          _p.qtyBK,                                              // I Qty. ใบขน — local337: สินค้าน้ำมัน = Excel → Total Vol.(L) ของแถวที่จับคู่ (ค่าเดียวกับหน้าตรวจสอบ)
           _p.amount,                                             // J Amount — PDF Item Amount
           _p.currency,                                           // K Currency — PDF
           brand,                                                 // L Brand name — override จาก Brand Map
@@ -9583,7 +9583,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
  * ไม่มีปุ่มตรวจสอบ / ติ๊กยืนยัน / ยืนยันก่อน MAPPING — กดครั้งเดียวได้ไฟล์
  * local309: ตัดสินระดับ Invoice — Invoice ที่ผ่านครบ = ส่งออก · Invoice / ไฟล์ที่ไม่ผ่าน = ข้าม (ไม่เขียนลง Excel) พร้อมสรุปเลขที่และสาเหตุบนหน้าจอ
  *   ไม่มี Invoice ผ่านเลย = ไม่ Export · ตารางไฟล์แสดงเฉพาะไฟล์ที่ไม่สำเร็จ / ต้องตรวจสอบ (ไฟล์ที่สำเร็จซ่อน แต่ผล AI ยังอยู่) · Retry เฉพาะไฟล์ที่ล้มเหลว
- * PDF = แหล่งข้อมูลเดียวของ Invoice / Date / Description / Amount / Currency / Qty. ใบขน — ไม่มีค่าจำลอง (100 / วันที่ Export / Excel)
+ * PDF = แหล่งข้อมูลเดียวของ Invoice / Date / Description / Amount / Currency (Qty. ใบขน สินค้าน้ำมัน = Excel → Total Vol.(L) ตาม local310 / local337) — ไม่มีค่าจำลอง (100 / วันที่ Export / Excel)
  * ไม่มี OCR/QCR หรือระบบอ่านข้อความ PDF เก่า: pdf.js ใช้นับจำนวนหน้าเท่านั้น
  * Session (local307): Login หน้าเว็บ = nj_shell_login ที่ Server (ไม่มีรหัสผ่านใน Frontend) → ใช้ Token เดียวกันกับ AI ทันที (ไม่ต้อง Login AI ซ้ำ)
  *   ผู้ใช้ Supabase Auth → ใช้ JWT ของ Login เดิม · ทุก EXPORT ตรวจ Session/สิทธิ์ที่ Server ก่อน · Token เก็บในหน่วยความจำเท่านั้น
@@ -10051,7 +10051,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     //   ไม่ใช้ Qty จาก PDF / Delivery quantity / SU / Package / NW / GW · ไม่ปัดเศษ ไม่คำนวณใหม่ · ไม่มีค่า = แจ้งรายการนั้น ไม่ใส่ค่าอื่นแทน — ไม่มีการเลือก · ไม่ใช้ค่าจาก PDF / แถวอื่น / ยอดรวม · ไม่มีค่า = แจ้งเฉพาะรายการนี้
     const vol = i.ex ? num(i.ex.row.vol) : null;
     i.qtyVal = vol != null && vol > 0 ? vol : null; i.qtyUnit = 'L';
-    if(i.ex && i.qtyVal == null) errs.push(`ไม่พบ Total Vol.(L) — กรุณาตรวจสอบ Excel แถวที่ ${i.ex.row.srcRow}`);
+    if(i.ex && i.qtyVal == null) errs.push(`ไม่พบค่า Qty. ใบขน (Excel → Total Vol.(L)) ในแถว Excel ที่ ${i.ex.row.srcRow} — ไม่ส่งออก ไม่ใช้ค่าอื่นแทน กรุณาตรวจสอบ Excel`);
     i.errs = errs; i.info = info; i.state = errs.length ? 'bad' : 'ok';
   }
   function checkInvoice(m){
@@ -10357,7 +10357,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
           <td class="sai-num">${esc(i.it.qty1 || '')} ${esc(i.it.uom1 || '')}${i.it.qty2 ? `<div>${esc(i.it.qty2)} ${esc(i.it.uom2 || '')}</div>` : ''}<div class="sai-msg">${esc(i.it.price || '')} ${esc(i.it.price_ccy || '')}${i.it.price_uom ? ` / ${esc(i.it.price_per || 1)} ${esc(i.it.price_uom)}` : ''}</div></td>
           <td><input class="sai-in sai-num sai-w8" data-item="${esc(i.key)}" data-f="amount" value="${i.amount == null ? '' : esc(i.amount)}" ${lock}>${i.calc ? `<div class="sai-msg">คำนวณ ${fmt(i.calc.exp)}</div>` : ''}</td>
           <td><select class="sai-in" data-item="${esc(i.key)}" data-f="excelKey" ${lock}>${xo}</select>${i.ex ? `<div class="sai-msg">แถว ${esc(i.ex.row.srcRow)} · ${esc(i.how)}</div>` : ''}</td>
-          <td class="sai-num" data-qty="${i.qtyVal == null ? '' : i.qtyVal}">${i.qtyVal != null ? `${fmt(i.qtyVal, decs(i.qtyVal))}${i.qtyUnit ? ' ' + esc(i.qtyUnit) : ''}<div class="sai-msg">${i.ex ? `INV.xlsx แถว ${esc(i.ex.row.srcRow)} · Total Vol.(L)` : 'PDF · WEIGHT GROSS'}</div>` : (m.carton ? '' : '<span class="sai-e">ไม่พบ Total Vol.(L)</span>')}</td>
+          <td class="sai-num" data-qty="${i.qtyVal == null ? '' : i.qtyVal}">${i.qtyVal != null ? `${fmt(i.qtyVal, decs(i.qtyVal))}${i.qtyUnit ? ' ' + esc(i.qtyUnit) : ''}<div class="sai-msg">${i.ex ? `Excel → Total Vol.(L) · แถว ${esc(i.ex.row.srcRow)}` : 'PDF → WEIGHT GROSS'}</div>` : (m.carton ? '' : `<span class="sai-e">${i.ex ? 'ไม่พบ Excel → Total Vol.(L)' : 'ยังไม่จับคู่แถว Excel — ไม่มี Total Vol.(L)'}</span>`)}</td>
           <td><span class="sai-pill sai-${i.state === 'ok' ? 'ok' : 'bad'}">${i.state === 'ok' ? 'ผ่าน' : 'ไม่ผ่าน'}</span></td></tr>
           ${msgs ? `<tr class="sai-${i.state}r sai-msgr"><td></td><td colspan="9">${msgs}</td></tr>` : ''}`;
       });
@@ -10367,7 +10367,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         <div><span>ผ่าน</span><b class="sai-okc">${s.pass}</b></div><div><span>ผิดพลาด</span><b class="sai-bc">${s.bad}</b></div><div><span>อ่านไม่สำเร็จ (ไฟล์)</span><b class="sai-bc">${s.fail}</b></div>
         <div class="sai-wide"><span>TOTAL Amount</span><b>${amt}</b></div><div class="sai-wide"><span>TOTAL QTY</span><b>${kv(s.qty)}</b></div>
         <div class="sai-wide"><span>TOTAL NW / GW</span><b>${kv(s.nw)} / ${kv(s.gw)}</b></div></div>
-      <div class="sai-actions"><span class="sai-msg" id="sai-qtysrc">Qty. ใบขน: น้ำมัน = INV.xlsx → Total Vol.(L) · EMPTY CARTON = PDF → WEIGHT GROSS</span>
+      <div class="sai-actions"><span class="sai-msg" id="sai-qtysrc">Qty. ใบขน: สินค้าน้ำมัน = Excel → Total Vol.(L) · EMPTY CARTON = PDF → WEIGHT GROSS</span>
         ${hasBad ? `<button type="button" class="btn btn-ghost sai-mini" data-act="toggle">${only ? 'แสดงทุกรายการ' : 'แสดงเฉพาะที่มีปัญหา'}</button>` : ''}
         <span class="sai-msg">${hasBad ? (only ? 'แสดงเฉพาะรายการที่ต้องแก้ไข' : 'แสดงทุกรายการ') : 'ข้อมูลผ่านทั้งหมด'}</span></div>
       <div class="sai-scroll sai-prev"><table class="sai-tbl"><thead><tr><th>#</th><th>Invoice</th><th>Date</th><th>Item / Code</th><th>Description</th><th>Quantity / Price</th><th>Amount</th><th>แถว Excel</th><th>Qty. ใบขน</th><th>ผล</th></tr></thead><tbody>${body}</tbody></table></div>`;
