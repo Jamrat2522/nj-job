@@ -2211,6 +2211,9 @@
   T._blCalc = blCalc; T._blInvDoc = blInvDoc; T._blBillDoc = blBillDoc; T._blBillDocDB = blBillDocDB; // ใช้ทดสอบ
 
   async function pageBilling(page, r, opt = {}) {
+    // local207: $ / $$ จำกัดเฉพาะพื้นที่ของหน้านี้ — Popup 📂 เอกสาร INVOICE เดิม และ TAB 📋 รายการ INVOICE ใช้ฟังก์ชันเดียวกันพร้อมกันได้ โดยไม่ชน ID / ข้อมูลไม่ข้าม TAB
+    //   opt.embed = แสดงใน TAB (ไม่มีแถบเมนูย่อยของ Popup · เรียงเลข INVOICE ล่าสุดก่อน) · opt.pre = ข้อมูลที่โหลดไว้แล้ว (ไม่เรียกซ้ำ) · opt.onRows / opt.reg = แจ้งจำนวน / ให้ TAB สั่ง Refresh
+    const $ = (sel, root) => T.$(sel, root || page), $$ = (sel, root) => T.$$(sel, root || page);
     if (!T.isAdmin()) { page.innerHTML = '<div class="empty">เมนูนี้สำหรับ SUPER_ADMIN / ADMIN เท่านั้น</div>'; return; }
     if (!opt.popup) {
       if (r.seg[1] === 'inv') return blInvEditor(page, r.seg[2]);
@@ -2224,6 +2227,7 @@
           : '<div class="field"><label>สถานะ</label><select class="inp" id="blSt"><option value="">ทั้งหมด</option><option value="NOBILL">ยังไม่วางบิล</option><option value="BILLED">วางบิลแล้ว</option><option value="OPEN">ค้างชำระ</option><option value="OVER">เกินกำหนด</option><option value="PAID">ชำระแล้ว</option></select></div>'}
         <div class="field"><label>ตั้งแต่วันที่</label><input type="date" class="inp" id="blFrom"></div><div class="field"><label>ถึงวันที่</label><input type="date" class="inp" id="blTo"></div><div class="field"><label>&nbsp;</label><button class="btn btn-p" id="blGo">🔎 ค้นหา</button></div></div></div>
       ${tab === 'rep' ? '<div class="bl-kpis" id="blKpi"></div>' : ''}<div class="card"><div class="tbl-wrap"><table class="tbl bl-tbl" id="blList"><tbody><tr><td class="empty">กำลังโหลด...</td></tr></tbody></table></div><div class="pager" id="blSum"></div></div>`;
+    if (opt.embed) { const bt = $('#blTabs'); if (bt) bt.remove(); }
     const top = $('#blTop');
     if (tab === 'inv') top.innerHTML = '<button class="btn btn-p" id="blNewInv">💰 สร้าง INVOICE</button>';
     if (tab === 'bill') top.innerHTML = '<a class="btn btn-p" href="#/billing/bl/new" id="blNewBill">+ สร้างใบวางบิล</a>';
@@ -2252,13 +2256,16 @@
       $$('#blList [data-ipdf]').forEach((b) => b.onclick = async (e) => { e.stopPropagation(); try { T.loading(true); const d = await T.auth('tnj_inv_get', { p_id: b.dataset.ipdf }, { silent: true }); const co = (d.snapshot && d.snapshot.company) || d.company || {}; blPreview(blInvDoc(d.snapshot || d, co, d.status === 'DRAFT' ? 'DRAFT' : d.status === 'CANCELLED' ? 'ยกเลิก' : ''), d.invoice_no || 'INVOICE (ร่าง)'); } catch (er) { blErr(er); } finally { T.loading(false); } });
       $$('#blList [data-bpdf]').forEach((b) => b.onclick = async (e) => { e.stopPropagation(); try { T.loading(true); const d = await T.auth('tnj_bill_get', { p_id: b.dataset.bpdf }, { silent: true }); blPreview(blBillDoc(d, d.company || {}), d.billing_no); } catch (er) { blErr(er); } finally { T.loading(false); } }); };
     // เปิดเอกสารจาก Popup: INVOICE = หน้าต่างแก้ไขเดิม (ซ้อน Popup) · ใบวางบิล = หน้าเดิม
-    const openDoc = (href) => { const m1 = href.match(/^#\/billing\/inv\/(.+)$/); if (m1) { const m = T.modal({ title: '💰 INVOICE / ใบแจ้งหนี้', size: 'w bl-modal', noMask: true, body: '<div id="ivHost2"></div>' }); blInvEditor($('#ivHost2', m.el), m1[1], { modal: m, onChange: () => { load(); if (opt.onChange) opt.onChange(); } }); return; } opt.close(); location.hash = href; };
+    const openDoc = (href) => { const m1 = href.match(/^#\/billing\/inv\/(.+)$/); if (m1) { const m = T.modal({ title: '💰 INVOICE / ใบแจ้งหนี้', size: 'w bl-modal', noMask: true, body: '<div id="ivHost2"></div>', onClose: opt.embed ? () => load() : undefined }); blInvEditor($('#ivHost2', m.el), m1[1], { modal: m, onChange: () => { load(); if (opt.onChange) opt.onChange(); } }); return; } opt.close(); location.hash = href; };
     const load = async () => { const my = ++seq; const p = { q: F.q, status: tab === 'rep' ? '' : F.status, date_from: F.date_from, date_to: F.date_to };
-      try { const d = await T.auth(tab === 'inv' ? 'tnj_inv_list' : tab === 'bill' ? 'tnj_bill_list' : 'tnj_bill_report', { p }, { silent: true }); if (my !== seq || !$('#blList')) return; rows = d.rows || []; if (d.today) today = d.today;
+      try { const pre = opt.pre; opt.pre = null; const d = pre || await T.auth(tab === 'inv' ? 'tnj_inv_list' : tab === 'bill' ? 'tnj_bill_list' : 'tnj_bill_report', { p }, { silent: true }); if (my !== seq || !$('#blList')) return; rows = d.rows || []; if (d.today) today = d.today;
+        if (opt.embed && tab === 'inv') rows = rows.slice().sort((a, b) => (a.invoice_no ? 1 : 0) - (b.invoice_no ? 1 : 0) || String(b.invoice_no || '').localeCompare(String(a.invoice_no || '')) || String(b.created_at || '').localeCompare(String(a.created_at || ''))); // ร่าง (ยังไม่มีเลข) ก่อน แล้วเลข INVOICE ล่าสุด
+        if (opt.onRows) opt.onRows(rows, !p.q && !p.status && !p.date_from && !p.date_to);
         $('#blWarn').innerHTML = d.company_complete === false ? '<div class="alert warn mb1">⚠ ยังไม่ได้ตั้งค่าข้อมูลบริษัทให้ครบ — บันทึกร่างได้ แต่ POST / ออกเลข INVOICE ไม่ได้ · <a href="#/settings">⚙️ ไปตั้งค่าข้อมูลบริษัท</a></div>' : ''; draw(); }
       catch (e) { if (my !== seq) return; const t = $('#blList'); if (t) t.innerHTML = `<tbody><tr><td class="empty">${blMissing(e) ? 'ต้องติดตั้ง SQL RUN-31 ก่อนใช้งาน' : h(T.parseErr(e).text)} <button class="btn btn-sm" id="blRetry">ลองใหม่</button></td></tr></tbody>`; const rb = $('#blRetry'); if (rb) rb.onclick = load; } };
     const go = () => { F.q = $('#blQ').value.trim(); F.status = $('#blSt').value; F.date_from = $('#blFrom').value; F.date_to = $('#blTo').value; if (tab === 'rep' && rows.length && !F.q && !F.date_from && !F.date_to) draw(); load(); };
     $('#blGo').onclick = go; $('#blQ').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#blSt').onchange = () => { F.status = $('#blSt').value; if (tab === 'rep') draw(); else load(); };
+    if (opt.reg) opt.reg(load);
     const xb = $('#blXls'); if (xb) xb.onclick = async () => { const v = view(); if (!v.length) return T.toast('ไม่มีข้อมูลสำหรับ Export', 'warn'); try { T.loading(true); await ensureXlsx();
       const aoa = [['วันที่', 'เลข INVOICE', 'ลูกค้า', 'JOB', 'ยอดวางบิล', 'WHT', 'ยอดสุทธิ', 'รับชำระแล้ว', 'ค้างชำระ', 'Due Date', 'เกินกำหนด (วัน)', 'สถานะ', 'เลขใบวางบิล']]
         .concat(v.map((x) => [hlDMY(x.invoice_date), x.invoice_no, x.customer_name, (x.job_nos || []).join(', '), Number(x.subtotal), Number(x.wht_amount), Number(x.grand_total), Number(x.paid), Number(x.outstanding), hlDMY(x.due_date), Number(x.overdue_days) || 0, repSt(x)[0], x.billing_no || '']));
@@ -2277,7 +2284,7 @@
     const sa = T.session.role === 'SUPER_ADMIN'; // local197: 🗑 ลบ JOB ออกจากรายงาน = SUPER_ADMIN เท่านั้น
     let mode = 'draft', drafts = [], dseq = 0; // local177: draft = INVOICE ร่าง (ยังไม่ POST) · jobs = เลือก JOB ที่ปิดงานแล้ว
     page.innerHTML = `<div class="page-head"><div class="flex"><h1>📊 รายงานการวางบิล</h1><span class="badge amber" id="bpBadge">INVOICE ร่าง · ยังไม่ POST</span></div><div class="flex flex-wrap" id="bpActs"><button class="btn" id="bpBack" hidden>← กลับรายการร่าง</button><button class="btn btn-p" id="bpNew">+ สร้าง INVOICE</button><button class="btn btn-r" id="bpDel" disabled hidden>🗑 ลบที่เลือก (0)</button><button class="btn" id="bpRep">📂 เอกสาร INVOICE / ใบวางบิล</button><button class="btn btn-g" id="bpXls" hidden>📊 EXPORT EXCEL</button></div></div>
-      <div class="rc-tabs"><button class="rc-tab blue active" data-btab="wait">⏳ รอวางบิล <span class="rc-tc" id="bpTcW">…</span></button><button class="rc-tab blue" data-btab="notes">📑 ใบสรุปวางบิล <span class="rc-tc" id="bpTcN">…</span></button></div>
+      <div class="rc-tabs"><button class="rc-tab blue active" data-btab="wait">⏳ รอวางบิล <span class="rc-tc" id="bpTcW">…</span></button><button class="rc-tab blue" data-btab="notes">📑 ใบสรุปวางบิล <span class="rc-tc" id="bpTcN">…</span></button><button class="rc-tab blue" data-btab="invoices">📋 รายการ INVOICE <span class="rc-tc" id="bpTcI">…</span></button></div>
       <div class="card" id="bdCard"><div class="tbl-wrap"><table class="tbl bl-tbl" id="bdTbl"><thead><tr><th style="width:44px" class="c">ลำดับ</th><th>เลข INVOICE</th><th>วันที่</th><th>ลูกค้า</th><th>JOB</th><th class="r">ยอดรวม</th><th class="r">WHT</th><th class="r">ยอดสุทธิ</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="bdBody"><tr><td colspan="10" class="empty">กำลังโหลด...</td></tr></tbody></table></div><div class="bp-foot"><span class="xs muted">INVOICE ที่บันทึกร่าง / ย้อนกลับแก้ไข · POST แล้วย้ายไป 🧾 ใบเสร็จรับเงิน</span><span class="grow"></span><span class="pager" id="bdSum"></span></div></div>
       <div id="bpWrap" hidden><div class="card card-b bl-filter"><div class="flex flex-wrap"><div class="field"><label>ค้นหา</label><input class="inp" id="bpQ" placeholder="เลข JOB / ลูกค้า / B/L, BOOKING / INVOICE" autocomplete="off"></div>
         <div class="field"><label>ลูกค้า</label><select class="inp" id="bpCust"><option value="">ทั้งหมด</option></select></div>
@@ -2290,7 +2297,9 @@
         <div class="field"><label>สถานะ</label><select class="inp" id="bnSt"><option value="">ทั้งหมด</option><option value="ACTIVE">ใช้งาน</option><option value="CANCELLED">ยกเลิก</option></select></div><div class="field"><label>&nbsp;</label><button class="btn btn-p" id="bnGo">🔎 ค้นหา</button></div><div class="field"><label>&nbsp;</label><button class="btn" id="bnClr">✖ ล้างค้นหา</button></div>
         <div class="field"><label>แบบฟอร์ม PDF</label><select class="inp" id="bnForm">${BN_FORMS.map(([v, l]) => `<option value="${v}" ${v === bnFormGet() ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="field"><label>&nbsp;</label><a class="btn btn-p" href="#/billing/bl/new">+ สร้างใบสรุปวางบิล</a></div><div class="field"><label>&nbsp;</label><button class="btn btn-g" id="bnXls">📊 EXPORT EXCEL</button></div></div></div>
         <div class="card"><div class="tbl-wrap"><table class="tbl bl-tbl" id="bnTbl"><thead><tr><th>เลขที่ใบสรุปวางบิล</th><th>วันที่ออกเอกสาร</th><th>ลูกค้า</th><th class="c">จำนวน JOB</th><th class="c">จำนวน INVOICE</th><th class="r">ยอดรวม</th><th class="r">WHT 1%</th><th class="r">ยอดสุทธิ</th><th>จัดการ</th></tr></thead><tbody id="bnBody"><tr><td colspan="9" class="empty">กำลังโหลด...</td></tr></tbody></table></div>
-        <div class="bp-foot"><span class="xs muted">ใบสรุปวางบิลที่ออกแล้วทั้งหมด (NJTRBL) · 👁 ดู = หน้ารายละเอียดเดิม · PDF / พิมพ์ = เอกสารเดิม</span><span class="grow"></span><span class="pager" id="bnSum"></span></div></div></div>`; // local167: ซ่อนปุ่มนี้ (โค้ด / ฟังก์ชันเดิมคงไว้ · ใช้ + สร้าง INVOICE ด้านบน หรือ 💰 วางบิล รายแถว)
+        <div class="bp-foot"><span class="xs muted">ใบสรุปวางบิลที่ออกแล้วทั้งหมด (NJTRBL) · 👁 ดู = หน้ารายละเอียดเดิม · PDF / พิมพ์ = เอกสารเดิม</span><span class="grow"></span><span class="pager" id="bnSum"></span></div></div></div>
+      <div id="biPane" class="bi-pane" hidden></div>`;
+    { const ph = $('.page-head', page); if (ph) ph.insertAdjacentHTML('beforeend', `<span class="bl-ver" title="เวอร์ชันที่ใช้งาน">Deploy github ${h(T.C.APP_VERSION)}</span>`); } // local207: Version มุมขวาบน // local167: ซ่อนปุ่มนี้ (โค้ด / ฟังก์ชันเดิมคงไว้ · ใช้ + สร้าง INVOICE ด้านบน หรือ 💰 วางบิล รายแถว)
     const info = (x) => { const n = Number(x.container_count) || 1, d = Number(x.ct_draft) || 0, pz = Number(x.ct_posted) || 0; const inv = x.invoices || []; const posted = inv.filter((i) => i.status === 'POSTED'); const drafts = inv.filter((i) => i.status === 'DRAFT');
       const st = !d && !pz ? 'NONE' : pz >= n ? 'FULL' : pz ? 'PART' : 'DRAFT'; const sm = (k) => blR2(inv.reduce((a, i) => a + (Number(i[k]) || 0), 0));
       const pay = !posted.length ? '' : posted.every((i) => Number(i.paid) >= Number(i.grand_total) - 0.004) ? 'PAID' : posted.some((i) => Number(i.paid) > 0) ? 'PARTIAL' : 'UNPAID';
@@ -2375,8 +2384,14 @@
       $$('#bnBody [data-bnp]').forEach((b) => b.onclick = () => pdf(b.dataset.bnp, false)); $$('#bnBody [data-bnr]').forEach((b) => b.onclick = () => pdf(b.dataset.bnr, true)); };
     const loadNotes = async () => { const my = ++nseq; try { const d = await T.auth('tnj_bill_list', { p: { q: '', status: BN.st, date_from: BN.from, date_to: BN.to } }, { silent: true }); if (my !== nseq || !$('#bnBody')) return; notes = d.rows || []; drawNotes(); }
       catch (e) { if (my !== nseq) return; const tb = $('#bnBody'); if (tb) tb.innerHTML = `<tr><td colspan="9" class="empty">${blMissing(e) ? 'ต้องติดตั้ง SQL RUN-31 ก่อนใช้งาน' : h(T.parseErr(e).text)}</td></tr>`; } };
-    const setTabB = (t) => { ntab = t; const n = t === 'notes'; $$('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === t)); $('#bnPane').hidden = !n; $('#bpActs').style.display = n ? 'none' : ''; $('#bpBadge').style.display = n ? 'none' : '';
-      if (n) { $('#bdCard').hidden = true; $('#bpWrap').hidden = true; loadNotes(); } else setMode('jobs'); };
+    // local207: 📋 รายการ INVOICE — หน้าต่างรายการ INVOICE เดิม (pageBilling tab inv · tnj_inv_list เดิม) แสดงในหน้านี้โดยตรง · ไม่สร้าง Business Logic ใหม่
+    let biReload = null, biDone = false, biPre = null, biSeq = 0;
+    const biCnt = (n) => { const e = $('#bpTcI'); if (e) e.textContent = n; };
+    const biCount = async () => { const my = ++biSeq; try { const d = await T.auth('tnj_inv_list', { p: { q: '', status: '', date_from: '', date_to: '' } }, { silent: true }); if (my !== biSeq) return; if (!biDone) biPre = d; biCnt((d.rows || []).length); } catch (_) { if (my === biSeq) biCnt('-'); } };
+    const biShow = () => { const pn = $('#biPane'); if (!pn) return; if (biDone && biReload) return biReload(); biDone = true;
+      pageBilling(pn, { seg: [], q: { tab: 'inv' } }, { popup: true, embed: true, pre: biPre, close: () => setTabB('wait'), onChange: refresh, reg: (fn) => { biReload = fn; }, onRows: (rs, all) => { if (all) biCnt(rs.length); } }); biPre = null; };
+    const setTabB = (t) => { ntab = t; const n = t === 'notes', iv = t === 'invoices'; $$('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === t)); $('#bnPane').hidden = !n; $('#biPane').hidden = !iv; $('#bpActs').style.display = n || iv ? 'none' : ''; $('#bpBadge').style.display = n || iv ? 'none' : '';
+      if (n) { $('#bdCard').hidden = true; $('#bpWrap').hidden = true; loadNotes(); } else if (iv) { $('#bdCard').hidden = true; $('#bpWrap').hidden = true; biShow(); } else setMode('jobs'); };
     $$('[data-btab]').forEach((b) => b.onclick = () => setTabB(b.dataset.btab));
     { const bf = $('#bnForm'); if (bf) bf.onchange = () => bnFormSet(bf.value); }
     $('#bnGo').onclick = () => { BN.q = $('#bnQ').value.trim(); BN.st = $('#bnSt').value; BN.from = $('#bnFrom').value; BN.to = $('#bnTo').value; loadNotes(); }; $('#bnSt').onchange = () => $('#bnGo').click();
@@ -2385,8 +2400,8 @@
     $('#bnXls').onclick = async () => { const v = nView(); if (!v.length) return T.toast('ไม่มีข้อมูลสำหรับ Export', 'warn'); try { T.loading(true); await ensureXlsx();
         const aoa = [['เลขที่ใบสรุปวางบิล', 'วันที่ออกเอกสาร', 'ลูกค้า', 'จำนวน JOB', 'จำนวน INVOICE', 'ยอดรวม', 'WHT 1%', 'ยอดสุทธิ', 'สถานะ', 'INVOICE']].concat(v.map((x) => [x.billing_no, hlDMY(x.billing_date), x.customer_name, x.job_count != null ? Number(x.job_count) : '', x.invoice_count != null ? Number(x.invoice_count) : (x.invoice_nos || []).length, Number(x.amount_total), Number(x.wht_total), Number(x.net_total), x.status === 'CANCELLED' ? 'ยกเลิก' : 'ใช้งาน', (x.invoice_nos || []).join(', ')]));
         const ws = XLSX.utils.aoa_to_sheet(aoa); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ใบสรุปวางบิล'); XLSX.writeFile(wb, `ใบสรุปวางบิล_${flBkkToday()}.xlsx`); } catch (e) { T.toast('Export ไม่สำเร็จ', 'err'); } finally { T.loading(false); } };
-    loadNotes(); // นับจำนวนบนแท็บตั้งแต่เปิดหน้า
-    setMode('jobs'); loadDrafts(); T.subscribe('tnj:office', T.debounce(() => { if ($('#bpTbl') && !document.querySelector('.bl-modal')) { load(); loadDrafts(); loadNotes(); } }, 1500)); // local195: หน้าเริ่มต้น = ตาราง JOB ที่ปิดงานแล้ว / ยังไม่ออก INVOICE (เงื่อนไขเดิม) · ← กลับรายการร่าง = INVOICE ร่างเดิม · ปิดงาน → แสดงทันที (Realtime เดิม)
+    loadNotes(); biCount(); // นับจำนวนบนแท็บตั้งแต่เปิดหน้า (📋 รายการ INVOICE: ข้อมูลชุดนี้ใช้แสดงตอนเปิด TAB ครั้งแรก — ไม่เรียกซ้ำ)
+    setMode('jobs'); loadDrafts(); T.subscribe('tnj:office', T.debounce(() => { if ($('#bpTbl') && !document.querySelector('.bl-modal')) { load(); loadDrafts(); loadNotes(); if (ntab === 'invoices' && biReload) biReload(); else if (!biDone) biCount(); } }, 1500)); // local195: หน้าเริ่มต้น = ตาราง JOB ที่ปิดงานแล้ว / ยังไม่ออก INVOICE (เงื่อนไขเดิม) · ← กลับรายการร่าง = INVOICE ร่างเดิม · ปิดงาน → แสดงทันที (Realtime เดิม)
     if (popTab) openRep(popTab);
   }
 
