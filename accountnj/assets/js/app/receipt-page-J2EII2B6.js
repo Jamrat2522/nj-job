@@ -733,10 +733,10 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
   if (ids.length > 3000) { k("เลือกได้สูงสุด 3,000 Invoice ต่อครั้ง — กรุณาค้นหาให้แคบลง", "err"); return; }
   let st = { pv: null, seen: !1, req: RQ795(), busy: !1, done: null, dr: dr0 ? { id: dr0.id, ver: dr0.ver, label: dr0.draft_label } : null, dirty: !1 };   /* V.931 : dr = ฉบับร่างของหน้าต่างนี้ · dirty = แก้ไขแล้วยังไม่บันทึก */
   let body = document.createElement("div"); body.className = "rcp795-m";
-  body.innerHTML = `<div id="rcp795-pane-form"><div id="rdf931-bn" class="rdf931-bn" hidden></div><div class="rcp795-f">
+  body.innerHTML = `<div id="rcp795-pane-form"><div id="rdf931-bn" class="rdf931-bn" hidden></div><div id="rdf938-bar" class="rdf938-bar" hidden></div><div class="rcp795-f">
       <label>วันที่ใบเสร็จ <span class="req">*</span><input type="date" class="inp" id="rcp795-date" value="${dr0 ? i(dr0.receipt_date || "") : TD795()}" min="2026-11-01"></label>
       <label>วิธีรับชำระ <span class="req">*</span><select class="sel" id="rcp795-method"><option value="">— เลือก —</option>${PM795.map((p) => `<option value="${p[0]}"${dr0 && dr0.payment_method === p[0] ? " selected" : ""}>${i(p[1])} (${i(p[2])})</option>`).join("")}</select></label>
-    </div><div id="rcp795-sum" class="rcp795-sum"><div class="load-row"><div class="spin"></div></div></div></div><div id="rcp795-pane-doc" hidden></div>`;
+    </div><div id="rcp795-sum" class="rcp795-sum"><div class="load-row"><div class="spin"></div></div></div></div><div id="rcp795-pane-doc" hidden></div><div id="rdf938-pane" class="rdf938-pane" hidden></div>`;
   let foot = document.createElement("div"); foot.className = "rcp795-foot";
   foot.innerHTML = `<button class="btn btn-o" data-close>ปิด</button><button class="btn btn-o" id="rcp795-pv" disabled>👁️ ดูตัวอย่าง</button><button class="btn rdf931-sv" id="rdf931-save" disabled title="บันทึกไว้ก่อน — ยังไม่ออกเลข RCP / ADV · ยังไม่ตัดยอดรับชำระ">🔵 บันทึกฉบับร่าง (SAVE DRAFT)</button><button class="btn btn-p rdf931-po" id="rcp795-ok" disabled>🟢 POST ออกเลขใบเสร็จ</button>`; foot.classList.add("rdf931-foot");   /* V.931 */
   Q({ title: "ใบเสร็จรับเงิน / RECEIPT", body, footer: foot, fullscreen: !0, wide: !0 });
@@ -755,7 +755,7 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
     { let sv = q("#rdf931-save"); sv && (sv.disabled = !(st.pv && st.pv.groups.length && !st.pv.errors.length) || st.busy || !!st.done || !CAN795(), sv.hidden = !!st.done); }   /* V.931 : บันทึกฉบับร่างได้แม้ยังไม่เลือกวันที่ / วิธีรับชำระ */
     q("#rcp795-pv").disabled = !(st.pv && st.pv.groups.length && q("#rcp795-date").value && q("#rcp795-method").value) || st.busy || !!st.done;
     q("#rcp795-ok").disabled = !ok || !st.seen || st.busy;
-    q("#rcp795-ok").title = NC836(st.pv) ? "กรุณาตรวจสอบ / ยืนยัน CUSTOMER ของรายการ UPLOAD EXCEL ก่อน" : ok && !st.seen ? "กรุณากดดูตัวอย่างก่อนยืนยัน" : "";
+    q("#rcp795-ok").title = NC836(st.pv) ? "กรุณาตรวจสอบ / ยืนยัน CUSTOMER ของรายการ UPLOAD EXCEL ก่อน" : ok && !st.seen ? "กรุณากดดูตัวอย่างก่อนยืนยัน" : ""; ab938();   /* V.938 */
   };
   let draw = () => {
     let p = st.pv; if (!p) return;
@@ -767,7 +767,7 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
           + (Number(g.count) ? `<div class="rcp814-cap">ใบที่ 1 · SERVICE — RECEIPT (RCP)</div><table class="tbl rcp795-t"><thead><tr><th>No.</th><th>Invoice</th><th>Invoice Date</th><th>เลขที่งาน</th><th class="r">Invoice Amount</th><th class="r">Withholding Tax (7%)</th><th class="r">Payment Received</th>${st.dr ? "<th></th>" : ""}</tr></thead><tbody>${(g.items || []).map((x, j) => `<tr><td class="center">${j + 1}</td><td>${i(x.invoice_no)}</td><td>${D795(x.invoice_date)}</td><td class="t-3">${i(x.job_no || "")}</td><td class="r">${M795(x.invoice_amount)}</td><td class="r">${M795(x.wht_amount)}</td><td class="r">${M795(x.received)}</td>${RM931(st, x)}</tr>`).join("")}</tbody></table>` : "")
           + (g.adv ? `<div class="rcp814-cap rcp814-a">ใบที่ ${Number(g.count) ? 2 : 1} · ADVANCE — RECEIPT ADVANCE (ADV)</div><table class="tbl rcp795-t"><thead><tr><th>No.</th><th>Invoice</th><th>Invoice Date</th><th>เลขที่งาน</th><th class="r">Advance Amount</th>${st.dr ? "<th></th>" : ""}</tr></thead><tbody>${(g.adv.items || []).map((x, j) => `<tr><td class="center">${j + 1}</td><td>${i(x.invoice_no)}</td><td>${D795(x.invoice_date)}</td><td class="t-3">${i(x.job_no || "")}</td><td class="r">${M795(x.amount)}</td>${RM931(st, x)}</tr>`).join("")}</tbody></table>` : "")
           + `</div>`).join("");
-    sum.querySelectorAll("[data-rm931]").forEach((b) => { b.onclick = () => { if (st.busy || st.done) return; if (ids.length <= 1) { k("ฉบับร่างต้องมีอย่างน้อย 1 INVOICE — หากไม่ต้องการแล้วให้ลบฉบับร่างที่แท็บ ฉบับร่าง (DRAFT)", "err"); return; } ids = ids.filter((z) => z !== b.dataset.rm931); st.dirty = !0; bn(); load(); }; });   /* V.931 */
+    sum.querySelectorAll("[data-rm931]").forEach((b) => { b.onclick = () => { if (st.busy || st.done) return; if (ids.length <= 1) { k("ฉบับร่างต้องมีอย่างน้อย 1 INVOICE — หากไม่ต้องการแล้วให้ลบฉบับร่างที่แท็บ ฉบับร่าง (DRAFT)", "err"); return; } RK938(st, b.dataset.rm931); ids = ids.filter((z) => z !== b.dataset.rm931); st.dirty = !0; bn(); load(); }; });   /* V.931 · V.938 : จำรายการที่นำออก (เพิ่มกลับได้ก่อนบันทึก) */
     sum.querySelectorAll("[data-c836]").forEach((b) => { b.onclick = async () => { try { let m = await import("./adv-legacy-L836.js"); (await m.cust836(JSON.parse(b.dataset.c836), {})) && load(); } catch (e) { k("เปิดหน้าต่าง CUSTOMER ไม่สำเร็จ — " + (e && e.message || e), "err"); } }; });   /* V.836 */
     let dr = q("#rcp795-drop"); dr && (dr.onclick = () => { p.errors.forEach((e) => SEL795.delete(e.rx823_id ? "rx:" + e.rx823_id : String(e.invoice_id))); RS795(t); t.querySelectorAll(".rcp795-cb[data-rcp]").forEach((c) => { c.checked = SEL795.has(c.dataset.rcp); }); ids = st.dr ? (st.dirty = !0, ids.filter((z) => !p.errors.some((e) => (e.rx823_id ? "rx:" + e.rx823_id : String(e.invoice_id)) === z))) : [...SEL795.keys()]; st.dr && bn(); /* V.931 */ ids.length ? load() : (sum.innerHTML = '<div class="empty">ไม่มีรายการที่เลือก</div>', st.pv = null, sync()); });
     sync();
@@ -839,7 +839,7 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
     let r = await issue(ask); r && (await open(keys(r)));
   };
   /* V.931 : ฉบับร่าง — แถบสถานะ + บันทึก (สร้าง / แก้ไข) · ยังไม่ออกเลข · ยังไม่ตัดยอด */
-  function bn() { let h = q("#rdf931-bn"); if (!h) return; h.hidden = !st.dr; st.dr && (h.innerHTML = st.done ? `✅ <b>ฉบับร่าง ${i(st.dr.label || "")}</b> POST ออกเลขใบเสร็จแล้ว` : `📝 <b>ฉบับร่าง ${i(st.dr.label || "")}</b> · ยังไม่ออกเลข RCP / ADV · ยังไม่ตัดยอดรับชำระ${st.dirty ? ' · <span class="rdf931-dt">มีการแก้ไขที่ยังไม่บันทึก</span>' : ""}`); }
+  function bn() { ab938(); let h = q("#rdf931-bn"); if (!h) return; h.hidden = !st.dr;   /* V.938 */ st.dr && (h.innerHTML = st.done ? `✅ <b>ฉบับร่าง ${i(st.dr.label || "")}</b> POST ออกเลขใบเสร็จแล้ว` : `📝 <b>ฉบับร่าง ${i(st.dr.label || "")}</b> · ยังไม่ออกเลข RCP / ADV · ยังไม่ตัดยอดรับชำระ${st.dirty ? ' · <span class="rdf931-dt">มีการแก้ไขที่ยังไม่บันทึก</span>' : ""}`); }
   async function save(quiet) {
     if (st.done || !st.pv || (st.busy && !quiet)) return null;
     if (st.pv.errors.length) { if (quiet) throw new Error("มีรายการที่ออกใบเสร็จไม่ได้ — กรุณานำรายการที่มีปัญหาออกก่อน"); k("บันทึกฉบับร่างไม่ได้ — มีรายการที่ออกใบเสร็จไม่ได้ กรุณานำรายการที่มีปัญหาออกก่อน", "err"); return null; }
@@ -848,6 +848,7 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
       let nw = !st.dr, r = await V("njacc_rdf931_save", { p: { draft_id: st.dr ? st.dr.id : null, ver: st.dr ? st.dr.ver : null, src837: B8().length ? "XLS" : "ACC", invoice_ids: A8(), rx_ids: B8(), receipt_date: q("#rcp795-date").value || null, payment_method: q("#rcp795-method").value || null } });
       st.dr = { id: r.id, ver: r.ver, label: r.draft_label }; st.dirty = !1; bn();
       if (nw) { ids.forEach((z) => { SEL795.delete(z); BAD795.delete(z); }); RS795(t); draw(); try { CTX795 && CTX795.refresh && CTX795.refresh(); } catch (e) {} }   /* INVOICE ย้ายออกจากรอรับชำระ → ฉบับร่าง */
+      else { ids.forEach((z) => { SEL795.delete(z); BAD795.delete(z); }); RS795(t); st.rm938 && st.rm938.clear(); try { CTX795 && CTX795.refresh && CTX795.refresh(); } catch (e) {} }   /* V.938 : แก้ไขฉบับร่างเดิม — INVOICE ที่เพิ่มออกจากรอรับชำระ · ที่นำออกกลับไปรอรับชำระ */
       DR931(t);
       quiet || k("บันทึกฉบับร่าง " + (r.draft_label || "") + " แล้ว — ยังไม่ออกเลขใบเสร็จ · เปิดทำต่อได้ที่แท็บ ฉบับร่าง (DRAFT)", "ok");
       return r;
@@ -858,10 +859,113 @@ async function RO795(t, dr0) {   /* V.931 : dr0 = ฉบับร่างที
       return null;
     } finally { st.busy = was; sv && (sv.textContent = "🔵 บันทึกฉบับร่าง (SAVE DRAFT)"); sync(); }
   }
+  /* ═══ V.938 : ➕ เพิ่ม INVOICE ในฉบับร่างเดิม (เฉพาะหน้าต่างฉบับร่างที่ยังไม่ POST) ═══ */
+  function ab938() {
+    let b = q("#rdf938-bar"); if (!b) return;
+    let on = !!st.dr && !st.done; b.hidden = !on; if (!on) return;
+    if (!b.__w938) { b.__w938 = 1; ST938(); b.innerHTML = '<button type="button" class="btn rdf938-add" id="rdf938-add" title="เพิ่ม INVOICE รอรับชำระของลูกค้ารายเดิม เข้าฉบับร่างนี้">➕ เพิ่ม INVOICE</button><span class="rdf938-h">เพิ่มจากรายการรอรับชำระของลูกค้ารายเดิม · ✕ = นำออก · กด <b>บันทึกฉบับร่าง (SAVE DRAFT)</b> เพื่อบันทึกทับฉบับร่างเดิม</span>'; b.querySelector("#rdf938-add").onclick = () => { pk938(); }; }
+    b.querySelector("#rdf938-add").disabled = !!(st.busy || !st.pv || st.pick938);
+  }
+  async function pk938() {
+    if (!st.dr || st.done || st.busy || !st.pv || st.pick938) return;
+    let grp = st.pv.groups || [], src = (dr0 && dr0.src) || (B8().length ? "XLS" : "ACC");
+    let accG = grp.filter((g) => g.src !== "EXCEL" && g.customer_id), xG = grp.filter((g) => g.src === "EXCEL");
+    let ck = new Set(); accG.forEach((g) => ck.add("A:" + g.customer_id + "|" + (g.company_group || "NJ"))); xG.forEach((g) => (g.customer_keys || [g.customer_key]).forEach((z) => z && ck.add("K:" + String(z).trim().toUpperCase())));
+    let names = [...new Set(src === "XLS" ? xG.flatMap((g) => g.customer_keys || [g.customer_key]) : accG.map((g) => g.customer_name))].filter((z) => z && String(z).trim());
+    let one = src !== "XLS" && accG.length === 1 ? accG[0].customer_id : null, cg = accG[0] && accG[0].company_group || "NJ";
+    let cn = [...new Set(grp.map((g) => g.customer_name).filter(Boolean))];
+    if (!one && !names.length) { k("ไม่พบลูกค้าของฉบับร่างนี้ — เพิ่ม INVOICE ไม่ได้", "err"); return; }
+    let pn = q("#rdf938-pane"), sel = new Set(), rows = [], qv = "", seq = 0;
+    st.pick938 = 1; pf.hidden = !0; pn.hidden = !1; foot.style.display = "none"; ab938();   /* ปุ่มล่างเดิมซ่อนระหว่างเลือก (คืนค่าเมื่อปิด) */
+    let close = () => { st.pick938 = 0; pn.hidden = !0; pn.innerHTML = ""; pf.hidden = !1; foot.style.display = ""; sync(); };
+    pn.innerHTML = `<div class="rdf938-hd"><b>➕ เพิ่ม INVOICE เข้าฉบับร่าง ${i(st.dr.label || "")}</b><span>ลูกค้า : <b>${i(cn.join(" · "))}</b> · ${src === "XLS" ? "ระบบเก่า (UPLOAD EXCEL)" : "ระบบใหม่ (ACCOUNTING)"} · เฉพาะรายการรอรับชำระ (ยังไม่รับชำระครบ · ไม่อยู่ในฉบับร่างอื่น)</span></div>`
+      + `<div class="rdf938-fb"><input class="inp" id="rdf938-q" placeholder="ค้นหาเลข INVOICE" autocomplete="off"><button type="button" class="btn btn-o" id="rdf938-go">🔍 ค้นหา</button><button type="button" class="btn btn-o" id="rdf938-all">☑ เลือกทั้งหมด</button><span class="rdf938-n" id="rdf938-n"></span></div>`
+      + `<div class="tbl-wrap rdf938-w"><table class="tbl rdf938-t"><thead><tr><th class="center"><input type="checkbox" id="rdf938-ca" title="เลือกทั้งหมด"></th><th>Invoice</th><th>Invoice Date</th><th>ประเภท</th><th>เลขที่งาน</th><th>ลูกค้า</th><th class="r">ยอดค้างรับ</th></tr></thead><tbody id="rdf938-tb"><tr><td colspan="7"><div class="load-row"><div class="spin"></div></div></td></tr></tbody></table></div>`
+      + `<div class="rdf938-ft"><button type="button" class="btn btn-o" id="rdf938-x">ยกเลิก</button><button type="button" class="btn rdf938-ok" id="rdf938-ok" disabled>✅ ยืนยันเพิ่ม INVOICE</button></div>`;
+    let p = (s) => pn.querySelector(s), tb = p("#rdf938-tb");
+    let key = (r) => r.src823 ? (r.rx823_id ? "rx:" + r.rx823_id : "") : (r.invoice_id ? String(r.invoice_id) : "");
+    let typ = (r) => { let a = []; if (r.src823) { let z = r.rx838 || {}; z.svc_st === "NEED" && a.push("S"); z.adv_st === "NEED" && a.push("A"); } else { C795(r.service_amount) > 0 && a.push("S"); C795(r.advance_amount) > 0 && a.push("A"); } return a.map((z) => z === "S" ? '<span class="rdf938-s">SERVICE</span>' : '<span class="rdf938-a">ADVANCE</span>').join(" ") || "-"; };
+    let cnt = () => { let n = sel.size; p("#rdf938-n").textContent = "แสดง " + rows.length.toLocaleString("th-TH") + " รายการ" + (p("#rdf938-n").dataset.more ? " (3,000 รายการแรก — ค้นหาเลข INVOICE เพื่อหาเพิ่ม)" : "") + " · เลือก " + n.toLocaleString("th-TH"); let o = p("#rdf938-ok"); o.disabled = !n; o.textContent = "✅ ยืนยันเพิ่ม INVOICE" + (n ? " (" + n.toLocaleString("th-TH") + ")" : ""); let ca = p("#rdf938-ca"); ca.checked = rows.length > 0 && rows.every((r) => sel.has(r.k)); ca.indeterminate = !ca.checked && rows.some((r) => sel.has(r.k)); };
+    let draw938 = () => {
+      tb.innerHTML = rows.length ? rows.map((r) => `<tr${r.rm ? ' class="rdf938-rm"' : ""}><td class="center"><input type="checkbox" data-k938="${i(r.k)}"${sel.has(r.k) ? " checked" : ""}></td><td class="t-b">${i(r.invoice_no || "-")}${r.rm ? ' <span class="rdf938-rt" title="นำออกจากฉบับร่างนี้ในหน้าต่างนี้ (ยังไม่บันทึก)">นำออกแล้ว</span>' : ""}</td><td>${D795(r.invoice_date)}</td><td>${r.ty}</td><td class="t-3">${i(r.job_no || "")}</td><td>${i(r.customer_name || "")}</td><td class="r">${M795(r.amt)}</td></tr>`).join("")
+        : `<tr><td colspan="7" class="empty">${qv ? "ไม่พบ INVOICE รอรับชำระตามคำค้นหา" : "ไม่มี INVOICE รอรับชำระของลูกค้ารายนี้ที่เพิ่มได้"}</td></tr>`;
+      tb.querySelectorAll("[data-k938]").forEach((c) => { c.onchange = () => { c.checked ? sel.add(c.dataset.k938) : sel.delete(c.dataset.k938); cnt(); }; });
+      cnt();
+    };
+    let get = async () => {
+      let my = ++seq; tb.innerHTML = '<tr><td colspan="7"><div class="load-row"><div class="spin"></div><div class="mt-1">กำลังโหลดรายการรอรับชำระจาก Server…</div></div></td></tr>';
+      try {
+        let out = [], seen = new Set(ids), tot = 0;
+        let one1 = (n) => V("njacc_receipt_pending", { p: { src837: src, company_group: cg, customer_id: one, f833_customer_names: one ? null : names, q: qv || null, page: n, size: 200 } });
+        let put = (r) => (r && r.rows || []).forEach((z) => { let kk = key(z); if (!kk || seen.has(kk)) return; seen.add(kk); out.push({ k: kk, invoice_no: z.invoice_no, invoice_date: z.invoice_date, job_no: z.job_no, customer_name: z.customer_name, amt: z.outstanding, ty: typ(z) }); });
+        let r1 = await one1(1); if (my !== seq) return; tot = Number(r1 && r1.total || 0); put(r1);
+        let last = Math.min(15, Math.ceil(tot / 200));   /* สูงสุด 3,000 รายการ (เท่าขีดจำกัดต่อใบเสร็จเดิม) · โหลดหน้าที่เหลือครั้งละ 4 คำขอ */
+        for (let a = 2; a <= last; a += 4) { let rs = await Promise.all([a, a + 1, a + 2, a + 3].filter((n) => n <= last).map(one1)); if (my !== seq) return; rs.forEach(put); }
+        p("#rdf938-n").dataset.more = tot > 3000 ? "1" : "";
+        let rmv = [...(st.rm938 || new Map()).values()].filter((z) => !seen.has(z.k) && (!qv || String(z.invoice_no || "").toLowerCase().includes(qv.toLowerCase())));
+        rows = rmv.map((z) => Object.assign({ rm: 1 }, z)).concat(out);
+        [...sel].forEach((z) => { rows.some((r) => r.k === z) || sel.delete(z); });
+        draw938();
+      } catch (e) { if (my === seq) tb.innerHTML = `<tr><td colspan="7" class="rcp795-err">${i(RE795(e))}</td></tr>`; }
+    };
+    let go = () => { qv = p("#rdf938-q").value.trim(); get(); };
+    p("#rdf938-go").onclick = go; p("#rdf938-q").onkeydown = (ev) => { ev.key === "Enter" && go(); };
+    p("#rdf938-all").onclick = () => { rows.forEach((r) => sel.add(r.k)); draw938(); };
+    p("#rdf938-ca").onchange = (ev) => { ev.target.checked ? rows.forEach((r) => sel.add(r.k)) : rows.forEach((r) => sel.delete(r.k)); draw938(); };
+    p("#rdf938-x").onclick = () => close();
+    p("#rdf938-ok").onclick = async () => {
+      let add = [...sel].filter((z) => !ids.includes(z)); if (!add.length) { close(); return; }
+      if (ids.length + add.length > 3000) { k("ฉบับร่างมีได้สูงสุด 3,000 Invoice", "err"); return; }
+      let ob = p("#rdf938-ok"); ob.disabled = !0; ob.textContent = "กำลังตรวจสอบ…";
+      try {
+        let nx = ids.concat(add), A = nx.filter((z) => !/^rx:/.test(z)), Bx = nx.filter((z) => /^rx:/.test(z)).map((z) => z.slice(3));
+        let r = Bx.length ? await V("njacc_rcp835_preview", { p: { invoice_ids: A, rx_ids: Bx } }) : await V("njacc_rcp818_preview", { p: { invoice_ids: A } });   /* ตัวตรวจเดิมของหน้าต่างออกใบเสร็จ */
+        let ak = new Set(add), bad = new Map();
+        (r && r.errors || []).forEach((e) => { let z = e.rx823_id ? "rx:" + e.rx823_id : String(e.invoice_id || ""); ak.has(z) && bad.set(z, (e.invoice_no || "-") + " — " + (e.reason || "ออกใบเสร็จไม่ได้")); });
+        (r && r.groups || []).forEach((g) => {
+          let own = g.src === "EXCEL" ? (g.customer_keys || [g.customer_key]).every((z) => ck.has("K:" + String(z || "").trim().toUpperCase())) : ck.has("A:" + g.customer_id + "|" + (g.company_group || "NJ"));
+          own || (g.all || []).forEach((a) => { let z = a.rx823_id ? "rx:" + a.rx823_id : String(a.invoice_id || ""); ak.has(z) && bad.set(z, (a.invoice_no || "-") + " — ลูกค้ารายอื่น (" + (g.customer_name || "-") + ")"); });
+        });
+        let ok = add.filter((z) => !bad.has(z));
+        if (bad.size) k("เพิ่มไม่ได้ " + bad.size.toLocaleString("th-TH") + " รายการ : " + [...bad.values()].slice(0, 5).join(" · ") + (bad.size > 5 ? " …" : ""), "err");
+        if (!ok.length) { ob.disabled = !1; cnt(); return; }
+        ids = ids.concat(ok); ok.forEach((z) => st.rm938 && st.rm938.delete(z)); st.dirty = !0;
+        close(); bn();
+        k("เพิ่ม INVOICE " + ok.length.toLocaleString("th-TH") + " รายการ — คำนวณยอดใหม่แล้ว · กด บันทึกฉบับร่าง (SAVE DRAFT) เพื่อบันทึกทับ " + (st.dr.label || "ฉบับร่างเดิม"), "ok");
+        await load();
+      } catch (e) { k("เพิ่ม INVOICE ไม่สำเร็จ — " + RE795(e), "err"); ob.disabled = !1; cnt(); }
+    };
+    await get(); setTimeout(() => { let z = p("#rdf938-q"); z && z.focus(); }, 0);
+  }
   q("#rdf931-save").onclick = () => { save(!1); };
   bn();
   await load();
   return { preview: () => { let b = q("#rcp795-pv"); if (b && !b.disabled) { b.click(); return !0; } return !1; } };   /* V.931 : แท็บฉบับร่าง — ปุ่ม ดูตัวอย่าง / POST */
+}
+/* V.938 : จำรายการที่นำออกจากฉบับร่างในหน้าต่างนี้ (ยังไม่บันทึก = ยังผูกกับฉบับร่างนี้ จึงไม่อยู่ในรอรับชำระ) → แสดงในหน้าต่างเพิ่ม INVOICE ให้เพิ่มกลับได้ */
+function RK938(st, z) {
+  try {
+    if (!st || !st.pv || !z) return; st.rm938 || (st.rm938 = new Map());
+    let k0 = (a) => a.rx823_id ? "rx:" + a.rx823_id : String(a.invoice_id || ""), hit = null, s = 0, ad = 0, g0 = null;
+    (st.pv.groups || []).forEach((g) => { (g.items || []).forEach((a) => { k0(a) === z && (hit = hit || a, s = 1, g0 = g); }); g.adv && (g.adv.items || []).forEach((a) => { k0(a) === z && (hit = hit || a, ad = 1, g0 = g0 || g); }); });
+    if (!hit) return;
+    let ty = (s ? '<span class="rdf938-s">SERVICE</span>' : "") + (s && ad ? " " : "") + (ad ? '<span class="rdf938-a">ADVANCE</span>' : "");
+    let all = g0 && (g0.all || []).find((a) => k0(a) === z), amt = all ? C795(all.received) + C795(all.adv_amount) : C795(hit.received) + C795(hit.amount);
+    st.rm938.set(z, { k: z, invoice_no: hit.invoice_no, invoice_date: hit.invoice_date, job_no: hit.job_no, customer_name: g0 && g0.customer_name, amt: amt / 100, ty });
+  } catch (e) {}
+}
+function ST938() {
+  if (document.getElementById("st938")) return;
+  let s = document.createElement("style"); s.id = "st938";
+  s.textContent = ".rdf938-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}.rdf938-bar[hidden]{display:none}"
+    + ".btn.rdf938-add,.btn.rdf938-ok{background:#15803D!important;border:1px solid #15803D!important;color:#fff!important;font-weight:700}.btn.rdf938-add:disabled,.btn.rdf938-ok:disabled{opacity:.5}"
+    + ".rdf938-h{font-size:12.5px;color:#64748b}.rdf938-hd{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:10px 12px;border:1px solid #86EFAC;border-left:4px solid #15803D;border-radius:8px;background:#F0FDF4;font-size:13px;color:#14532D}.rdf938-hd>b{font-size:15px}"
+    + ".rdf938-fb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.rdf938-fb .inp{flex:1 1 260px;max-width:360px}.rdf938-n{margin-left:auto;font-size:13px;color:#475569}"
+    + ".rdf938-w{max-height:calc(100vh - 330px);overflow:auto}.rdf938-t td,.rdf938-t th{white-space:nowrap}.rdf938-t tr.rdf938-rm td{background:#FFF7ED}.rdf938-rt{margin-left:6px;padding:0 6px;border-radius:999px;background:#FED7AA;color:#9A3412;font-size:11px;font-weight:700}"
+    + ".rdf938-s,.rdf938-a{display:inline-block;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:18px}.rdf938-s{background:#DBEAFE;color:#1D4ED8}.rdf938-a{background:#FEF3C7;color:#B45309}"
+    + ".rdf938-ft{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}"
+    + "@media (max-width:640px){.rdf938-n{margin-left:0;flex:1 1 100%}.rdf938-ft .btn{flex:1 1 45%}}";
+  document.head.appendChild(s);
 }
 function RM931(st, x) { return st.dr && !st.done ? `<td class="center"><button type="button" class="btn btn-sm rdf931-rm" data-rm931="${i(x.rx823_id ? "rx:" + x.rx823_id : String(x.invoice_id || ""))}" title="นำ INVOICE นี้ออกจากฉบับร่าง (กลับไปรอรับชำระเมื่อบันทึก)">✕</button></td>` : st.dr ? "<td></td>" : ""; }
 /* ═══ V.836 (RUN-836) · FLOW B (UPLOAD EXCEL) : CUSTOMER ต้องยืนยันก่อนออกใบเสร็จ — กล่องข้อมูลลูกค้าในหน้าต่างออกใบเสร็จ (ACCOUNTING = เดิม ไม่แสดงกล่องนี้) ═══ */
