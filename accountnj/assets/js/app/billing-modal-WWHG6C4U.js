@@ -443,6 +443,7 @@ function PK570(g,btn,go){try{
    Invoice No. · เลขใบขนสินค้า · House B/L No. · Customer Job No. — ตรวจเมื่อเปิด / กรอกหรือแก้ไข 4 หัวข้อ / กด SAVE / กด POST (ค่าในช่องขณะนั้น)
    ซ้ำ = ตารางแจ้งเตือน + POST ถูกล็อก (SAVE ได้ตามเดิม) · ตรวจไม่สำเร็จ = แจ้ง ERROR + ห้าม POST · Backend ตรวจซ้ำอีกครั้งก่อนออกเลข (njacc_dup940_guard) ═══ */
 var FK940 = [["srcinv", "source_invoice_no"], ["decl", "customs_declaration_no"], ["hbl", "house_bl_no"], ["cjob", "customer_job_no"]];
+var CJ945 = "customer_job_no";   /* V.945 (RUN-944) : Customer Job No. ซ้ำ = แจ้งเตือนเท่านั้น ไม่ล็อก POST */
 var MS940 = "ตรวจพบข้อมูลซ้ำกับ JOB อื่น สามารถบันทึกข้อมูลได้ แต่ไม่สามารถ POST ได้ กรุณาตรวจสอบและแก้ไขข้อมูลก่อน POST";
 function ST940b() { try { if (document.getElementById("st940b")) return; var s = document.createElement("style"); s.id = "st940b";
   s.textContent = ".dup940{margin:0 18px 10px;border:1px solid #FECACA;border-radius:10px;background:#fff;padding:12px 14px;max-height:280px;overflow:auto;flex:none}.dup940[hidden]{display:none!important}"
@@ -451,6 +452,7 @@ function ST940b() { try { if (document.getElementById("st940b")) return; var s =
     + ".dup940-t td{padding:7px 10px;border-bottom:1px solid #EEF2F7;vertical-align:top}.dup940-v{color:#DC2626;font-weight:600;word-break:break-all}.dup940-j{color:#1D4ED8;font-weight:800}.dup940-j span{display:inline-block;margin:0 10px 2px 0}"
     + ".dup940-s{display:inline-block;background:#FEE2E2;color:#DC2626;font-weight:700;border-radius:999px;padding:1px 10px;white-space:nowrap}"
     + ".dup940.err{border-color:#FCA5A5;background:#FEF2F2}.dup940.err .dup940-m{color:#991B1B}"
+    + ".dup940.w945{border-color:#FCD34D;background:#FFFBEB}.dup945{color:#92400E;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:7px 12px;font-weight:700;font-size:14px;margin-top:8px;word-break:break-all}.dup940.w945 .dup945:first-child{margin-top:0}.fld.dup945-w input{border-color:#F59E0B!important}"   /* V.945 */
     + "#nj-modal .modal-f .btn.dup940-lock,#nj-modal .modal-f .btn.btn-post.dup940-lock,.btn.dup940-lock{background:#E5E7EB!important;background-image:none!important;border-color:#E5E7EB!important;color:#94A3B8!important;box-shadow:none!important;cursor:not-allowed!important}.btn.dup940-lock::before{content:'\\1F512  '}"
     + "@media (max-width:640px){.dup940{margin:0 10px 8px}.dup940-t th:nth-child(4),.dup940-t td:nth-child(4){display:none}}";
   document.head.appendChild(s); } catch (e) {} }
@@ -469,13 +471,15 @@ function DW940(g, jobId, ch) {
       try { on ? (b.__t940 == null && (b.__t940 = b.title || ""), b.title = why || MS940) : (b.__t940 != null && (b.title = b.__t940, b.__t940 = null)); } catch (e) {} };
     var draw = function (r, err) {
       if (err) { pn.className = "dup940 err"; pn.innerHTML = '<div class="dup940-h">⚠️ ตรวจสอบข้อมูลซ้ำไม่สำเร็จ</div><div class="dup940-m">' + esc(err) + ' — ห้าม POST จนกว่าจะตรวจสอบสำเร็จ (กด POST อีกครั้งเพื่อตรวจใหม่)</div>'; pn.hidden = !live(); return; }
-      var L = r && Array.isArray(r.dups) ? r.dups : [];
-      if (!L.length) { pn.hidden = !0; pn.innerHTML = ""; return; }
+      var A = r && Array.isArray(r.dups) ? r.dups : [], L = A.filter(function (d) { return d.field !== CJ945; }), W = A.filter(function (d) { return d.field === CJ945; });   /* V.945 */
+      if (!A.length) { pn.hidden = !0; pn.innerHTML = ""; return; }
+      var wh = W.map(function (d) { return '<div class="dup945">⚠️ Customer Job No. ' + esc(d.value) + ' ซ้ำกับ JOB ' + (d.jobs || []).map(esc).join(", ") + '</div>'; }).join("");
+      if (!L.length) { pn.className = "dup940 w945"; pn.innerHTML = wh; pn.hidden = !live(); return; }
       pn.className = "dup940";
       pn.innerHTML = '<div class="dup940-h">⚠️ ตรวจพบข้อมูลซ้ำ</div><div class="dup940-m">' + MS940 + '</div>'
         + '<table class="dup940-t"><thead><tr><th>หัวข้อ</th><th>ข้อมูลที่ซ้ำ</th><th>ซ้ำกับ JOB NJ</th><th>สถานะ</th></tr></thead><tbody>'
         + L.map(function (d) { return '<tr data-f940="' + esc(d.field) + '"><td>' + esc(d.label || d.field) + '</td><td class="dup940-v">' + esc(d.value) + '</td><td class="dup940-j">' + (d.jobs || []).map(function (j) { return "<span>" + esc(j) + "</span>"; }).join("") + '</td><td><span class="dup940-s">ซ้ำ</span></td></tr>'; }).join("")
-        + "</tbody></table>";
+        + "</tbody></table>" + wh;
       pn.hidden = !live();
     };
     var run = async function (useVals) {
@@ -484,9 +488,9 @@ function DW940(g, jobId, ch) {
         var p = { job_id: jobId }, v = useVals ? vals() : null; v && (p.values = v);
         var r = await RPC886("njacc_dup940_check", { p: p });
         if (my !== st.seq) return st.state;
-        var bad = r && Array.isArray(r.dups) && r.dups.length > 0;
-        st.state = bad ? "dup" : "ok"; draw(r); lock(bad, MS940);
-        FK940.forEach(function (f) { var e = md.querySelector("#bmd-" + f[0]), x = e && e.closest(".fld"), hit = bad && r.dups.some(function (d) { return d.field === f[1]; }); x && x.classList.toggle("dup940-f", !!hit); e && (hit ? e.setAttribute("aria-invalid", "true") : e.removeAttribute("aria-invalid")); });
+        var all = r && Array.isArray(r.dups) ? r.dups : [], bad = all.some(function (d) { return d.field !== CJ945; });   /* V.945 : ล็อกเฉพาะ 3 หัวข้อเดิม */
+        st.state = bad ? "dup" : "ok"; st.w945 = all.some(function (d) { return d.field === CJ945; }); draw(r); lock(bad, MS940);
+        FK940.forEach(function (f) { var e = md.querySelector("#bmd-" + f[0]), x = e && e.closest(".fld"), dd = all.some(function (d) { return d.field === f[1]; }), hit = dd && f[1] !== CJ945, wn = dd && f[1] === CJ945; x && (x.classList.toggle("dup940-f", !!hit), x.classList.toggle("dup945-w", !!wn)); e && (hit ? e.setAttribute("aria-invalid", "true") : e.removeAttribute("aria-invalid")); });
         return st.state;
       } catch (e) {
         if (my !== st.seq) return st.state;
@@ -510,7 +514,7 @@ function DW940(g, jobId, ch) {
     }, !0);
     setTimeout(function () { run(!1); }, 50);
     var b0 = pb(), mo = b0 && new MutationObserver(function () { if (!md.isConnected) { mo.disconnect(); return; } if (st.state === "idle" || st.state === "checking") return;   /* ปุ่ม POST ถูกซ่อน (POST แล้ว) = ซ่อนตาราง · สถานะปุ่มถูกตั้งใหม่ = คงล็อก */
-      var want = st.state === "dup" || st.state === "err"; b0.classList.contains("dup940-lock") !== want && lock(want, st.state === "err" ? "ตรวจสอบข้อมูลซ้ำไม่สำเร็จ — ห้าม POST" : MS940); pn.hidden = !(want && live()); });
+      var want = st.state === "dup" || st.state === "err"; b0.classList.contains("dup940-lock") !== want && lock(want, st.state === "err" ? "ตรวจสอบข้อมูลซ้ำไม่สำเร็จ — ห้าม POST" : MS940); pn.hidden = !((want || st.w945) && live()); });   /* V.945 : คำเตือน Customer Job No. คงแสดง */
     mo && mo.observe(b0, { attributes: !0, attributeFilter: ["hidden", "style", "class", "disabled"] });
   } catch (e) { try { console.warn("DW940", e); } catch (_e) {} }
 }
