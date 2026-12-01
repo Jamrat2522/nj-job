@@ -6585,8 +6585,27 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 #grView table.gr-pm-tb tbody td{text-align:left}
 #grView table.gr-pm-tb tbody td.c0,#grView table.gr-pm-tb tbody td.c1{text-align:center}
 #grView table.gr-fcr-tb tbody td.st{text-align:center !important}
+
+/* local053: ซ่อนคำอธิบายใต้หัวข้อ GROHE — มีผลเฉพาะขณะอยู่โหมด GROHE (ช่องว่าง + ถูกทำเครื่องหมายโดย GROHE) · ไม่เหลือพื้นที่ */
+#pageSub[data-gr-nosub]:empty{display:none}
+
+/* local054: ย่อกรอบอัปโหลด 3 ช่องของ GROHE — ความสูงอิงเนื้อหา (ไม่มี min-height) · 3 กรอบสูงเท่ากันตามกรอบที่เนื้อหามากที่สุด (grid stretch) · แถวปุ่มชิดใต้กรอบ
+ * จำกัดเฉพาะ .gr-view — ไม่กระทบโหมดอื่น · หลายไฟล์ = กรอบขยายตามรายการ (ไม่ตัดชื่อไฟล์ ไม่ซ่อนปุ่มลบ) */
+.gr-view .anca-upload-row.gr-three{gap:12px;margin-bottom:0;align-items:stretch}
+.gr-view .gr-three .anca-upload-card{min-height:0;height:auto;padding:12px;margin-bottom:0}
+.gr-view .gr-three .anca-upload-card h4{margin:0 0 7px;line-height:16px}
+.gr-view .gr-three .anca-upload-card .pick{padding:6px 14px}
+.gr-view .gr-three .anca-upload-card .flist{margin-top:7px;gap:6px;max-height:none !important;overflow:visible !important}
+.gr-view .gr-three .anca-upload-card .flist:empty{display:none}
+.gr-view .gr-three .frow{padding:5px 10px;row-gap:0}
+.gr-view .gr-three .frow .fn{max-width:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.gr-view .gr-three .frow .fmeta{line-height:1.4;row-gap:0}
+.gr-view .gr-three .gr-mbtns{margin-top:1px}
+.gr-view .gr-three .gr-mbtns .abtn{padding-top:5px;padding-bottom:5px}
+.gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
+@media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local051</div>
+<div id="njDeployVer">Deploy github local054</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -7078,14 +7097,14 @@ const GROHE_CORE = (function(){
     if(ctx.hs && ctx.hs.ok) for(const r of ctx.hs.rows || []){ const d = digits(r.hs_code); if(!hsBy.has(d)) hsBy.set(d, []); hsBy.get(d).push(r); }
     if(ctx.pm && ctx.pm.ok) for(const r of ctx.pm.rows || []){ if(!pmImport(r)) continue; const d = digits(r.tariff); if(!pmBy.has(d)) pmBy.set(d, []); pmBy.get(d).push(r); }
     rows.forEach((it, i) => { const n = i + 1, at = it.src.slice(0, 1), who = `No. ${n} · ${it.article || '(ไม่มีรหัส)'}`;
-      it.no = n; it.th = ''; it.tariff = ''; it.stat = ''; it.priv = ''; it.seq = ''; it.mrow = null; it.mBy = ''; it.mPart = ''; it.tariffRaw = ''; it.permit = 'na'; it.permitTxt = ''; it.hsCand = []; it.hsAll = 0;
+      it.no = n; it.th = ''; it.tariff = ''; it.stat = ''; it.priv = ''; it.seq = ''; it.mrow = null; it.mBy = ''; it.mPart = ''; it.tariffRaw = ''; it.code = it.article;   /* local052: code = Product Code ที่แสดงใน MAPPING (เอกสารไม่มีรหัสและจับคู่ด้วย Description ได้ → PART NO. ของ MASTER · article = ค่าตามเอกสาร ไม่ถูกแก้) */ it.permit = 'na'; it.permitTxt = ''; it.hsCand = []; it.hsAll = 0;
       const add = (sev, topic, a, b, note) => issues.push({ sev, inv:it.inv, pos:it.pos, topic, a, b, diff:'', note, key:it.key, pages:at, no:n });
       if(!M) add('W', 'MASTER สินค้า GROHE', who, 'ยังไม่ได้เลือก MASTER', 'ยังไม่มี MASTER สินค้า GROHE — TH Description / Tariff Code ว่าง');
       else { const hits = mIdx.get(U(it.article)) || [];
         if(!it.article && it.foc && it.desc){ const ds = dIdx.get(dKey(it.desc)) || [], dw = `No. ${n} · ${it.desc}`; it.mBy = 'desc';
           if(!ds.length) add('E', 'ไม่พบ Description ใน MASTER', dw, 'ไม่พบใน MASTER', `เอกสารไม่มี Product Code และไม่พบ Description "${it.desc}" ในคอลัมน์ A — PART NO. / B — DESCRIPTION ของ MASTER สินค้า GROHE — TH Description / Tariff Code ว่าง`);
           else if(uniq(ds.map(x => x.tariff + '|' + x.tariffRaw + '|' + x.th)).length > 1) add('E', 'Description ซ้ำใน MASTER', dw, ds.map(x => `แถว ${x.row} (${x.part}): ${x.tariffRaw || '(ว่าง)'} · ${x.th || '(ว่าง)'}`).join(' / '), `Description "${it.desc}" ตรงกับหลายระเบียนใน MASTER และข้อมูลไม่ตรงกัน — ไม่เลือกระเบียนใดแทน`);
-          else useM(it, ds[0], dw, add); }
+          else { useM(it, ds[0], dw, add); it.code = ds[0].part; } }
         else if(!it.article){ /* อ่าน Product Code ไม่ได้ — ฟ้องแล้วที่ช่องบังคับ */ }
         else if(!hits.length) add('E', 'ไม่พบ PART NO. ใน MASTER', who, 'ไม่พบใน MASTER', `ไม่พบ Product Code ${it.article} ในคอลัมน์ A — PART NO. ของ MASTER สินค้า GROHE (ไม่เทียบจากชื่อสินค้า) — TH Description / Tariff Code ว่าง`);
         else if(uniq(hits.map(x => x.tariff + '|' + x.tariffRaw + '|' + x.th)).length > 1) add('E', 'PART NO. ซ้ำใน MASTER', who, hits.map(x => `แถว ${x.row}: ${x.tariffRaw || '(ว่าง)'} · ${x.th || '(ว่าง)'}`).join(' / '), `PART NO. ${it.article} มีหลายแถวใน MASTER และข้อมูลไม่ตรงกัน — ไม่เลือกแถวใดแทน`);
@@ -7163,7 +7182,7 @@ const GROHE_CORE = (function(){
         const mTxt = !M ? 'ยังไม่มี MASTER' : hit ? it.article : model.issues.some(x => x.key === it.key && x.topic === 'PART NO. ซ้ำใน MASTER') ? 'PART NO. ซ้ำ (ข้อมูลไม่ตรงกัน)' : 'ไม่พบ';
         // local051: เอกสารไม่มี Product Code → จับคู่ MASTER ด้วย Description (ผลแสดงที่แถว Description · แถว Product Code คงว่างตามเอกสาร)
         const dM = it.mBy === 'desc', dTxt = !dM || !M ? null : hit ? it.mPart : model.issues.some(x => x.key === it.key && x.topic === 'Description ซ้ำใน MASTER') ? 'Description ซ้ำ (ข้อมูลไม่ตรงกัน)' : 'ไม่พบ';
-        push(n, iv.no, 'Product Code', ci('Product Code', it.article), dM ? null : mTxt, null, null, worst([fst['Product Code'] || OK, !M ? NA : mNF ? BAD : OK]));
+        push(n, iv.no, 'Product Code', ci('Product Code', it.article), dM ? dTxt : mTxt, null, null, worst([fst['Product Code'] || OK, !M ? NA : mNF ? BAD : OK]));
         push(n, iv.no, 'Description', ci('Description', it.desc), dTxt, null, null, worst([fst['Description'] || (it.desc ? OK : NA), dM && M && !hit ? BAD : OK]));
         push(n, iv.no, 'QTY', ci('QTY', fv(it.raw && it.raw.qty || it.qty)), null, null, null, fst['QTY'] || (it.qty != null ? OK : NA));
         push(n, iv.no, 'Unit Price', ci('Unit Price', fv(it.raw && it.raw.price || it.price)), null, null, null, fst['Unit Price'] || (it.price != null ? OK : NA));
@@ -7204,7 +7223,7 @@ const GROHE_CORE = (function(){
       if(it.permit === 'hit') for(const r of it.permitRef || []) if(str(r.agency)) put(r.agency, 'master');
       const sp = specialPermits(it.th); for(const x of sp) put(x.agency, 'special');   // local051: เงื่อนไขพิเศษ — ไม่ขึ้นกับผลค้น MASTER พิกัดใบอนุญาต / สถานะ ITEM
       if(!ag.length) return;
-      rows.push({ key:it.key, item:String(k + 1), inv:iv.no, article:it.article || DASH, hs:it.tariff || DASH, stat:it.stat || DASH, agency:ag.join(' / '), agencies:ag, sources:src, special:sp.map(x => x.note), st:OK }); });
+      rows.push({ key:it.key, item:String(k + 1), inv:iv.no, article:it.code || it.article || DASH, hs:it.tariff || DASH, stat:it.stat || DASH, agency:ag.join(' / '), agencies:ag, sources:src, special:sp.map(x => x.note), st:OK }); });
     const need = model.rows.some(r => r.tariff), pm = ctx && ctx.pm;
     const err = !need ? '' : !pm ? 'ยังไม่ได้ตรวจกับ MASTER พิกัดใบอนุญาต' : !pm.ok ? 'เชื่อมต่อ MASTER พิกัดใบอนุญาตไม่สำเร็จ' + (pm.err ? ' (' + pm.err + ')' : '') + ' — ยังตรวจใบอนุญาตไม่ได้ (ไม่ถือว่าไม่ติดใบอนุญาต)' : '';
     return { rows, err };
@@ -7281,7 +7300,7 @@ const GROHE_CORE = (function(){
   function mappingRow(r, n){
     // A No. · B Invoice · C Date · D Product Code (TEXT) · E Description · G Qty · I Price · J Net value · K Currency · L COO · M NW · N GW · O PKG — คอลัมน์อื่นเว้นว่าง (ไม่สร้างข้อมูล)
     // local026: M–O = ยอด Delivery Information (เฉพาะรายการที่ 1) · P TH Description · Q Tariff Code (MASTER GROHE) · R Stat · S Privilege · T Seq (MASTER HS CODE)
-    return { A:n, B:r.inv, C:r.date, D:r.article, E:r.desc, F:null, G:r.qty, H:null, I:r.price, J:r.amount, K:r.currency || null, L:r.coo || null, M:r.nw, N:r.gw, O:r.pkg,
+    return { A:n, B:r.inv, C:r.date, D:r.code || r.article, E:r.desc, F:null, G:r.qty, H:null, I:r.price, J:r.amount, K:r.currency || null, L:r.coo || null, M:r.nw, N:r.gw, O:r.pkg,
       P:r.th || null, Q:r.tariff || null, R:r.stat || null, S:r.priv || null, T:r.seq || null };
   }
   function buildWorkbook(XLSX, rows, issues, meta){
@@ -7765,7 +7784,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   /* ── RENDER ───────────────────────────────────────────── */
   window.groheRenderView = function(){
     document.getElementById('pageTitle').textContent = 'GROHE';
-    document.getElementById('pageSub').textContent = 'อัปโหลด COMMERCIAL INVOICE PDF (+ FILE FOC) — AI อ่าน · MASTER สินค้า GROHE · MASTER HS CODE · พิกัดใบอนุญาต แล้ว EXPORT EXCEL (MAPPING IMPORT KN)';
+    { const ps = document.getElementById('pageSub'); ps.textContent = ''; ps.setAttribute('data-gr-nosub', '1'); }   // local053: ซ่อนคำอธิบายใต้หัวข้อ GROHE (ว่าง + display:none ผ่าน CSS ของ GROHE · โหมดอื่นใส่ข้อความของตัวเอง = แสดงตามเดิม)
     document.getElementById('pageActions').innerHTML = '';
     const c = document.getElementById('content');
     c.innerHTML = `<div class="anca-view gr-view" id="grView">
@@ -7775,21 +7794,18 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
           <h4>COMMERCIAL INVOICE PDF</h4>
           <label class="pick">📄 เลือกไฟล์ Invoice PDF
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="groheAdd('invoice',this.files);this.value=''"></label>
-          <span class="hint">หลายไฟล์ / หลายหน้า / หลาย Invoice · PDF สแกน · แนวตั้ง แนวนอน กลับด้าน · ลากวางได้</span>
           <div class="flist" id="grInvList" style="max-height:270px;overflow-y:auto"></div>
         </div>
         <div class="drop anca-upload-card" id="grFocDrop">
           <h4>FILE FOC</h4>
           <label class="pick">📄 เลือกไฟล์ FOC (Proforma Invoice)
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="groheAdd('foc',this.files);this.value=''"></label>
-          <span class="hint">Proforma Invoice / Free of charge · AI อ่านทุกหน้า ต่อท้ายรายการ COMMERCIAL INVOICE · ไม่นำมาคำนวณ Net WT / G.W. WT / PKG · ลากวางได้</span>
           <div class="flist" id="grFocList" style="max-height:270px;overflow-y:auto"></div>
         </div>
         <div class="drop anca-upload-card gr-mcard" id="grMasterDrop">
           <h4>MASTER สินค้า GROHE</h4>
           <label class="pick">📗 เลือกไฟล์ GROHE Master Data (.xlsx)
             <input type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="groheMasterAdd(this.files);this.value=''"></label>
-          <span class="hint">ชีต DATA: A PART NO. → P TH Description (E TRANSLATION) · Q Tariff Code (C TARIFF CODE) · กด SAVE เพื่อใช้กับงานถัดไป</span>
           <div class="flist" id="grMaster"></div>
         </div>
       </div>
@@ -7887,7 +7903,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   }
   function filtered(){
     const M = G.model; if(!M) return []; const f = G.f, has = (v, q) => !q || String(v || '').toUpperCase().includes(q.trim().toUpperCase());
-    return M.rows.filter(r => has(r.inv, f.inv) && has(r.article, f.prod) && has(r.dn, f.dn) && (!f.st || r.status === f.st));
+    return M.rows.filter(r => has(r.inv, f.inv) && has(r.code || r.article, f.prod) && has(r.dn, f.dn) && (!f.st || r.status === f.st));
   }
   window.groheFilter = function(k, v){ G.f[k] = v; renderRows(); };
   window.groheSel = function(key, on){ if(on) G.sel.add(key); else G.sel.delete(key); const a = $('grSelN'); if(a) a.textContent = G.sel.size; };
@@ -7926,7 +7942,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     const pmc = r => r.permit === 'hit' ? `<span class="gr-pm hit" title="${esc((r.permitRef || []).map(x => x.agency + ' · STAT ' + x.stat).join('\n'))}">⚠ ติด MASTER พิกัดใบอนุญาต</span>` : r.permit === 'ok' ? '<span class="gr-pm ok">ไม่ติด</span>' : '<span class="gr-pm na">ยังตรวจพิกัดใบอนุญาตไม่ได้</span>';
     tb.innerHTML = rows.map((r, i) => `<tr class="gr-${r.status}">
       <td><input type="checkbox" ${G.sel.has(r.key) ? 'checked' : ''} onchange="groheSel('${esc(r.key)}',this.checked)"></td>
-      <td>${r.no}</td><td>${esc(r.inv)}</td><td>${esc(C.dateTh(r.date) || r.date_text || '')}</td><td>${esc(r.pos)}</td><td>${esc(r.dn)}</td><td class="gr-code">${esc(r.article)}</td><td>${esc(r.desc)}</td>
+      <td>${r.no}</td><td>${esc(r.inv)}</td><td>${esc(C.dateTh(r.date) || r.date_text || '')}</td><td>${esc(r.pos)}</td><td>${esc(r.dn)}</td><td class="gr-code">${esc(r.code || r.article)}</td><td>${esc(r.desc)}</td>
       <td class="r">${r.qty == null ? '<span class="gr-na">—</span>' : fmtN(r.qty, Number.isInteger(r.qty) ? 0 : 3)}</td><td class="r">${r.price == null ? '<span class="gr-na">—</span>' : esc(r.raw.price)}</td><td class="r">${r.amount == null ? '<span class="gr-na">—</span>' : fmtN(r.amount, 2)}</td>
       <td>${esc(r.currency || '')}</td><td>${esc(r.coo)}</td><td>${esc(r.hs)}</td><td class="r">${v3(r.nw)}</td><td class="r">${v3(r.gw)}</td><td class="r">${r.pkg == null ? '<span class="gr-na">—</span>' : r.pkg}</td>
       <td class="gr-th">${tx(r.th)}</td><td class="gr-code">${tx(r.tariff)}</td><td>${tx(r.stat)}</td><td>${tx(r.priv)}</td><td>${tx(r.seq)}</td><td>${pmc(r)}</td>
