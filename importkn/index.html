@@ -6391,7 +6391,7 @@ function cvtReset(){
 .gr-view table.gr-fcr-tb td{white-space:normal;overflow-wrap:anywhere}
 .gr-view table.gr-fcr-tb td.c2{white-space:normal}
 </style>
-<div id="njDeployVer">Deploy github local038</div>
+<div id="njDeployVer">Deploy github local040</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -10949,6 +10949,9 @@ if(typeof module !== 'undefined' && module.exports) module.exports = STAE_CORE;
 #dcErr table.dc-rep th,#dcErr table.dc-rep td{padding:5px 6px !important}
 #dcErr table.dc-rep th:nth-child(1),#dcErr table.dc-rep td:nth-child(1),#dcErr table.dc-rep th:nth-child(9),#dcErr table.dc-rep td:nth-child(9){text-align:center !important}
 #dcErr table.dc-rep td.st,#dcErr table.dc-rep td.st>span{background:#ffffff !important;font-weight:700 !important}
+
+/* ===== local039: ซ่อนข้อความหัวหน้าด้านบน (Project Decathlon + คำอธิบาย) ทั้ง Container เฉพาะตอนเปิดโหมด Decathlon — กรอบ Upload ขึ้นด้านบนทันที · โหมดอื่นไม่กระทบ (เงื่อนไขมี #dcView) ===== */
+.main:has(#dcView) > .topbar{display:none !important}
 </style>
 <script id="deca-core">
 /* ===== REPORT ALL — Project Decathlon (local018 · local031: StatMaster อ่านจาก SHEET StatMaster ภายใน CIPL — ไม่มีช่อง Upload แยก) · CORE =====
@@ -11218,7 +11221,7 @@ const DECA_CORE = (() => {
           (it._fixed = it._fixed || []).push(d.field); } }
       for(const x of cmp.onlyO.filter(d => d.ref === an(c.reference_no))) c.items.push({ ...JSON.parse(JSON.stringify(x.it)), _unv:[{ field:'item', sonnet:'(ไม่พบ)', opus:x.item || '(ไม่มีเลขรายการ)' }] });
       const cp = (cmp.cpo || []).find(d => d.ref === an(c.reference_no));
-      if(cp){ c.po_numbers = JSON.parse(JSON.stringify(cp.union)); for(const it of (c.items || [])) if(!(it.po_numbers || []).length) unv(it, { field:'po', sonnet:'PO ระดับใบรับรอง ' + (cp.sonnet || '(ไม่พบ)'), opus:cp.opus || '(ไม่พบ)' }); } }
+      if(cp){ c.po_numbers = JSON.parse(JSON.stringify(cp.union)); for(const it of (c.items || [])) if(!(it.po_numbers || []).length) unv(it, { field:'po', sonnet:'PO ระดับใบรับรอง ' + (cp.sonnet || '(ไม่พบ)'), opus:cp.opus || '(ไม่พบ)', cpoS:cp.sonnet ? cp.sonnet.split(',') : [], cpoO:cp.opus ? cp.opus.split(',') : [] }); } }
     r._merged = true; return r;
   }
   function formMatch(nb, forms, rowInfo){
@@ -11297,7 +11300,11 @@ const DECA_CORE = (() => {
     const IFTH = { item:'รายการ FORM', hs6:'HS CODE', description:'ชื่อสินค้า', po:'PO', codes:'PRODUCT CODE', qty:'QTY', unit:'UNIT', cartons:'CARTON', criteria:'Origin Criteria', invoice:'Invoice No.' };
     // local038: Invoice No. ที่ Sonnet / Opus อ่านต่างกัน แต่ทั้งสองอ่านพบ Invoice ของแถวนี้ และเลขที่เกินมาไม่ใช่ Invoice ใดในชุด NETBAY (เช่น Invoice ของผู้ขาย) = ยืนยัน Invoice ของแถวได้
     const invUnvOk = (u, r) => { if(u.field !== 'invoice' && u.f !== 'inv') return false; const S = invT(u.effS != null ? u.effS : u.sonnet).map(invKey), O = invT(u.effO != null ? u.effO : u.opus).map(invKey); return S.includes(r.I) && O.includes(r.I) && ![...S, ...O].some(k => k !== r.I && invInNb.has(k)); };
-    const unvOf = (it, r) => it.unv.filter(u => !(r && invUnvOk(u, r)));
+    // local040: PO ระดับใบรับรอง (เช่น อยู่ใน REMARKS อีกหน้า) ที่ Sonnet / Opus อ่านได้ไม่เท่ากัน — ยืนยัน PO ของแถวได้เมื่อ (1) Opus ซึ่งเป็นผู้ตรวจซ้ำอ่านพบ PO นี้ตรงกับ NETBAY ทุกหลัก
+    //   และ (2) เลขที่ Sonnet อ่านต่างจาก Opus ไม่ใช่ PO ใดของ Invoice นี้ใน NETBAY (= อ่านผิด ไม่ใช่อีกรายการ) · รายการสินค้า (ชื่อ / HS / QTY / UNIT / CARTON) ยังต้องอ่านตรงกันทั้งสอง AI และจับคู่ได้คู่เดียวตามเดิม
+    const cpoUnvOk = (u, r) => { if(u.field !== 'po' || !u.cpoO || !r.po) return false; const nO = new Set(u.cpoO.map(x => poN(poKey(x)))), onlyS = u.cpoS.map(x => poN(poKey(x))).filter(x => !nO.has(x)), nb = nbPo.get(r.I) || new Set();
+      return nO.has(r.po) && !onlyS.some(x => nb.has(x)); };
+    const unvOf = (it, r) => it.unv.filter(u => !(r && (invUnvOk(u, r) || cpoUnvOk(u, r))));
     const put = (r, p, ev, its) => { matched.set(r.i, { its:its || [], certs:p.certs, crit:p.crit });
       if(ev && (its || []).some(x => x.unv.some(u => invUnvOk(u, r))) || p.certs.some(x => x.hdrBad && x.hdrBad.fields.length && x.hdrBad.fields.every(f => invUnvOk(f, r)))) ev = { ...ev, invNote:'Sonnet / Opus อ่าน Invoice No. ต่างกันเฉพาะเลขที่ไม่ใช่ Invoice ของชุด NETBAY — ทั้งสองยืนยัน Invoice ของแถว' };
       const ui = (its || []).filter(x => unvOf(x, r).length); if(ui.length){ I('itemunv', 'Sonnet / Opus อ่านรายการ FORM ไม่ตรงกัน และตรวจซ้ำแล้วยังยืนยันไม่ได้ — ไม่เติม Permit', `${ui[0].ref} แถว ${r.xr}`);
