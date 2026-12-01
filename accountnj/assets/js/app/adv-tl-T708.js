@@ -13,7 +13,7 @@ var LB = {
   UNPOST_INVOICE: "UNPOST INVOICE ADV", UNPOST_TO_DRAFT: "UNPOST INVOICE ADV", VOID_INVOICE: "VOID INVOICE ADV", EDIT_INVOICE_DATE: "แก้วันที่ INVOICE ADV", RESET_INVOICE_NO: "รีเซ็ตเลข INVOICE ADV",
   ADV705_AUTO_CLOSE: "ปิดงานอัตโนมัติ (CASH ADVANCE จ่ายครบ) → ส่ง ACCOUNTING", ADV705_AUTO_CLOSE_FAIL: "ปิดงานอัตโนมัติไม่สำเร็จ",
   ADV716_DOC_ADD: "แนบเอกสารเพิ่มเติม",   /* V.716 */
-  JOB_NO_REUSE738: "ออกเลข JOB (ใช้เลขที่คืนจากงานที่ลบ)", ADV737_RESUBMIT: "ส่งคำขออนุมัติใหม่ (รอบก่อนไม่อนุมัติ)", ADV737_REOPEN: "เปิดงานกลับ (ส่งคำขออนุมัติใหม่)", ADV737_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังอนุมัติ)", ADV739_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังจ่ายเงิน + สลิปครบ)"   /* V.737 */
+  JOB_NO_REUSE738: "ออกเลข JOB (ใช้เลขที่คืนจากงานที่ลบ)", ADV737_RESUBMIT: "ส่งคำขออนุมัติใหม่ (รอบก่อนไม่อนุมัติ)", ADV737_REOPEN: "เปิดงานกลับ (ส่งคำขออนุมัติใหม่)", ADV737_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังอนุมัติ)", ADV739_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังจ่ายเงิน + สลิปครบ)", DUP946_POST: "POST ข้อมูลซ้ำ (ระบุเหตุผล)"   /* V.947 */   /* V.737 */
 };
 var ACC = /^(SAVE_INVOICE_DRAFT|ISSUE_INVOICE_NO_ON_SAVE|POST_DRAFT_INVOICE|POST_INVOICE|UNPOST_INVOICE|UNPOST_TO_DRAFT|VOID_INVOICE|EDIT_INVOICE_DATE|RESET_INVOICE_NO|ACC_HANDOFF|ACC_REOPEN|ADVANCE_PAY|ADVANCE_UNPAY)$/;
 var OPEN = new Map();
@@ -64,6 +64,7 @@ function sub(e) {
     real(d.invoice_no) && s.push(d.invoice_no);
     d.file_name && s.push("📎 " + d.file_name + (d.item_no ? " (รายการที่ " + d.item_no + ")" : ""));   /* V.716 : เอกสารเพิ่มเติม */
     d.reason && s.push("เหตุผล: " + d.reason);
+    d.dup946 && s.push("ข้อมูลซ้ำ: " + d.dup946);   /* V.947 */
   }
   return s.join(" · ");
 }
@@ -108,7 +109,9 @@ function accMain(tl, inv) {
     else if (/^(UNPOST_INVOICE|UNPOST_TO_DRAFT|VOID_INVOICE)$/.test(e.action) && m.has(n)) m.get(n).on = !1;
   });
   var ok = Array.isArray(inv) ? function (n) { var x = inv.filter(function (i) { return i && String(i.invoice_no || "") === n; }); return !x.length || x.some(function (i) { return i.status === "POSTED"; }); } : function () { return !0; };
-  return [...m.values()].filter(function (x) { return x.on && ok(x.s); }).sort(asc);
+  var x947 = tl.filter(function (e) { return e.action === "DUP946_POST"; }).map(function (e) { var d = e.detail || {};   /* V.947 : POST ข้อมูลซ้ำ (เหตุผล) */
+    return { at: e.at, id: e.id, t: "POST ข้อมูลซ้ำ (ระบุเหตุผล)", c: "b", by: e.by, s: "เหตุผล: " + (d.reason || "-") + (d.dup946 ? " · ข้อมูลซ้ำ: " + d.dup946 : "") }; });
+  return [...m.values()].filter(function (x) { return x.on && ok(x.s); }).concat(x947).sort(asc);
 }
 /* ประวัติทั้งหมด (Audit เดิม + คำขออนุมัติ / การจ่ายรายรายการ) */
 function full(tl, r, doc, payExtra) {
