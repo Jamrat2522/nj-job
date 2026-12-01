@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <!-- Build Metadata (local316): เลข Version ของ Build นี้ — กำหนดที่บรรทัดนี้ที่เดียว ใช้ทั้งเว็บไซต์ (ป้ายมุมขวาบนอ่านจากที่นี่) -->
-<meta name="nj-build" content="local337">
+<meta name="nj-build" content="local338">
 <title>Mapping Export Hi-Tech HTML</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -1818,6 +1818,7 @@ function renderUnifiedDeltaView(){
     const isMulti = s.type === 'pdf' || s.type === 'excel-multi';
     const hasData = isMulti ? (Array.isArray(d) && d.length > 0) : !!d;
     const accept = (s.type === 'pdf') ? '.pdf,application/pdf'
+                   : (activeCustomer === 'shell' && s.key === 'INVOICE_XLSX') ? '.xlsx,.xls,.zip,.pdf,application/zip,application/x-zip-compressed,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'   // local338
                    : (s.type === 'excel-multi' || s.type === 'excel') ? '.xlsx,.xls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                    : '*';
     const multi = isMulti ? 'multiple' : '';
@@ -1836,7 +1837,7 @@ function renderUnifiedDeltaView(){
       fileList = '<div class="doa-file-list">' + d.map((f, i) => {
         const info = s.type === 'pdf'
           ? `${f.pages || 0} หน้า`
-          : (s.type === 'excel-multi' ? `${f.sheet && f.sheetCount > 1 ? 'Sheet ' + f.sheet + ' · ' : ''}${(f.items || f.rows || []).length} items` : '');
+          : (s.type === 'excel-multi' ? `${f.sheet && f.sheetCount > 1 ? 'Sheet ' + f.sheet + ' · ' : ''}${(f.items || f.rows || []).length} items${f.dups && f.dups.length ? ' · ซ้ำ (ใช้ชุดเดียว): ' + f.dups.join(', ') : ''}${f.conflicts && f.conflicts.length ? ' · ⚠ ขัดกับไฟล์อื่น ' + f.conflicts.length + ' จุด' : ''}` : '');
         return `<div class="doa-file-entry ok">
           <span class="dfn">${escHtml(f.name)}</span>
           ${info ? `<span class="dcc">${escHtml(info)}</span>` : ''}
@@ -2264,6 +2265,48 @@ function handleFile(e, key){
 
 /* guard กัน processFiles ถูกเรียกซ้อนขณะกำลัง readPDF (async) */
 let _processingFiles = false;
+// local338 (THE SHELL): แตก ZIP (รวมโฟลเดอร์ย่อย) → Excel / PDF · ไฟล์อื่นข้ามพร้อมเหตุผล
+async function _shellExpandIntake(files){
+  const xlsx = [], pdf = [], skip = [];
+  const kindOf = n => /\.(xlsx|xls)$/i.test(n) ? 'x' : /\.pdf$/i.test(n) ? 'p' : /\.zip$/i.test(n) ? 'z' : '';
+  for(const f of Array.from(files)){
+    const k = kindOf(f.name);
+    if(k === 'x') xlsx.push(f); else if(k === 'p') pdf.push(f);
+    else if(k === 'z'){
+      if(typeof JSZip === 'undefined'){ skip.push(`${f.name}: เปิด ZIP ไม่ได้ (JSZip ยังไม่โหลด)`); continue; }
+      let z; try{ z = await JSZip.loadAsync(await f.arrayBuffer()); } catch(e){ skip.push(`${f.name}: ZIP เสียหาย / เปิดไม่ได้`); continue; }
+      for(const path of Object.keys(z.files).sort()){
+        const e = z.files[path]; if(e.dir) continue;
+        const base = path.split('/').pop();
+        if(/(^|\/)__MACOSX\//.test(path) || base.startsWith('.') || base.startsWith('~$')){ skip.push(`${path}: ไฟล์ระบบ`); continue; }
+        const kk = kindOf(base);
+        if(!kk){ skip.push(`${path}: ไม่ใช่ Excel / PDF`); continue; }
+        if(kk === 'z'){ skip.push(`${path}: ZIP ซ้อนใน ZIP`); continue; }
+        const blob = await e.async('blob');
+        const nf = new File([blob], base, { type: kk === 'p' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', lastModified: (e.date && e.date.getTime()) || Date.now() });
+        (kk === 'x' ? xlsx : pdf).push(nf);
+      }
+    } else skip.push(`${f.name}: ไม่ใช่ Excel / PDF / ZIP`);
+  }
+  return { xlsx, pdf, skip };
+}
+// local338 (THE SHELL): เทียบชุดแถว Excel ทั้งไฟล์ (ทุกฟิลด์ Mapping + จำนวนครั้งที่แต่ละแถวปรากฏ) — ไม่ตัดแถวเพราะ Delivery / Material ซ้ำ
+const _SHELL_ROW_F = [['plant','Plant'],['delivery','Delivery'],['shipment','Shipment'],['material','Material'],['desc','Description'],['qty','Delivery quantity'],['su','SU'],['nw','Net Weight'],['gw','Gross Weight'],['vol','Total Vol.(L)'],['shipTo','Ship-To'],['mark','Shipping Mark'],['hs','HS Code']];
+const _shellRowSig = r => JSON.stringify(_SHELL_ROW_F.map(([k]) => r[k] == null ? null : String(r[k])));
+function _shellXlsxCompare(arr, info){
+  const sigOf = rows => rows.map(_shellRowSig).sort().join('\n');
+  const mine = sigOf(info.rows || []);
+  const same = arr.find(x => Array.isArray(x.rows) && x.rows.length === (info.rows || []).length && sigOf(x.rows) === mine);
+  if(same) return { same, conflicts:[] };
+  const conflicts = [];
+  arr.forEach(x => (info.rows || []).forEach(r => {
+    const ref = (x.rows || []).filter(o => String(o.delivery) === String(r.delivery) && String(o.material) === String(r.material));
+    if(!ref.length || ref.some(o => _shellRowSig(o) === _shellRowSig(r))) return;
+    const o = ref[0], d = _SHELL_ROW_F.filter(([k]) => String(o[k] == null ? '' : o[k]) !== String(r[k] == null ? '' : r[k])).map(([k, lab]) => `${lab}: ${o[k] == null ? '—' : o[k]} ≠ ${r[k] == null ? '—' : r[k]}`);
+    conflicts.push(`${x.name} (Sheet ${x.sheet || '?'} แถว ${o.srcRow}) กับ ${info.name} (Sheet ${info.sheet || '?'} แถว ${r.srcRow}) — Delivery ${r.delivery} / Material ${r.material}: ${d.join(' · ')}`);
+  }));
+  return { same:null, conflicts };
+}
 
 async function processFiles(files, key){
   const slotCfg = CUSTOMERS[activeCustomer].slots.find(s=>s.key===key);
@@ -2280,6 +2323,14 @@ async function processFiles(files, key){
   _processingFiles = true;
 
   try{
+
+  if(activeCustomer === 'shell' && key === 'INVOICE_XLSX'){   // local338: ZIP / PDF ที่ช่อง Invoice ของ THE SHELL
+    const ex = await _shellExpandIntake(files);
+    if(ex.pdf.length || ex.skip.length || ex.xlsx.length !== Array.from(files).length)
+      toast(`รับไฟล์: Excel ${ex.xlsx.length} · PDF ${ex.pdf.length}${ex.skip.length ? ` · ข้าม ${ex.skip.length}: ${ex.skip.join(' | ')}` : ''}`, ex.skip.length ? 'warn' : 'ok');
+    if(ex.pdf.length && typeof window.shellAiAddFiles === 'function') await window.shellAiAddFiles(ex.pdf);
+    files = ex.xlsx;
+  }
 
   if(slotCfg.type === 'pdf'){
     // Hi-Tech Apparel — REPLACE mode: 1 invoice per session
@@ -2326,7 +2377,7 @@ async function processFiles(files, key){
       if(!/\.(xlsx|xls)$/i.test(f.name)){
         toast(`ข้าม ${f.name}: ไม่ใช่ .xlsx`, 'warn'); continue;
       }
-      if(arr.some(x => x.name === f.name)){
+      if(arr.some(x => x.name === f.name || (x.dups || []).includes(f.name))){   // local338: รวมไฟล์ที่ใช้ชุดเดียวไปแล้ว (THE SHELL)
         toast(`ข้าม ${f.name}: มีอยู่แล้ว`, 'warn'); continue;
       }
       try{
@@ -2335,6 +2386,11 @@ async function processFiles(files, key){
           info = await readShellInvoiceXlsx(f);
         } else {
           info = await readHiTechInvoiceXlsx(f);
+        }
+        if(activeCustomer === 'shell'){   // local338: ชุดแถวเหมือนไฟล์ที่มีอยู่ทุกค่า = ใช้ชุดเดียว · ขัดกัน = แจ้งไฟล์ / Sheet / แถว / ค่า
+          const cmp = _shellXlsxCompare(arr, info);
+          if(cmp.same){ cmp.same.dups = (cmp.same.dups || []).filter(n => n !== f.name).concat(f.name); toast(`${f.name} (Sheet ${info.sheet || '?'} · ${info.rows.length} รายการ) ข้อมูลเหมือน ${cmp.same.name} (Sheet ${cmp.same.sheet || '?'}) ทุกแถว — ใช้ชุดเดียว`, 'warn'); continue; }
+          if(cmp.conflicts.length){ info.conflicts = cmp.conflicts; toast(`⚠ ข้อมูล Excel ขัดกัน ${cmp.conflicts.length} จุด: ${cmp.conflicts.slice(0, 3).join(' | ')}`, 'err'); console.warn('[shell excel conflict]', cmp.conflicts); }
         }
         arr.push(info);
         added++;
@@ -9609,14 +9665,15 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
   const MAX_BYTES = 8 * 1024 * 1024;
   const BTN_LABEL = '⬇ EXPORT EXCEL';
   const ST = { WAIT:'รอการตรวจสอบ', PREP:'กำลังเตรียมไฟล์', AI:'กำลังอ่านด้วย AI', OK:'อ่านสำเร็จ', REVIEW:'รอตรวจสอบข้อมูล',
-               MISMATCH:'ข้อมูลไม่ตรงกัน', FAIL:'อ่านไม่สำเร็จ', READY:'พร้อม MAPPING' };
+               MISMATCH:'ข้อมูลไม่ตรงกัน', FAIL:'อ่านไม่สำเร็จ', READY:'พร้อม MAPPING', SKIP:'ข้าม — ไม่ใช่ Invoice' };
   const S = window.shellAi = {
     session:null, user:null, sessState:'none', sessMsg:'', authMode:'', authPromise:null, showDetail:false, mounted:false,
     files:[], orphans:{},                  // orphans: ผลงานที่ส่งไว้ก่อน Refresh (key = sha)
     inv:{},                                // แก้ไข/จับคู่ระดับ Invoice: key → {invoiceNo, date, excelGroup}
     item:{},                               // แก้ไข/จับคู่ระดับรายการ: key → {desc, amount, excelKey}
     exporting:false, phase:'', report:null, pend:null, problemsOnly:true, lastOk:false,
-    rcDone:{}, opusStat:null                // local332: ผลตรวจซ้ำ Opus ต่อจุด (key = sha#ลำดับ Invoice | sha#all) — 1 ครั้งต่อจุด · เก็บในหน่วยความจำ
+    rcDone:{}, opusStat:null, docType:{},   // local338: docType = ผล AI จำแนกเอกสาร (key = SHA-256 ไฟล์)
+                  // local332: ผลตรวจซ้ำ Opus ต่อจุด (key = sha#ลำดับ Invoice | sha#all) — 1 ครั้งต่อจุด · เก็บในหน่วยความจำ
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = v => { if(v == null || v === '') return null; const n = parseFloat(String(v).replace(/,/g,'')); return isFinite(n) ? n : null; };
@@ -9653,7 +9710,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
       if(status === 200 && j && j.success){
         if(j.api_key === false){ S.sessState = 'fail'; S.sessMsg = 'Server ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY — AI อ่าน PDF ไม่ได้ (ตรวจพบจาก probe · HTTP 200)'; }
         else if(j.jobs === false){ S.sessState = 'fail'; S.sessMsg = 'Edge Function เข้าถึงตารางงาน AI (nj_ai_jobs) ไม่ได้ — ส่งงานอ่าน PDF ไม่ได้ (ตรวจพบจาก probe · HTTP 200)'; }
-        else { S.sessState = 'ok'; S.sessMsg = ''; S.showDetail = false; S.probe = { api_key:j.api_key === true, jobs:j.jobs === true ? true : null, recheck:j.recheck === true }; resumeOrphans(); } }
+        else { S.sessState = 'ok'; S.sessMsg = ''; S.showDetail = false; S.probe = { api_key:j.api_key === true, jobs:j.jobs === true ? true : null, recheck:j.recheck === true, classify:j.classify === true }; resumeOrphans(); } }
       else { S.sessState = status === 401 ? 'expired' : status === 403 ? 'denied' : 'fail'; S.sessMsg = (j && j.msg) || 'ไม่สามารถเชื่อมต่อระบบ AI ได้'; }
       S.authPromise = null; render(); })();
     return S.authPromise;
@@ -9672,6 +9729,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     const t = S.authMode === 'token' ? S.session : null; S.session = null; S.user = null; S.sessState = 'none'; S.authMode = ''; S.authPromise = null;
     if(t){ try{ const sb = initSupabase(); if(sb) sb.rpc('nj_shell_logout', { p_session: t }).then(()=>{}, ()=>{}); } catch(e){} }
   };
+  window.shellAiAddFiles = list => addFiles(list);   // local338: ช่อง Invoice (ZIP / PDF) ส่ง PDF เข้า AI ชุดเดียวกัน
   window.shellAiReset = function(){
     if(S.exporting){ toast_('กำลังประมวลผล EXPORT — รอให้เสร็จก่อน', 'warn'); return; }
     S.files.forEach(f => { if(f.url) try{ URL.revokeObjectURL(f.url); } catch(e){} });
@@ -9828,7 +9886,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     m.items.forEach(i => {
       if((m.carton ? [i.desc, i.amount, i.it.qty1, i.it.price, i.it.product_code] : [i.desc, i.amount, i.it.qty1, i.it.uom1]).some(v => v == null || v === '')){ codes.add('items'); items.add(i.seq); }
       if(ie(i, /^(Amount ไม่ตรง Qty × Price|ตรวจ Amount ไม่ได้|ไม่สามารถอ่าน Price)/)){ codes.add('amount'); items.add(i.seq); }
-      if(ie(i, /^Net Weight ไม่ตรง Excel/)){ codes.add('weight'); items.add(i.seq); } });
+      if(ie(i, /^(Net Weight ไม่ตรง Excel|Quantity \(KG\) ไม่ตรง Net Weight)/)){ codes.add('weight'); items.add(i.seq); } });
     if(m.group && m.excelRows.some(r => !m.items.some(i => i.ex && i.ex.key === r.key))) codes.add('items');
     if(m.errs.some(e => /^(ยอดรวมไม่ตรงกับ Invoice|ไม่พบ TOTAL Amount)/.test(e))) codes.add('total');
     if(m.errs.some(e => /^TOTAL (NW|GW) /.test(e))) codes.add('weight');
@@ -9849,10 +9907,32 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     return { success:false, error:'timeout', msg:'รอผลตรวจซ้ำนานเกินกำหนด' };
   }
   function applyWhole(f, d){ f.result = d.result; f.via = 'opus'; f.status = ST.OK; f.errCode = null; f.msg = 'Sonnet อ่านไม่ครบ → Opus 5.5 อ่านซ้ำทั้งไฟล์สำเร็จ'; }
+  // local338: จำแนกเอกสารด้วย AI (Sonnet · action "classify") — เฉพาะไฟล์ที่อ่าน Invoice ไม่สำเร็จ (incomplete / no_result)
+  //   ใบแจ้งหนี้ (Commercial / Pro-forma) → ไป Opus อ่านซ้ำ · Booking / Packing list / อื่น ๆ → "ข้าม" ไม่ส่ง Opus · แยกไม่ได้ → ต้องตรวจสอบ
+  const INV_TYPES = ['commercial_invoice', 'proforma_invoice'];
+  const DOC_LAB = { booking_confirmation:'ข้าม — Booking', packing_list:'ข้าม — Packing List', other:'ข้าม — ไม่ใช่ Invoice' };
+  const needCls = f => !f.result && !f.bad && (f.errCode === 'incomplete' || f.errCode === 'no_result');
+  function applyDoc(f){ const d = S.docType[f.sha]; if(!d || !DOC_LAB[d.doc_type]) return false;
+    f.ignored = d; f.status = ST.SKIP; f.msg = `${DOC_LAB[d.doc_type]} (AI จำแนกจากเนื้อหา${d.title_printed ? ': ' + d.title_printed : ''}) — ไม่นำข้อมูลเข้า Mapping`; return true; }
+  async function classifyAuto(){
+    const todo = S.files.filter(f => needCls(f) && !f.ignored && !S.docType[f.sha]);
+    S.files.filter(f => needCls(f) && S.docType[f.sha]).forEach(f => { if(!applyDoc(f) && S.docType[f.sha].doc_type === 'unclear') f.msg = `ต้องตรวจสอบ: AI แยกประเภทเอกสารไม่ได้ (${S.docType[f.sha].reason || 'ไม่ชัดเจน'}) — ไม่ข้ามและไม่ส่งออก`; });
+    if(!todo.length) return;
+    if(!(S.probe && S.probe.classify)){ todo.forEach(f => { f.msg = `${f.msg} · ต้องตรวจสอบ: ไฟล์นี้อาจไม่ใช่ Invoice — Server ยังไม่รองรับการจำแนกเอกสาร (ต้อง Deploy Edge Function รุ่น local338)`; }); return; }
+    setPhase('กำลังจำแนกเอกสารด้วย AI...'); render();
+    for(const f of todo){ let j = null;
+      try{ const b64 = await b64Of(f.file); const res = await api({ action:'classify', name:f.name, mime:'application/pdf', pdf:b64, idempotency_key:f.sha }, 120000); j = res.j;
+        if(res.status === 202 && j && j.job_id) j = await pollRaw(j.job_id, j.poll_after_ms); }
+      catch(e){ j = { success:false, msg:'ส่งจำแนกเอกสารไม่สำเร็จ' }; }
+      if(j && j.success && j.result && j.result.doc_type){ S.docType[f.sha] = j.result;
+        if(!applyDoc(f) && j.result.doc_type === 'unclear') f.msg = `ต้องตรวจสอบ: AI แยกประเภทเอกสารไม่ได้ (${j.result.reason || 'ไม่ชัดเจน'}) — ไม่ข้ามและไม่ส่งออก`; }
+      else f.msg = `${f.msg} · ต้องตรวจสอบ: AI จำแนกเอกสารไม่สำเร็จ — ${(j && j.msg) || 'ไม่ทราบสาเหตุ'}`;
+      render(); }
+  }
   async function opusAuto(){
     const can = !!(S.probe && S.probe.recheck), jobs = [];
-    // (ก) Sonnet แจ้งอ่านไม่ครบทุกหน้า/ทุกรายการ → Opus อ่านซ้ำทั้งไฟล์
-    S.files.filter(f => !f.result && !f.bad && f.errCode === 'incomplete').forEach(f => {
+    // (ก) Sonnet แจ้งอ่านไม่ครบทุกหน้า/ทุกรายการ → Opus อ่านซ้ำทั้งไฟล์ — local338: เฉพาะไฟล์ที่ AI จำแนกแล้วว่าเป็นใบแจ้งหนี้
+    S.files.filter(f => !f.result && !f.bad && !f.ignored && f.errCode === 'incomplete' && S.docType[f.sha] && INV_TYPES.includes(S.docType[f.sha].doc_type)).forEach(f => {
       const k = f.sha + '#all', d = S.rcDone[k];
       if(d && d.state === 'ok') return applyWhole(f, d);
       if(d && d.state === 'fail'){ f.msg = `ERROR: Sonnet อ่านไม่ครบ · Opus 5.5 ตรวจซ้ำไม่สำเร็จ — ${d.msg}`; return; }
@@ -9921,7 +10001,10 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
   const kgOf = it => (U(it.uom2) === 'KG' && num(it.qty2) != null) ? num(it.qty2) : (num(it.nw) != null ? num(it.nw) : (U(it.uom1) === 'KG' ? num(it.qty1) : null));
   function qtyFor(it, uom){ const u = U(uom); if(!u) return null; if(U(it.uom1) === u) return num(it.qty1); if(U(it.uom2) === u) return num(it.qty2); if(u === 'KG') return kgOf(it); return null; }
   // จำนวนหีบห่อ: หน่วย PDF = หน่วย Excel (SU) หรือ PDF พิมพ์ EA (Each) — ยืนยันซ้ำด้วย Product Code และน้ำหนักสุทธิ
-  const cntOk = (it, xr) => (U(it.uom1) === U(xr.su) || U(it.uom1) === 'EA') && eqQ(num(it.qty1), num(xr.qty));
+  // local338: PDF ขายเป็น KG (Excel SU ไม่ใช่ KG) → เทียบ Quantity KG กับ Net Weight (M) ของแถวนั้น
+  const kgSale = (it, xr) => U(it.uom1) === 'KG' && U(xr.su) !== 'KG';
+  const cntOk = (it, xr) => kgSale(it, xr) ? (num(it.qty1) != null && num(xr.nw) != null && Math.abs(num(it.qty1) - num(xr.nw)) <= 0.011)
+                                           : (U(it.uom1) === U(xr.su) || U(it.uom1) === 'EA') && eqQ(num(it.qty1), num(xr.qty));
   function build(){
     const invs = [];
     S.files.forEach(f => { if(!f.result || !Array.isArray(f.result.invoices)) return;
@@ -10039,10 +10122,21 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     else {
       const xr = i.ex.row, xs = U(xr.su), pu = U(it.uom1), at = `(แถว Excel ${xr.srcRow})`;
       if(i.dupWith && i.dupWith.length) errs.push(`จับคู่ซ้ำ: แถว Excel ${xr.srcRow} ถูกใช้กับ ${i.dupWith.join(', ')} ด้วย — แต่ละแถวใช้ได้ 1 รายการ`);
-      if(pu !== xs && pu !== 'EA') errs.push(`หน่วยนับไม่ตรงกับข้อมูลใบขน ${at} (Excel ${xs || '—'} / PDF ${pu || '—'})`);
+      if(kgSale(it, xr)){   // local338: ขายเป็น KG → Quantity เทียบ Excel M (Net Weight) · จำนวนหีบห่อที่ PDF พิมพ์ (หน่วยไม่ใช่ KG) เทียบ K/L
+        const xm0 = num(xr.nw), q0 = num(it.qty1);
+        if(xm0 == null) errs.push(`ไม่มี Net Weight (M) ใน Excel ${at} — ตรวจ Quantity KG ไม่ได้`);
+        else if(q0 == null || Math.abs(q0 - xm0) > 0.011) errs.push(`Quantity (KG) ไม่ตรง Net Weight Excel ${at} (PDF ${fmt(q0,3)} KG / Excel M ${fmt(xm0,3)} KG)`);
+        const pu2 = U(it.uom2);
+        if(num(it.qty2) != null && pu2 && pu2 !== 'KG'){
+          if(pu2 !== xs && pu2 !== 'EA') errs.push(`หน่วยหีบห่อไม่ตรงกับข้อมูลใบขน ${at} (Excel ${xs || '—'} / PDF ${pu2})`);
+          else if(!eqQ(num(it.qty2), num(xr.qty))) errs.push(`จำนวนหีบห่อไม่ตรง Excel ${at} (PDF ${fmt(num(it.qty2),3)} ${pu2} / Excel ${fmt(num(xr.qty),3)} ${xs})`);
+        }
+      }
+      else if(pu !== xs && pu !== 'EA') errs.push(`หน่วยนับไม่ตรงกับข้อมูลใบขน ${at} (Excel ${xs || '—'} / PDF ${pu || '—'})`);
       else if(!eqQ(num(it.qty1), num(xr.qty))) errs.push(`Quantity ไม่ตรง Excel ${at} (PDF ${fmt(num(it.qty1),3)} ${pu} / Excel ${fmt(num(xr.qty),3)} ${xs})`);
       const k = kgOf(it), xn = num(xr.nw);
       if(k != null && xn != null && Math.abs(k - xn) > 0.011) errs.push(`Net Weight ไม่ตรง Excel ${at} (PDF ${fmt(k,3)} KG / Excel ${fmt(xn,3)} KG)`);
+      else if(num(it.nw) != null && xn != null && num(it.nw) !== k && Math.abs(num(it.nw) - xn) > 0.011) errs.push(`Net Weight ไม่ตรง Excel ${at} (PDF Net Weight ${fmt(num(it.nw),3)} KG / Excel ${fmt(xn,3)} KG)`);   // local338: PDF พิมพ์ทั้ง Quantity KG และ Net Weight = ตรวจทั้งสองค่า
       const pc = U(it.product_code), xm = U(String(xr.material == null ? '' : xr.material));
       if(pc && xm){ if(pc !== xm) errs.push(`Product Code ไม่ตรง Material ${at} (PDF ${it.product_code} / Excel ${xr.material})`); }
       else if(normTxt(xr.desc) !== normTxt(i.desc)) errs.push(`ไม่มี Product Code ให้ยืนยัน และ Description ไม่ตรงกับแถว Excel ${xr.srcRow} — ตรวจการจับคู่`);
@@ -10103,12 +10197,13 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
           warned.push({ t:'inv', no:m.invoiceNo || '?', file:m.f.name, why:m.warns.map(w => w + note), m }); } }
       else pass.push(m);
     });
-    S.files.forEach(f => { if(!f.result) skipped.push({ t:'file', file:f.name, why:[f.status === ST.FAIL ? (f.msg || 'อ่านไม่สำเร็จ') : 'ยังไม่ได้อ่านด้วย AI'] }); });
+    const ignored = S.files.filter(f => f.ignored).map(f => ({ file:f.name, why:f.msg }));   // local338: เอกสารที่ไม่ใช่ Invoice — แสดงแยก ไม่นับเป็นไฟล์ล้มเหลว
+    S.files.forEach(f => { if(!f.result && !f.ignored) skipped.push({ t:'file', file:f.name, why:[f.status === ST.FAIL ? (f.msg || 'อ่านไม่สำเร็จ') : 'ยังไม่ได้อ่านด้วย AI'] }); });
     const used = new Set(built.model.filter(m => m.group).map(m => m.group));
     [...built.groups.keys()].filter(g => !used.has(g)).forEach(g => skipped.push({ t:'excel', no:g, why:[`ไม่มี INVOICE PDF ที่อ่านสำเร็จสำหรับ Delivery นี้ (${built.groups.get(g).length} แถว Excel)`] }));
     const noG = (allRows || []).filter(r => !String(r.delivery == null ? '' : r.delivery).trim());
     if(noG.length) skipped.push({ t:'rows', no:String(noG.length), why:[`แถว Excel ไม่มีเลข Delivery (G): แถว ${noG.slice(0,10).map(r => r.srcRow).join(', ')}${noG.length > 10 ? '…' : ''}`] });
-    return { pass, skipped, carton:carton.sort((a, b) => invCmp(a.invoiceNo, b.invoiceNo)), warned };
+    return { pass, skipped, carton:carton.sort((a, b) => invCmp(a.invoiceNo, b.invoiceNo)), warned, ignored };
   }
   const skipInvN = sk => sk.filter(x => x.t === 'inv' || x.t === 'excel').length;
   const skipFileN = sk => sk.filter(x => x.t === 'file').length;
@@ -10140,7 +10235,8 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     await verify();
     if(S.sessState !== 'ok'){ S.showDetail = true; render(); return { ok:false, msg:'AI ไม่พร้อมใช้งาน: ' + (S.sessMsg || 'ไม่ทราบสาเหตุ') }; }
     // 1) AI: เฉพาะไฟล์ที่ยังไม่มีผล (ไฟล์ที่ล้มเหลว = Retry เฉพาะไฟล์นั้น) · ไฟล์ที่อ่านสำเร็จแล้วไม่เรียกซ้ำ · Server ตรวจ Cache ก่อนทุกครั้ง
-    const todo = S.files.filter(f => !f.result && !f.bad);
+    S.files.forEach(f => { if(!f.result && !f.bad && !f.ignored) applyDoc(f); });   // local338: ไฟล์ที่ AI จำแนกแล้วว่าไม่ใช่ Invoice → ไม่อ่านซ้ำ
+    const todo = S.files.filter(f => !f.result && !f.bad && !f.ignored);
     if(todo.length){
       setPhase('กำลังอ่าน PDF ด้วย AI...'); render();
       const queue = [...todo];
@@ -10149,6 +10245,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     }
     if(filesSig() !== sig0 || (slotData.shell && slotData.shell.INVOICE_XLSX) !== xlsxRef) return { ok:false, msg:'ไฟล์เปลี่ยนระหว่างประมวลผล — กด ⬇ EXPORT EXCEL อีกครั้ง (ใช้ผล AI เดิม)' };
     // 1b) local332: Opus 5.5 ตรวจซ้ำอัตโนมัติ เฉพาะ Invoice ที่ผิด / ไม่ครบ / เสี่ยง (Invoice ที่ผ่าน · ไม่มี Excel รองรับ · ตรวจซ้ำแล้ว = ไม่เรียก)
+    await classifyAuto();   // local338
     await opusAuto();
     if(filesSig() !== sig0 || (slotData.shell && slotData.shell.INVOICE_XLSX) !== xlsxRef) return { ok:false, msg:'ไฟล์เปลี่ยนระหว่างประมวลผล — กด ⬇ EXPORT EXCEL อีกครั้ง (ใช้ผล AI เดิม)' };
     // 2) ตรวจยอด  3) จับคู่ MAPPING  — ตัดสินราย Invoice (ไฟล์/Invoice ที่ไม่ผ่านไม่ขวาง Invoice ที่ผ่าน)
@@ -10159,7 +10256,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     S.opusStat = opusSummary(built, ev);
     const nSkip = skipInvN(ev.skipped), nFile = skipFileN(ev.skipped);
     if(!ev.pass.length && !ev.carton.length){
-      S.report = { kind:'none', exported:[], skipped:ev.skipped, opus:S.opusStat }; S.problemsOnly = true; render();
+      S.report = { kind:'none', exported:[], skipped:ev.skipped, opus:S.opusStat, ignored:ev.ignored }; S.problemsOnly = true; render();
       return { ok:false, msg:`ไม่ Export — ไม่มี Invoice ที่ผ่านการตรวจ (ไม่ผ่าน ${nSkip} Invoice${nFile ? ` · อ่านไม่สำเร็จ ${nFile} ไฟล์` : ''}) · ดูสาเหตุในสรุปด้านล่าง` };
     }
     // 4) แผนการเขียน Excel: เฉพาะแถว Excel ของ Invoice ที่ผ่าน — แถวอื่นไม่ถูกเขียน (ไม่มีข้อมูลบางส่วน / ค่าจำลอง)
@@ -10185,7 +10282,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
               : warn ? `EXPORT สำเร็จ — ส่งออก ${nInv} Invoice ครบทุกรายการ · มี WARNING ${ev.warned.length} Invoice (ตรวจสอบด้านล่าง)`
                      : `EXPORT สำเร็จ — ส่งออก ${nInv} Invoice ครบทุกรายการ`;
     if(partial) S.problemsOnly = true;
-    S.pend = { kind:partial ? 'partial' : warn ? 'warn' : 'full', msg, exported:[...ev.pass.map(m => m.invoiceNo), ...ev.carton.map(m => m.invoiceNo)], skipped:ev.skipped, warned:ev.warned, rows:rows.length, rowsAll:allRows.length, extra:extra.length, opus:S.opusStat };
+    S.pend = { kind:partial ? 'partial' : warn ? 'warn' : 'full', msg, exported:[...ev.pass.map(m => m.invoiceNo), ...ev.carton.map(m => m.invoiceNo)], skipped:ev.skipped, warned:ev.warned, ignored:ev.ignored, rows:rows.length, rowsAll:allRows.length, extra:extra.length, opus:S.opusStat };
     setPhase('กำลังสร้าง Excel...'); render();
     return { ok:true, map, order, rows, extra, partial, warn, msg, skipped:ev.skipped, exported:S.pend.exported };
   };
@@ -10253,6 +10350,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
   }
   // สถานะรายไฟล์ (คำนวณจากผลจริงทุกครั้ง — ไม่เก็บค้าง): ok = สำเร็จ (ซ่อนจากตาราง) · fail = อ่านไม่สำเร็จ · review = ต้องตรวจสอบ · work = กำลังทำงาน · wait = รออ่าน
   function fileView(f, built){
+    if(f.ignored) return { k:'skip', invs:[], why:[f.msg] };   // local338
     if(!f.result){
       if(f.status === ST.PREP || f.status === ST.AI) return { k:'work', invs:[], why:[f.msg || f.status] };
       if(f.status === ST.FAIL) return { k:'fail', invs:[], why:[f.msg || 'อ่านไม่สำเร็จ'] };
@@ -10264,16 +10362,16 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     return { k:'review', invs:bad.map(m => m.invoiceNo || '?'), why:bad.map(m => { const all = [...m.errs, ...m.items.flatMap(i => i.errs.map(e => `รายการที่ ${i.seq}: ${e}`))];
       return `Invoice ${m.invoiceNo || '?'}: ${all[0]}${all.length > 1 ? ` (และอีก ${all.length - 1} จุด)` : ''}`; }) };
   }
-  function fileCounts(views){ const c = { n:views.length, ok:0, bad:0, work:0, wait:0 };
-    views.forEach(v => { if(v.k === 'ok') c.ok++; else if(v.k === 'fail' || v.k === 'review') c.bad++; else if(v.k === 'work') c.work++; else c.wait++; }); return c; }
+  function fileCounts(views){ const c = { n:views.length, ok:0, bad:0, work:0, wait:0, skip:0 };
+    views.forEach(v => { if(v.k === 'ok') c.ok++; else if(v.k === 'skip') c.skip++; else if(v.k === 'fail' || v.k === 'review') c.bad++; else if(v.k === 'work') c.work++; else c.wait++; }); return c; }
   function fileSummary(c){
     if(c.n && c.ok === c.n) return `สำเร็จ ${c.n}/${c.n} ไฟล์`;
-    return `ทั้งหมด ${c.n} ไฟล์ | สำเร็จ ${c.ok} | ไม่สำเร็จ ${c.bad}${c.work ? ` | กำลังอ่าน ${c.work}` : ''}${c.wait ? ` | รออ่าน ${c.wait}` : ''}`;
+    return `ทั้งหมด ${c.n} ไฟล์ | สำเร็จ ${c.ok} | ไม่สำเร็จ ${c.bad}${c.skip ? ` | ข้าม (ไม่ใช่ Invoice) ${c.skip}` : ''}${c.work ? ` | กำลังอ่าน ${c.work}` : ''}${c.wait ? ` | รออ่าน ${c.wait}` : ''}`;
   }
   function zoneHtml(views){
     const n = S.files.length, c = fileCounts(views);
     const chips = S.files.map((f, k) => { const v = views[k].k, cl = v === 'fail' || v === 'review' ? 'bad' : v === 'ok' ? 'ok' : v === 'work' ? 'wait' : 'warn';
-      const tip = v === 'ok' ? 'สำเร็จ' : v === 'fail' ? 'อ่านไม่สำเร็จ' : v === 'review' ? 'ต้องตรวจสอบ' : v === 'work' ? 'กำลังทำงาน' : 'รออ่าน';
+      const tip = v === 'ok' ? 'สำเร็จ' : v === 'skip' ? 'ข้าม — ไม่ใช่ Invoice' : v === 'fail' ? 'อ่านไม่สำเร็จ' : v === 'review' ? 'ต้องตรวจสอบ' : v === 'work' ? 'กำลังทำงาน' : 'รออ่าน';
       return `<span class="sai-chip sai-${cl}" title="${esc(f.name)} — ${tip}">${esc(f.name)}${S.exporting ? '' : `<b data-act="rm" data-id="${f.id}" title="ลบไฟล์นี้">×</b>`}</span>`; }).join('');
     return `<div class="dico">📄</div><div class="dlabel">INVOICE PDF — AI อ่านข้อมูล (หลายไฟล์)</div><div class="dhint">ลากวาง / กดเลือก · เพิ่มได้หลายรอบ</div>
       <div class="sai-zrow">${sessBox()}<span class="sai-msg">${n ? esc(fileSummary(c)) : 'ยังไม่มีไฟล์ PDF'}</span></div>
@@ -10285,9 +10383,10 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     const r = S.report; if(!r) return '';
     const lab = x => x.t === 'inv' ? `Invoice ${x.no} (ไฟล์ ${x.file})` : x.t === 'file' ? `ไฟล์ ${x.file}` : x.t === 'excel' ? `Excel Delivery ${x.no}` : `แถว Excel ${x.no} แถว`;
     const sk = r.skipped.slice(0, 40).map(x => `<div>• <b>${esc(lab(x))}</b> — ${esc(x.why.slice(0, 4).join(' · '))}${x.why.length > 4 ? ` (และอีก ${x.why.length - 4} จุด)` : ''}</div>`).join('') + (r.skipped.length > 40 ? `<div>… อีก ${r.skipped.length - 40} รายการ</div>` : '');
-    if(r.kind === 'none') return `<div class="sai-blk" id="sai-report" data-kind="none"><b>ไม่ Export — ไม่มี Invoice ที่ผ่านการตรวจ</b>${opusLine(r.opus)}${sk}<div class="sai-msg">แก้ไขแล้วกด ⬇ EXPORT EXCEL อีกครั้ง — ใช้ผล AI เดิม · อ่านซ้ำเฉพาะไฟล์ที่ล้มเหลว</div></div>`;
+    if(r.kind === 'none') return `<div class="sai-blk" id="sai-report" data-kind="none"><b>ไม่ Export — ไม่มี Invoice ที่ผ่านการตรวจ</b>${(r.ignored || []).map(x => `<div class="sai-msg" data-ignored="1">• ${esc(x.file)} — ${esc(x.why)}</div>`).join('')}${opusLine(r.opus)}${sk}<div class="sai-msg">แก้ไขแล้วกด ⬇ EXPORT EXCEL อีกครั้ง — ใช้ผล AI เดิม · อ่านซ้ำเฉพาะไฟล์ที่ล้มเหลว</div></div>`;
     const wl = (r.warned || []).slice(0, 20).map(x => `<div>• <b>${esc(lab(x))}</b> — ${esc(x.why.join(' · '))}</div>`).join('');
-    const ex = `<div class="sai-repl"><b>ส่งออกแล้ว ${r.exported.length} Invoice</b> (${r.rows} จาก ${r.rowsAll} แถว Excel${r.extra ? ` + EMPTY CARTON ${r.extra} รายการจาก PDF` : ''}): ${esc(r.exported.join(', '))}</div>` + opusLine(r.opus)
+    const igl = (r.ignored || []).map(x => `<div class="sai-msg" data-ignored="1">• ${esc(x.file)} — ${esc(x.why)}</div>`).join('');
+    const ex = igl + `<div class="sai-repl"><b>ส่งออกแล้ว ${r.exported.length} Invoice</b> (${r.rows} จาก ${r.rowsAll} แถว Excel${r.extra ? ` + EMPTY CARTON ${r.extra} รายการจาก PDF` : ''}): ${esc(r.exported.join(', '))}</div>` + opusLine(r.opus)
       + (wl ? `<div class="sai-repl" id="sai-warned"><b>⚠ WARNING ${(r.warned || []).length} Invoice — ส่งออกแล้ว กรุณาตรวจสอบ</b></div>${wl}` : '');
     if(r.kind === 'warn') return `<div class="sai-rep sai-repwarn" id="sai-report" data-kind="warn"><b>⚠ ${esc(r.msg)}</b>${ex}</div>`;
     if(r.kind === 'full') return `<div class="sai-rep sai-repok" id="sai-report" data-kind="full"><b>✓ ${esc(r.msg)}</b>${ex}</div>`;
@@ -10305,7 +10404,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     const lock = S.exporting ? 'disabled' : '';
     // ตาราง: เฉพาะไฟล์ที่ไม่สำเร็จ / ต้องตรวจสอบ / กำลังทำงาน — ไฟล์ที่สำเร็จไม่แสดง (ผล AI ยังอยู่ใน S.files)
     const rows = S.files.map((f, k) => { const v = views[k]; if(v.k === 'ok' || v.k === 'wait') return '';
-      const pill = v.k === 'work' ? `<span class="sai-pill sai-wait">⏳ กำลังทำงาน</span>` : v.k === 'fail' ? `<span class="sai-pill sai-bad">อ่านไม่สำเร็จ</span>` : `<span class="sai-pill sai-warn">ต้องตรวจสอบ</span>`;
+      const pill = v.k === 'work' ? `<span class="sai-pill sai-wait">⏳ กำลังทำงาน</span>` : v.k === 'skip' ? `<span class="sai-pill sai-warn">${esc(DOC_LAB[(f.ignored || {}).doc_type] || 'ข้าม')}</span>` : v.k === 'fail' ? `<span class="sai-pill sai-bad">อ่านไม่สำเร็จ</span>` : `<span class="sai-pill sai-warn">ต้องตรวจสอบ</span>`;
       const busy = v.k === 'work' || f.busy;
       return `<tr data-file="${f.id}" data-k="${v.k}"><td class="sai-fn" title="${esc(f.name)}">${esc(f.name)}</td><td class="sai-invs sai-mono">${v.invs.length ? esc(v.invs.join(', ')) : '—'}</td>
         <td>${pill}${v.why.slice(0, 4).map(w => `<div class="sai-msg">${esc(w)}</div>`).join('')}${v.why.length > 4 ? `<div class="sai-msg">… อีก ${v.why.length - 4} Invoice</div>` : ''}</td>
