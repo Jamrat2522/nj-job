@@ -260,10 +260,10 @@ import{tlHTML708 as T708,chip708 as C708}from"./adv-tl-T708.js";import{mount717 
       
     </div>
     <div class="mf-right">
-      ${!u&&e==="SERVICE"&&o?'<button class="btn btn-o" id="nj-copy">\u{1F4CB} COPY</button>':""}${!u&&e==="SERVICE"&&o&&(CAN575("create")||RT745(r))?'<button class="btn btn-o" id="nj-copyad" title="\u0E04\u0E31\u0E14\u0E25\u0E2D\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E44\u0E1B\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E07\u0E32\u0E19\u0E43\u0E2B\u0E21\u0E48 DOCUMENT \u2014 ADVANCE">\u{1F4C4} COPY AD</button>':""}
+      ${!u&&e==="SERVICE"&&o?'<button class="btn btn-o" id="nj-copy">\u{1F4CB} COPY</button>':""}${!u&&e==="SERVICE"&&o&&(CAN575("create")||FJ948()/* V.948 */||RT745(r))?'<button class="btn btn-o" id="nj-copyad" title="\u0E04\u0E31\u0E14\u0E25\u0E2D\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E44\u0E1B\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E07\u0E32\u0E19\u0E43\u0E2B\u0E21\u0E48 DOCUMENT \u2014 ADVANCE">\u{1F4C4} COPY AD</button>':""}
       
       
-      ${u?"":'<button class="btn btn-green" id="nj-preview">\u{1F5A8} Print Preview</button>'}${!u&&e==="ADVANCE"&&o&&(CAN575("create")||RT745(r))?'<button class="btn btn-o" id="nj-copyjob" title="\u0E04\u0E31\u0E14\u0E25\u0E2D\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E44\u0E1B\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E07\u0E32\u0E19 ADVANCE \u0E43\u0E2B\u0E21\u0E48">\u{1F4CB} COPY JOB</button>':""}
+      ${u?"":'<button class="btn btn-green" id="nj-preview">\u{1F5A8} Print Preview</button>'}${!u&&e==="ADVANCE"&&o&&(CAN575("create")||FJ948()/* V.948 */||RT745(r))?'<button class="btn btn-o" id="nj-copyjob" title="\u0E04\u0E31\u0E14\u0E25\u0E2D\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E44\u0E1B\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E07\u0E32\u0E19 ADVANCE \u0E43\u0E2B\u0E21\u0E48">\u{1F4CB} COPY JOB</button>':""}
       <button class="btn ${u?"btn-o":"btn-danger"}" data-close>${u?"\u2715 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01":"\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01"}</button>
       <button class="btn btn-p" id="nj-save">\u{1F4BE} ${u?"\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E07\u0E32\u0E19":"\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01"}</button>
       ${!u&&(e==="SERVICE"||e==="ADVANCE"&&j!=="POSTED")?`<button class="btn btn-p" id="nj-post"${o&&j==="DRAFT"?"":' disabled title="\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E07\u0E32\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E08\u0E36\u0E07\u0E08\u0E30\u0E2D\u0E2D\u0E01\u0E40\u0E25\u0E02\u0E44\u0E14\u0E49"'}>\u2B06 POST</button>`:""}
@@ -1667,3 +1667,6 @@ function RT745(r) {
     if (n.tagName === "TEXTAREA") NT840(n); else if (n.getElementsByTagName) { var t = n.getElementsByTagName("textarea"); for (var k = 0; k < t.length; k++) NT840(t[k]); } } } })
     .observe(document.documentElement, { childList: true, subtree: true });
 } catch (e) {} })();
+
+/* ═══ V.948 (RUN-947) · แผนก FINANCE : ปุ่ม COPY AD (SERVICE) / COPY JOB (ADVANCE) ในฟอร์ม DOCUMENT (ธง fin948 จาก njacc_my_profile · Server ตรวจซ้ำ) ═══ */
+function FJ948() { try { return !!(ce.profile && ce.profile.fin948 === true); } catch (e) { return false; } }
