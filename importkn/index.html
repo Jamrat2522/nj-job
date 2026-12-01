@@ -6586,7 +6586,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 #grView table.gr-pm-tb tbody td.c0,#grView table.gr-pm-tb tbody td.c1{text-align:center}
 #grView table.gr-fcr-tb tbody td.st{text-align:center !important}
 </style>
-<div id="njDeployVer">Deploy github local049</div>
+<div id="njDeployVer">Deploy github local051</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -6981,6 +6981,10 @@ const GROHE_CORE = (function(){
       return { ok:false, raw:cell.w != null ? String(cell.w) : raw }; }
     const raw = str(cell.v);
     if(/^\d{4}\.?\d{2}\.?\d{2}$/.test(raw)){ const d = raw.replace(/\./g, ''); return { ok:true, raw, t:d.slice(0, 4) + '.' + d.slice(4), d }; }
+    /* local051: Tariff Code มีรหัสต่อท้าย (เช่น 1234.56.789012) — รับเฉพาะรูปแบบที่จุดคั่นบอกตำแหน่งชัดเจน: 4 หลัก . 2 หลัก . 2 หลัก + รหัสต่อท้าย 1–6 หลัก
+     * HS CODE 8 หลัก = 4 + 2 + 2 หลักแรกหลังจุดที่สอง (1234.5678) · รหัสต่อท้ายเก็บไว้ใน suffix / raw เพื่อตรวจสอบ — ไม่นำไปเป็น Stat · รูปแบบอื่น (ไม่มีจุด / จุดผิดตำแหน่ง) = ไม่ถูกต้อง (ไม่ตัดเดา) */
+    const sx = /^(\d{4})\.(\d{2})\.(\d{2})(\d{1,6})$/.exec(raw);
+    if(sx){ const d = sx[1] + sx[2] + sx[3]; return { ok:true, raw, t:sx[1] + '.' + sx[2] + sx[3], d, suffix:sx[4] }; }
     return { ok:false, raw };
   }
   const partOf = cell => { if(!cell || cell.v == null) return ''; if(cell.t === 's' || cell.t === 'str') return str(cell.v); return str(cell.w != null ? cell.w : cell.v); };
@@ -7001,12 +7005,12 @@ const GROHE_CORE = (function(){
     const ws = wb.Sheets && wb.Sheets.DATA; if(!ws) return { ok:false, errors:['ไม่พบชีต DATA (ต้องเป็นไฟล์ GROHE Master Data for Kuehne)'] };
     const rg = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1'), enc = (r, c) => XLSX.utils.encode_cell({ r, c });
     const head = {}; for(let c = 0; c <= Math.min(rg.e.c, 40); c++){ const h = U(ws[enc(0, c)] && ws[enc(0, c)].v).replace(/\s+/g, ' '); if(h && head[h] == null) head[h] = c; }
-    const cA = head['PART NO.'], cC = head['TARIFF CODE'], cE = head['TRANSLATION'];
+    const cA = head['PART NO.'], cC = head['TARIFF CODE'], cE = head['TRANSLATION'], cB = head['DESCRIPTION'] === 1 ? 1 : null;   // local051: B = DESCRIPTION (ใช้ค้นเมื่อเอกสารไม่มี Product Code)
     if(cA !== 0 || cC !== 2 || cE !== 4) return { ok:false, errors:[`หัวตารางชีต DATA ไม่ตรงรูปแบบ: ต้องเป็น A = PART NO. · C = TARIFF CODE · E = TRANSLATION (พบ ${['PART NO.', 'TARIFF CODE', 'TRANSLATION'].map(k => k + ' = ' + (head[k] == null ? 'ไม่พบ' : XLSX.utils.encode_col(head[k]))).join(' · ')})`] };
     const rows = [];
     for(let r = 1; r <= rg.e.r; r++){ const part = partOf(ws[enc(r, 0)]); if(!part) continue;
       const tc = tariffOf(ws[enc(r, 2)]), th = str(ws[enc(r, 4)] && ws[enc(r, 4)].v);
-      rows.push({ part, key:U(part), row:r + 1, tariff:tc.ok ? tc.t : '', digits:tc.ok ? tc.d : '', tariffOk:tc.ok, tariffRaw:tc.raw, th }); }
+      rows.push({ part, key:U(part), row:r + 1, tariff:tc.ok ? tc.t : '', digits:tc.ok ? tc.d : '', tariffOk:tc.ok, tariffRaw:tc.raw, tariffSuffix:tc.suffix || '', th, desc:cB == null ? '' : partOf(ws[enc(r, cB)]) }); }
     if(!rows.length) return { ok:false, errors:['ชีต DATA ไม่มี PART NO.'] };
     const by = new Map(); for(const x of rows){ if(!by.has(x.key)) by.set(x.key, []); by.get(x.key).push(x); }
     const conflict = [...by.values()].filter(a => uniq(a.map(x => x.tariff + '|' + x.tariffRaw + '|' + x.th)).length > 1).length;
@@ -7014,9 +7018,16 @@ const GROHE_CORE = (function(){
   }
   const digits = v => str(v).replace(/\D/g, '');
   const PRIV_GENERAL = '000';   // local043 (เฉพาะ GROHE): รหัส Privilege ของอัตราทั่วไป (ไม่ใช้สิทธิประโยชน์) — ใช้เป็นเงื่อนไขค้นระเบียนใน MASTER HS CODE เท่านั้น ค่าที่ลง Mapping มาจากระเบียนจริง
+  /* local051 (เฉพาะ GROHE): เงื่อนไขพิเศษใบอนุญาตที่บริษัทกำหนด — ตรวจจาก TH Description ของ MASTER สินค้า GROHE เท่านั้น (ไม่จำกัด Product Code / INVOICE / HS CODE / Stat)
+   * แสดงหน่วยงานทุกครั้งแม้ MASTER พิกัดใบอนุญาตไม่มีระเบียนตรงกัน · เก็บที่มา (src:'special') แยกจากผลค้น MASTER พิกัดใบอนุญาต */
+  const SPECIAL_PERMITS = [{ th:'หัวฝักบัวทำด้วยพลาสติก', agency:'สำนักงานมาตรฐานผลิตภัณฑ์อุตสาหกรรม', note:'เงื่อนไขพิเศษของบริษัท: TH Description = หัวฝักบัวทำด้วยพลาสติก → ติดใบอนุญาต สมอ.' }];
+  const thKey = v => str(v).replace(/\s+/g, ' ').trim();
+  const specialPermits = th => { const k = thKey(th); return k ? SPECIAL_PERMITS.filter(x => thKey(x.th) === k) : []; };
   const STAT_ORDER = ['090', '000'];   // local041 (เฉพาะ GROHE): ลำดับค้น Stat ใน MASTER HS CODE — ใช้ได้เฉพาะเมื่อพบระเบียนจริง
   const ABBR = { 'สำนักงานคณะกรรมการอาหารและยา':'อ.ย', 'สำนักงานมาตรฐานผลิตภัณฑ์อุตสาหกรรม':'สมอ' };
   const agencyName = a => ABBR[str(a)] || str(a);
+  // local051: ชื่อหน่วยงานแบบเต็ม (ตัวย่อ อ.ย / สมอ. ใน MASTER → ชื่อเต็ม) — ใช้กันหน่วยงานซ้ำในรายงานใบอนุญาต
+  const agencyFull = a => { const t = str(a).replace(/\s+/g, ' ').trim(), k = t.replace(/\./g, ''); for(const f of Object.keys(ABBR)) if(k === ABBR[f].replace(/\./g, '')) return f; return t; };
   // local042 (เฉพาะ GROHE): ใช้เฉพาะระเบียนนำเข้าของ MASTER พิกัดใบอนุญาต — ประเภท IMPORT หรือ IMPORT EXPORT (เทียบทั้งคำ ไม่ค้นบางส่วน) · EXPORT อย่างเดียว / ประเภทอื่น ไม่นำมาใช้
   const PM_MODES = ['IMPORT', 'IMPORT EXPORT'];
   const pmImport = r => { const m = str(r && r.mode).toUpperCase().replace(/[^A-Z]+/g, ' ').trim(); return m ? PM_MODES.includes(m) : (str(r && r.imp).toUpperCase() === 'Y'); };
@@ -7055,21 +7066,30 @@ const GROHE_CORE = (function(){
     // 2) MASTER สินค้า GROHE → TH Description / Tariff Code   3) MASTER HS CODE → Stat / Privilege / Seq   4) MASTER พิกัดใบอนุญาต
     const M = ctx.master && ctx.master.rows ? ctx.master : null, mIdx = new Map();
     if(M) for(const x of M.rows){ if(!mIdx.has(x.key)) mIdx.set(x.key, []); mIdx.get(x.key).push(x); }
+    /* local051: เอกสารไม่มี Product Code (FILE FOC — สินค้าที่เอกสารพิมพ์เฉพาะชื่อ) → ค้นด้วย Description (Eng) กับ MASTER คอลัมน์ A — PART NO. และ B — DESCRIPTION
+     * ไม่แยกตัวพิมพ์ · ตัดช่องว่างส่วนเกินเฉพาะตอนค้น · ต้องตรงทั้งข้อความ (ไม่ค้นบางส่วน) · พบหลายระเบียนข้อมูลไม่ตรงกัน = ไม่เลือก · Product Code ของเอกสารคงว่างตามต้นฉบับ */
+    const dKey = v => U(v).replace(/\s+/g, ' ').trim(), dIdx = new Map();
+    if(M) for(const x of M.rows) for(const k of uniq([dKey(x.part), dKey(x.desc)].filter(Boolean))){ if(!dIdx.has(k)) dIdx.set(k, []); dIdx.get(k).push(x); }
+    const useM = (it, h, who, add) => { it.mrow = h.row; it.th = h.th; it.mPart = h.part; it.tariffRaw = h.tariffRaw || '';
+      if(!h.th) add('W', 'TH Description', who, `MASTER แถว ${h.row}`, 'คอลัมน์ E — TRANSLATION ว่าง');
+      if(!h.tariffOk) add('E', 'Tariff Code', who, `MASTER แถว ${h.row}: ${h.tariffRaw || '(ว่าง)'}`, 'Tariff Code ใน MASTER ไม่ใช่รูปแบบ 8 หลัก — ไม่แปลงเดา');
+      else it.tariff = h.tariff; };
     const hsBy = new Map(), pmBy = new Map();
     if(ctx.hs && ctx.hs.ok) for(const r of ctx.hs.rows || []){ const d = digits(r.hs_code); if(!hsBy.has(d)) hsBy.set(d, []); hsBy.get(d).push(r); }
     if(ctx.pm && ctx.pm.ok) for(const r of ctx.pm.rows || []){ if(!pmImport(r)) continue; const d = digits(r.tariff); if(!pmBy.has(d)) pmBy.set(d, []); pmBy.get(d).push(r); }
     rows.forEach((it, i) => { const n = i + 1, at = it.src.slice(0, 1), who = `No. ${n} · ${it.article || '(ไม่มีรหัส)'}`;
-      it.no = n; it.th = ''; it.tariff = ''; it.stat = ''; it.priv = ''; it.seq = ''; it.mrow = null; it.permit = 'na'; it.permitTxt = ''; it.hsCand = []; it.hsAll = 0;
+      it.no = n; it.th = ''; it.tariff = ''; it.stat = ''; it.priv = ''; it.seq = ''; it.mrow = null; it.mBy = ''; it.mPart = ''; it.tariffRaw = ''; it.permit = 'na'; it.permitTxt = ''; it.hsCand = []; it.hsAll = 0;
       const add = (sev, topic, a, b, note) => issues.push({ sev, inv:it.inv, pos:it.pos, topic, a, b, diff:'', note, key:it.key, pages:at, no:n });
       if(!M) add('W', 'MASTER สินค้า GROHE', who, 'ยังไม่ได้เลือก MASTER', 'ยังไม่มี MASTER สินค้า GROHE — TH Description / Tariff Code ว่าง');
       else { const hits = mIdx.get(U(it.article)) || [];
-        if(!it.article){ /* อ่าน Product Code ไม่ได้ — ฟ้องแล้วที่ช่องบังคับ */ }
+        if(!it.article && it.foc && it.desc){ const ds = dIdx.get(dKey(it.desc)) || [], dw = `No. ${n} · ${it.desc}`; it.mBy = 'desc';
+          if(!ds.length) add('E', 'ไม่พบ Description ใน MASTER', dw, 'ไม่พบใน MASTER', `เอกสารไม่มี Product Code และไม่พบ Description "${it.desc}" ในคอลัมน์ A — PART NO. / B — DESCRIPTION ของ MASTER สินค้า GROHE — TH Description / Tariff Code ว่าง`);
+          else if(uniq(ds.map(x => x.tariff + '|' + x.tariffRaw + '|' + x.th)).length > 1) add('E', 'Description ซ้ำใน MASTER', dw, ds.map(x => `แถว ${x.row} (${x.part}): ${x.tariffRaw || '(ว่าง)'} · ${x.th || '(ว่าง)'}`).join(' / '), `Description "${it.desc}" ตรงกับหลายระเบียนใน MASTER และข้อมูลไม่ตรงกัน — ไม่เลือกระเบียนใดแทน`);
+          else useM(it, ds[0], dw, add); }
+        else if(!it.article){ /* อ่าน Product Code ไม่ได้ — ฟ้องแล้วที่ช่องบังคับ */ }
         else if(!hits.length) add('E', 'ไม่พบ PART NO. ใน MASTER', who, 'ไม่พบใน MASTER', `ไม่พบ Product Code ${it.article} ในคอลัมน์ A — PART NO. ของ MASTER สินค้า GROHE (ไม่เทียบจากชื่อสินค้า) — TH Description / Tariff Code ว่าง`);
         else if(uniq(hits.map(x => x.tariff + '|' + x.tariffRaw + '|' + x.th)).length > 1) add('E', 'PART NO. ซ้ำใน MASTER', who, hits.map(x => `แถว ${x.row}: ${x.tariffRaw || '(ว่าง)'} · ${x.th || '(ว่าง)'}`).join(' / '), `PART NO. ${it.article} มีหลายแถวใน MASTER และข้อมูลไม่ตรงกัน — ไม่เลือกแถวใดแทน`);
-        else { const h = hits[0]; it.mrow = h.row; it.th = h.th;
-          if(!h.th) add('W', 'TH Description', who, `MASTER แถว ${h.row}`, 'คอลัมน์ E — TRANSLATION ว่าง');
-          if(!h.tariffOk) add('E', 'Tariff Code', who, `MASTER แถว ${h.row}: ${h.tariffRaw || '(ว่าง)'}`, 'Tariff Code ใน MASTER ไม่ใช่รูปแบบ 8 หลัก — ไม่แปลงเดา');
-          else it.tariff = h.tariff; } }
+        else useM(it, hits[0], who, add); }
       /* local041 — MASTER HS CODE (เฉพาะ GROHE): Stat ต้องพบจริงใน MASTER HS CODE ของ Tariff Code นี้ · ค้น Stat 090 ก่อน → ไม่พบจึงค้น Stat 000 → ไม่พบทั้งคู่ = เว้นว่าง (ไม่ใช้ Stat อื่น)
        * Privilege / Seq = จากระเบียนของ Stat ที่เลือกเท่านั้น: ทุกระเบียนของ Stat นั้นให้ค่าเดียวกัน = ใช้ · หลายค่า (หลายสิทธิประโยชน์) และยืนยันไม่ได้ = เว้นว่าง ฟ้องแยกหัวข้อ (ไม่เลือกระเบียนแรก · ไม่กำหนด 000 เอง) */
       if(it.tariff){ const d = digits(it.tariff);
@@ -7130,7 +7150,7 @@ const GROHE_CORE = (function(){
     let cur = '';
     const push = (item, inv, topic, ci, ma, hs, pm, st) => { const raw = [ci, ma, hs, pm].map(v => v == null ? '' : String(v).trim()), why = raw.filter(t => t && EMPTY_RE.test(t));
       out.push({ key:cur, item:String(item), inv:inv || DASH, topic, ci:cellOf(ci), master:cellOf(ma), hs:cellOf(hs), pm:cellOf(pm), st, why:uniq(why).join(' · ') }); };
-    const ITEM_T = new Set(['ไม่พบ PART NO. ใน MASTER', 'PART NO. ซ้ำใน MASTER', 'TH Description', 'Tariff Code', 'MASTER สินค้า GROHE', 'MASTER HS CODE', 'Stat', 'Privilege', 'Seq', 'พิกัดใบอนุญาต', 'ติด MASTER พิกัดใบอนุญาต', 'Net WT', 'G.W. WT', 'PKG']);
+    const ITEM_T = new Set(['ไม่พบ PART NO. ใน MASTER', 'PART NO. ซ้ำใน MASTER', 'ไม่พบ Description ใน MASTER', 'Description ซ้ำใน MASTER', 'TH Description', 'Tariff Code', 'MASTER สินค้า GROHE', 'MASTER HS CODE', 'Stat', 'Privilege', 'Seq', 'พิกัดใบอนุญาต', 'ติด MASTER พิกัดใบอนุญาต', 'Net WT', 'G.W. WT', 'PKG']);
     for(const iv of model.invoices){
       iv.items.forEach((it, k) => { cur = it.key; const n = k + 1, mine = model.issues.filter(x => x.key === it.key && !ITEM_T.has(x.topic));
         const fst = {}, fmsg = {};
@@ -7141,8 +7161,10 @@ const GROHE_CORE = (function(){
         // Product Code: COMMERCIAL INVOICE ↔ MASTER (PART NO.)
         const hit = it.mrow != null, mNF = M && it.article && !hit;
         const mTxt = !M ? 'ยังไม่มี MASTER' : hit ? it.article : model.issues.some(x => x.key === it.key && x.topic === 'PART NO. ซ้ำใน MASTER') ? 'PART NO. ซ้ำ (ข้อมูลไม่ตรงกัน)' : 'ไม่พบ';
-        push(n, iv.no, 'Product Code', ci('Product Code', it.article), mTxt, null, null, worst([fst['Product Code'] || OK, !M ? NA : mNF ? BAD : OK]));
-        push(n, iv.no, 'Description', ci('Description', it.desc), null, null, null, fst['Description'] || (it.desc ? OK : NA));
+        // local051: เอกสารไม่มี Product Code → จับคู่ MASTER ด้วย Description (ผลแสดงที่แถว Description · แถว Product Code คงว่างตามเอกสาร)
+        const dM = it.mBy === 'desc', dTxt = !dM || !M ? null : hit ? it.mPart : model.issues.some(x => x.key === it.key && x.topic === 'Description ซ้ำใน MASTER') ? 'Description ซ้ำ (ข้อมูลไม่ตรงกัน)' : 'ไม่พบ';
+        push(n, iv.no, 'Product Code', ci('Product Code', it.article), dM ? null : mTxt, null, null, worst([fst['Product Code'] || OK, !M ? NA : mNF ? BAD : OK]));
+        push(n, iv.no, 'Description', ci('Description', it.desc), dTxt, null, null, worst([fst['Description'] || (it.desc ? OK : NA), dM && M && !hit ? BAD : OK]));
         push(n, iv.no, 'QTY', ci('QTY', fv(it.raw && it.raw.qty || it.qty)), null, null, null, fst['QTY'] || (it.qty != null ? OK : NA));
         push(n, iv.no, 'Unit Price', ci('Unit Price', fv(it.raw && it.raw.price || it.price)), null, null, null, fst['Unit Price'] || (it.price != null ? OK : NA));
         push(n, iv.no, 'Amount', ci('Amount', fv(it.raw && it.raw.amount || it.amount)), null, null, null, fst['Amount'] || (it.amount != null ? OK : NA));
@@ -7177,9 +7199,12 @@ const GROHE_CORE = (function(){
    * 1 แถวต่อ ITEM · ชื่อหน่วยงานเต็มไม่ซ้ำ · สถานะ "ถูก" = ดึงชื่อหน่วยงานได้ (ไม่ใช่การยืนยันว่าได้รับใบอนุญาตแล้ว) · ไม่พบหน่วยงาน = ไม่มีแถว
    * คืน { rows, err } — err = ข้อความเมื่อเชื่อมต่อ MASTER พิกัดใบอนุญาตไม่สำเร็จ (แจ้งแยก ไม่ถือว่าไม่ติดใบอนุญาต) */
   function permitReport(model, ctx){
-    const rows = []; let n = 0;
-    for(const iv of model.invoices) iv.items.forEach((it, k) => { if(it.permit !== 'hit') return; const ag = uniq((it.permitRef || []).map(r => str(r.agency)).filter(Boolean)); if(!ag.length) return;
-      rows.push({ key:it.key, item:String(k + 1), inv:iv.no, article:it.article || DASH, hs:it.tariff || DASH, stat:it.stat || DASH, agency:ag.join(' / '), agencies:ag, st:OK }); });
+    const rows = [];
+    for(const iv of model.invoices) iv.items.forEach((it, k) => { const src = [], ag = [], seen = new Set(), put = (name, from) => { const full = agencyFull(name); if(!full || seen.has(full)) return; seen.add(full); ag.push(full); src.push(from); };
+      if(it.permit === 'hit') for(const r of it.permitRef || []) if(str(r.agency)) put(r.agency, 'master');
+      const sp = specialPermits(it.th); for(const x of sp) put(x.agency, 'special');   // local051: เงื่อนไขพิเศษ — ไม่ขึ้นกับผลค้น MASTER พิกัดใบอนุญาต / สถานะ ITEM
+      if(!ag.length) return;
+      rows.push({ key:it.key, item:String(k + 1), inv:iv.no, article:it.article || DASH, hs:it.tariff || DASH, stat:it.stat || DASH, agency:ag.join(' / '), agencies:ag, sources:src, special:sp.map(x => x.note), st:OK }); });
     const need = model.rows.some(r => r.tariff), pm = ctx && ctx.pm;
     const err = !need ? '' : !pm ? 'ยังไม่ได้ตรวจกับ MASTER พิกัดใบอนุญาต' : !pm.ok ? 'เชื่อมต่อ MASTER พิกัดใบอนุญาตไม่สำเร็จ' + (pm.err ? ' (' + pm.err + ')' : '') + ' — ยังตรวจใบอนุญาตไม่ได้ (ไม่ถือว่าไม่ติดใบอนุญาต)' : '';
     return { rows, err };
@@ -7305,7 +7330,7 @@ const GROHE_CORE = (function(){
     return fflate.zipSync(z);
   }
   const issuesFor = (issues, rows) => { const invs = new Set(rows.map(r => r.inv)), keys = new Set(rows.map(r => r.key)); return issues.filter(x => x.key ? keys.has(x.key) : (!x.inv || invs.has(x.inv))); };
-  return { num, mergeInvoices, mergePacking, matchAll, validate, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, RHEAD, f2, f3, fq, noCmp, pmImport, PM_MODES, readMaster, slimXlsx, tariffOf, agencyName, digits, fullReport, permitReport, buildReportWorkbook, FHEAD, PHEAD, OK, BAD, NA, DASH, mergeFoc, focDate, splitMaster, STAT_ORDER, PRIV_GENERAL };
+  return { num, mergeInvoices, mergePacking, matchAll, validate, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, RHEAD, f2, f3, fq, noCmp, pmImport, PM_MODES, readMaster, slimXlsx, tariffOf, agencyName, digits, fullReport, permitReport, SPECIAL_PERMITS, specialPermits, buildReportWorkbook, FHEAD, PHEAD, OK, BAD, NA, DASH, mergeFoc, focDate, splitMaster, STAT_ORDER, PRIV_GENERAL };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
 </script>
@@ -7351,7 +7376,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   loadMaster();
   // local041: MASTER ที่ใช้กับงาน = ไฟล์ที่เลือกใหม่ (ยังไม่ SAVE) หรือ MASTER ในฐานข้อมูล + แถวรอตรวจสอบของไฟล์ล่าสุด (เพื่อให้ยังฟ้อง PART NO. ซ้ำ / Tariff ไม่ถูกต้อง ตามจริง)
   const activeMaster = () => G.masterNew || (G.master && G.masterPend && G.masterPend.rows.length ? { ...G.master, rows:G.master.rows.concat(G.masterPend.rows) } : G.master);
-  const fromDb = d => { const rows = (d.rows || []).map(r => { const dg = String(r.tariff || '').replace(/\D/g, ''); return { part:r.part, key:String(r.part).trim().toUpperCase(), row:r.row, tariff:r.tariff, digits:dg, tariffOk:/^\d{8}$/.test(dg), tariffRaw:r.tariff, th:r.th || '' }; });
+  const fromDb = d => { const rows = (d.rows || []).map(r => { const dg = String(r.tariff || '').replace(/\D/g, ''); return { part:r.part, key:String(r.part).trim().toUpperCase(), row:r.row, tariff:r.tariff, digits:dg, tariffOk:/^\d{8}$/.test(dg), tariffRaw:r.raw || r.tariff, th:r.th || '', desc:r.desc || '' }; });   // local051: desc / raw มีเมื่อฐานข้อมูลรัน RUN-05 แล้ว (ยังไม่รัน = ค่าว่าง · ระบบเดิมทำงานตามปกติ)
     return { name:(d.last && d.last.file) || 'MASTER สินค้า GROHE', rows, parts:rows.length, conflict:0, badTariff:0, db:true, savedAt:d.last && d.last.at, savedBy:d.last && d.last.by }; };
   // อ่าน MASTER จากฐานข้อมูล (RPC rpa_gm_get · Token เดิมจาก Login) — ไม่เรียก AI · โหลดไม่ได้ = แจ้งตามจริง และใช้ MASTER ที่เคย SAVE ในเบราว์เซอร์นี้ (ถ้ามี) ไปก่อน
   async function grpc(fn, args){ const t = pmTok(); if(!t) return { ok:false, err:'ไม่มีสิทธิ์ MASTER (กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่)' };
@@ -7684,7 +7709,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     try{
       const sp = C.splitMaster(m.rows), tot = { saved:0, same:0, bad:0, differ:0 }, differ = [];
       for(let i = 0; i < sp.valid.length; i += 2000){
-        const r = await grpc('rpa_gm_save', { p_rows:sp.valid.slice(i, i + 2000).map(x => ({ part:x.part, tariff:x.tariff, th:x.th || '', row:x.row == null ? '' : String(x.row) })), p_file:m.name });
+        const r = await grpc('rpa_gm_save', { p_rows:sp.valid.slice(i, i + 2000).map(x => ({ part:x.part, tariff:x.tariff, th:x.th || '', row:x.row == null ? '' : String(x.row), desc:x.desc || '', raw:x.tariffRaw || '' })), p_file:m.name });
         if(!r.ok){ G.masterMsg = 'SAVE MASTER ไม่สำเร็จ: ' + r.err + (tot.saved ? ` (บันทึกไปแล้ว ${tot.saved} PART NO.)` : ''); say(G.masterMsg, 'err'); return; }
         for(const k of Object.keys(tot)) tot[k] += Number(r.data[k]) || 0; differ.push(...(r.data.differ_rows || []));
       }
@@ -9047,6 +9072,16 @@ if(typeof module !== 'undefined' && module.exports) module.exports = ELEC_CORE;
 .bw-view .bw-plateinfo b{color:#e6edf3}.bw-view .bw-plateinfo b.ok{color:#3fb950}.bw-view .bw-plateinfo b.bad{color:#f85149}
 .bw-tablewrap td.bw-pl{color:#7ee787}
 @media (max-width:860px){.bw-view .bw-plate{flex-direction:column}.bw-view .bw-plate-side{flex:0 0 auto;flex-direction:row;align-items:center}}
+
+/* local050: PLATE DATA เป็น Popup (Modal) — หน้าจอหลักเหลือปุ่ม 📋 PLATE ปุ่มเดียว */
+.bw-view .bw-plateinfo{margin:-4px 0 10px;min-height:0}.bw-view .bw-plateinfo:empty{display:none}
+.bw-plate-modal .bw-plate-lbl{font-size:13.5px;font-weight:700;color:#e6edf3;margin:0 0 10px}
+.bw-plate-modal .bw-platein{display:block;width:100%;height:min(46vh,340px);resize:vertical;background:#161b22;border:1px solid rgba(255,255,255,.18);color:#e6edf3;border-radius:10px;padding:12px 14px;font:13px/1.55 ui-monospace,Consolas,"Sarabun",monospace;white-space:pre;overflow:auto;tab-size:4}
+.bw-plate-modal .bw-platein:focus{outline:none;border-color:#3fb950}
+.bw-plate-modal .bw-platein::placeholder{color:#8b949e;font-family:inherit;white-space:pre-line}
+.bw-plate-modal .bw-plate-err{margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(248,81,73,.12);border:1px solid rgba(248,81,73,.45);color:#ffb4ae;font-size:13px}
+.bw-plate-modal .mf{display:flex;justify-content:flex-end;gap:10px}
+.bw-plate-modal #bwPlateOk[disabled]{opacity:.45;cursor:not-allowed}
 </style>
 <script id="borg-core">
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -9759,7 +9794,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
   // local034: PLATE ผูกกับชุดไฟล์ Invoice ที่กำลังทำงาน — เปลี่ยนชุดเอกสาร = ล้าง PLATE เดิม (ไม่ค้างข้ามชุด) · AI อ่านซ้ำ / MASTER โหลดใหม่ = นำ PLATE เดิมกลับเข้า MAPPING ทุกครั้ง (AI / MASTER เขียนทับไม่ได้)
   const invSig = () => okFiles('invoice').map(f => f.name + ':' + f.size).sort().join('|');
   function plateSync(){ const sig = invSig();
-    if(E.plate){ if(!E.plate.sig) E.plate.sig = sig; else if(E.plate.sig !== sig){ E.plate = null; E.plateText = ''; const t = $('bwPlateIn'); if(t) t.value = ''; say('เปลี่ยนชุด COMMERCIAL INVOICE — ล้างข้อมูล PLATE ชุดเดิมแล้ว', 'info'); } }
+    if(E.plate){ if(!E.plate.sig) E.plate.sig = sig; else if(E.plate.sig !== sig){ E.plate = null; E.plateText = ''; say('เปลี่ยนชุด COMMERCIAL INVOICE — ล้างข้อมูล PLATE ชุดเดิมแล้ว', 'info'); } }
     E.plateRes = E.plate && E.model ? C.applyPlate(E.model, E.plate.parsed) : null; renderPlateInfo(); }
   function rebuild(){
     const inv = partsOf('invoice'), pl = partsOf('packing');
@@ -9866,7 +9901,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
   window.borgRotate = function(d){ borgShowPage(view.file, view.abs, view.rot + d, null); };
 
   /* ── EXPORT EXCEL ─────────────────────────────────────── */
-  /* ── local034: 📋 PLATE BOI DATA — วางข้อมูล → กด PLATE → เข้า MAPPING ทันที (ไม่มี Popup · ไม่เรียก AI) ── */
+  /* ── local034: 📋 PLATE BOI DATA — วางข้อมูล → ยืนยัน → เข้า MAPPING ทันที (ไม่เรียก AI) · local050: กรอกผ่าน Popup ── */
   // HTML ที่ COPY จาก Outlook / Excel / Word (ตาราง) → ข้อความแบบ Tab ต่อคอลัมน์ · ข้อความนอกตารางคงเป็นบรรทัด
   function htmlToPlate(html){ const doc = new DOMParser().parseFromString(String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|div|li|h[1-6])>/gi, ' </$1>'), 'text/html'), out = [], tx = n => String(n.textContent || '').replace(/\u00A0/g, ' ').replace(/\s*[\r\n]+\s*/g, ' ').replace(/ {2,}/g, ' ').trim();
     const walk = n => { for(const c of n.childNodes){ if(c.nodeType === 3){ const t = tx(c); if(t) out.push(t); continue; } if(c.nodeType !== 1) continue; const tag = c.tagName;
@@ -9876,12 +9911,24 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
         walk(c); } };
     walk(doc.body); return out.join('\n'); }
   window.borgPlatePaste = function(ev){ try{ const cd = ev.clipboardData; if(!cd) return; const html = cd.getData('text/html'); if(!html || !/<table/i.test(html)) return;
-      const t = htmlToPlate(html); if(!t) return; ev.preventDefault(); const el = ev.target, a = el.selectionStart || 0, b = el.selectionEnd || 0; el.value = el.value.slice(0, a) + t + el.value.slice(b); E.plateText = el.value; } catch(e){} };
+      const t = htmlToPlate(html); if(!t) return; ev.preventDefault(); const el = ev.target, a = el.selectionStart || 0, b = el.selectionEnd || 0; el.value = el.value.slice(0, a) + t + el.value.slice(b); } catch(e){} };
+  /* local050: ปุ่ม 📋 PLATE ปุ่มเดียว → Popup (Modal) กลางจอ — วาง (Ctrl + V) จาก Outlook / Excel / Word · ยืนยัน = เข้า MAPPING ตาม Logic เดิม (C.parsePlate / C.applyPlate) แล้วปิด · ยกเลิก / ✕ / Esc = ปิดโดยไม่เปลี่ยนข้อมูลเดิม */
+  window.borgPlateOpen = function(){
+    document.getElementById('modalRoot').innerHTML = `<div class="overlay bw-plate-ov"><div class="modal bw-plate-modal" role="dialog" aria-modal="true" aria-labelledby="bwPlateTitle" style="width:min(820px,94vw)" onkeydown="if(event.key==='Escape'){event.stopPropagation();closeModal()}">
+      <div class="mh"><h3 id="bwPlateTitle">📋 PLATE DATA</h3><button class="btn btn-ghost" id="bwPlateX" onclick="closeModal()" aria-label="ปิด">✕</button></div>
+      <div class="mb"><div class="bw-plate-lbl">COPY ข้อมูลจาก Outlook / Excel / Word แล้ววางด้านล่าง</div>
+        <textarea id="bwPlateIn" class="bw-platein" spellcheck="false" placeholder="วางข้อมูลที่นี่ (Ctrl + V)&#10;&#10;BOI No. ... Date ...&#10;&#10;ตารางรายการสินค้า" oninput="borgPlateDraft()" onpaste="borgPlatePaste(event);setTimeout(borgPlateDraft,0)"></textarea>
+        <div class="bw-plate-err" id="bwPlateErr" style="display:none"></div></div>
+      <div class="mf"><button class="btn btn-ghost" id="bwPlateCancel" onclick="closeModal()">ยกเลิก</button><button class="btn btn-primary" id="bwPlateOk" onclick="borgPlate()">✓ ยืนยัน PLATE</button></div></div></div>`;
+    const t = $('bwPlateIn'); if(t){ t.value = E.plateText || ''; borgPlateDraft(); setTimeout(() => { try{ t.focus(); } catch(e){} }, 0); } };
+  window.borgPlateDraft = function(){ const t = $('bwPlateIn'), b = $('bwPlateOk'), x = $('bwPlateErr'); if(b) b.disabled = !(t && String(t.value).trim()); if(x) x.style.display = 'none'; };   // ร่างใน Popup ยังไม่ใช่ข้อมูลของระบบจนกว่าจะกดยืนยัน
   window.borgPlate = function(){
-    const el = $('bwPlateIn'), text = el ? el.value : E.plateText; E.plateText = text;
-    if(!String(text || '').trim()){ say('วางข้อมูล PLATE DATA ในช่องก่อนกด PLATE', 'err'); return; }
-    let parsed; try{ parsed = C.parsePlate(text); } catch(e){ say('อ่านข้อมูล PLATE ไม่ได้: ' + ((e && e.message) || e), 'err'); return; }
-    if(!parsed.rows.length){ say('ไม่พบรายการใน PLATE DATA — ' + ((parsed.errors[0] && parsed.errors[0].text) || 'ต้องมีหัวตาราง (Description / Thai description / H.S code ฯลฯ) และรายการสินค้า'), 'err'); return; }
+    const el = $('bwPlateIn'), text = el ? el.value : E.plateText, open = !!el;
+    const say0 = say, bad = m => { const x = $('bwPlateErr'); if(open && x){ x.textContent = m; x.style.display = 'block'; } else say0(m, 'err'); };   // local050: ข้อผิดพลาดแสดงใน Popup · ข้อมูล PLATE เดิมไม่ถูกแตะ
+    if(!String(text || '').trim()){ bad('วางข้อมูล PLATE DATA ในช่องก่อนกด ยืนยัน PLATE'); return; }
+    let parsed; try{ parsed = C.parsePlate(text); } catch(e){ bad('อ่านข้อมูล PLATE ไม่ได้: ' + ((e && e.message) || e)); return; }
+    if(!parsed.rows.length){ bad('ไม่พบรายการใน PLATE DATA — ' + ((parsed.errors[0] && parsed.errors[0].text) || 'ต้องมีหัวตาราง (Description / Thai description / H.S code ฯลฯ) และรายการสินค้า')); return; }
+    E.plateText = text; if(open) closeModal();   /* local050: ยืนยันสำเร็จ = ปิด Popup อัตโนมัติ */
     E.plate = { text, parsed, sig:invSig(), at:nowTh() };   // วางชุดใหม่ / ชุดเดิมซ้ำ = แทนที่ทั้งชุด (ไม่เพิ่ม ITEM · ไม่ซ้อนข้อมูล)
     if(E.model){ rebuild(); const r = E.plateRes || { rows:0, errors:[] };
       say(`PLATE: อ่านได้ ${parsed.rows.length} รายการ · ${parsed.groups.length} BOI → เข้า MAPPING ${r.rows} รายการ` + (r.errors.length ? ` · จับคู่ไม่ได้ / ขัดแย้ง ${r.errors.length} (ดู FULL CHECK REPORT)` : ''), r.errors.length ? 'info' : 'ok'); }
@@ -9954,11 +10001,8 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
           <div class="flist" id="bwPlList" style="max-height:260px;overflow-y:auto"></div>
         </div>
       </div>
-      <div class="bw-plate" id="bwPlate">
-        <textarea id="bwPlateIn" class="bw-platein" spellcheck="false" placeholder="📋 PLATE DATA — COPY จาก Outlook / Excel / Word แล้ววางที่นี่ (บรรทัด BOI no. … Date … + ตารางรายการ) จากนั้นกด PLATE" oninput="borgState.plateText=this.value" onpaste="borgPlatePaste(event)"></textarea>
-        <div class="bw-plate-side"><button class="abtn bw-platebtn" onclick="borgPlate()">📋 PLATE</button><span class="bw-plateinfo" id="bwPlateInfo"></span></div>
-      </div>
       <div class="actions" id="bwActions"></div>
+      <div class="bw-plateinfo" id="bwPlateInfo"></div>
       <div id="bwStatus"></div>
       <div id="bwSummary"></div>
       <div id="bwTable"></div>
@@ -9966,7 +10010,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     </div>`;
     ancaBindDrop('bwInvDrop', f => borgAdd('invoice', f));
     ancaBindDrop('bwPlDrop', f => borgAdd('packing', f));
-    { const t = $('bwPlateIn'); if(t) t.value = E.plateText || ''; renderPlateInfo(); }
+    renderPlateInfo();
     renderAuth(); renderFiles(); renderActions(); renderStatus(); renderSummary(); renderReport(); renderTable();
     if(tokenOk() && !E.probe && !E.probeBusy) borgProbe(true);
   };
@@ -10007,6 +10051,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     const lock = has && !M.summary.canExportFull;
     const expDis = !any || busy || E.exporting;   // ห้ามล็อกปุ่ม EXPORT ทั้งหมด — ระงับเฉพาะ "ฉบับสมบูรณ์" เมื่อยังมี ERROR
     el.innerHTML = `<button class="abtn primary" onclick="borgRead(false)" ${busy || !inv ? 'disabled' : ''}>${busy ? '<span class="spin"></span> ' : ''}🤖 AI AUTO READ</button>
+      <button class="abtn bw-platebtn" id="bwPlateBtn" onclick="borgPlateOpen()">📋 PLATE</button>
       ${busy ? `<button class="abtn" onclick="borgCancel()" ${E.cancel ? 'disabled' : ''}>⛔ CANCEL</button>` : ''}
       <select id="bwScope" class="bw-scope" onchange="borgScope(this.value)" ${has ? '' : 'disabled'}>
         <option value="full" ${E.scope === 'full' ? 'selected' : ''}>ฉบับสมบูรณ์ (ทุก Invoice)</option>
