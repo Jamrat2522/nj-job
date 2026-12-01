@@ -443,7 +443,8 @@ function PK570(g,btn,go){try{
    Invoice No. · เลขใบขนสินค้า · House B/L No. · Customer Job No. — ตรวจเมื่อเปิด / กรอกหรือแก้ไข 4 หัวข้อ / กด SAVE / กด POST (ค่าในช่องขณะนั้น)
    ซ้ำ = ตารางแจ้งเตือน + POST ถูกล็อก (SAVE ได้ตามเดิม) · ตรวจไม่สำเร็จ = แจ้ง ERROR + ห้าม POST · Backend ตรวจซ้ำอีกครั้งก่อนออกเลข (njacc_dup940_guard) ═══ */
 var FK940 = [["srcinv", "source_invoice_no"], ["decl", "customs_declaration_no"], ["hbl", "house_bl_no"], ["cjob", "customer_job_no"]];
-var CJ945 = "customer_job_no";   /* V.945 (RUN-944) : Customer Job No. ซ้ำ = แจ้งเตือนเท่านั้น ไม่ล็อก POST */
+var CJ945 = "customer_job_no";
+var BK946 = function (d) { return !!d && d.field !== CJ945 && !d.xmode; };   /* V.946 (RUN-945) : ล็อกเฉพาะ 3 หัวข้อที่ซ้ำกับ JOB โหมดเดียวกัน · ต่างโหมด = แจ้งเตือน */   /* V.945 (RUN-944) : Customer Job No. ซ้ำ = แจ้งเตือนเท่านั้น ไม่ล็อก POST */
 var MS940 = "ตรวจพบข้อมูลซ้ำกับ JOB อื่น สามารถบันทึกข้อมูลได้ แต่ไม่สามารถ POST ได้ กรุณาตรวจสอบและแก้ไขข้อมูลก่อน POST";
 function ST940b() { try { if (document.getElementById("st940b")) return; var s = document.createElement("style"); s.id = "st940b";
   s.textContent = ".dup940{margin:0 18px 10px;border:1px solid #FECACA;border-radius:10px;background:#fff;padding:12px 14px;max-height:280px;overflow:auto;flex:none}.dup940[hidden]{display:none!important}"
@@ -471,9 +472,9 @@ function DW940(g, jobId, ch) {
       try { on ? (b.__t940 == null && (b.__t940 = b.title || ""), b.title = why || MS940) : (b.__t940 != null && (b.title = b.__t940, b.__t940 = null)); } catch (e) {} };
     var draw = function (r, err) {
       if (err) { pn.className = "dup940 err"; pn.innerHTML = '<div class="dup940-h">⚠️ ตรวจสอบข้อมูลซ้ำไม่สำเร็จ</div><div class="dup940-m">' + esc(err) + ' — ห้าม POST จนกว่าจะตรวจสอบสำเร็จ (กด POST อีกครั้งเพื่อตรวจใหม่)</div>'; pn.hidden = !live(); return; }
-      var A = r && Array.isArray(r.dups) ? r.dups : [], L = A.filter(function (d) { return d.field !== CJ945; }), W = A.filter(function (d) { return d.field === CJ945; });   /* V.945 */
+      var A = r && Array.isArray(r.dups) ? r.dups : [], L = A.filter(BK946), W = A.filter(function (d) { return !BK946(d); });   /* V.945 */
       if (!A.length) { pn.hidden = !0; pn.innerHTML = ""; return; }
-      var wh = W.map(function (d) { return '<div class="dup945">⚠️ Customer Job No. ' + esc(d.value) + ' ซ้ำกับ JOB ' + (d.jobs || []).map(esc).join(", ") + '</div>'; }).join("");
+      var wh = W.map(function (d) { return '<div class="dup945">⚠️ ' + esc(d.label || d.field) + ' ' + esc(d.value) + ' ซ้ำกับ JOB ' + (d.jobs || []).map(esc).join(", ") + (d.xmode ? " (ต่างโหมด)" : "") + '</div>'; }).join("");
       if (!L.length) { pn.className = "dup940 w945"; pn.innerHTML = wh; pn.hidden = !live(); return; }
       pn.className = "dup940";
       pn.innerHTML = '<div class="dup940-h">⚠️ ตรวจพบข้อมูลซ้ำ</div><div class="dup940-m">' + MS940 + '</div>'
@@ -488,9 +489,9 @@ function DW940(g, jobId, ch) {
         var p = { job_id: jobId }, v = useVals ? vals() : null; v && (p.values = v);
         var r = await RPC886("njacc_dup940_check", { p: p });
         if (my !== st.seq) return st.state;
-        var all = r && Array.isArray(r.dups) ? r.dups : [], bad = all.some(function (d) { return d.field !== CJ945; });   /* V.945 : ล็อกเฉพาะ 3 หัวข้อเดิม */
-        st.state = bad ? "dup" : "ok"; st.w945 = all.some(function (d) { return d.field === CJ945; }); draw(r); lock(bad, MS940);
-        FK940.forEach(function (f) { var e = md.querySelector("#bmd-" + f[0]), x = e && e.closest(".fld"), dd = all.some(function (d) { return d.field === f[1]; }), hit = dd && f[1] !== CJ945, wn = dd && f[1] === CJ945; x && (x.classList.toggle("dup940-f", !!hit), x.classList.toggle("dup945-w", !!wn)); e && (hit ? e.setAttribute("aria-invalid", "true") : e.removeAttribute("aria-invalid")); });
+        var all = r && Array.isArray(r.dups) ? r.dups : [], bad = all.some(BK946);   /* V.945 : ล็อกเฉพาะ 3 หัวข้อเดิม */
+        st.state = bad ? "dup" : "ok"; st.w945 = all.some(function (d) { return !BK946(d); }); draw(r); lock(bad, MS940);
+        FK940.forEach(function (f) { var e = md.querySelector("#bmd-" + f[0]), x = e && e.closest(".fld"), hit = all.some(function (d) { return d.field === f[1] && BK946(d); }), wn = !hit && all.some(function (d) { return d.field === f[1] && !BK946(d); }); x && (x.classList.toggle("dup940-f", !!hit), x.classList.toggle("dup945-w", !!wn)); e && (hit ? e.setAttribute("aria-invalid", "true") : e.removeAttribute("aria-invalid")); });
         return st.state;
       } catch (e) {
         if (my !== st.seq) return st.state;
