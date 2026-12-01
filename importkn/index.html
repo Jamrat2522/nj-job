@@ -6405,8 +6405,16 @@ function cvtReset(){
 #grView table.gr-fcr-tb tbody td.st.bad{background:#fee2e2 !important;color:#b91c1c !important}
 #grView table.gr-fcr-tb tbody td.st.na{background:#fef3c7 !important;color:#b45309 !important}
 #grView #grBtnAi .spin{vertical-align:-2px}
+
+/* ── local045 (เฉพาะ GROHE): 2 สถานะ (ถูก / ผิด) · หน้าต่างใบอนุญาตแยกด้านล่าง ── */
+#grView .gr-fcr-zero{padding:14px 16px;color:#166534;font-weight:700;font-size:14px;background:#fff}
+#grView .gr-pmbox{margin-top:14px}
+#grView .gr-pmerr{margin-top:14px;padding:10px 14px;border:1px solid #fecaca;background:#fee2e2;color:#b91c1c;border-radius:8px;font-size:13px;font-weight:600}
+#grView table.gr-pm-tb tbody td{text-align:left}
+#grView table.gr-pm-tb tbody td.c0,#grView table.gr-pm-tb tbody td.c1{text-align:center}
+#grView table.gr-fcr-tb tbody td.st{text-align:center !important}
 </style>
-<div id="njDeployVer">Deploy github local044</div>
+<div id="njDeployVer">Deploy github local045</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -6909,7 +6917,7 @@ const GROHE_CORE = (function(){
       errors:nE, warnings:nW + nP, rowE:rows.filter(r => r.status === 'ERROR').length, rowW:rows.filter(r => r.status === 'WARNING').length, rowP:rows.filter(r => r.status === 'PASS').length,
       state:!rows.length ? 'EMPTY' : nE ? 'ERROR' : (nW + nP) ? 'WARNING' : 'PASS' };
     const out = { invoices:A.invoices, rows, issues, summary, tariffs:uniq(rows.map(r => digits(r.tariff)).filter(Boolean)).sort() };
-    out.report = fullReport(out, ctx); summary.repOk = out.report.filter(e => e.st === OK).length; summary.repBad = out.report.filter(e => e.st === BAD).length; summary.repNa = out.report.filter(e => e.st === NA).length;
+    out.report = fullReport(out, ctx); summary.repOk = out.report.filter(e => e.st === OK).length; summary.repBad = out.report.filter(e => e.st === BAD).length; summary.repNa = 0; const PR = permitReport(out, ctx); out.permits = PR.rows; out.permitErr = PR.err; summary.permitRows = PR.rows.length;
     return out;
   }
   /* ── local027: FULL CHECK REPORT — 8 คอลัมน์ (หน้าจอ = Excel) · ทุกหัวข้อที่ตรวจ ทั้ง ถูก / ผิด / ตรวจสอบไม่ได้ · 1 แถว = 1 หัวข้อ ──
@@ -6919,7 +6927,8 @@ const GROHE_CORE = (function(){
   // ข้อความ "ไม่มีข้อมูล" ที่ต้องแสดงเป็นขีด (สาเหตุจริงเก็บใน e.why) — ข้อความสาเหตุอื่น เช่น โหลด MASTER ไม่สำเร็จ / PART NO. ซ้ำ / Tariff Code ไม่ถูกต้อง คงไว้
   const EMPTY_RE = /^(ค่า)?ว่าง$|^ไม่พบ|^ไม่มี|^ยังไม่มี|^ยังตรวจพิกัดใบอนุญาตไม่ได้ \(HS CODE ว่าง\)$|^null$|^undefined$/i;
   const cellOf = v => { if(v == null) return DASH; const t = String(v).trim(); return !t || EMPTY_RE.test(t) ? DASH : t; };
-  const FHEAD = ['Item', 'INVOICE', 'หัวข้อ', 'COMMERCIAL INVOICE', 'MASTER', 'HS CODE', 'ใบอนุญาต', 'สถานะ'];   // local042: หัวตาราง HS CODE / ใบอนุญาต
+  const FHEAD = ['Item', 'INVOICE', 'หัวข้อ', 'COMMERCIAL INVOICE', 'MASTER', 'HS CODE', 'สถานะ'];   // local045: FULL CHECK REPORT 7 คอลัมน์ (ใบอนุญาตแยกเป็นรายงานของตัวเอง)
+  const PHEAD = ['Item', 'INVOICE', 'Product Code', 'HS CODE', 'Stat', 'หน่วยงาน', 'สถานะ'];   // local045: รายงานใบอนุญาต   // local042: หัวตาราง HS CODE / ใบอนุญาต
   const FIELD = [[/Product Code|Article|Pos\./, 'Product Code'], [/Description|desc/, 'Description'], [/Quantity|QTY/i, 'QTY'], [/Unit Price|\bPrice\b/, 'Unit Price'], [/Net value|Amount/, 'Amount'], [/\bCOO\b/, 'COO']];
   function fullReport(model, ctx){
     const out = [], M = ctx && ctx.master && ctx.master.rows ? ctx.master : null, hsOk = !!(ctx && ctx.hs && ctx.hs.ok), pmOk = !!(ctx && ctx.pm && ctx.pm.ok);
@@ -6958,12 +6967,7 @@ const GROHE_CORE = (function(){
         push(n, iv.no, 'Stat', null, null, hsErr || it.stat, null, it.stat ? OK : NA);
         push(n, iv.no, 'Privilege', null, null, hsErr || it.priv, null, it.priv ? OK : NA);
         push(n, iv.no, 'Seq', null, null, hsErr || it.seq, null, it.seq ? OK : NA);
-        const pmTxt = it.permit === 'hit' ? uniq((it.permitRef || []).map(r => `${agencyName(r.agency)} · STAT ${r.stat || '-'} · ${r.mode || [r.imp === 'Y' ? 'IMPORT' : '', r.exp === 'Y' ? 'EXPORT' : ''].filter(Boolean).join('+') || '-'}`)).join(' / ')
-          : it.permit === 'ok' ? 'ไม่พบ' : 'ยังตรวจพิกัดใบอนุญาตไม่ได้' + (!it.tariff ? ' (HS CODE ว่าง)' : !pmOk ? ' (โหลด MASTER ไม่สำเร็จ)' : '');
-        // local042: ติดพิกัด (IMPORT / IMPORT EXPORT) = 1 แถวต่อ 1 หน่วยงาน (ผิด) แสดงเฉพาะชื่อหน่วยงานเต็มจาก MASTER ไม่ซ้ำ · ไม่มีรายการนำเข้า = "-" (ถูก) · ตรวจไม่ได้ = "-" (ตรวจสอบไม่ได้ · เหตุผลเก็บใน why)
-        if(it.permit === 'hit') for(const t of uniq((it.permitRef || []).map(r => str(r.agency)).filter(Boolean))) push(n, iv.no, 'ใบอนุญาต', null, null, null, t, BAD);
-        else if(it.permit === 'ok') push(n, iv.no, 'ใบอนุญาต', null, null, null, null, OK);
-        else { push(n, iv.no, 'ใบอนุญาต', null, null, null, null, NA); out[out.length - 1].why = pmTxt; }
+        // local045: ใบอนุญาตไม่อยู่ใน FULL CHECK REPORT แล้ว — แยกเป็นรายงาน "ใบอนุญาต" (permitReport)
       });
       // ข้อฟ้องระดับ Invoice (ไม่ผูก Item)
       cur = '';
@@ -6971,20 +6975,60 @@ const GROHE_CORE = (function(){
     }
     cur = '';
     for(const x of model.issues.filter(y => !y.key && !model.invoices.some(iv => iv.no === y.inv))) push(DASH, x.inv || DASH, x.topic, [x.a, x.b, x.note].filter(Boolean).join(' · '), null, null, null, sevSt(x.sev));
+    // local045: เหลือ 2 สถานะ — "ตรวจสอบไม่ได้" = ผิด (นับเป็นรายการผิด · สาเหตุเดิมเก็บไว้ใน why / na เบื้องหลัง)
+    for(const e of out) if(e.st === NA){ e.st = BAD; e.na = true; if(!e.why) e.why = 'ตรวจสอบไม่ได้'; }
     return out;
   }
-  function addFullSheet(XLSX, wb, report){
-    // local041: หัวตารางฟ้าอ่อนสีเดียว #BAE3F6 ตัวน้ำเงินเข้มหนา · ข้อมูลพื้นขาวตัวดำ · เส้นเทาอ่อน · สีเฉพาะคอลัมน์สถานะ · "-" กึ่งกลางช่อง (ตรงกับหน้าจอ)
-    const bc = { style:'thin', color:{ rgb:'CBD5E1' } }, border = { top:bc, bottom:bc, left:bc, right:bc };
-    const SC = { [OK]:['DCFCE7', '15803D'], [BAD]:['FEE2E2', 'DC2626'], [NA]:['FEF3C7', 'B45309'] };
-    const ws = {}, W = FHEAD.map(h => h.length + 4), enc = (r, c) => XLSX.utils.encode_cell({ r, c });
-    FHEAD.forEach((h, c) => { ws[enc(0, c)] = { t:'s', v:h, s:{ font:{ name:'Tahoma', bold:true, color:{ rgb:'0C4A6E' }, sz:11 }, fill:{ patternType:'solid', fgColor:{ rgb:'BAE3F6' } }, alignment:{ vertical:'center', horizontal:'center', wrapText:true }, border } }; });
-    report.forEach((e, i) => { [e.item, e.inv, e.topic, e.ci, e.master, e.hs, e.pm, e.st].forEach((v, c) => { const t = str(v);
-      const st = c === 7 ? { font:{ name:'Tahoma', bold:true, color:{ rgb:SC[t][1] } }, fill:{ patternType:'solid', fgColor:{ rgb:SC[t][0] } }, alignment:{ vertical:'center', horizontal:'center' }, border }
-        : { font:{ name:'Tahoma', color:{ rgb:'000000' } }, fill:{ patternType:'solid', fgColor:{ rgb:'FFFFFF' } }, alignment:{ vertical:'center', horizontal:t === DASH || c < 2 ? 'center' : 'left', wrapText:true }, border };
-      ws[enc(i + 1, c)] = { t:'s', v:t, z:'@', s:st }; W[c] = Math.min(c >= 3 && c <= 6 ? 48 : 26, Math.max(W[c], t.length + 2)); }); });
-    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(1, report.length), c:7 } }); ws['!cols'] = W.map(w => ({ wch:w })); ws['!autofilter'] = { ref:ws['!ref'] };
-    XLSX.utils.book_append_sheet(wb, ws, 'FULL CHECK REPORT');
+  /* local045: รายงานใบอนุญาต (แยกจาก FULL CHECK REPORT) — เฉพาะ ITEM ที่พบหน่วยงานใน MASTER พิกัดใบอนุญาต (ระเบียน IMPORT / IMPORT EXPORT ที่กรองตั้งแต่ขั้นค้นหา)
+   * 1 แถวต่อ ITEM · ชื่อหน่วยงานเต็มไม่ซ้ำ · สถานะ "ถูก" = ดึงชื่อหน่วยงานได้ (ไม่ใช่การยืนยันว่าได้รับใบอนุญาตแล้ว) · ไม่พบหน่วยงาน = ไม่มีแถว
+   * คืน { rows, err } — err = ข้อความเมื่อเชื่อมต่อ MASTER พิกัดใบอนุญาตไม่สำเร็จ (แจ้งแยก ไม่ถือว่าไม่ติดใบอนุญาต) */
+  function permitReport(model, ctx){
+    const rows = []; let n = 0;
+    for(const iv of model.invoices) iv.items.forEach((it, k) => { if(it.permit !== 'hit') return; const ag = uniq((it.permitRef || []).map(r => str(r.agency)).filter(Boolean)); if(!ag.length) return;
+      rows.push({ key:it.key, item:String(k + 1), inv:iv.no, article:it.article || DASH, hs:it.tariff || DASH, stat:it.stat || DASH, agency:ag.join(' / '), agencies:ag, st:OK }); });
+    const need = model.rows.some(r => r.tariff), pm = ctx && ctx.pm;
+    const err = !need ? '' : !pm ? 'ยังไม่ได้ตรวจกับ MASTER พิกัดใบอนุญาต' : !pm.ok ? 'เชื่อมต่อ MASTER พิกัดใบอนุญาตไม่สำเร็จ' + (pm.err ? ' (' + pm.err + ')' : '') + ' — ยังตรวจใบอนุญาตไม่ได้ (ไม่ถือว่าไม่ติดใบอนุญาต)' : '';
+    return { rows, err };
+  }
+  /* local045: ไฟล์ FULL_CHECK_REPORT — Sheet1 เดียว 3 หัวข้อเรียงลงมา: 1. รายการถูก · 2. รายการผิด · 3. ใบอนุญาต (เว้น 2 แถวระหว่างหัวข้อ · ตำแหน่งแถวคำนวณจากจำนวนข้อมูลจริง)
+   * แถบชื่อหัวข้อ เขียวอ่อน / แดงอ่อน / ฟ้าอ่อน · หัวตาราง #BAE3F6 ตัวน้ำเงินเข้มหนา · ข้อมูลพื้นขาว เส้นเทาอ่อน · Wrap Text + ความสูงแถวตามข้อมูล · ทุกค่าเป็นข้อความ (คงเลข 0) */
+  function buildReportWorkbook(XLSX, report, permits, meta){
+    meta = meta || {};
+    const bc = { style:'thin', color:{ rgb:'CBD5E1' } }, border = { top:bc, bottom:bc, left:bc, right:bc }, F = 'Tahoma';
+    const SC = { [OK]:['DCFCE7', '15803D'], [BAD]:['FEE2E2', 'DC2626'] }, NC = 7, GAP = 2;
+    const ws = {}, merges = [], heights = [], W = new Array(NC).fill(6), enc = (r, c) => XLSX.utils.encode_cell({ r, c });
+    const CAP = [8, 16, 22, 46, 30, 30, 12];
+    let R = 0; const sections = [];
+    const section = (title, bar, color, head, rows, cells, note) => {
+      const start = R;
+      for(let c = 0; c < NC; c++) ws[enc(R, c)] = { t:'s', v:c === 0 ? title : '', s:{ font:{ name:F, bold:true, sz:13, color:{ rgb:color } }, fill:{ patternType:'solid', fgColor:{ rgb:bar } }, alignment:{ vertical:'center', horizontal:'left' }, border } };
+      merges.push({ s:{ r:R, c:0 }, e:{ r:R, c:NC - 1 } }); heights[R] = 24; R++;
+      head.forEach((h, c) => { ws[enc(R, c)] = { t:'s', v:h, s:{ font:{ name:F, bold:true, color:{ rgb:'0C4A6E' }, sz:11 }, fill:{ patternType:'solid', fgColor:{ rgb:'BAE3F6' } }, alignment:{ vertical:'center', horizontal:'center', wrapText:true }, border } }; W[c] = Math.max(W[c], Math.min(CAP[c], h.length + 4)); });
+      const headRow = R; heights[R] = 20; R++;
+      if(note){ for(let c = 0; c < NC; c++) ws[enc(R, c)] = { t:'s', v:c === 0 ? note : '', s:{ font:{ name:F, color:{ rgb:'DC2626' } }, fill:{ patternType:'solid', fgColor:{ rgb:'FFFFFF' } }, alignment:{ vertical:'center', horizontal:'left', wrapText:true }, border } };
+        merges.push({ s:{ r:R, c:0 }, e:{ r:R, c:NC - 1 } }); heights[R] = 20; R++; }
+      const first = R;
+      for(const e of rows){ const v = cells(e).map(x => { const t = str(x); return t === '' ? DASH : t; }); let lines = 1;
+        v.forEach((t, c) => { const last = c === NC - 1;
+          ws[enc(R, c)] = { t:'s', v:t, z:'@', s:last ? { font:{ name:F, bold:true, color:{ rgb:SC[t] ? SC[t][1] : '000000' } }, fill:{ patternType:'solid', fgColor:{ rgb:SC[t] ? SC[t][0] : 'FFFFFF' } }, alignment:{ vertical:'center', horizontal:'center' }, border }
+            : { font:{ name:F, color:{ rgb:'000000' } }, fill:{ patternType:'solid', fgColor:{ rgb:'FFFFFF' } }, alignment:{ vertical:'center', horizontal:t === DASH || c < 2 ? 'center' : 'left', wrapText:true }, border } };
+          W[c] = Math.max(W[c], Math.min(CAP[c], t.length + 2)); });
+        ws[enc(R, 0)].__v = v; R++; }
+      sections.push({ title, start, headRow, first, last:R - 1, count:rows.length });
+      R += GAP;
+    };
+    const rc = e => [e.item, e.inv, e.topic, e.ci, e.master, e.hs, e.st];
+    section('1. รายการถูก', 'DCFCE7', '166534', FHEAD, (report || []).filter(e => e.st === OK), rc);
+    section('2. รายการผิด', 'FEE2E2', 'B91C1C', FHEAD, (report || []).filter(e => e.st !== OK), rc);
+    section('3. ใบอนุญาต', 'DBEAFE', '1E40AF', PHEAD, permits || [], e => [e.item, e.inv, e.article, e.hs, e.stat, e.agency, e.st], meta.permitErr || '');
+    // ความสูงแถวตามข้อมูล (ประมาณจากจำนวนบรรทัดหลัง Wrap ตามความกว้างคอลัมน์จริง)
+    for(const k of Object.keys(ws)){ const cell = ws[k]; if(!cell || !cell.__v) continue; const r = XLSX.utils.decode_cell(k).r; let lines = 1;
+      cell.__v.forEach((t, c) => { lines = Math.max(lines, ...String(t).split('\n').map(x => Math.ceil(Math.max(1, x.length) / Math.max(4, W[c] - 1)))); }); heights[r] = Math.max(18, Math.min(8, lines) * 15 + 3); delete cell.__v; }
+    const lastRow = Math.max(0, R - GAP - 1);
+    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:lastRow, c:NC - 1 } }); ws['!cols'] = W.map(w => ({ wch:w })); ws['!merges'] = merges;
+    ws['!rows'] = []; for(let r = 0; r <= lastRow; r++) ws['!rows'][r] = heights[r] ? { hpt:heights[r] } : { hpt:15 };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); wb.__sections = sections;
+    return wb;
   }
   /* local041: แยก MASTER สินค้า GROHE ก่อน SAVE — รายการถูกต้อง (PART NO. เดียว หรือซ้ำแต่ข้อมูลตรงกัน · Tariff 8 หลัก) = SAVE ได้ 1 แถวต่อ PART NO.
    * PART NO. ซ้ำข้อมูลไม่ตรงกัน / Tariff ไม่ถูกต้อง = รอตรวจสอบ (ไม่ปิดกั้นการ SAVE ทั้งไฟล์ · ไม่เลือกแถวใดแทน) */
@@ -7037,7 +7081,7 @@ const GROHE_CORE = (function(){
       ws['!cols'] = COLS.map(c => WIDTH[c] ? { wch:WIDTH[c] } : {});
       XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
     }
-    addFullSheet(XLSX, wb, meta.report || []);   // local027: FULL CHECK REPORT (แทนชีตรายงานค่าผิด) — หัวตาราง / แถว / ลำดับ / ค่า / สถานะ ตรงหน้าต่างรายงาน
+    // local045: ไฟล์ MAPPING มีเพียง Sheet1 — รายงานแยกเป็นไฟล์ FULL_CHECK_REPORT (buildReportWorkbook)
     return wb;
   }
   // ปรับไฟล์ .xlsx ให้ตรง Template: ความกว้างคอลัมน์ตามต้นฉบับทุกค่า + ตรึงแถวหัวตารางของ Sheet รายงานค่าผิด (A4)
@@ -7051,7 +7095,7 @@ const GROHE_CORE = (function(){
     return fflate.zipSync(z);
   }
   const issuesFor = (issues, rows) => { const invs = new Set(rows.map(r => r.inv)), keys = new Set(rows.map(r => r.key)); return issues.filter(x => x.key ? keys.has(x.key) : (!x.inv || invs.has(x.inv))); };
-  return { num, mergeInvoices, mergePacking, matchAll, validate, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, RHEAD, f2, f3, fq, noCmp, pmImport, PM_MODES, readMaster, slimXlsx, tariffOf, agencyName, digits, fullReport, FHEAD, OK, BAD, NA, DASH, mergeFoc, focDate, splitMaster, STAT_ORDER, PRIV_GENERAL };
+  return { num, mergeInvoices, mergePacking, matchAll, validate, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, RHEAD, f2, f3, fq, noCmp, pmImport, PM_MODES, readMaster, slimXlsx, tariffOf, agencyName, digits, fullReport, permitReport, buildReportWorkbook, FHEAD, PHEAD, OK, BAD, NA, DASH, mergeFoc, focDate, splitMaster, STAT_ORDER, PRIV_GENERAL };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
 </script>
@@ -7389,21 +7433,28 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   const safeName = s => String(s).replace(/[\\/:*?"<>|]+/g, '_');
   // local027: FULL CHECK REPORT ของรายการที่ส่งออก (แถวตรวจของ Item ที่เลือก + ข้อฟ้องระดับ Invoice ของ Invoice นั้น) — ลำดับเดียวกับหน้าต่างรายงาน
   const reportFor = rows => { const R = (G.model && G.model.report) || [], keys = new Set(rows.map(r => r.key)), invs = new Set(rows.map(r => r.inv)); return R.filter(e => e.key ? keys.has(e.key) : (e.inv === '–' || invs.has(e.inv))); };
-  function makeFile(rows, issues, mapping, note){
+  // local045: 2 ไฟล์แยก ไฟล์ละ 1 Sheet — MAPPING (รูปแบบเดิม) · FULL CHECK REPORT (รายการถูก / รายการผิด / ใบอนุญาต)
+  function makeMapping(rows, issues){
     const invs = [...new Set(rows.map(r => r.inv))];
-    const wb = C.buildWorkbook(XLSX, rows, issues, { mapping, report:reportFor(rows), invoices:invs.length ? invs : [...new Set(issues.map(x => x.inv).filter(Boolean))], when:nowTh(), items:rows.length, note });
-    const raw = XLSX.write(wb, { bookType:'xlsx', type:'array' });
-    return C.patchXlsx(new Uint8Array(raw), fflate, mapping ? ['map', 'rep'] : ['rep']);
+    const wb = C.buildWorkbook(XLSX, rows, issues, { mapping:true, invoices:invs, when:nowTh(), items:rows.length, note:'' });
+    return C.patchXlsx(new Uint8Array(XLSX.write(wb, { bookType:'xlsx', type:'array' })), fflate, ['map']);
   }
+  function makeReport(M){ const wb = C.buildReportWorkbook(XLSX, M.report || [], M.permits || [], { permitErr:M.permitErr || '' }); return new Uint8Array(XLSX.write(wb, { bookType:'xlsx', type:'array' })); }
   // local041: EXPORT ได้ทุกสถานะ · กดครั้งเดียว · ไม่มี Popup · ไม่เรียก AI — ส่งออก Mapping ทั้งหมด + FULL CHECK REPORT ตามข้อมูลล่าสุดที่มี
+  // local045: กดครั้งเดียว → 2 ไฟล์ (MAPPING_<Invoice>.xlsx + FULL_CHECK_REPORT_<Invoice>.xlsx) · ทุกสถานะ · ไม่มี Popup · ไม่เรียก AI · ไม่ใช้ตัวกรองหน้าจอตัดข้อมูล
   window.groheExport = async function(){
     try{
       if(G.mx.busy && !G.running) await waitMasters();
       const M = G.model || C.build([], G.extra.slice(), { master:activeMaster(), hs:G.mx.hs, pm:G.mx.pm, foc:[] }), invs = [...new Set(M.rows.map(r => r.inv))];
-      const name = invs.length === 0 ? 'GROHE_MAPPING' : invs.length === 1 ? invs[0] : invs.slice(0, 4).join('_') + (invs.length > 4 ? `_+${invs.length - 4}` : '');
-      const state = M.summary.state, tag = !M.rows.length ? ' · ยังไม่มีรายการ Mapping' : state === 'PASS' ? '' : ` · สถานะ ${state} — ดู FULL CHECK REPORT`;
-      download(makeFile(M.rows, M.issues, true, ''), safeName(name) + '.xlsx');
-      say(`EXPORT EXCEL แล้ว ${M.rows.length} ITEM${tag}`, M.rows.length && state === 'PASS' ? 'ok' : 'info');
+      const name = safeName(invs.length === 0 ? 'GROHE' : invs.length === 1 ? invs[0] : invs.slice(0, 4).join('_') + (invs.length > 4 ? `_+${invs.length - 4}` : ''));
+      const f1 = makeMapping(M.rows, M.issues), f2 = makeReport(M);   // สร้างครบทั้ง 2 ไฟล์ก่อน แล้วจึงสั่งดาวน์โหลด (ไฟล์ใดสร้างไม่ได้ = แจ้งไม่สำเร็จ ไม่ส่งครึ่งเดียว)
+      download(f1, 'MAPPING_' + name + '.xlsx');
+      await sleep(600);
+      download(f2, 'FULL_CHECK_REPORT_' + name + '.xlsx');
+      G.lastExport = { at:Date.now(), files:['MAPPING_' + name + '.xlsx', 'FULL_CHECK_REPORT_' + name + '.xlsx'], items:M.rows.length };
+      const bad = M.summary.repBad || 0;
+      // เบราว์เซอร์ไม่แจ้งกลับว่าบันทึกไฟล์ที่ 2 สำเร็จหรือถูกปิดกั้น → ไม่รายงานว่า "สำเร็จครบ" · บอกวิธีแก้เมื่อได้ไฟล์เดียว
+      say(`สั่งดาวน์โหลด 2 ไฟล์แล้ว: MAPPING (${M.rows.length} ITEM) + FULL CHECK REPORT (ผิด ${bad} รายการ) — หากได้เพียงไฟล์เดียว ให้อนุญาต "ดาวน์โหลดหลายไฟล์" ของเว็บไซต์นี้ในเบราว์เซอร์ แล้วกด EXPORT อีกครั้ง`, 'info');
     }catch(e){ say('EXPORT ไม่สำเร็จ: ' + ((e && e.message) || e), 'err'); }
   };
 
@@ -7574,24 +7625,33 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   /* ── local027: หน้าต่าง FULL CHECK REPORT (8 คอลัมน์ · ทุกหัวข้อ ถูก / ผิด / ตรวจสอบไม่ได้ · ตรงกับชีต FULL CHECK REPORT ทุกแถว) ── */
   G.rf = G.rf || { st:'', q:'' };
   window.groheRepFilter = function(k, v){ G.rf[k] = v; renderReportRows(); };
+  // local045: หน้าต่างบน = FULL CHECK REPORT เฉพาะรายการผิด (7 คอลัมน์ · ไม่มีใบอนุญาต) · หน้าต่างล่าง = ใบอนุญาต (เฉพาะ ITEM ที่พบหน่วยงาน · ไม่มี = ซ่อนทั้งกล่อง)
+  const badRows = M => (M.report || []).filter(e => e.st !== C.OK);
   function renderReport(){
     const el = $('grReport'); if(!el) return; const M = G.model;
-    if(!M || !M.report || !M.report.length){ el.innerHTML = ''; return; }
-    const s = M.summary;
-    el.innerHTML = `<div class="gr-fcr"><div class="gr-fcr-h"><span class="gr-fcr-t">FULL CHECK REPORT</span>
-        <span class="gr-fcr-n"><b class="ok">ถูก ${s.repOk}</b><b class="bad">ผิด ${s.repBad}</b><b class="na">ตรวจสอบไม่ได้ ${s.repNa}</b><span>ทั้งหมด ${M.report.length} แถว</span></span></div>
-      <div class="ptools"><input placeholder="ค้นหา Item / INVOICE / หัวข้อ / ค่า" value="${esc(G.rf.q)}" oninput="groheRepFilter('q',this.value)">
-        <select id="grRepSt" onchange="groheRepFilter('st',this.value)"><option value="">ทุกสถานะ</option>${[C.OK, C.BAD, C.NA].map(x => `<option ${G.rf.st === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
-        <span class="gr-count">แสดง <b id="grRepN">0</b>/${M.report.length} แถว</span></div>
-      <div class="gr-fcr-w"><table class="gr-fcr-tb"><colgroup>${[5, 10, 13, 20, 12, 14, 16, 10].map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${C.FHEAD.map((h, i) => `<th class="h${i}">${esc(h)}</th>`).join('')}</tr></thead><tbody id="grRepBody"></tbody></table></div></div>`;
+    if(!M || !M.report){ el.innerHTML = ''; return; }
+    const bad = badRows(M), topics = [...new Set(bad.map(e => e.topic))]; if(G.rf.st && !topics.includes(G.rf.st)) G.rf.st = '';
+    const top = `<div class="gr-fcr" id="grFcr"><div class="gr-fcr-h"><span class="gr-fcr-t">FULL CHECK REPORT</span>
+        <span class="gr-fcr-n"><b class="bad" id="grBadN">ผิด ${bad.length} รายการ</b></span></div>`
+      + (bad.length ? `<div class="ptools"><input placeholder="ค้นหา Item / INVOICE / หัวข้อ / ค่า" value="${esc(G.rf.q)}" oninput="groheRepFilter('q',this.value)">
+        <select id="grRepSt" onchange="groheRepFilter('st',this.value)"><option value="">ทุกหัวข้อ</option>${topics.map(x => `<option ${G.rf.st === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <span class="gr-count">แสดง <b id="grRepN">0</b>/${bad.length} รายการ</span></div>
+      <div class="gr-fcr-w"><table class="gr-fcr-tb"><colgroup>${[5, 11, 14, 26, 16, 18, 10].map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${C.FHEAD.map((h, i) => `<th class="h${i}">${esc(h)}</th>`).join('')}</tr></thead><tbody id="grRepBody"></tbody></table></div>`
+        : '<div class="gr-fcr-zero" id="grBadZero">รายการผิด 0 รายการ</div>') + '</div>';
+    const P = M.permits || [];
+    const perm = (M.permitErr ? `<div class="gr-pmerr" id="grPmErr">⚠ ${esc(M.permitErr)}</div>` : '')
+      + (P.length ? `<div class="gr-fcr gr-pmbox" id="grPermit"><div class="gr-fcr-h"><span class="gr-fcr-t">ใบอนุญาต</span><span class="gr-fcr-n"><span>${P.length} ITEM</span></span></div>
+      <div class="gr-fcr-w"><table class="gr-fcr-tb gr-pm-tb"><colgroup>${[5, 11, 14, 12, 8, 40, 10].map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${C.PHEAD.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${P.map(e => `<tr><td class="c0">${esc(e.item)}</td><td class="c1">${esc(e.inv)}</td><td>${esc(e.article)}</td><td>${esc(e.hs)}</td><td class="c0">${esc(e.stat)}</td><td>${esc(e.agency)}</td><td class="st ok">${esc(e.st)}</td></tr>`).join('')}</tbody></table></div></div>` : '');
+    el.innerHTML = top + perm;
     renderReportRows();
   }
   function renderReportRows(){
     const tb = $('grRepBody'); if(!tb || !G.model) return; const q = String(G.rf.q || '').trim().toUpperCase();
-    const rows = G.model.report.filter(e => (!G.rf.st || e.st === G.rf.st) && (!q || [e.item, e.inv, e.topic, e.ci, e.master, e.hs, e.pm].join(' ').toUpperCase().includes(q)));
+    const rows = badRows(G.model).filter(e => (!G.rf.st || e.topic === G.rf.st) && (!q || [e.item, e.inv, e.topic, e.ci, e.master, e.hs].join(' ').toUpperCase().includes(q)));
     const td = (v, c) => `<td class="c${c}${v === C.DASH ? ' dash' : ''}">${esc(v)}</td>`;
-    tb.innerHTML = rows.map(e => `<tr${e.why ? ` title="${esc(e.why)}"` : ''}>${td(e.item, 0)}${td(e.inv, 1)}${td(e.topic, 2)}${td(e.ci, 3)}${td(e.master, 4)}${td(e.hs, 5)}${td(e.pm, 6)}<td class="st ${e.st === C.OK ? 'ok' : e.st === C.BAD ? 'bad' : 'na'}">${esc(e.st)}</td></tr>`).join('')
-      || '<tr><td colspan="8" class="gr-fcr-empty">ไม่พบรายการตามเงื่อนไข</td></tr>';
+    tb.innerHTML = rows.map(e => `<tr${e.why ? ` title="${esc(e.why)}"` : ''}>${td(e.item, 0)}${td(e.inv, 1)}${td(e.topic, 2)}${td(e.ci, 3)}${td(e.master, 4)}${td(e.hs, 5)}<td class="st bad">${esc(e.st)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="gr-fcr-empty">ไม่มีรายการตามตัวกรอง</td></tr>';
     const n = $('grRepN'); if(n) n.textContent = rows.length;
   }
   function filtered(){
