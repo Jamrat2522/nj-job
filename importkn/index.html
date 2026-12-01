@@ -6390,8 +6390,23 @@ function cvtReset(){
 .gr-view table.gr-fcr-tb th.h4{width:15%}.gr-view table.gr-fcr-tb th.h5{width:15%}.gr-view table.gr-fcr-tb th.h6{width:15%}.gr-view table.gr-fcr-tb th.h7{width:10%}
 .gr-view table.gr-fcr-tb td{white-space:normal;overflow-wrap:anywhere}
 .gr-view table.gr-fcr-tb td.c2{white-space:normal}
+
+/* ── local041 (เฉพาะ GROHE): FULL CHECK REPORT โทนเดียว · ซ่อน SUMMARY / PREVIEW / ขั้นตอน AI ── */
+#grView #grStatus,#grView #grSummary,#grView #grTable{display:none !important}
+#grView .gr-fcr{width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+#grView .gr-fcr-w{max-height:72vh;overflow:auto;background:#fff}
+#grView table.gr-fcr-tb{width:100%;table-layout:fixed;border-collapse:collapse;background:#fff}
+#grView table.gr-fcr-tb thead th{position:sticky;top:0;z-index:2;background:#BAE3F6 !important;color:#0C4A6E !important;font-weight:700;border:1px solid #cbd5e1;padding:5px 6px;font-size:12px;text-align:center}
+#grView table.gr-fcr-tb tbody td{background:#fff !important;color:#000 !important;border:1px solid #cbd5e1;padding:3px 6px;font-size:12px;line-height:1.3;word-break:break-word;vertical-align:middle}
+#grView table.gr-fcr-tb tbody td.dash{text-align:center}
+#grView table.gr-fcr-tb tbody td.c0{text-align:center}
+#grView table.gr-fcr-tb tbody td.st{text-align:center;font-weight:700}
+#grView table.gr-fcr-tb tbody td.st.ok{background:#dcfce7 !important;color:#166534 !important}
+#grView table.gr-fcr-tb tbody td.st.bad{background:#fee2e2 !important;color:#b91c1c !important}
+#grView table.gr-fcr-tb tbody td.st.na{background:#fef3c7 !important;color:#b45309 !important}
+#grView #grBtnAi .spin{vertical-align:-2px}
 </style>
-<div id="njDeployVer">Deploy github local040</div>
+<div id="njDeployVer">Deploy github local042</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -6422,7 +6437,7 @@ const GROHE_CORE = (function(){
    * หน้าเดียวกันที่ Opus อ่านซ้ำ → ใช้ผล Opus และบันทึกจุดที่ต่างจาก Sonnet */
   function pageReads(parts, doc){
     const idKey = doc === 'packing' ? 'delivery_note' : 'invoice_no', listKey = doc === 'packing' ? 'delivery_notes' : 'invoices', rowKey = doc === 'packing' ? 'hus' : 'items';
-    const kind = doc === 'packing' ? 'packing_list' : 'invoice';
+    const kind = doc === 'packing' ? 'packing_list' : doc === 'foc' ? 'proforma' : 'invoice';   // local041: foc = FILE FOC (Proforma Invoice)
     const by = new Map(), headers = [];
     for(const p of parts){ const r = p.result; if(!r) continue;
       const absOf = pg => p.abs[pg - 1];
@@ -6528,6 +6543,72 @@ const GROHE_CORE = (function(){
       const dns = uniq(o.items.map(i => i.dn).filter(Boolean));
       if(o.marked.length){ const a = dns.filter(d => !o.marked.includes(d)), b = o.marked.filter(d => !dns.includes(d));
         if(a.length || b.length) issues.push({ sev:'W', inv:iv.no, pos:'', topic:'Delivery Note', a:a.length ? `ITEM อ้าง DN ที่ไม่อยู่ในรายการ marked: ${a.join(', ')}` : '', b:'', diff:'', note:b.length ? `DN ในรายการ marked ที่ไม่มี ITEM: ${b.join(', ')}` : '', pages:hp, recheck:true }); }
+      out.push(o);
+    }
+    return { invoices:out, issues };
+  }
+
+  /* ── local041: FILE FOC — PROFORMA INVOICE / FREE OF CHARGE INVOICE ──────────────────────────────
+   * Invoice No. → INVOICE Number · Date → INVOICE DATE · Article No. → Product Code (ว่าง = เว้นว่าง ไม่สร้างรหัส) · Content → Description · Quantity → Qty1
+   * Unit Price → u/p Amt. · Net Value → Amt. (มูลค่าตามเอกสารเพื่อศุลกากร — ไม่เปลี่ยนเป็น 0) · Currency · CoO → COO · ไม่นำมารวม Net WT / G.W. WT / PKG
+   * สำเนาซ้ำ (Invoice No. + Pos. เดียวกัน ข้อมูลเหมือนกัน) = นับครั้งเดียว · สำเนาไม่ตรงกัน = ERROR + ส่ง Opus ตรวจซ้ำ · ลำดับ Invoice = ลำดับที่พบในไฟล์ */
+  const FF = ['article_no', 'content', 'qty', 'unit_price', 'net_value', 'currency', 'coo'];
+  const FFN = { article_no:'Product Code', content:'Description', qty:'Quantity', unit_price:'Unit Price', net_value:'Net value', currency:'Currency', coo:'COO' };
+  // วันที่ตามที่พิมพ์: DD.MM.YYYY = วัน.เดือน · x/y/YYYY ที่ตีความได้ทางเดียว = ใช้ · ตีความได้ 2 ทาง = ใช้เฉพาะเมื่อตรงกับวันที่ COMMERCIAL INVOICE ของงานนี้ทางเดียว · นอกนั้น = เว้นว่าง (ไม่เดา)
+  function focDate(text, known){
+    const t = str(text); if(!t) return { iso:null, why:'ไม่พบวันที่บนเอกสาร' };
+    const m = /^(\d{1,2})([\/.\-])(\d{1,2})\2(\d{4})$/.exec(t); if(!m) return { iso:null, why:`รูปแบบวันที่ "${t}" ไม่รู้จัก` };
+    const mk = (d, mo) => { const iso = `${m[4]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return dateSerial(iso) == null ? null : iso; };
+    const dm = mk(+m[1], +m[3]), md = mk(+m[3], +m[1]);
+    if(m[2] === '.') return dm ? { iso:dm } : { iso:null, why:`วันที่ "${t}" ไม่ถูกต้อง` };
+    const c = uniq([dm, md].filter(Boolean)); if(!c.length) return { iso:null, why:`วันที่ "${t}" ไม่ถูกต้อง` }; if(c.length === 1) return { iso:c[0] };
+    const hit = c.filter(x => known && known.has(x)); if(hit.length === 1) return { iso:hit[0], by:'ci' };
+    return { iso:null, why:`วันที่ "${t}" ตีความได้ 2 แบบ (วัน/เดือน หรือ เดือน/วัน) และยืนยันจาก COMMERCIAL INVOICE ไม่ได้` };
+  }
+  function mergeFoc(parts, known){
+    const issues = [], { reads, other, headers } = pageReads(parts || [], 'foc'), invs = new Map();
+    const get = no => { if(!invs.has(no)) invs.set(no, { no, pages:new Map(), page_y:null, entries:[], reads:[] }); return invs.get(no); };
+    for(const o of other) issues.push({ sev:'W', inv:'', pos:'', topic:'หน้าเอกสาร FILE FOC', a:`หน้า ${o.abs} ไม่ใช่ Proforma Invoice (${o.kind})`, b:'', diff:'', note:`${o.fileName} หน้า ${o.abs} — ไม่นำมาอ่านเป็น ITEM`, pages:[{ doc:'foc', file:o.file, abs:o.abs }] });
+    for(const pr of reads){
+      if(!pr.id){ issues.push({ sev:'E', inv:'?', pos:'', topic:'Invoice Number', a:'อ่านไม่ได้', b:'', diff:'', note:`${pr.fileName} หน้า ${pr.abs}: ไม่พบ Invoice No บนหน้า Proforma Invoice`, pages:[{ doc:'foc', file:pr.file, abs:pr.abs }], recheck:true }); continue; }
+      const iv = get(pr.id); iv.reads.push(pr);
+      const diffs = new Map();
+      if(pr.opus && pr.sonnet){ const sm = new Map(pr.sonnet.rows.map(x => [str(x.pos), x])), om = new Map(pr.rows.map(x => [str(x.pos), x]));
+        for(const [pos, o] of om){ const q = sm.get(pos); if(!q){ diffs.set(pos, ['Sonnet ไม่พบรายการนี้']); continue; } const d = FF.filter(k => str(o[k]) !== str(q[k])).map(k => `${FFN[k]}: ${str(q[k]) || '(ว่าง)'} → ${str(o[k]) || '(ว่าง)'}`); if(d.length) diffs.set(pos, d); }
+        for(const pos of sm.keys()) if(!om.has(pos)) issues.push({ sev:'E', inv:pr.id, pos, topic:'Sonnet / Opus อ่านไม่ตรงกัน', a:'Sonnet พบรายการ', b:'', diff:'', note:`Opus ไม่พบ Pos. ${pos} บน ${pr.fileName} หน้า ${pr.abs}`, key:'FOC|' + pr.id + '|' + pos, pages:[{ doc:'foc', file:pr.file, abs:pr.abs }] }); }
+      for(const row of pr.rows) iv.entries.push({ row, pr, opus:pr.opus ? (diffs.has(str(row.pos)) ? diffs.get(str(row.pos)) : 'confirmed') : null });
+    }
+    const out = [];
+    for(const iv of invs.values()){   // ลำดับที่พบในไฟล์ (reads เรียงตามไฟล์ / หน้า)
+      const p1 = iv.reads.slice(0, 1).map(p => ({ doc:'foc', file:p.file, abs:p.abs }));
+      const mk = topic => (sev, t, v) => issues.push({ sev, inv:iv.no, pos:'', topic, a:v, b:'', diff:'', note:t, recheck:sev === 'E', pages:p1 });
+      const H = headers.filter(h => h.id === iv.no), hv = (k, topic) => pick(H.map(h => ({ v:h.g[k], model:h.model })), mk(topic));
+      const o = { no:iv.no, foc:true, date:null, date_text:hv('date_text', 'Invoice Date'), currency:null, payment:str(hv('payment_terms', 'Payment terms')), total_value:num(hv('customs_value', 'Value for customs purposes')), sum_printed:num(hv('summary_net_value', 'Summary')),
+        vat:null, total_amount:null, gross_weight:null, net_weight:null, gross_weight_text:null, net_weight_text:null, packages:[], pkg_total:null, marked:[], items:[], page_y:null, pagesSeen:[], copies:iv.reads.length, files:uniq(iv.reads.map(p => p.fileName)) };
+      const groups = new Map(); let anon = 0;
+      for(const e of iv.entries){ const pos = str(e.row.pos), k = pos || ('?' + (++anon)); if(!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+      for(const [k, es] of groups){ const first = es[0], row = first.row, pos = str(row.pos), key = 'FOC|' + iv.no + '|' + k;
+        const src = es.map(e => ({ doc:'foc', file:e.pr.file, abs:e.pr.abs, fileName:e.pr.fileName, page_x:e.pr.page_x })), at = [src[0]];
+        const it = { key, inv:iv.no, foc:true, pos, article:str(row.article_no), desc:str(row.content), qty:num(row.qty), price:num(row.unit_price), price_unit:'', amount:num(row.net_value), cur:str(row.currency),
+          dn:'', dn_date:'', coo:str(row.coo), hs:str(row.hs_code), ai_note:str(row.note), src, copies:es.length, page_x:first.pr.page_x, order:first.row._i, nw:null, gw:null, pkg:null, opus:null, raw:{ qty:str(row.qty), price:str(row.unit_price), amount:str(row.net_value) } };
+        if(uniq(es.map(e => sig(e.row, FF))).length > 1){ const bad = FF.filter(f => uniq(es.map(e => str(e.row[f]))).length > 1);
+          issues.push({ sev:'E', inv:iv.no, pos, topic:'สำเนา FILE FOC ไม่ตรงกัน', a:bad.map(f => `${FFN[f]}: ${uniq(es.map(e => str(e.row[f]) || '(ว่าง)')).join(' ≠ ')}`).join(' · '), b:'', diff:'', note:`Pos. ${pos} อ่านได้ต่างกันระหว่างสำเนา (หน้า ${src.map(x => x.abs).join(', ')}) — ไม่เลือกค่าใดแทน`, key, pages:src, recheck:true }); }
+        const ops = es.map(e => e.opus).filter(x => x != null);
+        if(ops.length){ const d = ops.filter(x => x !== 'confirmed'); it.opus = d.length ? 'corrected' : 'confirmed';
+          if(d.length) issues.push({ sev:'W', inv:iv.no, pos, topic:'Sonnet / Opus อ่านไม่ตรงกัน', a:d.flat().join(' · '), b:'', diff:'', note:'ใช้ค่าที่ Opus อ่านซ้ำ — กรุณาตรวจกับหน้าต้นฉบับ', key, pages:at }); }
+        for(const [f, label, sev] of [['qty', 'Quantity', 'E'], ['amount', 'Amount (Net value)', 'E'], ['price', 'Unit Price', 'W'], ['desc', 'Description', 'W'], ['coo', 'COO', 'W']])
+          if(it[f] == null || it[f] === '') issues.push({ sev, inv:iv.no, pos, topic:label, a:'อ่านไม่ได้ / ไม่มีพิมพ์', b:'', diff:'', note:(it.ai_note ? 'AI: ' + it.ai_note + ' · ' : '') + `${src[0].fileName} หน้า ${src[0].abs}`, key, pages:at, recheck:sev === 'E' });
+        o.items.push(it); }
+      o.items.sort((a, b) => (a.pos && b.pos ? noCmp(a.pos, b.pos) : 0) || a.order - b.order);
+      if(!o.items.length) issues.push({ sev:'E', inv:iv.no, pos:'', topic:'จำนวน ITEM', a:'0', b:'', diff:'', note:'ไม่พบรายการสินค้าใน Proforma Invoice', pages:p1 });
+      const cs = uniq(o.items.map(i => U(i.cur)).filter(Boolean));
+      if(cs.length === 1) o.currency = cs[0]; else issues.push({ sev:'W', inv:iv.no, pos:'', topic:'Currency', a:cs.length ? cs.join(' ≠ ') : 'อ่านไม่ได้', b:'', diff:'', note:'ยืนยัน Currency ของ Proforma Invoice ไม่ได้ — เว้นว่าง', pages:p1 });
+      const fd = focDate(o.date_text, known); o.date = fd.iso;
+      if(!fd.iso) issues.push({ sev:'W', inv:iv.no, pos:'', topic:'Invoice Date', a:o.date_text || '', b:'', diff:'', note:fd.why + ' — INVOICE DATE เว้นว่าง', pages:p1 });
+      const amts = o.items.map(i => i.amount); o.sum_amount = amts.length && amts.every(v => v != null) ? r2(amts.reduce((a, b) => a + b, 0)) : null;
+      o.sum_qty = o.items.length && o.items.every(i => i.qty != null) ? r3(o.items.reduce((a, i) => a + i.qty, 0)) : null;
+      const tv = o.total_value != null ? o.total_value : o.sum_printed;
+      if(tv != null && (o.sum_amount == null || Math.abs(o.sum_amount - tv) >= 0.005)) issues.push({ sev:'E', inv:iv.no, pos:'', topic:'Total Amount', a:`Value for customs purposes ${f2(tv)}`, b:'', diff:o.sum_amount == null ? '' : f2(o.sum_amount - tv), note:`ผลรวม Net value ของ ${o.items.length} ITEM = ${o.sum_amount == null ? 'คำนวณไม่ได้' : f2(o.sum_amount)}`, pages:p1, recheck:true });
       out.push(o);
     }
     return { invoices:out, issues };
@@ -6739,8 +6820,12 @@ const GROHE_CORE = (function(){
     return { ok:true, name, rows, parts:by.size, conflict, badTariff:rows.filter(x => !x.tariffOk).length, noTh:rows.filter(x => !x.th).length, errors };
   }
   const digits = v => str(v).replace(/\D/g, '');
+  const STAT_ORDER = ['090', '000'];   // local041 (เฉพาะ GROHE): ลำดับค้น Stat ใน MASTER HS CODE — ใช้ได้เฉพาะเมื่อพบระเบียนจริง
   const ABBR = { 'สำนักงานคณะกรรมการอาหารและยา':'อ.ย', 'สำนักงานมาตรฐานผลิตภัณฑ์อุตสาหกรรม':'สมอ' };
   const agencyName = a => ABBR[str(a)] || str(a);
+  // local042 (เฉพาะ GROHE): ใช้เฉพาะระเบียนนำเข้าของ MASTER พิกัดใบอนุญาต — ประเภท IMPORT หรือ IMPORT EXPORT (เทียบทั้งคำ ไม่ค้นบางส่วน) · EXPORT อย่างเดียว / ประเภทอื่น ไม่นำมาใช้
+  const PM_MODES = ['IMPORT', 'IMPORT EXPORT'];
+  const pmImport = r => { const m = str(r && r.mode).toUpperCase().replace(/[^A-Z]+/g, ' ').trim(); return m ? PM_MODES.includes(m) : (str(r && r.imp).toUpperCase() === 'Y'); };
 
   // ประกอบทุกขั้น → rows สำหรับ PREVIEW / EXPORT (local026)
   // ctx = { master:{ name, rows } | null, hs:{ ok, err, rows } | null (ยังไม่ได้ตรวจ), pm:{ ok, err, rows } | null }
@@ -6748,8 +6833,11 @@ const GROHE_CORE = (function(){
     ctx = ctx || {};
     const A = mergeInvoices(invParts);
     const issues = [...(extraIssues || []), ...A.issues];
+    // local041: FILE FOC ต่อท้าย COMMERCIAL INVOICE (ไม่เขียนทับ · ไม่เปลี่ยนรายการเดิม) — ไม่นำมารวม Net WT / G.W. WT / PKG
+    const FOC = mergeFoc(ctx.foc || [], new Set(A.invoices.map(v => v.date).filter(Boolean))); issues.push(...FOC.issues);
+    const CI = A.invoices.slice(); A.invoices = CI.concat(FOC.invoices);
     // 1) Net WT / G.W. WT / PKG = ยอดรวม Delivery Information ของ Invoice → ใส่เฉพาะรายการที่ 1 ของแต่ละ Invoice (รายการอื่นว่าง · ไม่กระจาย · ไม่ใส่ 0)
-    for(const iv of A.invoices){
+    for(const iv of CI){
       iv.items.forEach(it => { it.nw = it.gw = it.pkg = null; });
       const pk = iv.packages.length && iv.packages.every(p => p.count != null) ? iv.packages.reduce((a, p) => a + p.count, 0) : null;
       iv.pkg_total = pk; const first = iv.items[0]; if(!first) continue;
@@ -6760,15 +6848,15 @@ const GROHE_CORE = (function(){
       if(pk == null) mk('PKG', iv.packages.length ? 'อ่านจำนวนหีบห่อบางชนิดไม่ได้' : 'ไม่พบบรรทัด count ใน Delivery Information', 'ยืนยันจำนวนหีบห่อ (Carton / Pallet) จาก Delivery Information ไม่ได้ — เว้นว่าง');
     }
     const rows = [];
-    for(const iv of A.invoices) for(const it of iv.items) rows.push(it);
+    const ivOf = new Map(); for(const iv of A.invoices) for(const it of iv.items){ rows.push(it); ivOf.set(it, iv); }
     // 2) MASTER สินค้า GROHE → TH Description / Tariff Code   3) MASTER HS CODE → Stat / Privilege / Seq   4) MASTER พิกัดใบอนุญาต
     const M = ctx.master && ctx.master.rows ? ctx.master : null, mIdx = new Map();
     if(M) for(const x of M.rows){ if(!mIdx.has(x.key)) mIdx.set(x.key, []); mIdx.get(x.key).push(x); }
     const hsBy = new Map(), pmBy = new Map();
     if(ctx.hs && ctx.hs.ok) for(const r of ctx.hs.rows || []){ const d = digits(r.hs_code); if(!hsBy.has(d)) hsBy.set(d, []); hsBy.get(d).push(r); }
-    if(ctx.pm && ctx.pm.ok) for(const r of ctx.pm.rows || []){ const d = digits(r.tariff); if(!pmBy.has(d)) pmBy.set(d, []); pmBy.get(d).push(r); }
+    if(ctx.pm && ctx.pm.ok) for(const r of ctx.pm.rows || []){ if(!pmImport(r)) continue; const d = digits(r.tariff); if(!pmBy.has(d)) pmBy.set(d, []); pmBy.get(d).push(r); }
     rows.forEach((it, i) => { const n = i + 1, at = it.src.slice(0, 1), who = `No. ${n} · ${it.article || '(ไม่มีรหัส)'}`;
-      it.no = n; it.th = ''; it.tariff = ''; it.stat = ''; it.priv = ''; it.seq = ''; it.mrow = null; it.permit = 'na'; it.permitTxt = ''; it.hsCand = [];
+      it.no = n; it.th = ''; it.tariff = ''; it.stat = ''; it.priv = ''; it.seq = ''; it.mrow = null; it.permit = 'na'; it.permitTxt = ''; it.hsCand = []; it.hsAll = 0;
       const add = (sev, topic, a, b, note) => issues.push({ sev, inv:it.inv, pos:it.pos, topic, a, b, diff:'', note, key:it.key, pages:at, no:n });
       if(!M) add('W', 'MASTER สินค้า GROHE', who, 'ยังไม่ได้เลือก MASTER', 'ยังไม่มี MASTER สินค้า GROHE — TH Description / Tariff Code ว่าง');
       else { const hits = mIdx.get(U(it.article)) || [];
@@ -6779,14 +6867,18 @@ const GROHE_CORE = (function(){
           if(!h.th) add('W', 'TH Description', who, `MASTER แถว ${h.row}`, 'คอลัมน์ E — TRANSLATION ว่าง');
           if(!h.tariffOk) add('E', 'Tariff Code', who, `MASTER แถว ${h.row}: ${h.tariffRaw || '(ว่าง)'}`, 'Tariff Code ใน MASTER ไม่ใช่รูปแบบ 8 หลัก — ไม่แปลงเดา');
           else it.tariff = h.tariff; } }
-      // MASTER HS CODE: ระเบียนเดียว = ใช้ · หลายระเบียน = แจ้งตรวจ (ไม่เลือกแถวแรก) · ไม่พบ / โหลดไม่สำเร็จ = แจ้ง
+      /* local041 — MASTER HS CODE (เฉพาะ GROHE): Stat ต้องพบจริงใน MASTER HS CODE ของ Tariff Code นี้ · ค้น Stat 090 ก่อน → ไม่พบจึงค้น Stat 000 → ไม่พบทั้งคู่ = เว้นว่าง (ไม่ใช้ Stat อื่น)
+       * Privilege / Seq = จากระเบียนของ Stat ที่เลือกเท่านั้น: ทุกระเบียนของ Stat นั้นให้ค่าเดียวกัน = ใช้ · หลายค่า (หลายสิทธิประโยชน์) และยืนยันไม่ได้ = เว้นว่าง ฟ้องแยกหัวข้อ (ไม่เลือกระเบียนแรก · ไม่กำหนด 000 เอง) */
       if(it.tariff){ const d = digits(it.tariff);
         if(!ctx.hs) add('W', 'MASTER HS CODE', `${who} · ${it.tariff}`, 'ยังไม่ได้ตรวจ', 'ยังไม่ได้ดึง MASTER HS CODE — Stat / Privilege / Seq ว่าง');
         else if(!ctx.hs.ok) add('W', 'MASTER HS CODE', `${who} · ${it.tariff}`, 'โหลด MASTER HS CODE ไม่สำเร็จ', (ctx.hs.err || 'เชื่อมต่อไม่ได้') + ' — Stat / Privilege / Seq ว่าง');
-        else { const rs = hsBy.get(d) || []; it.hsCand = rs.map(r => ({ stat:str(r.stat_code), priv:str(r.privilege_code), seq:str(r.seq), duty:str(r.duty_rate) }));
-          if(!rs.length) add('W', 'MASTER HS CODE', `${who} · ${it.tariff}`, 'ไม่พบใน MASTER HS CODE', 'ไม่พบ Tariff Code นี้ในเมนู MASTER → HS CODE — Stat / Privilege / Seq ว่าง');
-          else if(rs.length === 1){ it.stat = str(rs[0].stat_code); it.priv = str(rs[0].privilege_code); it.seq = str(rs[0].seq); }
-          else add('W', 'MASTER HS CODE', `${who} · ${it.tariff}`, `พบ ${rs.length} ระเบียน: ` + it.hsCand.map(c => `Stat ${c.stat} / Privilege ${c.priv} / Seq ${c.seq}`).join(' · '), 'MASTER HS CODE มีหลายระเบียน และไม่มีเงื่อนไขเลือกที่ระบุระเบียนเดียวได้ — Stat / Privilege / Seq ว่าง รอตรวจ (ไม่เลือกแถวแรก)'); } }
+        else { const rs = hsBy.get(d) || [], by = st => rs.filter(r => str(r.stat_code) === st); it.hsAll = rs.length;
+          const p090 = by(STAT_ORDER[0]), p000 = by(STAT_ORDER[1]), ch = p090.length ? p090 : p000;
+          it.hsCand = ch.map(r => ({ stat:str(r.stat_code), priv:str(r.privilege_code), seq:str(r.seq), duty:str(r.duty_rate) }));
+          if(!ch.length) add('W', 'Stat', `${who} · ${it.tariff}`, rs.length ? `MASTER HS CODE มีเฉพาะ Stat ${uniq(rs.map(r => str(r.stat_code))).join(', ')}` : 'ไม่พบ Tariff Code ใน MASTER HS CODE', `ไม่พบ Stat ${STAT_ORDER.join(' / ')} ของ Tariff Code นี้ในเมนู MASTER → HS CODE — Stat / Privilege / Seq ว่าง`);
+          else { it.stat = it.hsCand[0].stat; const pv = uniq(it.hsCand.map(c => c.priv)), sq = uniq(it.hsCand.map(c => c.seq));
+            if(pv.length === 1) it.priv = pv[0]; else add('W', 'Privilege', `${who} · ${it.tariff} · Stat ${it.stat}`, `พบ ${pv.length} สิทธิประโยชน์: ${pv.join(', ')}`, `MASTER HS CODE มี Privilege ${pv.length} ค่าสำหรับ Stat ${it.stat} และยังยืนยันสิทธิประโยชน์ไม่ได้ — Privilege ว่าง (ไม่เลือกระเบียนแรก)`);
+            if(sq.length === 1) it.seq = sq[0]; else add('W', 'Seq', `${who} · ${it.tariff} · Stat ${it.stat}`, `พบ ${sq.length} ค่า: ${it.hsCand.map(c => c.priv + '=' + c.seq).join(', ')}`, `Seq ขึ้นกับ Privilege ที่ยังยืนยันไม่ได้ — Seq ว่าง`); } } }
       // MASTER พิกัดใบอนุญาต: HS CODE (มีจุด / ไม่มีจุด) · ว่าง / โหลดไม่สำเร็จ = ยังตรวจไม่ได้ (ไม่แสดงว่าผ่าน)
       if(!it.tariff){ it.permitTxt = 'ยังตรวจพิกัดใบอนุญาตไม่ได้'; add('W', 'พิกัดใบอนุญาต', `${who} · HS CODE ว่าง`, 'ยังตรวจพิกัดใบอนุญาตไม่ได้', 'HS CODE ว่าง — ตรวจกับ MASTER พิกัดใบอนุญาตไม่ได้'); }
       else if(!ctx.pm || !ctx.pm.ok){ it.permitTxt = 'ยังตรวจพิกัดใบอนุญาตไม่ได้'; add('W', 'พิกัดใบอนุญาต', `${who} · HS ${it.tariff}`, 'ยังตรวจพิกัดใบอนุญาตไม่ได้', ctx.pm ? (ctx.pm.err || 'โหลด MASTER พิกัดใบอนุญาตไม่สำเร็จ') : 'ยังไม่ได้ดึง MASTER พิกัดใบอนุญาต'); }
@@ -6796,15 +6888,15 @@ const GROHE_CORE = (function(){
           const det = uniq(ps.map(r => `${agencyName(r.agency)} · STAT ${str(r.stat) || '-'} · ${str(r.mode) || [str(r.imp) === 'Y' ? 'IMPORT' : '', str(r.exp) === 'Y' ? 'EXPORT' : ''].filter(Boolean).join('+') || '-'}`)).join(' / ');
           it.permitTxt = 'ติด MASTER พิกัดใบอนุญาต'; issues.push({ sev:'P', inv:it.inv, pos:it.pos, topic:'ติด MASTER พิกัดใบอนุญาต', a:`${who} · HS CODE ${it.tariff}`, b:det, diff:'', note:`พบ ${ps.length} ระเบียนใน MASTER พิกัดใบอนุญาต — กรุณาตรวจใบอนุญาตก่อนยื่น`, key:it.key, pages:at, no:n }); } }
     });
-    for(const it of rows){ const iv = A.invoices.find(v => v.no === it.inv); it.date = iv.date; it.date_text = iv.date_text; it.currency = iv.currency; it.plPages = []; }
+    for(const it of rows){ const iv = ivOf.get(it); it.date = iv.date; it.date_text = iv.date_text; it.currency = iv.currency; it.plPages = []; }
     for(const it of rows){ const mine = issues.filter(x => x.key === it.key);
       it.status = mine.some(x => x.sev === 'E') ? 'ERROR' : mine.some(x => x.sev === 'W' || x.sev === 'P') ? 'WARNING' : 'PASS';
       it.msgs = mine.map(x => `${x.topic}: ${[x.note, x.b && x.b !== x.note ? x.b : ''].filter(Boolean).join(' · ') || x.a}`); }
     issues.forEach((x, i) => x.id = i);
     const nE = issues.filter(x => x.sev === 'E').length, nW = issues.filter(x => x.sev === 'W').length, nP = issues.filter(x => x.sev === 'P').length;
     const cur = {}; for(const r of rows){ const c = r.currency || '?'; if(r.amount != null) cur[c] = r2((cur[c] || 0) + r.amount); }
-    const tot = f => { const v = A.invoices.map(iv => iv[f]); return v.length && v.every(x => x != null) ? r3(v.reduce((a, b) => a + b, 0)) : null; };
-    const summary = { invoices:A.invoices.length, items:rows.length, qty:rows.every(r => r.qty != null) ? r3(rows.reduce((a, r) => a + r.qty, 0)) : null, amount:cur,
+    const tot = f => { const v = CI.map(iv => iv[f]); return v.length && v.every(x => x != null) ? r3(v.reduce((a, b) => a + b, 0)) : null; };
+    const summary = { invoices:A.invoices.length, foc:FOC.invoices.length, focItems:rows.filter(r => r.foc).length, items:rows.length, qty:rows.every(r => r.qty != null) ? r3(rows.reduce((a, r) => a + r.qty, 0)) : null, amount:cur,
       nw:tot('net_weight'), gw:tot('gross_weight'), pkg:tot('pkg_total'), permits:rows.filter(r => r.permit === 'hit').length, permitNa:rows.filter(r => r.permit === 'na').length,
       master:M ? M.name : '', mapped:rows.filter(r => r.tariff).length, rst:rows.filter(r => r.seq).length,
       errors:nE, warnings:nW + nP, rowE:rows.filter(r => r.status === 'ERROR').length, rowW:rows.filter(r => r.status === 'WARNING').length, rowP:rows.filter(r => r.status === 'PASS').length,
@@ -6816,21 +6908,25 @@ const GROHE_CORE = (function(){
   /* ── local027: FULL CHECK REPORT — 8 คอลัมน์ (หน้าจอ = Excel) · ทุกหัวข้อที่ตรวจ ทั้ง ถูก / ผิด / ตรวจสอบไม่ได้ · 1 แถว = 1 หัวข้อ ──
    * ถูก = ตรวจแล้วตรงเงื่อนไข · ผิด = ค่าต่างกัน / ไม่พบใน MASTER / ติด MASTER พิกัดใบอนุญาต · ตรวจสอบไม่ได้ = ขาดข้อมูลที่จำเป็น / อ่าน MASTER ไม่สำเร็จ
    * ช่อง "–" = ไม่เกี่ยวกับหัวข้อนั้น (ไม่มีผลต่อสถานะ) · Net WT / G.W. WT / PKG ตรวจเฉพาะ Item 1 ของแต่ละ Invoice */
-  const OK = 'ถูก', BAD = 'ผิด', NA = 'ตรวจสอบไม่ได้', DASH = '–';
-  const FHEAD = ['Item', 'INVOICE', 'หัวข้อ', 'COMMERCIAL INVOICE', 'MASTER', 'MASTER HS CODE', 'MASTER ใบอนุญาต', 'สถานะ'];
+  const OK = 'ถูก', BAD = 'ผิด', NA = 'ตรวจสอบไม่ได้', DASH = '-';   // local041: ช่องที่ไม่มีข้อมูล (ว่าง / ไม่พบ / ไม่มี) แสดง "-" — เฉพาะรายงาน · MAPPING จริงเว้นว่างตามเดิม · 0 / 000 เป็นข้อมูลจริง ไม่แทนด้วยขีด
+  // ข้อความ "ไม่มีข้อมูล" ที่ต้องแสดงเป็นขีด (สาเหตุจริงเก็บใน e.why) — ข้อความสาเหตุอื่น เช่น โหลด MASTER ไม่สำเร็จ / PART NO. ซ้ำ / Tariff Code ไม่ถูกต้อง คงไว้
+  const EMPTY_RE = /^(ค่า)?ว่าง$|^ไม่พบ|^ไม่มี|^ยังไม่มี|^ยังตรวจพิกัดใบอนุญาตไม่ได้ \(HS CODE ว่าง\)$|^null$|^undefined$/i;
+  const cellOf = v => { if(v == null) return DASH; const t = String(v).trim(); return !t || EMPTY_RE.test(t) ? DASH : t; };
+  const FHEAD = ['Item', 'INVOICE', 'หัวข้อ', 'COMMERCIAL INVOICE', 'MASTER', 'HS CODE', 'ใบอนุญาต', 'สถานะ'];   // local042: หัวตาราง HS CODE / ใบอนุญาต
   const FIELD = [[/Product Code|Article|Pos\./, 'Product Code'], [/Description|desc/, 'Description'], [/Quantity|QTY/i, 'QTY'], [/Unit Price|\bPrice\b/, 'Unit Price'], [/Net value|Amount/, 'Amount'], [/\bCOO\b/, 'COO']];
   function fullReport(model, ctx){
     const out = [], M = ctx && ctx.master && ctx.master.rows ? ctx.master : null, hsOk = !!(ctx && ctx.hs && ctx.hs.ok), pmOk = !!(ctx && ctx.pm && ctx.pm.ok);
     const worst = a => a.includes(BAD) ? BAD : a.includes(NA) ? NA : OK, sevSt = sev => sev === 'E' ? BAD : NA;
     let cur = '';
-    const push = (item, inv, topic, ci, ma, hs, pm, st) => out.push({ key:cur, item:String(item), inv:inv || DASH, topic, ci:ci == null || ci === '' ? DASH : String(ci), master:ma == null || ma === '' ? DASH : String(ma), hs:hs == null || hs === '' ? DASH : String(hs), pm:pm == null || pm === '' ? DASH : String(pm), st });
-    const ITEM_T = new Set(['ไม่พบ PART NO. ใน MASTER', 'PART NO. ซ้ำใน MASTER', 'TH Description', 'Tariff Code', 'MASTER สินค้า GROHE', 'MASTER HS CODE', 'พิกัดใบอนุญาต', 'ติด MASTER พิกัดใบอนุญาต', 'Net WT', 'G.W. WT', 'PKG']);
+    const push = (item, inv, topic, ci, ma, hs, pm, st) => { const raw = [ci, ma, hs, pm].map(v => v == null ? '' : String(v).trim()), why = raw.filter(t => t && EMPTY_RE.test(t));
+      out.push({ key:cur, item:String(item), inv:inv || DASH, topic, ci:cellOf(ci), master:cellOf(ma), hs:cellOf(hs), pm:cellOf(pm), st, why:uniq(why).join(' · ') }); };
+    const ITEM_T = new Set(['ไม่พบ PART NO. ใน MASTER', 'PART NO. ซ้ำใน MASTER', 'TH Description', 'Tariff Code', 'MASTER สินค้า GROHE', 'MASTER HS CODE', 'Stat', 'Privilege', 'Seq', 'พิกัดใบอนุญาต', 'ติด MASTER พิกัดใบอนุญาต', 'Net WT', 'G.W. WT', 'PKG']);
     for(const iv of model.invoices){
       iv.items.forEach((it, k) => { cur = it.key; const n = k + 1, mine = model.issues.filter(x => x.key === it.key && !ITEM_T.has(x.topic));
         const fst = {}, fmsg = {};
         for(const x of mine){ const t = x.topic + ' ' + x.a; const f = (FIELD.find(([re]) => re.test(t)) || [null, 'Product Code'])[1];
           fst[f] = worst([fst[f] || OK, sevSt(x.sev)]); (fmsg[f] = fmsg[f] || []).push(x.a || x.note); }
-        const ci = (f, v) => fmsg[f] ? `${v == null || v === '' ? 'ว่าง' : v} · ${uniq(fmsg[f]).join(' · ')}` : v;
+        const ci = (f, v) => fmsg[f] ? [v == null || v === '' ? '' : v, ...uniq(fmsg[f])].filter(x => x !== '').join(' · ') : v;
         const fv = v => v == null ? '' : v;
         // Product Code: COMMERCIAL INVOICE ↔ MASTER (PART NO.)
         const hit = it.mrow != null, mNF = M && it.article && !hit;
@@ -6841,23 +6937,26 @@ const GROHE_CORE = (function(){
         push(n, iv.no, 'Unit Price', ci('Unit Price', fv(it.raw && it.raw.price || it.price)), null, null, null, fst['Unit Price'] || (it.price != null ? OK : NA));
         push(n, iv.no, 'Amount', ci('Amount', fv(it.raw && it.raw.amount || it.amount)), null, null, null, fst['Amount'] || (it.amount != null ? OK : NA));
         push(n, iv.no, 'COO', ci('COO', it.coo), null, null, null, fst['COO'] || (it.coo ? OK : NA));
-        if(k === 0){ const pk = iv.packages.length ? `${iv.pkg_total == null ? '?' : iv.pkg_total} (${iv.packages.map(p => `${p.type} ${p.count == null ? '?' : p.count}`).join(' + ')})` : '';
+        if(k === 0 && !iv.foc){ const pk = iv.packages.length ? `${iv.pkg_total == null ? '?' : iv.pkg_total} (${iv.packages.map(p => `${p.type} ${p.count == null ? '?' : p.count}`).join(' + ')})` : '';
           push(n, iv.no, 'Net WT', iv.net_weight == null ? 'ไม่พบใน Delivery Information' : f3(iv.net_weight) + ' KG', null, null, null, iv.net_weight == null ? NA : OK);
           push(n, iv.no, 'G.W. WT', iv.gross_weight == null ? 'ไม่พบใน Delivery Information' : f3(iv.gross_weight) + ' KG', null, null, null, iv.gross_weight == null ? NA : OK);
           push(n, iv.no, 'PKG', iv.pkg_total == null ? (pk || 'ไม่พบใน Delivery Information') : pk, null, null, null, iv.pkg_total == null ? NA : OK); }
         // TH Description / HS CODE (Tariff Code) / Stat · Privilege · Seq / ใบอนุญาต
         push(n, iv.no, 'TH Description', null, !M ? 'ยังไม่มี MASTER' : hit ? (it.th || 'ว่าง') : mTxt, null, null, hit && it.th ? OK : NA);   // ไม่พบ PART NO. = ผิดที่แถว Product Code · แถวนี้ขาดข้อมูล
-        const bad = hit && !it.tariff, hsRow = it.tariff ? (hsOk ? (it.hsCand.length ? it.tariff : 'ไม่พบ') : 'โหลด MASTER HS CODE ไม่สำเร็จ') : '';
+        const bad = hit && !it.tariff, hsRow = it.tariff ? (hsOk ? (it.hsAll ? it.tariff : 'ไม่พบ') : 'โหลด MASTER HS CODE ไม่สำเร็จ') : '';
         push(n, iv.no, 'HS CODE', null, !M ? 'ยังไม่มี MASTER' : hit ? (it.tariff || 'Tariff Code ไม่ถูกต้อง') : mTxt, it.tariff ? hsRow : null, null,
-          !M || !hit ? NA : bad ? BAD : !hsOk ? NA : it.hsCand.length ? OK : BAD);
-        const c = it.hsCand || [];
-        push(n, iv.no, 'Stat / Privilege / Seq', null, null, !it.tariff ? 'ไม่มี HS CODE' : !hsOk ? 'โหลด MASTER HS CODE ไม่สำเร็จ' : !c.length ? 'ไม่พบ' : c.length === 1 ? `${c[0].stat} / ${c[0].priv} / ${c[0].seq}` : `พบ ${c.length} ระเบียน — ระบุระเบียนเดียวไม่ได้: ` + c.map(x => `${x.stat}/${x.priv}/${x.seq}`).join(' · '), null,
-          it.tariff && hsOk && c.length === 1 ? OK : NA);
+          !M || !hit ? NA : bad ? BAD : !hsOk ? NA : it.hsAll ? OK : BAD);
+        // local041: Stat / Privilege / Seq แยก 3 หัวข้ออิสระ (คนละแถว) — แสดงเฉพาะค่าของหัวข้อนั้น · หัวข้อหนึ่งยืนยันไม่ได้ไม่ทำให้หัวข้ออื่นผิด
+        const hsErr = it.tariff && !hsOk ? 'โหลด MASTER HS CODE ไม่สำเร็จ' : null;
+        push(n, iv.no, 'Stat', null, null, hsErr || it.stat, null, it.stat ? OK : NA);
+        push(n, iv.no, 'Privilege', null, null, hsErr || it.priv, null, it.priv ? OK : NA);
+        push(n, iv.no, 'Seq', null, null, hsErr || it.seq, null, it.seq ? OK : NA);
         const pmTxt = it.permit === 'hit' ? uniq((it.permitRef || []).map(r => `${agencyName(r.agency)} · STAT ${r.stat || '-'} · ${r.mode || [r.imp === 'Y' ? 'IMPORT' : '', r.exp === 'Y' ? 'EXPORT' : ''].filter(Boolean).join('+') || '-'}`)).join(' / ')
           : it.permit === 'ok' ? 'ไม่พบ' : 'ยังตรวจพิกัดใบอนุญาตไม่ได้' + (!it.tariff ? ' (HS CODE ว่าง)' : !pmOk ? ' (โหลด MASTER ไม่สำเร็จ)' : '');
-        // local029: ติดพิกัด = 1 แถวต่อ 1 หน่วยงาน (ผิด) · ไม่ติด = ไม่สร้างแถว · ตรวจไม่ได้ (HS ว่าง / โหลด MASTER ไม่สำเร็จ) = 1 แถว
-        if(it.permit === 'hit') for(const t of uniq((it.permitRef || []).map(r => `${agencyName(r.agency)} · STAT ${r.stat || '-'} · ${r.mode || [r.imp === 'Y' ? 'IMPORT' : '', r.exp === 'Y' ? 'EXPORT' : ''].filter(Boolean).join('+') || '-'}`))) push(n, iv.no, 'ใบอนุญาต', null, null, null, `HS ${it.tariff} · ${t}`, BAD);
-        else if(it.permit !== 'ok') push(n, iv.no, 'ใบอนุญาต', null, null, null, pmTxt, NA);
+        // local042: ติดพิกัด (IMPORT / IMPORT EXPORT) = 1 แถวต่อ 1 หน่วยงาน (ผิด) แสดงเฉพาะชื่อหน่วยงานเต็มจาก MASTER ไม่ซ้ำ · ไม่มีรายการนำเข้า = "-" (ถูก) · ตรวจไม่ได้ = "-" (ตรวจสอบไม่ได้ · เหตุผลเก็บใน why)
+        if(it.permit === 'hit') for(const t of uniq((it.permitRef || []).map(r => str(r.agency)).filter(Boolean))) push(n, iv.no, 'ใบอนุญาต', null, null, null, t, BAD);
+        else if(it.permit === 'ok') push(n, iv.no, 'ใบอนุญาต', null, null, null, null, OK);
+        else { push(n, iv.no, 'ใบอนุญาต', null, null, null, null, NA); out[out.length - 1].why = pmTxt; }
       });
       // ข้อฟ้องระดับ Invoice (ไม่ผูก Item)
       cur = '';
@@ -6868,17 +6967,28 @@ const GROHE_CORE = (function(){
     return out;
   }
   function addFullSheet(XLSX, wb, report){
-    const HF = ['BAE6FD', 'BAE6FD', 'BAE6FD', '2563EB', 'D97706', '0284C7', '0D9488', 'E2E8F0'], HFO = ['075985', '075985', '075985', 'FFFFFF', 'FFFFFF', 'FFFFFF', 'FFFFFF', '334155'];
-    const DF = ['F0F9FF', 'F0F9FF', 'F0F9FF', 'EFF6FF', 'FFF7ED', 'E0F2FE', 'F0FDFA'], bc = { style:'thin', color:{ rgb:'E2E8F0' } }, border = { top:bc, bottom:bc, left:bc, right:bc };
+    // local041: หัวตารางฟ้าอ่อนสีเดียว #BAE3F6 ตัวน้ำเงินเข้มหนา · ข้อมูลพื้นขาวตัวดำ · เส้นเทาอ่อน · สีเฉพาะคอลัมน์สถานะ · "-" กึ่งกลางช่อง (ตรงกับหน้าจอ)
+    const bc = { style:'thin', color:{ rgb:'CBD5E1' } }, border = { top:bc, bottom:bc, left:bc, right:bc };
     const SC = { [OK]:['DCFCE7', '15803D'], [BAD]:['FEE2E2', 'DC2626'], [NA]:['FEF3C7', 'B45309'] };
     const ws = {}, W = FHEAD.map(h => h.length + 4), enc = (r, c) => XLSX.utils.encode_cell({ r, c });
-    FHEAD.forEach((h, c) => { ws[enc(0, c)] = { t:'s', v:h, s:{ font:{ name:'Tahoma', bold:true, color:{ rgb:HFO[c] }, sz:11 }, fill:{ patternType:'solid', fgColor:{ rgb:HF[c] } }, alignment:{ vertical:'center', horizontal:'center', wrapText:true }, border } }; });
+    FHEAD.forEach((h, c) => { ws[enc(0, c)] = { t:'s', v:h, s:{ font:{ name:'Tahoma', bold:true, color:{ rgb:'0C4A6E' }, sz:11 }, fill:{ patternType:'solid', fgColor:{ rgb:'BAE3F6' } }, alignment:{ vertical:'center', horizontal:'center', wrapText:true }, border } }; });
     report.forEach((e, i) => { [e.item, e.inv, e.topic, e.ci, e.master, e.hs, e.pm, e.st].forEach((v, c) => { const t = str(v);
-      const st = c === 7 ? { font:{ name:'Tahoma', bold:true, color:{ rgb:SC[t][1] } }, fill:{ patternType:'solid', fgColor:{ rgb:SC[t][0] } }, alignment:{ vertical:'top', horizontal:'center' }, border }
-        : { font:{ name:'Tahoma', color:{ rgb:t === DASH ? '94A3B8' : c < 3 ? '075985' : '111827' }, bold:c === 2 }, fill:{ patternType:'solid', fgColor:{ rgb:DF[c] } }, alignment:{ vertical:'top', wrapText:true }, border };
+      const st = c === 7 ? { font:{ name:'Tahoma', bold:true, color:{ rgb:SC[t][1] } }, fill:{ patternType:'solid', fgColor:{ rgb:SC[t][0] } }, alignment:{ vertical:'center', horizontal:'center' }, border }
+        : { font:{ name:'Tahoma', color:{ rgb:'000000' } }, fill:{ patternType:'solid', fgColor:{ rgb:'FFFFFF' } }, alignment:{ vertical:'center', horizontal:t === DASH || c < 2 ? 'center' : 'left', wrapText:true }, border };
       ws[enc(i + 1, c)] = { t:'s', v:t, z:'@', s:st }; W[c] = Math.min(c >= 3 && c <= 6 ? 48 : 26, Math.max(W[c], t.length + 2)); }); });
     ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(1, report.length), c:7 } }); ws['!cols'] = W.map(w => ({ wch:w })); ws['!autofilter'] = { ref:ws['!ref'] };
     XLSX.utils.book_append_sheet(wb, ws, 'FULL CHECK REPORT');
+  }
+  /* local041: แยก MASTER สินค้า GROHE ก่อน SAVE — รายการถูกต้อง (PART NO. เดียว หรือซ้ำแต่ข้อมูลตรงกัน · Tariff 8 หลัก) = SAVE ได้ 1 แถวต่อ PART NO.
+   * PART NO. ซ้ำข้อมูลไม่ตรงกัน / Tariff ไม่ถูกต้อง = รอตรวจสอบ (ไม่ปิดกั้นการ SAVE ทั้งไฟล์ · ไม่เลือกแถวใดแทน) */
+  function splitMaster(rows){
+    const by = new Map(); for(const x of rows || []){ if(!by.has(x.key)) by.set(x.key, []); by.get(x.key).push(x); }
+    const valid = [], conflict = [], badTariff = []; let dupSame = 0;
+    for(const a of by.values()){
+      if(uniq(a.map(x => x.tariff + '|' + x.tariffRaw + '|' + x.th)).length > 1){ conflict.push(...a); continue; }
+      if(!a[0].tariffOk){ badTariff.push(...a); continue; }
+      valid.push(a[0]); dupSame += a.length - 1; }
+    return { valid, conflict, badTariff, dupSame, conflictParts:uniq(conflict.map(x => x.key)).length, badParts:uniq(badTariff.map(x => x.key)).length };
   }
   // หน้าที่ต้องส่งให้ Opus อ่านซ้ำ (เฉพาะจุดที่ถูกฟ้อง) — คืน [{doc, file, abs}] ไม่ซ้ำ ไม่รวมหน้าที่ Opus อ่านแล้ว
   function recheckTargets(model, done){
@@ -6934,7 +7044,7 @@ const GROHE_CORE = (function(){
     return fflate.zipSync(z);
   }
   const issuesFor = (issues, rows) => { const invs = new Set(rows.map(r => r.inv)), keys = new Set(rows.map(r => r.key)); return issues.filter(x => x.key ? keys.has(x.key) : (!x.inv || invs.has(x.inv))); };
-  return { num, mergeInvoices, mergePacking, matchAll, validate, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, RHEAD, f2, f3, fq, noCmp, readMaster, slimXlsx, tariffOf, agencyName, digits, fullReport, FHEAD, OK, BAD, NA, DASH };
+  return { num, mergeInvoices, mergePacking, matchAll, validate, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, RHEAD, f2, f3, fq, noCmp, pmImport, PM_MODES, readMaster, slimXlsx, tariffOf, agencyName, digits, fullReport, FHEAD, OK, BAD, NA, DASH, mergeFoc, focDate, splitMaster, STAT_ORDER };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
 </script>
@@ -6963,7 +7073,8 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     probe:null, probeBusy:false, probeMsg:'', showProbe:false,
     running:false, state:'', stateMsg:'', prog:{ done:0, total:0 }, autoKey:'',
     opus:[], rechecked:new Set(), extra:[], model:null, sent:[],   // sent = บันทึกช่วงหน้าที่ส่งให้ AI (doc · model · หน้า · SHA-256) — ไม่มีเนื้อไฟล์
-    sel:new Set(), f:{ inv:'', prod:'', dn:'', st:'' }, showPreview:true, scope:'all'
+    sel:new Set(), f:{ inv:'', prod:'', dn:'', st:'' }, showPreview:false, scope:'all',
+    mdb:{ state:'', err:'', at:0 }, masterPend:null   // local041: MASTER สินค้า GROHE ในฐานข้อมูล (state: '' ยังไม่โหลด · load · ok · empty · err) · masterPend = แถวรอตรวจสอบของไฟล์ล่าสุด
   };
   const esc = s => escapeHtml(s);
   const say = (m, t) => { try{ toast(m, t); } catch(e){} };
@@ -6977,7 +7088,26 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   /* ── local026: MASTER สินค้า GROHE — SAVE เก็บผลอ่านชีต DATA ในเบราว์เซอร์นี้ (localStorage) · เปิดหน้าใหม่ / งานถัดไปใช้ได้ทันที · ลบได้ ── */
   function loadMaster(){ try{ const m = JSON.parse(localStorage.getItem(MASTER_KEY) || 'null'); if(m && Array.isArray(m.rows) && m.rows.length) G.master = m; } catch(e){ G.master = null; } }
   loadMaster();
-  const activeMaster = () => G.masterNew || G.master;
+  // local041: MASTER ที่ใช้กับงาน = ไฟล์ที่เลือกใหม่ (ยังไม่ SAVE) หรือ MASTER ในฐานข้อมูล + แถวรอตรวจสอบของไฟล์ล่าสุด (เพื่อให้ยังฟ้อง PART NO. ซ้ำ / Tariff ไม่ถูกต้อง ตามจริง)
+  const activeMaster = () => G.masterNew || (G.master && G.masterPend && G.masterPend.rows.length ? { ...G.master, rows:G.master.rows.concat(G.masterPend.rows) } : G.master);
+  const fromDb = d => { const rows = (d.rows || []).map(r => { const dg = String(r.tariff || '').replace(/\D/g, ''); return { part:r.part, key:String(r.part).trim().toUpperCase(), row:r.row, tariff:r.tariff, digits:dg, tariffOk:/^\d{8}$/.test(dg), tariffRaw:r.tariff, th:r.th || '' }; });
+    return { name:(d.last && d.last.file) || 'MASTER สินค้า GROHE', rows, parts:rows.length, conflict:0, badTariff:0, db:true, savedAt:d.last && d.last.at, savedBy:d.last && d.last.by }; };
+  // อ่าน MASTER จากฐานข้อมูล (RPC rpa_gm_get · Token เดิมจาก Login) — ไม่เรียก AI · โหลดไม่ได้ = แจ้งตามจริง และใช้ MASTER ที่เคย SAVE ในเบราว์เซอร์นี้ (ถ้ามี) ไปก่อน
+  async function grpc(fn, args){ const t = pmTok(); if(!t) return { ok:false, err:'ไม่มีสิทธิ์ MASTER (กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่)' };
+    try{ const { data, error } = await initSupabase().rpc(fn, { p_token:t, ...args });
+      if(error) return { ok:false, err:/rpa_gm_|schema cache|does not exist|404|PGRST202/i.test((error.message || '') + (error.code || '')) ? 'ฐานข้อมูลยังไม่มีตาราง MASTER สินค้า GROHE (ยังไม่ได้รัน RUN-04_rpa_grohe_master.sql)' : (error.message || String(error)) };
+      if(!data || data.ok !== true) return { ok:false, err:data && data.error === 'auth' ? 'สิทธิ์ MASTER หมดอายุ (กรุณาเข้าสู่ระบบใหม่)' : 'ฐานข้อมูลตอบผิดพลาด (' + ((data && data.error) || 'ไม่มีข้อมูล') + ')' };
+      return { ok:true, data }; }
+    catch(e){ return { ok:false, err:(e && e.message) || 'เชื่อมต่อไม่ได้' }; } }
+  async function loadMasterDb(force){
+    if(G.mdb.state === 'load' || (!force && (G.mdb.state === 'ok' || G.mdb.state === 'empty'))) return;
+    G.mdb = { state:'load', err:'', at:Date.now() }; renderMaster();
+    const r = await grpc('rpa_gm_get', {});
+    if(!r.ok){ G.mdb = { state:'err', err:r.err, at:Date.now() }; renderMaster(); return; }
+    if(Number(r.data.total) > 0){ G.master = fromDb(r.data); G.mdb = { state:'ok', err:'', at:Date.now() }; try{ localStorage.removeItem(MASTER_KEY); } catch(e){} }
+    else { G.mdb = { state:'empty', err:'', at:Date.now() }; if(G.master && G.master.db) G.master = null; }
+    renderMaster(); rebuild();
+  }
   /* ── local026: MASTER HS CODE / MASTER พิกัดใบอนุญาต — RPC อ่านอย่างเดียวเดิม (rpa_hs_lookup / rpa_pm_lookup) ด้วย Token จาก Login (njl_pm_tok) ── */
   const pmTok = () => { try{ const t = JSON.parse(localStorage.getItem('njl_pm_tok') || 'null'); return t && t.exp > Date.now() ? t.token : null; } catch(e){ return null; } };
   async function mrpc(fn, args){ const t = pmTok(); if(!t) return { ok:false, err:'ไม่มีสิทธิ์ MASTER (กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่)' };
@@ -6992,6 +7122,10 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     if(!ts.length){ G.mx = { key, busy:false, hs:null, pm:null }; return; }
     const [hs, pm] = await Promise.all([mrpc('rpa_hs_lookup', { p_hs:ts }), mrpc('rpa_pm_lookup', { p_tariff:ts })]);
     if(G.mx.key !== key) return;   // ชุด Tariff เปลี่ยนระหว่างรอ → ไม่ใช้ผลเก่า
+    // local041 (เฉพาะ GROHE): กรองตั้งแต่ขั้นค้นหา — ใช้เฉพาะระเบียน Stat 090 / 000 ของ MASTER HS CODE (Stat อื่นไม่นำมาใช้ · ไม่แก้ฐานข้อมูล)
+    if(hs && hs.ok){ hs.all = hs.rows.length; hs.rows = hs.rows.filter(r => C.STAT_ORDER.includes(String(r.stat_code == null ? '' : r.stat_code).trim())); }
+    // local042 (เฉพาะ GROHE): กรองตั้งแต่ขั้นค้นหา — MASTER พิกัดใบอนุญาต ใช้เฉพาะประเภท IMPORT / IMPORT EXPORT (EXPORT อย่างเดียว / ประเภทอื่น ไม่นำมาใช้ · ไม่แก้ฐานข้อมูล)
+    if(pm && pm.ok){ pm.all = pm.rows.length; pm.rows = pm.rows.filter(C.pmImport); }
     G.mx = { key, busy:false, hs, pm, at:Date.now() }; rebuild();
   }
   const curUser = () => { try{ const u = getCurrentUser(); return u && u.username ? String(u.username) : ''; } catch(e){ return ''; } };
@@ -7065,7 +7199,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   }
   window.groheAdd = async function(doc, list){
     if(doc !== 'invoice' && doc !== 'foc') return;
-    if(G.running && doc === 'invoice'){ say('กำลังประมวลผล — เพิ่มไฟล์หลังจากเสร็จ', 'err'); return; }
+    if(G.running){ say('กำลังประมวลผล — เพิ่มไฟล์หลังจากเสร็จ', 'err'); return; }
     const arr = [...(list || [])]; let dup = 0, bad = 0;
     for(const f of arr){
       if(!f || !/\.pdf$/i.test(f.name)){ bad++; continue; }
@@ -7077,26 +7211,25 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
       renderFiles();
     }
     if(dup) say(`ข้ามไฟล์ซ้ำ ${dup} ไฟล์`, 'info'); if(bad) say(`รับเฉพาะไฟล์ .pdf (ข้าม ${bad} ไฟล์)`, 'err');
-    if(doc === 'foc'){ renderFiles(); return; }   // FILE FOC: รับไว้ประจำงาน · ไม่ส่ง AI · ไม่นำมาคำนวณ (ไม่เริ่มอ่านใหม่)
     rebuild(); maybeAuto();
   };
   window.groheDel = function(doc, id){
-    if(doc === 'foc'){ G.files.foc = G.files.foc.filter(f => f.id !== id); renderFiles(); return; }
     if(G.running){ say('กำลังประมวลผล — ลบไฟล์หลังจากเสร็จ', 'err'); return; }
     G.files[doc] = G.files[doc].filter(f => f.id !== id); G.opus = G.opus.filter(p => p.file !== id);
     G.extra = G.extra.filter(x => x.fileId !== id); G.autoKey = ''; rebuild(); renderFiles(); renderStatus();
   };
   window.groheClear = function(){
     if(G.running){ say('กำลังประมวลผล — รอให้เสร็จก่อน', 'err'); return; }
-    G.files = { invoice:[], foc:[] }; G.masterNew = null; G.masterMsg = ''; G.mx = { key:null, busy:false, hs:null, pm:null }; G.opus = []; G.rechecked = new Set(); G.extra = []; G.model = null; G.sent = []; G.sel = new Set(); G.f = { inv:'', prod:'', dn:'', st:'' };
+    G.files = { invoice:[], foc:[] }; G.masterNew = null; G.masterPend = null; G.masterMsg = ''; G.mx = { key:null, busy:false, hs:null, pm:null }; G.opus = []; G.rechecked = new Set(); G.extra = []; G.model = null; G.sent = []; G.sel = new Set(); G.f = { inv:'', prod:'', dn:'', st:'' };
     G.state = ''; G.stateMsg = ''; G.prog = { done:0, total:0 }; G.autoKey = ''; groheRenderView(); say('ล้างข้อมูล GROHE แล้ว', 'info');
   };
   const okFiles = doc => G.files[doc].filter(f => f.pages && !f.error);
-  const fileSig = () => okFiles('invoice').map(f => f.name + ':' + f.size).join('|');
+  const allOk = () => okFiles('invoice').concat(okFiles('foc'));
+  const fileSig = () => allOk().map(f => f.doc + ':' + f.name + ':' + f.size).join('|');
   // local026: Upload COMMERCIAL INVOICE PDF แล้ว → เริ่มอัตโนมัติ 1 ครั้งต่อชุดไฟล์ (กันเรียก AI ซ้ำ) · FILE FOC / MASTER ไม่ทำให้อ่านใหม่
   function maybeAuto(){
-    if(G.running || !okFiles('invoice').length) return;
-    if(G.files.invoice.some(f => !f.pages && !f.error)) return;
+    if(G.running || !allOk().length) return;
+    if(G.files.invoice.concat(G.files.foc).some(f => !f.pages && !f.error)) return;
     if(!tokenOk()){ renderAuth(); return; }
     const k = fileSig(); if(G.autoKey === k) return; G.autoKey = k; groheAnalyze(true);
   }
@@ -7121,28 +7254,28 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   function setState(s, msg){ G.state = s; G.stateMsg = msg || ''; if(onView()) renderStatus(); }
   const partsOf = doc => okFiles(doc).flatMap(f => (f.parts || []).filter(p => p.status === 'ok').map(p => ({ doc, file:f.id, fileName:f.name, model:'sonnet', abs:p.abs, result:p.result })));
   function rebuild(){
-    const inv = partsOf('invoice');
-    if(!inv.length){ G.model = null; if(onView()){ renderSummary(); renderReport(); renderTable(); renderActions(); } return; }
+    const inv = partsOf('invoice'), foc = partsOf('foc'), tried = allOk().some(f => f.parts);
+    if(!inv.length && !foc.length && !tried && !G.extra.length){ G.model = null; if(onView()){ renderSummary(); renderReport(); renderTable(); renderActions(); } return; }
     const extra = G.extra.slice();
-    for(const f of okFiles('invoice')) for(const p of (f.parts || [])) if(p.status === 'err')
-      extra.push({ sev:'E', inv:'', pos:'', topic:'AI อ่านไม่สำเร็จ', a:`${f.name} หน้า ${p.abs[0]}-${p.abs[p.abs.length - 1]}`, b:'', diff:'', note:p.msg + ' — กด REFRESH เพื่ออ่านเฉพาะช่วงนี้ใหม่', pages:[] });
-    const parts = inv.concat(G.opus.filter(p => p.doc === 'invoice'));
-    G.model = C.build(parts, extra, { master:activeMaster(), hs:G.mx.hs, pm:G.mx.pm });
+    for(const f of allOk()) for(const p of (f.parts || [])) if(p.status === 'err')
+      extra.push({ sev:'E', inv:'', pos:'', topic:f.doc === 'foc' ? 'AI อ่าน FILE FOC ไม่สำเร็จ' : 'AI อ่านไม่สำเร็จ', a:`${f.name} หน้า ${p.abs[0]}-${p.abs[p.abs.length - 1]}`, b:'', diff:'', note:p.msg + ' — กด REFRESH เพื่ออ่านเฉพาะช่วงนี้ใหม่', pages:[] });
+    const parts = inv.concat(G.opus.filter(p => p.doc === 'invoice')), fparts = foc.concat(G.opus.filter(p => p.doc === 'foc'));   // FILE FOC ต่อท้าย — ไม่เขียนทับ COMMERCIAL INVOICE
+    G.model = C.build(parts, extra, { master:activeMaster(), hs:G.mx.hs, pm:G.mx.pm, foc:fparts });
     // Tariff Code ชุดใหม่ → ยังไม่ถือว่าตรวจ MASTER HS CODE / พิกัดใบอนุญาต แล้ว: ดึงใหม่แล้วคำนวณใหม่ (ไม่เรียก AI)
-    if(G.mx.key !== G.model.tariffs.join(',')){ G.model = C.build(parts, extra, { master:activeMaster(), hs:null, pm:null }); fetchMasters(G.model.tariffs); }
+    if(G.mx.key !== G.model.tariffs.join(',')){ G.model = C.build(parts, extra, { master:activeMaster(), hs:null, pm:null, foc:fparts }); fetchMasters(G.model.tariffs); }
     const keys = new Set(G.model.rows.map(r => r.key)); G.sel = new Set([...G.sel].filter(k => keys.has(k)));
     if(onView()){ renderSummary(); renderReport(); renderTable(); renderActions(); }
   }
   // Opus อ่านซ้ำเฉพาะหน้าที่ถูกฟ้อง (ช่วงละไม่เกิน 4 หน้า · หน้าที่ตรวจแล้วไม่ส่งซ้ำ)
   async function recheck(targets){
-    const fileOf = id => G.files.invoice.find(f => f.id === id);
+    const fileOf = id => G.files.invoice.concat(G.files.foc).find(f => f.id === id);
     const groups = new Map();
     for(const t of targets){ const k = t.doc + '#' + t.file; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
     const jobs = [];
     for(const ts of groups.values()){ ts.sort((a, b) => a.abs - b.abs); for(let i = 0; i < ts.length; i += CHUNK_PAGES) jobs.push(ts.slice(i, i + CHUNK_PAGES)); }
     let done = 0; G.prog = { done:0, total:targets.length }; renderStatus();
     await pool(jobs.map(ts => async () => {
-      const f = fileOf(ts[0].file), doc = 'invoice', abs = ts.map(t => t.abs);
+      const f = fileOf(ts[0].file), doc = ts[0].doc === 'foc' ? 'foc' : 'invoice', abs = ts.map(t => t.abs);
       ts.forEach(t => G.rechecked.add(t.k));
       let r;
       try{ if(!f) throw new Error('ไม่พบไฟล์ต้นฉบับ'); const bytes = await cutPages(f, abs); r = await readPart(doc, 'opus', f.name, bytes, await sha256(bytes), abs.length, f.id, abs); }
@@ -7154,15 +7287,18 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   }
   window.groheAnalyze = async function(auto){
     if(G.running) return;
-    if(!okFiles('invoice').length){ say('อัปโหลด COMMERCIAL INVOICE PDF ก่อน', 'err'); return; }
+    if(!allOk().length){ say('อัปโหลด COMMERCIAL INVOICE PDF หรือ FILE FOC ก่อน', 'err'); return; }
     if(!tokenOk()){ renderAuth(); say('ยังไม่ได้รับสิทธิ์ AI — กดเชื่อมต่อ AI ใหม่ หรือเข้าสู่ระบบใหม่', 'err'); return; }
     G.running = true; G.autoKey = fileSig(); renderActions();
     try{
       setState('UPLOADING', 'กำลังเตรียมไฟล์และแบ่งช่วงหน้า');
-      const files = okFiles('invoice');
+      const files = allOk();
       for(const f of files){ try{ await prepareParts(f); } catch(e){ f.error = (e && e.message) || 'เตรียมไฟล์ไม่สำเร็จ'; } renderFiles(); }
-      const live = okFiles('invoice');
-      const todo = live.flatMap(f => f.parts.filter(p => p.status !== 'ok').map(p => ({ f, p })));
+      const live = allOk();
+      // local041: FILE FOC ใช้ชนิดเอกสาร "foc" ของ Edge Function — รุ่นที่ยังไม่รองรับ = ไม่ส่ง (ไม่เรียก AI โดยไม่จำเป็น) และฟ้องตามจริง
+      if(live.some(f => f.doc === 'foc')){ if(!G.probe && !G.probeBusy) await groheProbe(true); const t0 = Date.now(); while(G.probeBusy && Date.now() - t0 < 15000) await sleep(100);
+        if(G.probe && !(Array.isArray(G.probe.docs) && G.probe.docs.includes('foc'))) for(const f of live) if(f.doc === 'foc') for(const p of f.parts) if(p.status !== 'ok'){ p.status = 'err'; p.msg = 'Edge Function ' + FN_NAME + ' บน Server ยังไม่รองรับ FILE FOC (ต้อง Deploy Edge Function รุ่น local041)'; p.skip = true; } }
+      const todo = live.flatMap(f => f.parts.filter(p => p.status !== 'ok' && !p.skip).map(p => ({ f, p })));
       const total = live.reduce((a, f) => a + f.pages, 0);
       G.prog = { done:live.reduce((a, f) => a + f.parts.filter(p => p.status === 'ok').reduce((s, p) => s + p.abs.length, 0), 0), total };
       setState('AI READING', `Sonnet 5.5 กำลังอ่านต้นฉบับ (${todo.length} ช่วงหน้า)`);
@@ -7187,6 +7323,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
       }
       setState('VALIDATING', 'กำลังตรวจสอบ MASTER HS CODE / พิกัดใบอนุญาต ก่อน EXPORT'); await sleep(30);
       rebuild(); await waitMasters(); rebuild();
+      for(const f of live) for(const p of f.parts) delete p.skip;
       const failed = live.some(f => f.parts.some(p => p.status === 'err')) || !G.model || !G.model.rows.length;
       const s = G.model ? G.model.summary : null;
       setState(failed ? 'ERROR' : 'READY', failed ? 'อ่านเอกสารไม่ครบ — ดูรายละเอียดแล้วกด REFRESH เพื่ออ่านเฉพาะช่วงที่มีปัญหา' : `ประมวลผลเสร็จ · ผลตรวจ: ${s.state} (PASS ${s.rowP} · WARNING ${s.rowW} · ERROR ${s.rowE} ITEM)`);
@@ -7198,9 +7335,10 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   window.groheRefresh = async function(){
     if(G.running) return;
     if(tokenOk()) groheProbe(true);
-    if(!okFiles('invoice').length){ rebuild(); renderFiles(); say('รีเฟรชแล้ว', 'info'); return; }
+    loadMasterDb(true);
+    if(!allOk().length){ rebuild(); renderFiles(); say('รีเฟรชแล้ว', 'info'); return; }
     G.extra = G.extra.filter(x => x.topic !== 'Opus ตรวจซ้ำไม่สำเร็จ' && x.topic !== 'Opus ตรวจซ้ำไม่ครบ');
-    for(const k of [...G.rechecked]) if(!G.opus.some(p => p.abs.some(a => 'inv#' + p.file + '#' + a === k))) G.rechecked.delete(k);
+    for(const k of [...G.rechecked]) if(!G.opus.some(p => p.abs.some(a => (p.doc === 'foc' ? 'foc#' : 'inv#') + p.file + '#' + a === k))) G.rechecked.delete(k);
     G.mx = { key:null, busy:false, hs:null, pm:null };   // local026: REFRESH = ดึง MASTER HS CODE / พิกัดใบอนุญาต ล่าสุด
     await groheAnalyze(false);
   };
@@ -7255,22 +7393,15 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     const raw = XLSX.write(wb, { bookType:'xlsx', type:'array' });
     return C.patchXlsx(new Uint8Array(raw), fflate, mapping ? ['map', 'rep'] : ['rep']);
   }
+  // local041: EXPORT ได้ทุกสถานะ · กดครั้งเดียว · ไม่มี Popup · ไม่เรียก AI — ส่งออก Mapping ทั้งหมด + FULL CHECK REPORT ตามข้อมูลล่าสุดที่มี
   window.groheExport = async function(){
-    if(!G.model || !G.model.rows.length){ say('ยังไม่มีข้อมูลให้ EXPORT', 'err'); return; }
-    if(G.running){ say('กำลังประมวลผล — รอให้เสร็จก่อน', 'err'); return; }
-    if(G.mx.busy){ await waitMasters(); }
-    const M = G.model;
-    const scope = ($('grScope') || {}).value || 'all';
-    const name = invs => invs.length === 1 ? invs[0] : invs.slice(0, 4).join('_') + (invs.length > 4 ? `_+${invs.length - 4}` : '');
-    const state = M.summary.state, tag = state === 'PASS' ? '' : ` · สถานะ ${state} — Mapping ยังไม่ผ่านการตรวจสอบครบ`;
     try{
-      if(scope === 'report'){ const invs = M.invoices.map(i => i.no); download(makeFile(M.rows, M.issues, false, ''), safeName(name(invs)) + '_FULL_CHECK_REPORT.xlsx'); say('EXPORT FULL CHECK REPORT แล้ว', 'ok'); return; }
-      if(scope === 'byinv'){ M.invoices.forEach((iv, i) => { const rows = M.rows.filter(r => r.inv === iv.no); setTimeout(() => download(makeFile(rows, C.issuesFor(M.issues, rows), true, ''), safeName(iv.no) + '.xlsx'), i * 450); }); say(`EXPORT แยกตาม Invoice ${M.invoices.length} ไฟล์${tag}`, state === 'PASS' ? 'ok' : 'err'); return; }
-      let rows = M.rows, note = '';
-      if(scope === 'sel'){ rows = M.rows.filter(r => G.sel.has(r.key)); if(!rows.length){ say('ยังไม่ได้เลือกรายการ', 'err'); return; } note = `EXPORT เฉพาะรายการที่เลือก ${rows.length}/${M.rows.length} ITEM`; }
-      const issues = scope === 'sel' ? C.issuesFor(M.issues, rows) : M.issues;
-      download(makeFile(rows, issues, true, note), safeName(name([...new Set(rows.map(r => r.inv))])) + '.xlsx');
-      say(`EXPORT EXCEL แล้ว ${rows.length} ITEM${tag}`, state === 'PASS' ? 'ok' : 'err');
+      if(G.mx.busy && !G.running) await waitMasters();
+      const M = G.model || C.build([], G.extra.slice(), { master:activeMaster(), hs:G.mx.hs, pm:G.mx.pm, foc:[] }), invs = [...new Set(M.rows.map(r => r.inv))];
+      const name = invs.length === 0 ? 'GROHE_MAPPING' : invs.length === 1 ? invs[0] : invs.slice(0, 4).join('_') + (invs.length > 4 ? `_+${invs.length - 4}` : '');
+      const state = M.summary.state, tag = !M.rows.length ? ' · ยังไม่มีรายการ Mapping' : state === 'PASS' ? '' : ` · สถานะ ${state} — ดู FULL CHECK REPORT`;
+      download(makeFile(M.rows, M.issues, true, ''), safeName(name) + '.xlsx');
+      say(`EXPORT EXCEL แล้ว ${M.rows.length} ITEM${tag}`, M.rows.length && state === 'PASS' ? 'ok' : 'info');
     }catch(e){ say('EXPORT ไม่สำเร็จ: ' + ((e && e.message) || e), 'err'); }
   };
 
@@ -7281,37 +7412,68 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     G.masterBusy = true; G.masterMsg = ''; renderMaster(); await sleep(30);
     try{ const buf = await f.arrayBuffer(); const m = C.readMaster(XLSX, new Uint8Array(buf), f.name, window.fflate);
       if(!m.ok){ G.masterMsg = m.errors.join(' · '); say('MASTER ใช้ไม่ได้: ' + G.masterMsg, 'err'); }
-      else { G.masterNew = { name:f.name, size:f.size, sha:await sha256(buf), rows:m.rows, parts:m.parts, conflict:m.conflict, badTariff:m.badTariff, noTh:m.noTh, loadedAt:new Date().toISOString(), loadedBy:curUser() };
+      else { G.masterRes = null; G.masterNew = { name:f.name, size:f.size, sha:await sha256(buf), rows:m.rows, parts:m.parts, conflict:m.conflict, badTariff:m.badTariff, noTh:m.noTh, loadedAt:new Date().toISOString(), loadedBy:curUser() };
         say(`อ่าน MASTER แล้ว ${m.parts.toLocaleString('en-US')} PART NO. — กด SAVE เพื่อใช้กับงานถัดไป`, 'ok'); } }
     catch(e){ G.masterMsg = 'อ่านไฟล์ไม่สำเร็จ: ' + ((e && e.message) || e); say(G.masterMsg, 'err'); }
     finally{ G.masterBusy = false; renderMaster(); rebuild(); }
   };
-  window.groheMasterSave = function(){
+  // local041: SAVE ลงฐานข้อมูล (ถาวร · ใช้ร่วมกันทุกเครื่อง) — บันทึกเฉพาะแถวที่ถูกต้อง · ไม่ลบ MASTER เดิมก่อน · ไม่เขียนทับข้อมูลที่ขัดแย้ง · อ่านกลับจากฐานข้อมูลก่อนแจ้งสำเร็จ · ไม่เรียก AI
+  window.groheMasterSave = async function(){
     const m = G.masterNew; if(!m){ say('ยังไม่ได้เลือกไฟล์ MASTER ใหม่', 'err'); return; }
-    const rec = { ...m, savedAt:new Date().toISOString(), savedBy:curUser() };
-    try{ localStorage.setItem(MASTER_KEY, JSON.stringify(rec)); }
-    catch(e){ say('SAVE MASTER ไม่สำเร็จ: พื้นที่เก็บข้อมูลของเบราว์เซอร์ไม่พอ / ถูกปิด (' + ((e && e.message) || e) + ')', 'err'); return; }
-    G.master = rec; G.masterNew = null; G.masterMsg = ''; renderMaster(); rebuild(); say(`SAVE MASTER แล้ว — ${rec.name} (${rec.parts.toLocaleString('en-US')} PART NO.) ใช้ได้ทันทีเมื่อเปิดหน้าใหม่ / งานถัดไป`, 'ok');
+    if(G.masterBusy) return;
+    G.masterBusy = true; G.masterMsg = ''; renderMaster();
+    try{
+      const sp = C.splitMaster(m.rows), tot = { saved:0, same:0, bad:0, differ:0 }, differ = [];
+      for(let i = 0; i < sp.valid.length; i += 2000){
+        const r = await grpc('rpa_gm_save', { p_rows:sp.valid.slice(i, i + 2000).map(x => ({ part:x.part, tariff:x.tariff, th:x.th || '', row:x.row == null ? '' : String(x.row) })), p_file:m.name });
+        if(!r.ok){ G.masterMsg = 'SAVE MASTER ไม่สำเร็จ: ' + r.err + (tot.saved ? ` (บันทึกไปแล้ว ${tot.saved} PART NO.)` : ''); say(G.masterMsg, 'err'); return; }
+        for(const k of Object.keys(tot)) tot[k] += Number(r.data[k]) || 0; differ.push(...(r.data.differ_rows || []));
+      }
+      // ยืนยันจากฐานข้อมูลจริง: PART NO. ที่ถูกต้องทุกตัวต้องอ่านกลับมาได้ (ยกเว้นตัวที่ขัดแย้งกับข้อมูลเดิม ซึ่งไม่ถูกเขียนทับ)
+      const g = await grpc('rpa_gm_get', {});
+      if(!g.ok){ G.masterMsg = 'SAVE แล้วแต่ยืนยันจากฐานข้อมูลไม่ได้: ' + g.err; say(G.masterMsg, 'err'); return; }
+      const db = fromDb(g.data), have = new Set(db.rows.map(x => x.key)), dk = new Set(differ.map(d => String(d.part).trim().toUpperCase()));
+      const lost = sp.valid.filter(x => !have.has(x.key));
+      if(lost.length || (sp.valid.length && !db.rows.length)){ G.masterMsg = `SAVE MASTER ไม่สำเร็จ: ตรวจจากฐานข้อมูลแล้วไม่พบ ${lost.length} PART NO.`; say(G.masterMsg, 'err'); return; }
+      const pendRows = sp.conflict.concat(sp.badTariff).filter(x => !have.has(x.key));
+      const pend = sp.conflictParts + sp.badParts + dk.size;
+      G.master = db; G.masterNew = null; G.mdb = { state:'ok', err:'', at:Date.now() };
+      G.masterPend = pend ? { rows:pendRows, conflict:sp.conflictParts, bad:sp.badParts, differ:dk.size, file:m.name } : null;
+      try{ localStorage.removeItem(MASTER_KEY); } catch(e){}
+      G.masterMsg = '';
+      G.masterRes = { saved:tot.saved, same:tot.same + sp.dupSame, pend, total:db.rows.length };
+      say(`SAVE MASTER แล้ว — บันทึกใหม่ ${tot.saved.toLocaleString('en-US')} · มีอยู่แล้ว ${tot.same.toLocaleString('en-US')} · รอตรวจสอบ ${pend.toLocaleString('en-US')} PART NO.`, pend ? 'info' : 'ok');
+    }catch(e){ G.masterMsg = 'SAVE MASTER ไม่สำเร็จ: ' + ((e && e.message) || e); say(G.masterMsg, 'err'); }
+    finally{ G.masterBusy = false; renderMaster(); rebuild(); }
   };
   window.groheMasterDel = function(){
-    const m = activeMaster(); if(!m){ say('ยังไม่มี MASTER', 'info'); return; }
+    const m = G.masterNew || G.master; if(!m){ say('ยังไม่มี MASTER', 'info'); return; }
+    const where = G.master && G.master.db ? 'ฐานข้อมูล (ทุกเครื่องจะไม่มี MASTER นี้)' : 'หน้านี้';
     document.getElementById('modalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(520px,94vw)">
       <div class="mh"><h3>🗑 ลบ MASTER สินค้า GROHE</h3><button class="btn btn-ghost" onclick="closeModal()">✕</button></div>
-      <div class="mb"><div class="gr-delq">ลบ MASTER <b>${esc(m.name)}</b> (${esc(m.parts.toLocaleString('en-US'))} PART NO.)${G.master && G.masterNew ? ' ทั้งไฟล์ที่ SAVE ไว้และไฟล์ที่เลือกใหม่' : G.master ? ' ที่ SAVE ไว้' : ' ที่เลือกไว้ (ยังไม่ได้ SAVE)'} ออกจากเบราว์เซอร์นี้?<br><span>หลังลบ TH Description / Tariff Code / Stat / Privilege / Seq จะว่าง จนกว่าจะเลือก MASTER ใหม่ · ไม่กระทบ MASTER HS CODE / พิกัดใบอนุญาต</span></div></div>
+      <div class="mb"><div class="gr-delq">ลบ MASTER <b>${esc(m.name)}</b> (${esc(m.parts.toLocaleString('en-US'))} PART NO.)${G.master && G.masterNew ? ' ทั้งที่ SAVE ไว้และไฟล์ที่เลือกใหม่' : G.master ? ' ที่ SAVE ไว้' : ' ที่เลือกไว้ (ยังไม่ได้ SAVE)'} ออกจาก${where} ใช่หรือไม่?<br><span>ลบแล้วกู้คืนไม่ได้ — ต้องเลือกไฟล์แล้ว SAVE ใหม่</span></div></div>
       <div class="mf"><button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button><button class="btn btn-danger" id="grMasterDelOk" onclick="groheMasterDelOk()">ลบ MASTER</button></div></div></div>`;
   };
-  window.groheMasterDelOk = function(){
+  window.groheMasterDelOk = async function(){
+    closeModal();
+    if(G.master && G.master.db){ G.masterBusy = true; renderMaster();
+      const r = await grpc('rpa_gm_clear', {}); G.masterBusy = false;
+      if(!r.ok){ G.masterMsg = 'ลบ MASTER ไม่สำเร็จ: ' + r.err; renderMaster(); say(G.masterMsg, 'err'); return; }
+      G.mdb = { state:'empty', err:'', at:Date.now() }; }
     try{ localStorage.removeItem(MASTER_KEY); } catch(e){}
-    G.master = null; G.masterNew = null; G.masterMsg = ''; closeModal(); renderMaster(); rebuild(); say('ลบ MASTER สินค้า GROHE แล้ว', 'info');
+    G.master = null; G.masterNew = null; G.masterPend = null; G.masterRes = null; G.masterMsg = ''; renderMaster(); rebuild(); say('ลบ MASTER สินค้า GROHE แล้ว', 'info');
   };
   const dtTh = iso => { if(!iso) return ''; const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '' : `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   function renderMaster(){
-    const el = $('grMaster'); if(!el) return; const s = G.master, n = G.masterNew;
-    const info = (m, tag) => `<div class="frow"><span class="fn" title="${esc(m.name)}">📗 ${esc(m.name)}</span><span class="fmeta">${tag} · <b>${m.parts.toLocaleString('en-US')}</b> PART NO.${m.conflict ? ` · <span class="ferr">ข้อมูลซ้ำไม่ตรงกัน ${m.conflict} รหัส</span>` : ''}${m.badTariff ? ` · <span class="ferr">Tariff ไม่ถูกต้อง ${m.badTariff} แถว</span>` : ''}</span></div>`;
-    el.innerHTML = (G.masterBusy ? '<div class="frow"><span class="fmeta"><span class="spin"></span> กำลังอ่านชีต DATA...</span></div>' : '')
+    const el = $('grMaster'); if(!el) return; const s = G.master, n = G.masterNew, pd = G.masterPend, rs = G.masterRes;
+    const info = (m, tag) => `<div class="frow"><span class="fn" title="${esc(m.name)}">📗 ${esc(m.name)}</span><span class="fmeta">${tag} · <b>${m.parts.toLocaleString('en-US')}</b> PART NO.${m.conflict ? ` · <span class="ferr">ข้อมูลซ้ำไม่ตรงกัน ${m.conflict} รหัส</span>` : ''}${m.badTariff ? ` · <span class="ferr">Tariff ไม่ถูกต้อง ${m.badTariff} รหัส</span>` : ''}</span></div>`;
+    el.innerHTML = (G.masterBusy ? '<div class="frow"><span class="fmeta"><span class="spin"></span> กำลังทำงานกับ MASTER...</span></div>' : '')
+      + (G.mdb.state === 'load' ? '<div class="frow"><span class="fmeta"><span class="spin"></span> กำลังโหลด MASTER จากฐานข้อมูล...</span></div>' : '')
       + (n ? info(n, '<span class="ferr">ยังไม่ได้ SAVE</span> · ใช้กับงานนี้') : '')
-      + (s ? info(s, `<span class="fok">SAVE แล้ว</span> ${esc(dtTh(s.savedAt))}${s.savedBy ? ' · ' + esc(s.savedBy) : ''}${n ? ' · (ใช้ไฟล์ใหม่ที่เลือกแทนจนกว่าจะ SAVE / ลบ)' : ''}`) : '')
-      + (!n && !s && !G.masterBusy ? '<div class="frow"><span class="fmeta"><span class="ferr">ยังไม่มี MASTER</span> — เลือกไฟล์ GROHE Master Data for Kuehne (.xlsx) แล้วกด SAVE</span></div>' : '')
+      + (s ? info(s, `<span class="fok">${s.db ? 'SAVE ในฐานข้อมูลแล้ว' : 'SAVE ในเบราว์เซอร์นี้ (ยังไม่อยู่ในฐานข้อมูล)'}</span> ${esc(dtTh(s.savedAt))}${s.savedBy ? ' · ' + esc(s.savedBy) : ''}${n ? ' · (ใช้ไฟล์ใหม่ที่เลือกแทนจนกว่าจะ SAVE / ลบ)' : ''}`) : '')
+      + (rs && !n ? `<div class="frow"><span class="fmeta" id="grMasterRes">ผล SAVE ล่าสุด: <span class="fok">บันทึกใหม่ <b>${rs.saved.toLocaleString('en-US')}</b></span> · ซ้ำ / มีอยู่แล้ว (ไม่บันทึกซ้ำ) <b>${rs.same.toLocaleString('en-US')}</b> · <span class="${rs.pend ? 'ferr' : ''}">รอตรวจสอบ <b>${rs.pend.toLocaleString('en-US')}</b></span>${pd ? ` (ซ้ำไม่ตรงกัน ${pd.conflict} · Tariff ไม่ถูกต้อง ${pd.bad} · ต่างจากฐานข้อมูล ${pd.differ})` : ''}</span></div>` : '')
+      + (G.mdb.state === 'err' ? `<div class="frow"><span class="fmeta ferr">โหลด MASTER จากฐานข้อมูลไม่สำเร็จ: ${esc(G.mdb.err)}</span></div>` : '')
+      + (!n && !s && !G.masterBusy && G.mdb.state !== 'load' ? '<div class="frow"><span class="fmeta"><span class="ferr">ยังไม่มี MASTER</span> — เลือกไฟล์ GROHE Master Data for Kuehne (.xlsx) แล้วกด SAVE</span></div>' : '')
       + (G.masterMsg ? `<div class="frow"><span class="fmeta ferr">${esc(G.masterMsg)}</span></div>` : '')
       + `<div class="gr-mbtns"><button class="abtn primary" id="grMasterSave" onclick="groheMasterSave()" ${n && !G.masterBusy ? '' : 'disabled'}>💾 SAVE</button><button class="abtn gr-del" id="grMasterDel" onclick="groheMasterDel()" ${(n || s) && !G.masterBusy ? '' : 'disabled'}>🗑 ลบ MASTER</button></div>`;
   }
@@ -7326,17 +7488,17 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
       <div id="grAuth"></div>
       <div class="anca-upload-row gr-three">
         <div class="drop anca-upload-card" id="grInvDrop">
-          <h4>1. COMMERCIAL INVOICE PDF</h4>
+          <h4>COMMERCIAL INVOICE PDF</h4>
           <label class="pick">📄 เลือกไฟล์ Invoice PDF
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="groheAdd('invoice',this.files);this.value=''"></label>
           <span class="hint">หลายไฟล์ / หลายหน้า / หลาย Invoice · PDF สแกน · แนวตั้ง แนวนอน กลับด้าน · ลากวางได้</span>
           <div class="flist" id="grInvList" style="max-height:270px;overflow-y:auto"></div>
         </div>
         <div class="drop anca-upload-card" id="grFocDrop">
-          <h4>2. FILE FOC</h4>
+          <h4>FILE FOC</h4>
           <label class="pick">📄 เลือกไฟล์ FOC (Proforma Invoice)
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="groheAdd('foc',this.files);this.value=''"></label>
-          <span class="hint">Proforma Invoice ที่ระบุ Free of charge · ไม่นำมาคำนวณ Net WT / G.W. WT / PKG · ลากวางได้</span>
+          <span class="hint">Proforma Invoice / Free of charge · AI อ่านทุกหน้า ต่อท้ายรายการ COMMERCIAL INVOICE · ไม่นำมาคำนวณ Net WT / G.W. WT / PKG · ลากวางได้</span>
           <div class="flist" id="grFocList" style="max-height:270px;overflow-y:auto"></div>
         </div>
         <div class="drop anca-upload-card gr-mcard" id="grMasterDrop">
@@ -7357,6 +7519,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
     ancaBindDrop('grFocDrop', f => groheAdd('foc', f));
     ancaBindDrop('grMasterDrop', f => groheMasterAdd(f));
     renderAuth(); renderFiles(); renderMaster(); renderActions(); renderStatus(); renderSummary(); renderReport(); renderTable();
+    loadMasterDb(false);
     if(tokenOk() && !G.probe && !G.probeBusy) groheProbe(true);
   };
   function renderAuth(){
@@ -7368,6 +7531,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
         <span class="gr-auth-e">${esc(G.authMsg || ae || 'สิทธิ์ AI หมดอายุหรือยังไม่ได้ออกให้ — กดเชื่อมต่อ AI ใหม่ หรือเข้าสู่ระบบ REPORT ALL อีกครั้ง')}</span></div>`;
       return;
     }
+    if(G.probe && G.probe.ready === true && !G.probeBusy && !G.showProbe){ el.innerHTML = ''; return; }   // local041: AI พร้อม = ไม่แสดงแถบสถานะ AI
     const p = G.probe, chip = (ok, t) => `<span class="gr-chip ${ok === true ? 'ok' : ok === false ? 'bad' : 'na'}">${ok === true ? '✓' : ok === false ? '✕' : '…'} ${esc(t)}</span>`;
     let head = G.probeBusy ? '<span class="gr-chip na">… กำลังตรวจการเชื่อมต่อ AI</span>' : p ? chip(p.ready === true, p.ready ? 'AI พร้อมใช้งาน' : 'AI ยังไม่พร้อม') : `<span class="gr-chip bad">✕ ${esc(G.probeMsg || 'ยังไม่ได้ตรวจการเชื่อมต่อ')}</span>`;
     let body = '';
@@ -7375,7 +7539,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
       body = `<div class="gr-probe">${chip(true, 'Edge Function ' + FN_NAME)}${chip(p.api_key === true, 'ANTHROPIC_API_KEY')}${chip(p.models && p.models.sonnet && p.models.sonnet.ok === true, 'Sonnet · ' + ((p.models && p.models.sonnet && p.models.sonnet.id) || ''))}${chip(p.models && p.models.opus && p.models.opus.ok === true, 'Opus · ' + ((p.models && p.models.opus && p.models.opus.id) || ''))}${chip(p.auth === true, 'Authentication · ' + (p.username || ''))}${chip(p.jobs === true, 'AI JOB (nj_ai_jobs)')}${chip(p.cache === true, 'Cache ' + (p.cache_hours || 72) + ' ชม.')}${chip(p.cost_guard && p.cost_guard.ok === true && p.cost_guard.blocked !== true, 'COST GUARD ' + ((p.cost_guard && p.cost_guard.ver) || '') + (p.cost_guard && p.cost_guard.blocked === true ? ' · ถึงวงเงิน' : ''))}
         ${p.budget ? `<span class="gr-chip ${p.budget.warn ? 'bad' : 'ok'}">งบ AI ${esc(p.budget.month)} · ใช้ ${fmtN(p.budget.total_usd, 2)} / ${fmtN(p.budget.stop_usd, 2)} USD · คงเหลือ ${fmtN(p.budget.left_usd, 2)} USD · ${fmtN(p.budget.calls)} ครั้ง</span>` : ''}</div>`;
     }
-    el.innerHTML = `<div class="gr-authok">${head}<span class="gr-chip na">AI: AUTO · Sonnet 5.5 อ่าน → Opus 5.5 ตรวจซ้ำเฉพาะจุด</span><button class="gr-link" onclick="groheToggleProbe()">${G.showProbe ? 'ซ่อนรายละเอียด' : 'รายละเอียด PROBE'}</button><button class="gr-link" onclick="groheProbe(false)" ${G.probeBusy ? 'disabled' : ''}>ตรวจใหม่</button></div>${body}`;
+    el.innerHTML = `<div class="gr-authok">${head}<button class="gr-link" onclick="groheToggleProbe()">${G.showProbe ? 'ซ่อนรายละเอียด' : 'รายละเอียด PROBE'}</button><button class="gr-link" onclick="groheProbe(false)" ${G.probeBusy ? 'disabled' : ''}>ตรวจใหม่</button></div>${body}`;
   }
   function renderFiles(){
     for(const doc of ['invoice', 'foc']){ const el = $(doc === 'invoice' ? 'grInvList' : 'grFocList'); if(!el) continue;
@@ -7383,7 +7547,6 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
         let st;
         if(f.error) st = `<span class="ferr">ใช้ไม่ได้: ${esc(f.error)}</span>`;
         else if(!f.pages) st = 'กำลังเปิดไฟล์...';
-        else if(doc === 'foc') st = `<b>${f.pages}</b> หน้า · <span class="fok">FOC · Proforma Invoice (Free of charge)</span> · ไม่นำมาคำนวณ Net WT / G.W. WT / PKG`;
         else if(!f.parts) st = `<b>${f.pages}</b> หน้า · รอ AI`;
         else { const ok = f.parts.filter(p => p.status === 'ok'), er = f.parts.filter(p => p.status === 'err'), run = f.parts.filter(p => p.status === 'run');
           const pg = ok.reduce((a, p) => a + p.abs.length, 0);
@@ -7394,52 +7557,18 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   }
   function renderActions(){
     const el = $('grActions'); if(!el) return;
-    const has = !!(G.model && G.model.rows.length), busy = G.running, inv = okFiles('invoice').length > 0;
-    el.innerHTML = `<button class="abtn primary" onclick="groheAnalyze(false)" ${busy || !inv ? 'disabled' : ''}>🤖 AI ANALYZE</button>
-      <button class="abtn" onclick="grohePreview()" ${has ? '' : 'disabled'}>👁 PREVIEW</button>
-      <select id="grScope" class="gr-scope" onchange="groheScope(this.value)" ${has ? '' : 'disabled'}>
-        <option value="all" ${G.scope === 'all' ? 'selected' : ''}>ทั้งหมด</option><option value="sel" ${G.scope === 'sel' ? 'selected' : ''}>ตามรายการที่เลือก</option>
-        <option value="byinv" ${G.scope === 'byinv' ? 'selected' : ''}>แยกตาม Invoice</option><option value="report" ${G.scope === 'report' ? 'selected' : ''}>FULL CHECK REPORT</option></select>
-      <button class="abtn export" onclick="groheExport()" ${has && !busy ? '' : 'disabled'}>📥 EXPORT EXCEL</button>
+    const busy = G.running, any = allOk().length > 0;
+    el.innerHTML = `<button class="abtn primary" id="grBtnAi" onclick="groheAnalyze(false)" ${busy || !any ? 'disabled' : ''}>${busy ? '<span class="spin"></span> กำลังประมวลผล...' : '🤖 AI ANALYZE'}</button>
+      <button class="abtn export" id="grBtnExport" onclick="groheExport()">📥 EXPORT EXCEL</button>
       <button class="abtn" onclick="groheRefresh()" ${busy ? 'disabled' : ''}>🔄 REFRESH</button>
       <button class="abtn" onclick="groheClear()" ${busy ? 'disabled' : ''}>🗑 CLEAR ALL</button>`;
   }
   window.groheScope = function(v){ G.scope = v; };
-  window.grohePreview = function(){ G.showPreview = !G.showPreview; renderTable(); if(G.showPreview){ const t = $('grTable'); if(t && t.scrollIntoView) t.scrollIntoView({ behavior:'smooth', block:'start' }); } };
-  function renderStatus(){
-    const el = $('grStatus'); if(!el) return;
-    if(!G.state){ el.innerHTML = ''; return; }
-    const pct = G.prog.total ? Math.min(100, Math.round(G.prog.done / G.prog.total * 100)) : (G.state === 'READY' ? 100 : 0);
-    const cls = G.state === 'ERROR' ? 'err' : G.state === 'READY' ? 'ok' : 'run';
-    const unit = G.state === 'AI CHECKING' ? 'หน้าที่ตรวจซ้ำแล้ว' : 'หน้าที่อ่านแล้ว';
-    el.innerHTML = `<div class="gr-status ${cls}${G.running ? '' : ' done'}"><div class="gr-steps">${STATES.map(s => `<span class="${s === G.state ? 'on' : ''}">${s}</span>`).join('')}</div>
-      <div class="gr-bar"><i style="width:${pct}%"></i></div>
-      <div class="gr-stmsg">${G.running ? '<span class="spin"></span> ' : ''}${esc(G.stateMsg)} · ${unit} <b>${G.prog.done}/${G.prog.total}</b> (${pct}%)</div></div>`;
-  }
-  function renderSummary(){
-    const el = $('grSummary'); if(!el) return; const M = G.model;
-    if(!M || !M.rows.length){ el.innerHTML = ''; return; }
-    const s = M.summary, inv1 = M.invoices.length === 1 ? M.invoices[0] : null;
-    const amt = Object.keys(s.amount).map(c => `${fmtN(s.amount[c], 2)} ${esc(c)}`).join('<br>') || '—';
-    const sub = (t) => `<div class="s">${t}</div>`;
-    const card = (k, v, extra, cls) => `<div class="stat ${cls || ''}"><div class="k">${k}</div><div class="v">${v}</div>${extra || ''}</div>`;
-    const banner = s.state === 'PASS' ? `<div class="gr-banner ok">🟢 PASS — ตรวจสอบแล้วถูกต้องทุก ITEM</div>`
-      : s.state === 'WARNING' ? `<div class="gr-banner warn">🟡 WARNING — มีข้อมูลที่ไม่ครบหรือยังยืนยันไม่ได้ ${s.warnings} รายการ · Mapping ยังไม่ถือว่า PASS</div>`
-      : `<div class="gr-banner err">🔴 ERROR — พบข้อมูลไม่ตรงหรือจับคู่ไม่ได้ ${s.errors} รายการ · Mapping ยังไม่พร้อมใช้งาน (EXPORT รายงานค่าผิดได้)</div>`;
-    const top = M.issues.filter(x => x.sev === 'E').slice(0, 6);
-    el.innerHTML = banner + `<div class="stats gr-stats">
-      ${card('จำนวน INVOICE', fmtN(s.invoices), sub(M.invoices.map(i => esc(i.no)).slice(0, 3).join(', ') + (M.invoices.length > 3 ? ' …' : '')))}
-      ${card('จำนวน ITEM', fmtN(s.items), sub(`PASS ${s.rowP} · WARNING ${s.rowW} · ERROR ${s.rowE}`))}
-      ${card('TOTAL QTY', s.qty == null ? '—' : fmtN(s.qty, Number.isInteger(s.qty) ? 0 : 3))}
-      ${card('TOTAL AMOUNT', amt, inv1 && inv1.total_value != null ? sub('Invoice: ' + fmtN(inv1.total_value, 2)) : '')}
-      ${card('TOTAL NET WEIGHT', s.nw == null ? '—' : fmtN(s.nw, 3) + ' KG', sub('Delivery Information · ใส่เฉพาะรายการที่ 1'), s.nw == null ? 'warn' : '')}
-      ${card('TOTAL GROSS WEIGHT', s.gw == null ? '—' : fmtN(s.gw, 3) + ' KG', sub('Delivery Information · ใส่เฉพาะรายการที่ 1'), s.gw == null ? 'warn' : '')}
-      ${card('TOTAL PACKAGE', s.pkg == null ? '—' : fmtN(s.pkg), sub(inv1 && inv1.packages.length ? inv1.packages.map(p => `${esc(p.type)} ${p.count == null ? '?' : p.count}`).join(' + ') : 'Delivery Information'), s.pkg == null ? 'warn' : '')}
-      ${card('MASTER สินค้า GROHE', `${fmtN(s.mapped)}/${fmtN(s.items)}`, sub(s.master ? `Tariff Code จาก ${esc(s.master)} · Stat/Privilege/Seq ${fmtN(s.rst)}/${fmtN(s.items)}` : 'ยังไม่มี MASTER'), s.mapped < s.items ? 'warn' : '')}
-      ${card('ติด MASTER พิกัดใบอนุญาต', fmtN(s.permits), sub(s.permitNa ? `ยังตรวจไม่ได้ ${s.permitNa} ITEM` : 'ตรวจครบทุก ITEM'), s.permits || s.permitNa ? 'warn' : '')}
-      ${card('จำนวน ERROR', fmtN(s.errors), sub(`WARNING ${s.warnings}`), s.errors ? 'err' : '')}
-    </div>` + (top.length ? `<div class="nj-issuebox msgbox err"><b>ERROR ที่ต้องตรวจสอบ (${s.errors})</b><ul>${top.map(x => `<li>${esc([x.inv && 'Invoice ' + x.inv, x.pos && 'ITEM ' + x.pos, x.topic].filter(Boolean).join(' · '))}: ${esc(x.note || x.b || x.a)}${x.diff ? ' (ผลต่าง ' + esc(x.diff) + ')' : ''}</li>`).join('')}${s.errors > top.length ? `<li>… อีก ${s.errors - top.length} รายการ — ดูใน EXPORT › รายงานค่าผิด</li>` : ''}</ul></div>` : '');
-  }
+  window.grohePreview = function(){};
+  // local041: ซ่อนหน้าต่างขั้นตอน AI / Progress / กล่อง ERROR — สถานะแจ้งผ่านปุ่ม AI ANALYZE (หมุนเฉพาะตอนทำงานจริง) และข้อความแจ้งเตือน
+  function renderStatus(){ const el = $('grStatus'); if(el) el.innerHTML = ''; }
+  // local041: ซ่อน SUMMARY ทั้ง 10 กล่อง (ค่าคำนวณยังอยู่ใน G.model.summary ครบ — ใช้กับรายงาน / EXPORT)
+  function renderSummary(){ const el = $('grSummary'); if(el) el.innerHTML = ''; }
   /* ── local027: หน้าต่าง FULL CHECK REPORT (8 คอลัมน์ · ทุกหัวข้อ ถูก / ผิด / ตรวจสอบไม่ได้ · ตรงกับชีต FULL CHECK REPORT ทุกแถว) ── */
   G.rf = G.rf || { st:'', q:'' };
   window.groheRepFilter = function(k, v){ G.rf[k] = v; renderReportRows(); };
@@ -7452,14 +7581,14 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
       <div class="ptools"><input placeholder="ค้นหา Item / INVOICE / หัวข้อ / ค่า" value="${esc(G.rf.q)}" oninput="groheRepFilter('q',this.value)">
         <select id="grRepSt" onchange="groheRepFilter('st',this.value)"><option value="">ทุกสถานะ</option>${[C.OK, C.BAD, C.NA].map(x => `<option ${G.rf.st === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
         <span class="gr-count">แสดง <b id="grRepN">0</b>/${M.report.length} แถว</span></div>
-      <div class="gr-fcr-w"><table class="gr-fcr-tb"><thead><tr>${C.FHEAD.map((h, i) => `<th class="h${i}">${esc(h)}</th>`).join('')}</tr></thead><tbody id="grRepBody"></tbody></table></div></div>`;
+      <div class="gr-fcr-w"><table class="gr-fcr-tb"><colgroup>${[5, 10, 13, 20, 12, 14, 16, 10].map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${C.FHEAD.map((h, i) => `<th class="h${i}">${esc(h)}</th>`).join('')}</tr></thead><tbody id="grRepBody"></tbody></table></div></div>`;
     renderReportRows();
   }
   function renderReportRows(){
     const tb = $('grRepBody'); if(!tb || !G.model) return; const q = String(G.rf.q || '').trim().toUpperCase();
     const rows = G.model.report.filter(e => (!G.rf.st || e.st === G.rf.st) && (!q || [e.item, e.inv, e.topic, e.ci, e.master, e.hs, e.pm].join(' ').toUpperCase().includes(q)));
     const td = (v, c) => `<td class="c${c}${v === C.DASH ? ' dash' : ''}">${esc(v)}</td>`;
-    tb.innerHTML = rows.map(e => `<tr>${td(e.item, 0)}${td(e.inv, 1)}${td(e.topic, 2)}${td(e.ci, 3)}${td(e.master, 4)}${td(e.hs, 5)}${td(e.pm, 6)}<td class="st ${e.st === C.OK ? 'ok' : e.st === C.BAD ? 'bad' : 'na'}">${esc(e.st)}</td></tr>`).join('')
+    tb.innerHTML = rows.map(e => `<tr${e.why ? ` title="${esc(e.why)}"` : ''}>${td(e.item, 0)}${td(e.inv, 1)}${td(e.topic, 2)}${td(e.ci, 3)}${td(e.master, 4)}${td(e.hs, 5)}${td(e.pm, 6)}<td class="st ${e.st === C.OK ? 'ok' : e.st === C.BAD ? 'bad' : 'na'}">${esc(e.st)}</td></tr>`).join('')
       || '<tr><td colspan="8" class="gr-fcr-empty">ไม่พบรายการตามเงื่อนไข</td></tr>';
     const n = $('grRepN'); if(n) n.textContent = rows.length;
   }
@@ -7470,7 +7599,9 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   window.groheFilter = function(k, v){ G.f[k] = v; renderRows(); };
   window.groheSel = function(key, on){ if(on) G.sel.add(key); else G.sel.delete(key); const a = $('grSelN'); if(a) a.textContent = G.sel.size; };
   window.groheSelAll = function(on){ filtered().forEach(r => { if(on) G.sel.add(r.key); else G.sel.delete(r.key); }); renderRows(); };
-  function renderTable(){
+  function renderTable(){ const el0 = $('grTable'); if(el0) el0.innerHTML = ''; return;   // local041: ซ่อนตาราง PREVIEW / MAPPING (ข้อมูล Mapping ยังอยู่ครบ — ใช้กับ EXPORT)
+  }
+  function renderTableOld(){
     const el = $('grTable'); if(!el) return; const M = G.model;
     if(!M || !M.rows.length || !G.showPreview){ el.innerHTML = ''; return; }
     el.innerHTML = `<div class="ptools">
