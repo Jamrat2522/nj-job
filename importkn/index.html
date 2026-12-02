@@ -6605,7 +6605,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local054</div>
+<div id="njDeployVer">Deploy github local055</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -9513,11 +9513,14 @@ const BORG_CORE = (function(){
   // local034: รายการที่นำเข้า PLATE แล้ว (r.plate) → P TH Description · Q Tariff Code · W เลขที่ใบอนุญาต1 · X วันที่ออกใบอนุญาต ใช้ค่าจาก PLATE เท่านั้น (PLATE > MASTER > AI > INVOICE · ค่าที่ PLATE ไม่มี = เว้นว่าง ไม่เติมจากแหล่งอื่น)
   const mappingRow = (r, n) => ({ A:n, B:r.inv, C:r.date, D:r.part, E:r.description, F:null, G:r.qty, H:null, I:r.unit_price, J:r.amount, K:r.currency || null, L:r.coo_code || null, M:r.nw, N:r.gw, O:null,
     P:r.plate ? r.plate.th || null : null, Q:r.plate ? r.plate.hs || null : r.hs_code || null,
-    R:r.stat || null, S:r.priv || null, T:r.seqNo || null, W:r.plate ? r.plate.permit || null : null, X:r.plate ? r.plate.date || null : null, AA:'Y', AB:r.boi || null });
+    R:r.stat || null, S:r.priv || null, T:r.seqNo || null,
+    /* local055: W เลขที่ใบอนุญาต1 · X วันที่ออกใบอนุญาต · Y หน่วยงานที่ออกใบอนุญาต · Z พีวิวใบอนุญาต = ข้อมูลใบอนุญาตของลูกค้า (r.lic) เท่านั้น — ไม่มีไฟล์ / จับคู่ไม่ได้ = ว่างทั้งชุด · แยกจาก BOI
+     * AB BOI License No. = "<เลข BOI> ลว. DD.MM.YYYY": เลข + วันที่ BOI ของ PLATE (ถ้ามี) > ข้อความ BOI บนเอกสาร */
+    W:r.lic ? r.lic.no || null : null, X:r.lic ? r.lic.date || null : null, Y:r.lic ? r.lic.agency || null : null, Z:r.lic ? r.lic.preview || null : null, AA:'Y', AB:(r.plate && r.plate.boi) || r.boi || null });
   function buildWorkbook(XLSX, rows, invoices, issues, meta){
     const wb = XLSX.utils.book_new();
     const thin = { style:'thin' }, B = { top:thin, bottom:thin, left:thin, right:thin }, F = { name:'Tahoma', sz:11 };
-    const TXT = ['B', 'D', 'E', 'F', 'K', 'L', 'P', 'Q', 'R', 'S', 'T', 'W', 'X', 'AA', 'AB'];   // local034: P / W / X (ค่าจาก PLATE) เป็น TEXT
+    const TXT = ['B', 'D', 'E', 'F', 'K', 'L', 'P', 'Q', 'R', 'S', 'T', 'W', 'X', 'Y', 'Z', 'AA', 'AB'];   // local034: P / W / X (ค่าจาก PLATE) เป็น TEXT
     if(meta.mapping !== false){
       const ws = {}; COLS.forEach((c, i) => ws[c + '1'] = { t:'s', v:HEAD[i], s:{ font:F, border:B } });
       rows.forEach((r, i) => { const m = mappingRow(r, i + 1), R = i + 2;
@@ -9624,9 +9627,9 @@ const BORG_CORE = (function(){
     for(const r of rows){ const L = picks.get(r.key); if(!L) continue; const kinds = [...new Map(L.map(v => [sig(v), v])).values()];
       if(kinds.length > 1){ res.errors.push({ line:L[0].line, text:`INV ${r.inv} · Part ${r.part}: PLATE ให้ข้อมูลรายการเดียวกันต่างกัน ${kinds.length} ชุด (${kinds.map(v => [v.hs, v.boi].filter(Boolean).join(' / ')).join(' ≠ ')}) — ไม่เลือกเอง คงข้อมูลเดิม` });
         add(r.key, itemNo.get(r.key) || DASH, r.inv, kinds.map(v => `${v.th} · ${v.hs}`).join(' ≠ '), kinds.map(v => v.permit || '-').join(' ≠ '), `${BAD} — PLATE ขัดแย้งกัน ไม่นำเข้า`); continue; }
-      const v = kinds[0]; r.plate = { th:v.th, hs:v.hs, permit:v.permit, date:v.date, how:v.how, src:'PLATE' }; res.rows++;
+      const v = kinds[0]; r.plate = { th:v.th, hs:v.hs, permit:v.permit, date:v.date, boi:v.boi && v.date ? `${v.boi} ลว. ${v.date.split('/').join('.')}` : '', how:v.how, src:'PLATE' }; res.rows++;   // local055: boi = BOI License No. (คอลัมน์ AB) รูปแบบ ลว. DD.MM.YYYY — เลข BOI และปีตามต้นฉบับ
       const diff = v.hs && r.hs_code && !str(r.hs_code).replace(/\D/g, '').startsWith(v.hs.replace(/\D/g, '').slice(0, 6)) ? ` (INVOICE ${r.hs_code})` : '';
-      add(r.key, itemNo.get(r.key) || DASH, r.inv, `${v.th || 'ว่าง'} · ${v.hs || 'ว่าง'}${diff}`, v.permit || 'ว่าง (PLATE ไม่มีเลข / วันที่ BOI ที่อ่านได้)', v.permit ? OK : `${NA} — นำเข้า TH Description / Tariff Code แล้ว แต่ไม่มีเลขที่ใบอนุญาต / วันที่จาก PLATE`); }
+      add(r.key, itemNo.get(r.key) || DASH, r.inv, `${v.th || 'ว่าง'} · ${v.hs || 'ว่าง'}${diff}`, r.plate.boi || 'ว่าง (PLATE ไม่มีเลข / วันที่ BOI ที่อ่านได้)', r.plate.boi ? OK : `${NA} — นำเข้า TH Description / Tariff Code แล้ว แต่ไม่มีเลข / วันที่ BOI จาก PLATE`); }
     res.applied = [...lineOf.keys()].length;
     for(const e of (plate.errors || []).concat(res.errors)) add('', DASH, DASH, e.text, null, `${BAD} — PLATE${e.line ? ' บรรทัด ' + e.line : ''}`);
     res.errors = (plate.errors || []).concat(res.errors);
@@ -10136,7 +10139,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
         <select onchange="borgFilter('st',this.value)"><option value="">ทุกสถานะ</option>${['PASS', 'WARNING', 'ERROR'].map(x => `<option ${E.f.st === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
         <span class="bw-count">แสดง <b id="bwShowN">0</b>/${M.rows.length} รายการ</span></div>
       <div class="anca-tablewrap bw-tablewrap"><table><thead><tr>
-        <th>NO.</th><th>INVOICE NO.</th><th>PART NO.</th><th>DESCRIPTION</th><th>HS CODE</th><th>TH DESCRIPTION</th><th>TARIFF CODE</th><th>เลขที่ใบอนุญาต1</th><th>วันที่ออกใบอนุญาต</th><th>ORDER NO.</th><th class="r">QTY</th><th class="r">UNIT PRICE</th><th class="r">AMOUNT</th><th class="r">NW</th><th class="r">GW</th><th>STATUS</th><th>ตรวจสอบ</th>
+        <th>NO.</th><th>INVOICE NO.</th><th>PART NO.</th><th>DESCRIPTION</th><th>HS CODE</th><th>TH DESCRIPTION</th><th>TARIFF CODE</th><th>COO</th><th>สิทธิประโยชน์ BOI</th><th>BOI LICENSE NO.</th><th>เลขที่ใบอนุญาต1</th><th>วันที่ออกใบอนุญาต</th><th>หน่วยงานที่ออกใบอนุญาต</th><th>พีวิวใบอนุญาต</th><th>ORDER NO.</th><th class="r">QTY</th><th class="r">UNIT PRICE</th><th class="r">AMOUNT</th><th class="r">NW</th><th class="r">GW</th><th>STATUS</th><th>ตรวจสอบ</th>
       </tr></thead><tbody id="bwBody"></tbody></table></div>`;
     renderRows();
   }
@@ -10154,13 +10157,13 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     const v3 = v => v == null ? '<span class="bw-na">—</span>' : fmtN(v, 3);
     tb.innerHTML = rows.map((r, i) => `<tr class="bw-${r.status}">
       <td>${i + 1}</td><td>${esc(r.inv)}</td><td class="bw-code">${esc(r.part)}</td><td>${esc(r.description)}</td><td class="bw-code">${esc(r.hs_code)}</td>
-      ${r.plate ? `<td class="bw-pl">${esc(r.plate.th)}</td><td class="bw-code bw-pl">${esc(r.plate.hs)}</td><td class="bw-code bw-pl">${esc(r.plate.permit)}</td><td class="bw-code bw-pl">${esc(r.plate.date)}</td>` : `<td></td><td class="bw-code">${esc(r.hs_code)}</td><td></td><td></td>`}<td class="bw-code">${esc(r.order)}</td>
+      ${r.plate ? `<td class="bw-pl">${esc(r.plate.th)}</td><td class="bw-code bw-pl">${esc(r.plate.hs)}</td>` : `<td></td><td class="bw-code">${esc(r.hs_code)}</td>`}${(m => `<td class="bw-code">${esc(m.L || '')}</td><td class="bw-code">${esc(m.AA || '')}</td><td class="bw-code${r.plate && r.plate.boi ? ' bw-pl' : ''}">${esc(m.AB || '')}</td><td class="bw-code">${esc(m.W || '')}</td><td class="bw-code">${esc(m.X || '')}</td><td>${esc(m.Y || '')}</td><td class="bw-code">${esc(m.Z || '')}</td>`)(C.mappingRow(r, 0))}<td class="bw-code">${esc(r.order)}</td>
       <td class="r">${r.qty == null ? '<span class="bw-na">—</span>' : fmtN(r.qty, Number.isInteger(r.qty) ? 0 : 3)} ${esc(r.unit || '')}</td>
       <td class="r">${r.unit_price == null ? '<span class="bw-na">—</span>' : fmtN(r.unit_price, 2)}</td><td class="r">${r.amount == null ? '<span class="bw-na">—</span>' : fmtN(r.amount, 2)} ${esc(r.currency || '')}</td>
       <td class="r">${v3(r.nw)}</td><td class="r">${v3(r.gw)}</td>
       <td>${r.status === 'PASS' ? `<span class="bw-st PASS">🟢 PASS</span>` : `<button class="bw-st ${r.status} bw-stbtn" onclick="borgShowMsg('${esc(r.key)}')" title="กดเพื่อดูรายละเอียดปัญหา">${r.status === 'WARNING' ? '🟡' : '🔴'} ${r.status}</button>`}</td>
       <td><button class="bw-mini" title="ดูหน้าต้นฉบับ" onclick="borgViewPages('${esc(r.key)}')">📄 หน้า ${r.src[0].abs}</button></td>
-    </tr>`).join('') || '<tr><td colspan="17" style="text-align:center;color:#8b949e;padding:18px">ไม่พบรายการตามเงื่อนไข</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="22" style="text-align:center;color:#8b949e;padding:18px">ไม่พบรายการตามเงื่อนไข</td></tr>';
     const n = $('bwShowN'); if(n) n.textContent = rows.length;
   }
 })();
