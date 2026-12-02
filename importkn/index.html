@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local062</div>
+<div id="njDeployVer">Deploy github local063</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -8956,6 +8956,14 @@ if(typeof module !== 'undefined' && module.exports) module.exports = ELEC_CORE;
 /* local061: หน้า BORGWANER — ซ่อนข้อความสรุป PLATE / BOI / MAPPING / ไม่เข้า + ช่องค้นหา / ตัวกรอง / จำนวนรายการ / ตาราง PREVIEW ทั้งหมด (ไม่เหลือพื้นที่)
    ซ่อนเฉพาะหน้าจอ: AI · PLATE (ปุ่ม + POPUP) · MAPPING · การตรวจสอบ · FULL CHECK REPORT · รายงานใบอนุญาต · EXPORT EXCEL ทำงานเหมือนเดิม */
 .bw-view #bwPlateInfo,.bw-view #bwTable{display:none}
+
+/* local063: ช่องอัปโหลด 3 ช่องแถวเดียวบนหน้าคอม (COMMERCIAL INVOICE PDF → PACKING LIST PDF → BOI EXCEL) กว้างเท่ากัน สูงเท่ากัน · จอแคบเรียงลงตามกฎเดิม */
+@media (min-width:1025px){.bw-view .anca-upload-row.two.bw3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1024px){.bw-view .anca-upload-row.two.bw3 #bwBoiDrop{grid-column:1 / -1}}
+.bw-view .anca-upload-row.bw3 .frow .fn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bw-view #bwBoiInfo:empty{display:none}
+.bw-view #bwBoiInfo .bw-boiwarn{margin:0 0 12px;font-size:12.5px}
+.bw-view #bwBoiInfo .bw-boiwarn ul{margin:6px 0 0;padding-left:18px}
 </style>
 <script id="borg-core">
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -9355,8 +9363,8 @@ const BORG_CORE = (function(){
   }
 
   /* ── EXPORT EXCEL ── */
-  const HEAD = ['No.', 'INVOICE Number', 'INVOICE DATE', 'Product Code', 'Description (Eng)', 'Description (Eng)2', 'Qty1', 'Qty2', 'u/p Amt.', 'Amt.', 'Currency', 'COO', 'Net WT', 'G.W. WT', 'PKG', 'TH Description', 'Tariff Code', 'Stat', 'Privilege', 'Seq', 'ใบขนอ้างอิง', 'รายการที่', 'เลขที่ใบอนุญาต1', 'วันที่ออกใบอนุญาต', 'หน่วยงานที่ออกใบอนุญาต', 'พีวิวใบอนุญาต', 'สิทธิประโยชน์ BOI', 'BOI License No.'];
-  const WIDTH = { AA:12, AB:34, A:6, B:9.09765625, C:12, D:14.296875, E:20.69921875, F:18, G:8, J:6.19921875, K:8.796875, L:6, M:10, N:8.796875, P:16.3984375, Q:14, R:7, S:8.796875, T:6, U:12, V:8.796875, W:13.69921875, X:8.796875 };
+  const HEAD = ['No.', 'INVOICE Number', 'INVOICE DATE', 'Product Code', 'Description (Eng)', 'Description (Eng)2', 'Qty1', 'Qty2', 'u/p Amt.', 'Amt.', 'Currency', 'COO', 'Net WT', 'G.W. WT', 'PKG', 'TH Description', 'Tariff Code', 'Stat', 'Privilege', 'Seq', 'สิทธิประโยชน์ BOI', 'BOI License No.', 'ใบขนอ้างอิง', 'รายการที่', 'เลขที่ใบอนุญาต1', 'วันที่ออกใบอนุญาต', 'หน่วยงานที่ออกใบอนุญาต', 'พีวิวใบอนุญาต'];   // local063: ท้ายตารางเรียงตามไฟล์ MAPPING ตัวอย่างถูก — U สิทธิประโยชน์ BOI · V BOI License No. · W ใบขนอ้างอิง · X รายการที่ · Y–AB ใบอนุญาต
+  const WIDTH = { U:12, V:34, W:12, X:8.796875, Y:22, Z:13, AA:18, AB:10, A:6, B:9.09765625, C:12, D:14.296875, E:20.69921875, F:18, G:8, J:6.19921875, K:8.796875, L:6, M:10, N:8.796875, P:16.3984375, Q:14, R:7, S:8.796875, T:6 };
   const SHEAD = ['No.', 'INVOICE NO.', 'INVOICE DATE', 'PACKING LIST', 'SHIPPER', 'CONSIGNEE', 'ORDER NO.', 'COO', 'TRADE TERM', 'PAYMENT TERM', 'CURRENCY', 'ITEMS', 'TOTAL QTY', 'TOTAL AMOUNT', 'TOTAL NW', 'TOTAL GW', 'TOTAL PACKAGE', 'PACKAGE TYPE', 'TOTAL CBM', 'STATUS'];
   const SWIDTH = { A:6, B:16, C:12, D:16, E:34, F:34, G:14, H:12, I:12, J:14, K:10, L:7, M:12, N:14, O:12, P:12, Q:14, R:14, S:10, T:10 };
   const RHEAD = ['No.', 'Invoice No.', 'ITEM', 'หัวข้อผิด', 'INVOICE PDF', 'PACKING LIST', 'ผลต่าง', 'สถานะ', 'หมายเหตุ'];
@@ -9374,11 +9382,12 @@ const BORG_CORE = (function(){
     R:r.stat || null, S:r.priv || null, T:r.seqNo || null,
     /* local055: W เลขที่ใบอนุญาต1 · X วันที่ออกใบอนุญาต · Y หน่วยงานที่ออกใบอนุญาต · Z พีวิวใบอนุญาต = ข้อมูลใบอนุญาตของลูกค้า (r.lic) เท่านั้น — ไม่มีไฟล์ / จับคู่ไม่ได้ = ว่างทั้งชุด · แยกจาก BOI
      * AB BOI License No. = "<เลข BOI> ลว. DD.MM.YYYY": เลข + วันที่ BOI ของ PLATE (ถ้ามี) > ข้อความ BOI บนเอกสาร */
-    W:r.lic ? r.lic.no || null : null, X:r.lic ? r.lic.date || null : null, Y:r.lic ? r.lic.agency || null : null, Z:r.lic ? r.lic.preview || null : null, AA:'Y', AB:(r.plate && r.plate.boi) || r.boi || null });
+    /* local063: U สิทธิประโยชน์ BOI = Y · V BOI License No. (กฎเดิม) · W ใบขนอ้างอิง / X รายการที่ = ว่าง · Y เลขที่ใบอนุญาต1 / Z วันที่ออกใบอนุญาต / AA หน่วยงานที่ออกใบอนุญาต = ไฟล์ BOI EXCEL คอลัมน์ C / D / E (r.lic จาก applyBoi) · AB พีวิวใบอนุญาต */
+    U:'Y', V:(r.plate && r.plate.boi) || r.boi || null, W:null, X:null, Y:r.lic ? r.lic.no || null : null, Z:r.lic ? r.lic.date || null : null, AA:r.lic ? r.lic.agency || null : null, AB:r.lic ? r.lic.preview || null : null });
   function buildWorkbook(XLSX, rows, invoices, issues, meta){
     const wb = XLSX.utils.book_new();
     const thin = { style:'thin' }, B = { top:thin, bottom:thin, left:thin, right:thin }, F = { name:'Tahoma', sz:11 };
-    const TXT = ['B', 'D', 'E', 'F', 'K', 'L', 'P', 'Q', 'R', 'S', 'T', 'W', 'X', 'Y', 'Z', 'AA', 'AB'];   // local034: P / W / X (ค่าจาก PLATE) เป็น TEXT
+    const TXT = ['B', 'D', 'E', 'F', 'K', 'L', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB'];   // local034: P / W / X (ค่าจาก PLATE) เป็น TEXT
     if(meta.mapping !== false){
       const ws = {}; COLS.forEach((c, i) => ws[c + '1'] = { t:'s', v:HEAD[i], s:{ font:F, border:B } });
       rows.forEach((r, i) => { const m = mappingRow(r, i + 1), R = i + 2;
@@ -9403,6 +9412,41 @@ const BORG_CORE = (function(){
       x = x.replace('<sheetView workbookViewId="0"/>', '<sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView>');
       z[p] = fflate.strToU8(x); });
     return fflate.zipSync(z);
+  }
+
+  /* ── local063: BOI EXCEL (ไฟล์ใบอนุญาตของลูกค้า) → MAPPING Y / Z / AA / AB ──
+     อ่านตามหัวคอลัมน์ที่กำหนด: C DocumentNo · D DocumentDate · E BoiTaxReference · L InvoiceNo · N InvoiceItem (ตรวจหัวคอลัมน์ก่อน — ไม่ตรง = ไม่ใช้ไฟล์นั้น)
+     จับคู่ด้วย เลข Invoice + ลำดับสินค้าภายใน Invoice นั้น (ไม่ใช้ตำแหน่งแถว Excel / ลำดับรวมข้าม Invoice) · จับคู่ไม่ได้ / ขัดแย้ง / ข้อมูลไม่ครบ = เว้นว่างทั้งชุด + แจ้งรายการ · ไม่เดา · ไม่ใช้ AI */
+  const BOI_HEAD = [[2, 'C', 'DocumentNo'], [3, 'D', 'DocumentDate'], [4, 'E', 'BoiTaxReference'], [11, 'L', 'InvoiceNo'], [13, 'N', 'InvoiceItem']];
+  const BOI_PREVIEW = '02';
+  const isoOk = t => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if(!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
+  function parseBoi(grid){
+    const g = grid || [], h = g[0] || [], nk = v => U(v).replace(/[^A-Z0-9]/g, '');
+    const bad = BOI_HEAD.filter(([i, , nm]) => nk(h[i]) !== nk(nm));
+    if(bad.length) return { ok:false, rows:[], error:'หัวคอลัมน์ไม่ตรงรูปแบบ BOI — ' + bad.map(([i, c, nm]) => `${c} ต้องเป็น ${nm}${str(h[i]) ? ` (พบ "${str(h[i])}")` : ' (ว่าง)'}`).join(' · ') };
+    const rows = [];
+    for(let r = 1; r < g.length; r++){ const x = g[r] || []; if(!x.some(v => str(v) !== '')) continue;
+      rows.push({ line:r + 1, doc:str(x[2]), date:str(x[3]), agency:str(x[4]), inv:str(x[11]), item:str(x[13]) }); }
+    return rows.length ? { ok:true, rows, error:'' } : { ok:false, rows, error:'ไม่มีแถวข้อมูล BOI ในไฟล์' };
+  }
+  function applyBoi(model, boiRows){
+    const res = { used:false, lines:0, rows:0, problems:[] }; if(!model) return res;
+    for(const r of (model.rows || [])) delete r.lic;
+    if(!boiRows) return res; res.used = true; res.lines = boiRows.length;
+    const IK = v => U(v).replace(/\s+/g, ''), where = b => `${b.file ? b.file + ' ' : ''}แถว ${b.line}`, by = new Map(), hit = new Set();
+    for(const b of boiRows){
+      if(!b.inv || !/^\d+$/.test(b.item) || +b.item < 1){ res.problems.push({ inv:b.inv || '-', item:b.item || '-', why:`BOI ${where(b)}: ${!b.inv ? 'ไม่มีเลข Invoice (คอลัมน์ L)' : `ลำดับสินค้า (คอลัมน์ N) "${b.item}" ไม่ใช่ตัวเลขลำดับ`} — ไม่นำมาใช้` }); continue; }
+      const k = IK(b.inv) + '#' + (+b.item); if(!by.has(k)) by.set(k, []); by.get(k).push(b); }
+    for(const iv of (model.invoices || [])) (iv.items || []).forEach((it0, i) => { const r = (model.rows || []).find(x => x.key === it0.key); if(!r) return;
+      const n = i + 1, k = IK(iv.no) + '#' + n, c = by.get(k), P = why => res.problems.push({ inv:iv.no, item:String(n), part:r.part, why });
+      if(!c){ P('ไม่พบใน BOI (เลข Invoice + ลำดับสินค้าไม่ตรงกับแถวใดในไฟล์ BOI)'); return; } hit.add(k);
+      const kinds = [...new Map(c.map(b => [[b.doc, b.date, b.agency].join('\u0001'), b])).values()];
+      if(kinds.length > 1){ P('ข้อมูลใบอนุญาตใน BOI ขัดแย้งกัน: ' + kinds.map(b => `${b.doc || 'ว่าง'} / ${b.date || 'ว่าง'} / ${b.agency || 'ว่าง'} (${where(b)})`).join(' ≠ ')); return; }
+      const b = kinds[0], miss = [!b.doc && 'C DocumentNo ว่าง', !b.date ? 'D DocumentDate ว่าง' : !isoOk(b.date) && `D DocumentDate "${b.date}" ไม่ใช่วันที่รูปแบบ YYYY-MM-DD`, !b.agency && 'E BoiTaxReference ว่าง'].filter(Boolean);
+      if(miss.length){ P(`ข้อมูลใบอนุญาตใน BOI ไม่ครบ (${where(b)}): ${miss.join(' · ')}`); return; }
+      r.lic = { no:b.doc, date:b.date, agency:b.agency, preview:BOI_PREVIEW, src:where(b) }; res.rows++; });
+    for(const [k, c] of by) if(!hit.has(k)) res.problems.push({ inv:c[0].inv, item:c[0].item, why:`BOI ${where(c[0])}: ไม่มีรายการนี้ใน MAPPING (Invoice ${c[0].inv} ลำดับ ${c[0].item})` });
+    return res;
   }
   const issuesFor = (issues, rows) => { const invs = new Set(rows.map(r => r.inv)), keys = new Set(rows.map(r => r.key)); return issues.filter(x => x.key ? keys.has(x.key) : (!x.inv || invs.has(x.inv))); };
 
@@ -9493,7 +9537,7 @@ const BORG_CORE = (function(){
     res.errors = (plate.errors || []).concat(res.errors);
     if(model.summary){ const R = model.report; model.summary.repOk = R.filter(e => e.st === OK).length; model.summary.repBad = R.filter(e => str(e.st).startsWith(BAD)).length; model.summary.repNa = R.filter(e => str(e.st).startsWith(NA)).length; model.summary.plateRows = res.rows; }
     return res; }
-  return { plateDate, plateGrid, parsePlate, applyPlate, cooCode, boiFormat, fullReport, FHEAD, OK, BAD, NA, DASH, stKind, num, textNum, dimCbm, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, SHEAD, RHEAD, f2, f3, fq, noCmp };
+  return { parseBoi, applyBoi, BOI_HEAD, plateDate, plateGrid, parsePlate, applyPlate, cooCode, boiFormat, fullReport, FHEAD, OK, BAD, NA, DASH, stKind, num, textNum, dimCbm, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, SHEAD, RHEAD, f2, f3, fq, noCmp };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
 </script>
@@ -9620,7 +9664,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
   };
   window.borgReset = function(){
     if(E.running){ say('กำลังประมวลผล — กด CANCEL ก่อน', 'err'); return; }
-    E.files = { invoice:[], packing:[] }; E.opus = []; E.rechecked = new Set(); E.extra = []; E.model = null; E.sent = []; E.plate = null; E.plateText = '';
+    E.files = { invoice:[], packing:[] }; E.opus = []; E.rechecked = new Set(); E.extra = []; E.model = null; E.sent = []; E.plate = null; E.plateText = ''; E.boi = []; E.boiRes = null;   // local063: RESET ล้างไฟล์ BOI + ข้อมูลที่ดึงจาก BOI
     E.f = { inv:'', prod:'', ship:'', st:'' }; E.state = ''; E.stateMsg = ''; E.prog = { done:0, total:0 }; E.autoKey = '';
     borgRenderView(); say('ล้างข้อมูล BORGWANER แล้ว', 'info');
   };
@@ -9672,7 +9716,38 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
   const invSig = () => okFiles('invoice').map(f => f.name + ':' + f.size).sort().join('|');
   function plateSync(){ const sig = invSig();
     if(E.plate){ if(!E.plate.sig) E.plate.sig = sig; else if(E.plate.sig !== sig){ E.plate = null; E.plateText = ''; say('เปลี่ยนชุด COMMERCIAL INVOICE — ล้างข้อมูล PLATE ชุดเดิมแล้ว', 'info'); } }
-    E.plateRes = E.plate && E.model ? C.applyPlate(E.model, E.plate.parsed) : null; renderPlateInfo(); }
+    E.plateRes = E.plate && E.model ? C.applyPlate(E.model, E.plate.parsed) : null; renderPlateInfo(); boiSync(); }
+
+  /* ── local063: 3. BOI EXCEL — หลายไฟล์ · ลากวาง / เลือกไฟล์ .xlsx · ลบรายไฟล์ · คำนวณข้อมูลใบอนุญาตใหม่จากไฟล์ที่ยังแนบอยู่ทุกครั้ง (ไม่ค้างจากไฟล์เดิม) · ไม่เรียก AI ── */
+  E.boi = E.boi || []; E.boiRes = E.boiRes || null;
+  const boiRowsNow = () => { const ok = E.boi.filter(f => f.rows && !f.error); return ok.length ? ok.flatMap(f => f.rows.map(r => ({ ...r, file:f.name }))) : null; };
+  function boiSync(){ E.boiRes = E.model ? C.applyBoi(E.model, boiRowsNow()) : null; renderBoiInfo(); }
+  function boiRefresh(){ boiSync(); if(onView()){ renderFiles(); renderReport(); renderTable(); renderActions(); } }
+  function boiGrid(ws){ const ref = ws['!ref']; if(!ref) return []; const R = XLSX.utils.decode_range(ref), g = [];
+    for(let r = R.s.r; r <= R.e.r; r++){ const row = []; for(let c = 0; c <= Math.max(R.e.c, 13); c++){ const x = ws[XLSX.utils.encode_cell({ r, c })]; let v = '';
+        if(x && x.v != null){ if(x.t === 'n' && x.z && XLSX.SSF.is_date(x.z)){ const d = XLSX.SSF.parse_date_code(x.v); v = d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : String(x.v); }   // เซลล์วันที่ของ Excel → YYYY-MM-DD
+          else if(x.t === 'd' && x.v instanceof Date) v = `${x.v.getFullYear()}-${String(x.v.getMonth() + 1).padStart(2, '0')}-${String(x.v.getDate()).padStart(2, '0')}`;
+          else v = x.t === 's' ? String(x.v) : (x.w != null ? String(x.w) : String(x.v)); }
+        row.push(v); } g.push(row); }
+    return g; }
+  window.borgBoiAdd = async function(list){
+    const arr = [...(list || [])]; let dup = 0, bad = 0;
+    for(const f of arr){
+      if(!f || !/\.xlsx$/i.test(f.name)){ bad++; continue; }
+      if(E.boi.some(x => x.name === f.name && x.size === f.size)){ dup++; continue; }
+      const rec = { id:++E.seq, name:f.name, size:f.size, rows:null, error:'' }; E.boi.push(rec); renderFiles();
+      try{ const buf = new Uint8Array(await f.arrayBuffer()); if(!(buf[0] === 0x50 && buf[1] === 0x4B)) throw new Error('เนื้อไฟล์ไม่ใช่ Excel .xlsx');
+        const wb = XLSX.read(buf, { type:'array', cellNF:true }); const got = wb.SheetNames.map(n => C.parseBoi(boiGrid(wb.Sheets[n]))), ok = got.filter(x => x.ok);
+        if(!ok.length) throw new Error((got[0] && got[0].error) || 'ไม่พบ Sheet ข้อมูล BOI'); rec.rows = ok.flatMap(x => x.rows); }
+      catch(e){ rec.error = (e && e.message) || 'เปิดไฟล์ไม่ได้'; rec.rows = null; }
+    }
+    if(dup) say(`ข้ามไฟล์ BOI ซ้ำ ${dup} ไฟล์`, 'info'); if(bad) say(`ช่อง BOI รับเฉพาะไฟล์ .xlsx (ข้าม ${bad} ไฟล์)`, 'err');
+    boiRefresh();
+    const r = E.boiRes; if(r && r.used && E.model && E.model.rows.length) say(r.problems.length ? `BOI: เข้า MAPPING ${r.rows} รายการ · มีปัญหา ${r.problems.length} รายการ (ดูรายละเอียดใต้แถวปุ่ม)` : `BOI: เข้า MAPPING ${r.rows} รายการ`, r.problems.length ? 'err' : 'ok');
+  };
+  window.borgBoiDel = function(id){ E.boi = E.boi.filter(f => f.id !== id); boiRefresh(); };
+  function renderBoiInfo(){ const el = $('bwBoiInfo'); if(!el) return; const r = E.boiRes, M = E.model;
+    el.innerHTML = !(r && r.used && M && M.rows.length && r.problems.length) ? '' : `<div class="msgbox warn bw-boiwarn"><b>BOI EXCEL — จับคู่ไม่ได้ / ข้อมูลขัดแย้ง ${r.problems.length} รายการ (เว้นช่องใบอนุญาตของรายการนั้นไว้ก่อน)</b><ul>${r.problems.slice(0, 30).map(p => `<li>Invoice <b>${esc(p.inv)}</b> · รายการที่ <b>${esc(p.item)}</b>${p.part ? ' · ' + esc(p.part) : ''}: ${esc(p.why)}</li>`).join('')}${r.problems.length > 30 ? `<li>… อีก ${r.problems.length - 30} รายการ</li>` : ''}</ul></div>`; }
   function rebuild(){
     const inv = partsOf('invoice'), pl = partsOf('packing');
     const extra = E.extra.slice();
@@ -9862,7 +9937,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     document.getElementById('pageActions').innerHTML = '';
     document.getElementById('content').innerHTML = `<div class="anca-view bw-view" id="bwView">
       <div id="bwAuth"></div>
-      <div class="anca-upload-row two">
+      <div class="anca-upload-row two bw3">
         <div class="drop anca-upload-card" id="bwInvDrop">
           <h4>🔵 1. COMMERCIAL INVOICE PDF</h4>
           <label class="pick">📄 เลือกไฟล์ Invoice PDF
@@ -9875,9 +9950,16 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="borgAdd('packing',this.files);this.value=''"></label>
           <div class="flist" id="bwPlList" style="max-height:260px;overflow-y:auto"></div>
         </div>
+        <div class="drop anca-upload-card" id="bwBoiDrop">
+          <h4>🟢 3. BOI EXCEL</h4>
+          <label class="pick">📊 เลือกไฟล์ BOI Excel
+            <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple style="display:none" onchange="borgBoiAdd(this.files);this.value=''"></label>
+          <div class="flist" id="bwBoiList" style="max-height:260px;overflow-y:auto"></div>
+        </div>
       </div>
       <div class="actions" id="bwActions"></div>
       <div class="bw-plateinfo" id="bwPlateInfo"></div>
+      <div id="bwBoiInfo"></div>
       <div id="bwStatus"></div>
       <div id="bwSummary"></div>
       <div id="bwTable"></div>
@@ -9885,7 +9967,8 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     </div>`;
     ancaBindDrop('bwInvDrop', f => borgAdd('invoice', f));
     ancaBindDrop('bwPlDrop', f => borgAdd('packing', f));
-    renderPlateInfo();
+    ancaBindDrop('bwBoiDrop', f => borgBoiAdd(f));
+    renderPlateInfo(); renderBoiInfo();
     renderAuth(); renderFiles(); renderActions(); renderStatus(); renderSummary(); renderReport(); renderTable();
     if(tokenOk() && !E.probe && !E.probeBusy) borgProbe(true);
   };
@@ -9919,6 +10002,10 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
             + (er.length ? ` · <span class="ferr">ไม่สำเร็จ ${er.length} ช่วง (หน้า ${er.map(p => p.abs[0] + '-' + p.abs[p.abs.length - 1]).join(', ')}): ${esc(er[0].msg)}</span>` : (pg === f.pages ? ' · <span class="fok">ครบ</span>' : '')); }
         return `<div class="frow"><span class="fn" title="${esc(f.name)}">📄 ${esc(f.name)}</span><span class="fmeta">${fmtBytes(f.size)} · ${st}</span><button class="del" title="ลบไฟล์นี้" onclick="borgDel('${doc}',${f.id})">✕</button></div>`; }).join('');
     }
+    const bl = $('bwBoiList'); if(bl){ const list = E.boi || [], used = E.boiRes && E.boiRes.used;   // local063: รายการไฟล์ BOI EXCEL
+      bl.innerHTML = (list.length ? `<div class="bw-fcount">ทั้งหมด <b>${list.length}</b> ไฟล์ · ${list.reduce((a, f) => a + ((f.rows || []).length), 0)} รายการ</div>` : '') + list.map(f => {
+        const st = f.error ? `<span class="ferr">ใช้ไม่ได้: ${esc(f.error)}</span>` : !f.rows ? 'กำลังเปิดไฟล์...' : `<b>${f.rows.length}</b> รายการ BOI` + (used && E.model && E.model.rows.length ? ` · เข้า MAPPING <b>${E.model.rows.filter(r => r.lic && String(r.lic.src).startsWith(f.name + ' ')).length}</b>` : '');
+        return `<div class="frow"><span class="fn" title="${esc(f.name)}">📊 ${esc(f.name)}</span><span class="fmeta">${fmtBytes(f.size)} · ${st}</span><button class="del" title="ลบไฟล์นี้" onclick="borgBoiDel(${f.id})">✕</button></div>`; }).join(''); }
   }
   function renderActions(){
     const el = $('bwActions'); if(!el) return;
@@ -10013,7 +10100,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     const v3 = v => v == null ? '<span class="bw-na">—</span>' : fmtN(v, 3);
     tb.innerHTML = rows.map((r, i) => `<tr class="bw-${r.status}">
       <td>${i + 1}</td><td>${esc(r.inv)}</td><td class="bw-code">${esc(r.part)}</td><td>${esc(r.description)}</td><td class="bw-code">${esc(r.hs_code)}</td>
-      ${r.plate ? `<td class="bw-pl">${esc(r.plate.th)}</td><td class="bw-code bw-pl">${esc(r.plate.hs)}</td>` : `<td></td><td class="bw-code">${esc(r.hs_code)}</td>`}${(m => `<td class="bw-code">${esc(m.L || '')}</td><td class="bw-code">${esc(m.AA || '')}</td><td class="bw-code${r.plate && r.plate.boi ? ' bw-pl' : ''}">${esc(m.AB || '')}</td><td class="bw-code">${esc(m.W || '')}</td><td class="bw-code">${esc(m.X || '')}</td><td>${esc(m.Y || '')}</td><td class="bw-code">${esc(m.Z || '')}</td>`)(C.mappingRow(r, 0))}<td class="bw-code">${esc(r.order)}</td>
+      ${r.plate ? `<td class="bw-pl">${esc(r.plate.th)}</td><td class="bw-code bw-pl">${esc(r.plate.hs)}</td>` : `<td></td><td class="bw-code">${esc(r.hs_code)}</td>`}${(m => `<td class="bw-code">${esc(m.L || '')}</td><td class="bw-code">${esc(m.U || '')}</td><td class="bw-code${r.plate && r.plate.boi ? ' bw-pl' : ''}">${esc(m.V || '')}</td><td class="bw-code">${esc(m.Y || '')}</td><td class="bw-code">${esc(m.Z || '')}</td><td>${esc(m.AA || '')}</td><td class="bw-code">${esc(m.AB || '')}</td>`)(C.mappingRow(r, 0))}<td class="bw-code">${esc(r.order)}</td>
       <td class="r">${r.qty == null ? '<span class="bw-na">—</span>' : fmtN(r.qty, Number.isInteger(r.qty) ? 0 : 3)} ${esc(r.unit || '')}</td>
       <td class="r">${r.unit_price == null ? '<span class="bw-na">—</span>' : fmtN(r.unit_price, 2)}</td><td class="r">${r.amount == null ? '<span class="bw-na">—</span>' : fmtN(r.amount, 2)} ${esc(r.currency || '')}</td>
       <td class="r">${v3(r.nw)}</td><td class="r">${v3(r.gw)}</td>
