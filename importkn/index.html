@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local063</div>
+<div id="njDeployVer">Deploy github local065</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -8964,6 +8964,20 @@ if(typeof module !== 'undefined' && module.exports) module.exports = ELEC_CORE;
 .bw-view #bwBoiInfo:empty{display:none}
 .bw-view #bwBoiInfo .bw-boiwarn{margin:0 0 12px;font-size:12.5px}
 .bw-view #bwBoiInfo .bw-boiwarn ul{margin:6px 0 0;padding-left:18px}
+
+/* local064: ช่องแนบไฟล์ 3 ช่องสูงคงที่ 180px (ก่อนแนบ / หลังแนบ / หลัง AI อ่าน) · รายการไฟล์ 1 บรรทัด · หลายไฟล์เลื่อนดูในกรอบ · ไม่ดันแถวปุ่ม */
+.bw-view .anca-upload-row.two.bw3 .anca-upload-card{height:180px;min-height:0;max-height:180px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+.bw-view .anca-upload-row.two.bw3 .anca-upload-card h4{flex:0 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bw-view .anca-upload-row.two.bw3 .anca-upload-card .pick{flex:0 0 auto}
+.bw-view .anca-upload-row.two.bw3 .anca-upload-card .flist{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:7px;gap:4px;padding-right:2px}
+.bw-view .anca-upload-row.two.bw3 .bw-fcount{flex:0 0 auto;margin:0;line-height:16px;white-space:nowrap}
+.bw-view .anca-upload-row.two.bw3 .frow.bw-frow{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:3px 6px 3px 10px;min-height:0;height:30px;box-sizing:border-box;white-space:nowrap;font-size:12.5px}
+.bw-view .anca-upload-row.two.bw3 .frow.bw-frow .fn{flex:1 1 auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bw-view .anca-upload-row.two.bw3 .bw-fst{flex:0 0 auto;font-size:12px;font-weight:600;white-space:nowrap}
+.bw-view .anca-upload-row.two.bw3 .bw-fst.ok{color:#3fb950}
+.bw-view .anca-upload-row.two.bw3 .bw-fst.err{color:#f85149;background:rgba(248,81,73,.10);border:1px solid rgba(248,81,73,.40);border-radius:6px;padding:1px 7px;cursor:pointer;font-family:inherit}
+.bw-view .anca-upload-row.two.bw3 .bw-fst.err:hover{background:rgba(248,81,73,.2)}
+.bw-view .anca-upload-row.two.bw3 .frow.bw-frow .del{flex:0 0 auto;width:22px;height:22px;margin-left:0;font-size:12px;line-height:1;padding:0}
 </style>
 <script id="borg-core">
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -9269,9 +9283,8 @@ const BORG_CORE = (function(){
         // local028: COO (รหัส 2 ตัว) · BOI · MASTER HS CODE (Stat / Privilege / Seq) · MASTER พิกัดใบอนุญาต
         it.coo_code = cooCode(iv.coo); const pbo = p ? str(p.hdr.boi_license_text) : ''; it.boi_raw = it.boi_text || str(iv.hdr.boi_license_text) || pbo; it.boiF = boiFormat(it.boi_raw); it.boi = it.boiF.ok ? it.boiF.v : '';
         it.boi_src = it.boi_text ? 'รายการสินค้า' : str(iv.hdr.boi_license_text) ? 'หัว Invoice' : pbo ? 'PACKING LIST' : '';
-        const hd = digitsOf(it.hs_code); it.hsCand = []; it.stat = it.priv = it.seqNo = ''; it.hsState = !hd ? 'nohs' : !ctx.hs ? 'wait' : !ctx.hs.ok ? 'fail' : 'ok';
-        if(it.hsState === 'ok'){ it.hsCand = (ctx.hs.rows || []).filter(r => digitsOf(r.hs_code) === hd).map(r => ({ stat:str(r.stat_code), priv:str(r.privilege_code), seq:str(r.seq) }));
-          if(it.hsCand.length === 1){ it.stat = it.hsCand[0].stat; it.priv = it.hsCand[0].priv; it.seqNo = it.hsCand[0].seq; } }
+        // local065: MASTER HS CODE (R / S / T) ไม่ใช้ HS CODE ของ Invoice อีก — คำนวณใน applyMaster() จาก Q (Tariff Code ของ PLATE) หลัง applyPlate() · HS CODE ของ Invoice เก็บไว้เป็นหลักฐาน (it.hs_code)
+        const hd = digitsOf(it.hs_code); it.hsCand = []; it.stat = it.priv = it.seqNo = ''; it.hsState = 'noq';
         it.pmState = !hd ? 'nohs' : !ctx.pm ? 'wait' : !ctx.pm.ok ? 'fail' : 'ok';
         it.permits = it.pmState === 'ok' ? (ctx.pm.rows || []).filter(r => digitsOf(r.tariff) === hd).map(r => ({ id:r.id, agency:str(r.agency), stat:str(r.stat), imp:str(r.imp), exp:str(r.exp), mode:str(r.mode) })) : [];
         rows.push({ ...it, inv:iv.no, date:iv.hdr.date, date_text:iv.hdr.date_text, currency:iv.hdr.currency, coo:iv.coo, trade_term:str(iv.hdr.trade_term), payment_term:str(iv.hdr.payment_term), shipper:str(iv.hdr.shipper), consignee:str(iv.hdr.consignee), invDoc:iv });
@@ -9292,8 +9305,37 @@ const BORG_CORE = (function(){
     summary.canExportFull = !!rows.length && nE === 0;
     summary.canExportData = !!rows.length;        // EXPORT ข้อมูลที่อ่านได้ + รายงานค่าผิด ทำได้เสมอ (ระบุสถานะกำกับ)
     summary.passRows = rows.filter(r => r.status === 'PASS').length;
-    const model = { invoices:A.docs, pls:B.docs, rows, issues, summary, hsList:uniq(rows.map(r => digitsOf(r.hs_code)).filter(Boolean)).sort() };
-    model.report = fullReport(model, ctx); summary.repOk = model.report.filter(e => e.st === OK).length; summary.repBad = model.report.filter(e => e.st.startsWith(BAD)).length; summary.repNa = model.report.filter(e => e.st.startsWith(NA)).length;
+    // local065: pmList = HS CODE ของ Invoice (MASTER พิกัดใบอนุญาต — คงเดิม) · hsList = Q จาก PLATE (MASTER HS CODE) สร้างใน applyMaster()
+    const model = { invoices:A.docs, pls:B.docs, rows, issues, summary, hsList:[], pmList:uniq(rows.map(r => digitsOf(r.hs_code)).filter(Boolean)).sort() };
+    model.report = []; applyMaster(model, ctx);
+    return model;
+  }
+  /* ── local065: MASTER HS CODE จาก Q (Tariff Code ของ PLATE เท่านั้น) ──
+     คีย์ = ตัวเลขของ Q ครบทุกหลัก (8708.93.90 → 87089390) ตรงกับ hs_code ของ MASTER แบบเท่ากันทั้งหมด — ไม่ตัด / เติม / จับคู่บางส่วน
+     เลือกแถว: Privilege 090 ก่อน → ไม่มี 090 ใช้ 000 → ไม่มีทั้งสอง = ว่าง · กลุ่มที่เลือกมีหลายแถวที่ Stat / Privilege / Seq ต่างกัน = ว่าง + แจ้งเหตุ (ไม่เลือกแถวแรก · พบ 090 แต่กำกวม = ไม่ข้ามไป 000)
+     R Stat / S Privilege / T Seq มาจากแถว MASTER เดียวกัน (ข้อความ คงเลข 0 นำหน้า) */
+  const PRIV_ORDER = ['090', '000'];
+  const qOf = r => r && r.plate ? str(r.plate.hs) : '';
+  const qList = model => uniq(((model && model.rows) || []).map(r => digitsOf(qOf(r))).filter(Boolean)).sort();
+  function pickMaster(cand){
+    for(const p of PRIV_ORDER){ const g = cand.filter(c => c.priv === p); if(!g.length) continue;
+      const kinds = [...new Map(g.map(c => [[c.stat, c.priv, c.seq].join('\u0001'), c])).values()];
+      return kinds.length === 1 ? { ok:true, row:kinds[0], priv:p, n:g.length } : { ok:false, state:'ambig', priv:p, n:g.length, kinds }; }
+    return { ok:false, state:cand.length ? 'nopriv' : 'notfound', privs:uniq(cand.map(c => c.priv)).sort() };
+  }
+  function recount(model){ const R = model.report || [], S = model.summary; if(!S) return; S.repOk = R.filter(e => e.st === OK).length; S.repBad = R.filter(e => str(e.st).startsWith(BAD)).length; S.repNa = R.filter(e => str(e.st).startsWith(NA)).length; }
+  function applyMaster(model, ctx){
+    ctx = ctx || {}; if(!model) return model; const hs = ctx.hs || null;
+    for(const r of (model.rows || [])){
+      const q = qOf(r), qd = digitsOf(q); r.q = q; r.qKey = qd; r.hsCand = []; r.hsPick = null; r.stat = r.priv = r.seqNo = '';   // ล้างค่ารอบก่อนทุกครั้ง
+      r.hsState = !qd ? 'noq' : !hs ? 'wait' : !hs.ok ? 'fail' : 'ok';
+      if(r.hsState !== 'ok') continue;
+      r.hsCand = (hs.rows || []).filter(m => digitsOf(m.hs_code) === qd).map(m => ({ hs:str(m.hs_code), stat:str(m.stat_code), priv:str(m.privilege_code), seq:str(m.seq) }));
+      r.hsPick = pickMaster(r.hsCand); if(r.hsPick.ok){ r.stat = r.hsPick.row.stat; r.priv = r.hsPick.row.priv; r.seqNo = r.hsPick.row.seq; }
+    }
+    model.hsList = qList(model);
+    const plateRows = (model.report || []).filter(e => e.topic === 'PLATE DATA');   // แถว PLATE DATA จาก applyPlate() คงไว้ท้ายรายงานตามเดิม
+    model.report = fullReport(model, ctx).concat(plateRows); recount(model);
     return model;
   }
   /* ── local028: FULL CHECK REPORT (8 คอลัมน์ · หน้าจอ = Excel ทุกแถว) ──
@@ -9305,7 +9347,10 @@ const BORG_CORE = (function(){
     const out = []; let cur = '';
     const push = (item, inv, topic, ci, pl, hs, pm, st) => out.push({ key:cur, item:String(item), inv:inv || DASH, topic, ci:ci == null || ci === '' ? DASH : String(ci), pl:pl == null || pl === '' ? DASH : String(pl), hs:hs == null || hs === '' ? DASH : String(hs), pm:pm == null || pm === '' ? DASH : String(pm), st });
     const sev = (list, okSt) => { const e = list.find(x => x.sev === 'E'); if(e) return `${BAD} — ${e.a || e.b || e.note}${e.b && e.a ? ' ≠ ' + e.b : ''}`; const w = list.find(x => x.sev === 'W'); if(w) return `${NA} — ${w.note || w.b || w.a}`; return okSt || OK; };
-    const hsWhy = it => it.hsState === 'nohs' ? 'ไม่มี HS CODE' : it.hsState === 'wait' ? 'ยังไม่ได้ตรวจ MASTER HS CODE' : it.hsState === 'fail' ? 'โหลด MASTER HS CODE ไม่สำเร็จ' : !it.hsCand.length ? `ไม่พบ HS CODE ${it.hs_code} ใน MASTER HS CODE` : `HS CODE ${it.hs_code} พบ ${it.hsCand.length} รายการ — ระบุแถวอ้างอิงไม่ได้`;
+    // local065: ผล MASTER HS CODE อ้างอิง Q (Tariff Code จาก PLATE) + แถว MASTER ที่เลือกจริงตามกฎ Privilege 090 → 000
+    const hsWhy = it => { const P = it.hsPick; return it.hsState === 'noq' ? 'ไม่มี Tariff Code จาก PLATE (คอลัมน์ Q ว่าง) — ไม่ค้น MASTER HS CODE' : it.hsState === 'wait' ? `ยังไม่ได้ตรวจ MASTER HS CODE ของ Q ${it.q}` : it.hsState === 'fail' ? 'โหลด MASTER HS CODE ไม่สำเร็จ'
+      : !P || P.state === 'notfound' ? `ไม่พบ Tariff Code ${it.q} ใน MASTER HS CODE` : P.state === 'nopriv' ? `Tariff Code ${it.q} ใน MASTER ไม่มี Privilege 090 / 000 (พบ ${P.privs.join(', ')})`
+      : `Tariff Code ${it.q} Privilege ${P.priv} มี ${P.n} แถวที่ Stat / Seq ต่างกัน (${P.kinds.map(k => `Stat ${k.stat} · Seq ${k.seq}`).join(' / ')}) — เลือกแถวไม่ได้`; };
     for(const iv of model.invoices){
       iv.items.forEach((it0, k) => { const it = model.rows.find(r => r.key === it0.key) || it0; cur = it.key; const n = k + 1, inv = iv.no, pi = it.pl;
         const mine = model.issues.filter(x => x.key === it.key), by = {};
@@ -9323,14 +9368,15 @@ const BORG_CORE = (function(){
           cooBad ? `${BAD} — ${ic} ≠ ${pc}` : !iv.coo ? `${BAD} — ขาดประเทศต้นกำเนิด` : !it.coo_code ? `${BAD} — แปลง "${iv.coo}" เป็นรหัสประเทศ 2 ตัวไม่ได้` : OK);
         push(n, inv, 'Net WT', null, it.nw == null ? '' : fq(it.nw), null, null, sev(by['Net WT'] || [], it.nw != null ? OK : `${NA} — ไม่มีน้ำหนักจาก PACKING LIST`));
         push(n, inv, 'G.W. WT', null, it.gw == null ? '' : fq(it.gw), null, null, sev(by['G.W. WT'] || [], it.gw != null ? OK : `${NA} — ไม่มีน้ำหนักจาก PACKING LIST`));
-        push(n, inv, 'HS CODE', it.hs_code, null, it.hsState === 'ok' ? (it.hsCand.length ? it.hs_code : 'ไม่พบ') : '', null,
-          (by['HS CODE'] || []).some(x => x.sev === 'E') ? sev(by['HS CODE']) : it.hsState === 'ok' && it.hsCand.length ? OK : `${NA} — ${hsWhy(it)}`);
-        const one = it.hsCand.length === 1;
+        const pk = it.hsPick, one = !!(pk && pk.ok);
+        push(n, inv, 'HS CODE', `${it.hs_code || 'ว่าง'} (INVOICE) · Q ${it.q || 'ว่าง'} (PLATE)`, null, it.hsState === 'ok' ? (it.hsCand.length ? `${it.q} · Privilege ${pk && pk.priv ? pk.priv : '-'}` : 'ไม่พบ') : '', null,
+          (by['HS CODE'] || []).some(x => x.sev === 'E') ? sev(by['HS CODE']) : one ? OK : `${NA} — ${hsWhy(it)}`);
         push(n, inv, 'Stat', null, null, one ? it.stat : '', null, one ? OK : `${NA} — ${hsWhy(it)}`);
         push(n, inv, 'Privilege', null, null, one ? it.priv : '', null, one ? OK : `${NA} — ${hsWhy(it)}`);
         push(n, inv, 'Seq', null, null, one ? it.seqNo : '', null, one ? OK : `${NA} — ${hsWhy(it)}`);
         push(n, inv, 'สิทธิประโยชน์ BOI', 'Y', null, null, null, OK);
-        push(n, inv, 'BOI License No.', it.boi_raw ? (it.boi ? `${it.boi_raw} → ${it.boi}` : it.boi_raw) : '', null, null, null, it.boiF.ok ? OK : `${BAD} — ${it.boiF.why}`);
+        // local065: BOI License No. (คอลัมน์ V) = PLATE เท่านั้น — BOI บน Invoice เป็นหลักฐาน ไม่ใช้ตัดสินว่าช่อง V ถูก
+        { const pb = it.plate && it.plate.boi; push(n, inv, 'BOI License No.', `PLATE: ${pb || 'ว่าง'}${it.boi_raw ? ` · INVOICE: ${it.boi_raw}` : ''}`, null, null, null, pb ? OK : `${NA} — ${it.plate ? 'PLATE ไม่มีเลข / วันที่ BOI ของรายการนี้' : 'ไม่มีข้อมูล PLATE ของรายการนี้'} (คอลัมน์ V ว่าง)`); }
         // ใบอนุญาต: พบ = 1 แถวต่อ 1 ใบอนุญาต (ผิด — ติดพิกัดใบอนุญาต) · ไม่พบ = ไม่สร้างแถว · โหลดไม่สำเร็จ / ไม่มี HS = ตรวจไม่ได้
         if(it.pmState === 'ok') for(const r of it.permits) push(n, inv, 'ใบอนุญาต', it.hs_code, null, null, `HS ${it.hs_code} · ${ABBR[r.agency] || r.agency}${r.stat ? ' · STAT ' + r.stat : ''}${r.mode ? ' · ' + r.mode : ''}`, `${BAD} — ติดพิกัดใบอนุญาต`);
         if(it.pmState !== 'ok') push(n, inv, 'ใบอนุญาต', it.hs_code, null, null, it.pmState === 'nohs' ? 'ไม่มี HS CODE' : it.pmState === 'wait' ? 'ยังไม่ได้ตรวจ' : 'โหลด MASTER พิกัดใบอนุญาตไม่สำเร็จ', `${NA} — ยังตรวจพิกัดใบอนุญาตไม่ได้`);
@@ -9378,12 +9424,12 @@ const BORG_CORE = (function(){
   // local028: F Description (Eng)2 = ว่างจริงทุกแถว · L COO = รหัสประเทศ 2 ตัว · R Stat · S Privilege · T Seq (MASTER HS CODE ระเบียนเดียว) · AA สิทธิประโยชน์ BOI = Y · AB BOI License No.
   // local034: รายการที่นำเข้า PLATE แล้ว (r.plate) → P TH Description · Q Tariff Code · W เลขที่ใบอนุญาต1 · X วันที่ออกใบอนุญาต ใช้ค่าจาก PLATE เท่านั้น (PLATE > MASTER > AI > INVOICE · ค่าที่ PLATE ไม่มี = เว้นว่าง ไม่เติมจากแหล่งอื่น)
   const mappingRow = (r, n) => ({ A:n, B:r.inv, C:r.date, D:r.part, E:r.description, F:null, G:r.qty, H:null, I:r.unit_price, J:r.amount, K:r.currency || null, L:r.coo_code || null, M:r.nw, N:r.gw, O:null,
-    P:r.plate ? r.plate.th || null : null, Q:r.plate ? r.plate.hs || null : r.hs_code || null,
+    P:r.plate ? r.plate.th || null : null, Q:r.plate ? r.plate.hs || null : null,   // local065: P / Q / V = PLATE เท่านั้น (ไม่เติมจาก Invoice)
     R:r.stat || null, S:r.priv || null, T:r.seqNo || null,
     /* local055: W เลขที่ใบอนุญาต1 · X วันที่ออกใบอนุญาต · Y หน่วยงานที่ออกใบอนุญาต · Z พีวิวใบอนุญาต = ข้อมูลใบอนุญาตของลูกค้า (r.lic) เท่านั้น — ไม่มีไฟล์ / จับคู่ไม่ได้ = ว่างทั้งชุด · แยกจาก BOI
      * AB BOI License No. = "<เลข BOI> ลว. DD.MM.YYYY": เลข + วันที่ BOI ของ PLATE (ถ้ามี) > ข้อความ BOI บนเอกสาร */
     /* local063: U สิทธิประโยชน์ BOI = Y · V BOI License No. (กฎเดิม) · W ใบขนอ้างอิง / X รายการที่ = ว่าง · Y เลขที่ใบอนุญาต1 / Z วันที่ออกใบอนุญาต / AA หน่วยงานที่ออกใบอนุญาต = ไฟล์ BOI EXCEL คอลัมน์ C / D / E (r.lic จาก applyBoi) · AB พีวิวใบอนุญาต */
-    U:'Y', V:(r.plate && r.plate.boi) || r.boi || null, W:null, X:null, Y:r.lic ? r.lic.no || null : null, Z:r.lic ? r.lic.date || null : null, AA:r.lic ? r.lic.agency || null : null, AB:r.lic ? r.lic.preview || null : null });
+    U:'Y', V:r.plate ? r.plate.boi || null : null, W:null, X:null, Y:r.lic ? r.lic.no || null : null, Z:r.lic ? r.lic.date || null : null, AA:r.lic ? r.lic.agency || null : null, AB:r.lic ? r.lic.preview || null : null });
   function buildWorkbook(XLSX, rows, invoices, issues, meta){
     const wb = XLSX.utils.book_new();
     const thin = { style:'thin' }, B = { top:thin, bottom:thin, left:thin, right:thin }, F = { name:'Tahoma', sz:11 };
@@ -9501,7 +9547,7 @@ const BORG_CORE = (function(){
       const v = {}; cols.forEach((k, i) => { if(k && v[k] === undefined) v[k] = c[i] == null ? '' : c[i]; });
       const rec = { line, g:g ? g.id : 0, sup:str(v.sup), part:str(v.part), inv:str(v.inv), qty:str(v.qty), desc:str(v.desc), th:str(v.th), hs:str(v.hs) };
       if(!rec.part && !rec.desc){ out.errors.push({ line, text:`แถวนี้ไม่มี Part No. / Description สำหรับจับคู่ — ข้ามแถว: ${joined.slice(0, 80)}` }); return; }
-      if(!rec.th && !rec.hs) return;
+      // local065: แถวที่มีตัวระบุสินค้าแต่ TH Description / Tariff Code ว่าง = นำเข้าเป็นค่าว่าง (ล้างค่าหลังยืนยัน) — ไม่ข้ามแถว
       out.rows.push(rec); });
     if(out.rows.some(r => !r.g)) out.errors.push({ line:0, text:'มีรายการที่ไม่อยู่ใต้บรรทัด "BOI no. … Date …" — เติมเฉพาะ TH Description / Tariff Code (ไม่เติมเลขที่ใบอนุญาต / วันที่)' });
     return out; }
@@ -9537,7 +9583,7 @@ const BORG_CORE = (function(){
     res.errors = (plate.errors || []).concat(res.errors);
     if(model.summary){ const R = model.report; model.summary.repOk = R.filter(e => e.st === OK).length; model.summary.repBad = R.filter(e => str(e.st).startsWith(BAD)).length; model.summary.repNa = R.filter(e => str(e.st).startsWith(NA)).length; model.summary.plateRows = res.rows; }
     return res; }
-  return { parseBoi, applyBoi, BOI_HEAD, plateDate, plateGrid, parsePlate, applyPlate, cooCode, boiFormat, fullReport, FHEAD, OK, BAD, NA, DASH, stKind, num, textNum, dimCbm, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, SHEAD, RHEAD, f2, f3, fq, noCmp };
+  return { applyMaster, pickMaster, qList, PRIV_ORDER, parseBoi, applyBoi, BOI_HEAD, plateDate, plateGrid, parsePlate, applyPlate, cooCode, boiFormat, fullReport, FHEAD, OK, BAD, NA, DASH, stKind, num, textNum, dimCbm, build, recheckTargets, buildWorkbook, patchXlsx, mappingRow, issuesFor, dateTh, dateSerial, HEAD, SHEAD, RHEAD, f2, f3, fq, noCmp };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
 </script>
@@ -9698,7 +9744,8 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
   function setState(s, msg){ E.state = s; E.stateMsg = msg || ''; if(onView()) renderStatus(); }
   const partsOf = doc => okFiles(doc).flatMap(f => (f.parts || []).filter(p => p.status === 'ok').map(p => ({ doc, file:f.id, fileName:f.name, model:'sonnet', abs:p.abs, result:p.result, filePages:f.pages })));
   /* ── local028: MASTER HS CODE / MASTER พิกัดใบอนุญาต — RPC อ่านอย่างเดียวเดิม (rpa_hs_lookup / rpa_pm_lookup) ด้วย Token จาก Login (njl_pm_tok) ── */
-  E.mx = E.mx || { key:null, busy:false, hs:null, pm:null };
+  // local065: แยกแคช MASTER HS CODE (คีย์ = Q จาก PLATE) กับ MASTER พิกัดใบอนุญาต (คีย์ = HS CODE ของ Invoice เดิม) · ผลของคำขอเก่าไม่เขียนทับชุดล่าสุด (เช็กคีย์ + ลำดับคำขอ)
+  E.mx = E.mx && 'hsKey' in E.mx ? E.mx : { hsKey:null, hsBusy:false, hs:null, hsSeq:0, pmKey:null, pmBusy:false, pm:null, pmSeq:0, busy:false };
   const pmTok = () => { try{ const t = JSON.parse(localStorage.getItem('njl_pm_tok') || 'null'); return t && t.exp > Date.now() ? t.token : null; } catch(e){ return null; } };
   async function mrpc(fn, args){ const t = pmTok(); if(!t) return { ok:false, err:'ไม่มีสิทธิ์ MASTER (กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่)' };
     try{ const { data, error } = await Promise.race([initSupabase().rpc(fn, { p_token:t, ...args }), new Promise((_, rj) => setTimeout(() => rj(new Error('MASTER ไม่ตอบภายในเวลาที่กำหนด (Timeout)')), 45000))]); if(error) return { ok:false, err:error.message || String(error) };
@@ -9706,17 +9753,23 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
       if(!(Number(data.total) > 0)) return { ok:false, err:'MASTER ว่าง (0 รายการ)' };
       return { ok:true, rows:data.rows || [], total:data.total }; }
     catch(e){ return { ok:false, err:(e && e.message) || 'เชื่อมต่อไม่ได้' }; } }
-  async function fetchMasters(ts){ const key = ts.join(','); if(E.mx.key === key && (E.mx.hs || E.mx.busy)) return;
-    E.mx = { key, busy:true, hs:null, pm:null }; if(!ts.length){ E.mx = { key, busy:false, hs:null, pm:null }; return; }
-    const [hs, pm] = await Promise.all([mrpc('rpa_hs_lookup', { p_hs:ts }), mrpc('rpa_pm_lookup', { p_tariff:ts })]);
-    if(E.mx.key !== key) return; E.mx = { key, busy:false, hs, pm }; rebuild(); }
+  const mxBusy = () => { E.mx.busy = !!(E.mx.hsBusy || E.mx.pmBusy); };
+  async function fetchMaster(kind, ts){ const K = kind + 'Key', B = kind + 'Busy', S = kind + 'Seq', key = ts.join(',');
+    if(E.mx[K] === key && (E.mx[kind] || E.mx[B])) return;
+    const seq = ++E.mx[S]; E.mx[K] = key; E.mx[kind] = null; E.mx[B] = !!ts.length; mxBusy(); if(!ts.length) return;
+    const res = await (kind === 'hs' ? mrpc('rpa_hs_lookup', { p_hs:ts }) : mrpc('rpa_pm_lookup', { p_tariff:ts }));
+    if(E.mx[S] !== seq || E.mx[K] !== key) return;   // คำขอเก่า — ทิ้ง
+    E.mx[kind] = res; E.mx[B] = false; mxBusy(); rebuild(); }
+  const mxFor = (kind, ts) => { const key = ts.join(','); if(E.mx[kind + 'Key'] === key && !E.mx[kind + 'Busy'] && E.mx[kind]) return E.mx[kind]; fetchMaster(kind, ts); return null; };
+  // ลำดับ: build (ผลอ่านเอกสาร) → applyPlate → hsList จาก Q → MASTER HS CODE → เลือกแถว 090 → 000 → R / S / T → รายงาน
+  function masterSync(){ if(!E.model) return; C.applyMaster(E.model, { hs:mxFor('hs', C.qList(E.model)), pm:E.mx.pmKey === E.model.pmList.join(',') ? E.mx.pm : null }); }
   async function waitMasters(){ const t0 = Date.now(); while(E.mx.busy && Date.now() - t0 < 30000) await sleep(100); }
   window.borgWaitMasters = waitMasters;
   // local034: PLATE ผูกกับชุดไฟล์ Invoice ที่กำลังทำงาน — เปลี่ยนชุดเอกสาร = ล้าง PLATE เดิม (ไม่ค้างข้ามชุด) · AI อ่านซ้ำ / MASTER โหลดใหม่ = นำ PLATE เดิมกลับเข้า MAPPING ทุกครั้ง (AI / MASTER เขียนทับไม่ได้)
   const invSig = () => okFiles('invoice').map(f => f.name + ':' + f.size).sort().join('|');
   function plateSync(){ const sig = invSig();
     if(E.plate){ if(!E.plate.sig) E.plate.sig = sig; else if(E.plate.sig !== sig){ E.plate = null; E.plateText = ''; say('เปลี่ยนชุด COMMERCIAL INVOICE — ล้างข้อมูล PLATE ชุดเดิมแล้ว', 'info'); } }
-    E.plateRes = E.plate && E.model ? C.applyPlate(E.model, E.plate.parsed) : null; renderPlateInfo(); boiSync(); }
+    E.plateRes = E.plate && E.model ? C.applyPlate(E.model, E.plate.parsed) : null; masterSync(); renderPlateInfo(); boiSync(); }
 
   /* ── local063: 3. BOI EXCEL — หลายไฟล์ · ลากวาง / เลือกไฟล์ .xlsx · ลบรายไฟล์ · คำนวณข้อมูลใบอนุญาตใหม่จากไฟล์ที่ยังแนบอยู่ทุกครั้ง (ไม่ค้างจากไฟล์เดิม) · ไม่เรียก AI ── */
   E.boi = E.boi || []; E.boiRes = E.boiRes || null;
@@ -9757,9 +9810,9 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     for(const d of ['invoice', 'packing']) for(const f of okFiles(d)) for(const p of (f.parts || [])) if(p.status === 'err')
       extra.push({ sev:'E', inv:'', item:'', topic:'AI อ่านไม่สำเร็จ', a:d === 'invoice' ? `${f.name} หน้า ${p.abs[0]}-${p.abs[p.abs.length - 1]}` : '', b:d === 'packing' ? `${f.name} หน้า ${p.abs[0]}-${p.abs[p.abs.length - 1]}` : '', diff:'', note:p.msg + ' — กด AI AUTO READ เพื่ออ่านเฉพาะช่วงนี้ใหม่', pages:[] });
     const A = inv.concat(E.opus.filter(p => p.doc === 'invoice')), B = pl.concat(E.opus.filter(p => p.doc === 'packing'));
-    E.model = C.build(A, B, extra, { hs:E.mx.hs, pm:E.mx.pm });
-    if(E.mx.key !== E.model.hsList.join(',')){ E.model = C.build(A, B, extra, {}); fetchMasters(E.model.hsList); }
-    plateSync();
+    E.model = C.build(A, B, extra, {});
+    const pm = mxFor('pm', E.model.pmList); if(pm) E.model = C.build(A, B, extra, { pm });   // MASTER พิกัดใบอนุญาต: คีย์ HS CODE ของ Invoice (คงเดิม)
+    plateSync();   // applyPlate → masterSync (MASTER HS CODE จาก Q)
     if(onView()){ renderSummary(); renderReport(); renderTable(); renderActions(); }
   }
   async function recheck(targets){
@@ -9942,19 +9995,19 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
           <h4>🔵 1. COMMERCIAL INVOICE PDF</h4>
           <label class="pick">📄 เลือกไฟล์ Invoice PDF
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="borgAdd('invoice',this.files);this.value=''"></label>
-          <div class="flist" id="bwInvList" style="max-height:260px;overflow-y:auto"></div>
+          <div class="flist" id="bwInvList"></div>
         </div>
         <div class="drop anca-upload-card" id="bwPlDrop">
           <h4>🟠 2. PACKING LIST PDF</h4>
           <label class="pick">📄 เลือกไฟล์ Packing List PDF
             <input type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="borgAdd('packing',this.files);this.value=''"></label>
-          <div class="flist" id="bwPlList" style="max-height:260px;overflow-y:auto"></div>
+          <div class="flist" id="bwPlList"></div>
         </div>
         <div class="drop anca-upload-card" id="bwBoiDrop">
           <h4>🟢 3. BOI EXCEL</h4>
           <label class="pick">📊 เลือกไฟล์ BOI Excel
             <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple style="display:none" onchange="borgBoiAdd(this.files);this.value=''"></label>
-          <div class="flist" id="bwBoiList" style="max-height:260px;overflow-y:auto"></div>
+          <div class="flist" id="bwBoiList"></div>
         </div>
       </div>
       <div class="actions" id="bwActions"></div>
@@ -9988,24 +10041,24 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
       ${p.budget ? `<span class="bw-chip ${p.budget.warn ? 'bad' : 'ok'}">งบ AI ${esc(p.budget.month)} · ใช้ ${fmtN(p.budget.total_usd, 2)} / ${fmtN(p.budget.stop_usd, 2)} USD · คงเหลือ ${fmtN(p.budget.left_usd, 2)} USD</span>` : ''}</div>`;
     el.innerHTML = `<div class="bw-authok">${head}<span class="bw-chip na bw-aimodel">AI: AUTO · Sonnet 5.5 อ่าน → Opus 5.5 ตรวจซ้ำเฉพาะจุด</span><button class="bw-link" onclick="borgToggleProbe()">${E.showProbe ? 'ซ่อนรายละเอียด' : 'รายละเอียดการเชื่อมต่อ'}</button><button class="bw-link" onclick="borgProbe(false)" ${E.probeBusy ? 'disabled' : ''}>ตรวจใหม่</button></div>${body}`;
   }
+  /* local064: ช่องแนบไฟล์แบบกะทัดรัด — 1 ไฟล์ = 1 บรรทัด "📎 ชื่อไฟล์… ✅ แนบแล้ว ×" · ซ่อนขนาดไฟล์ / จำนวนหน้า / AI อ่านแล้ว / Cache / ครบ / จำนวนรายการ BOI
+     "แนบแล้ว" = มีไฟล์แนบอยู่เท่านั้น · แนบ / อ่านไม่สำเร็จ = สถานะสั้นในแถวเดิม กดดูรายละเอียดได้ (borgFileErr) · ข้อมูลไฟล์ใน State ไม่เปลี่ยน */
+  const fileErrs = f => { if(f.error) return { label:'ใช้ไม่ได้', list:[f.error] };
+    const er = (f.parts || []).filter(p => p.status === 'err'); return er.length ? { label:'อ่านไม่สำเร็จ', list:er.map(p => `หน้า ${p.abs[0]}${p.abs.length > 1 ? '-' + p.abs[p.abs.length - 1] : ''}: ${p.msg || 'AI อ่านไม่สำเร็จ'}`) } : null; };
+  const fileRow = (kind, f, icon, delCall) => { const e = fileErrs(f);
+    const st = e ? `<button type="button" class="bw-fst err" title="กดดูรายละเอียดข้อผิดพลาด" onclick="borgFileErr('${kind}',${f.id})">⚠️ ${e.label}</button>` : '<span class="bw-fst ok">✅ แนบแล้ว</span>';
+    return `<div class="frow bw-frow${e ? ' bad' : ''}"><span class="fn" title="${esc(f.name)}">📎 ${esc(f.name)}</span>${st}<button class="del" title="ลบไฟล์นี้" onclick="${delCall}">✕</button></div>`; };
+  const fileCount = list => list.length ? `<div class="bw-fcount">แนบแล้ว <b>${list.length}</b> ไฟล์</div>` : '';
+  window.borgFileErr = function(kind, id){ const f = kind === 'boi' ? (E.boi || []).find(x => x.id === id) : (E.files[kind] || []).find(x => x.id === id); const e = f && fileErrs(f); if(!e) return;
+    document.getElementById('modalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(680px,94vw)">
+      <div class="mh"><h3>⚠️ ${esc(e.label)} — ${esc(f.name)}</h3><button class="btn btn-ghost" onclick="closeModal()">✕</button></div>
+      <div class="mb"><ul class="bw-msglist">${e.list.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>
+      <div class="mf"><button class="btn btn-ghost" onclick="closeModal()">ปิด</button></div></div></div>`; };
   function renderFiles(){
     for(const doc of ['invoice', 'packing']){ const el = $(doc === 'invoice' ? 'bwInvList' : 'bwPlList'); if(!el) continue;
-      const list = E.files[doc];
-      el.innerHTML = (list.length ? `<div class="bw-fcount">ทั้งหมด <b>${list.length}</b> ไฟล์ · ${list.reduce((a, f) => a + (f.pages || 0), 0)} หน้า</div>` : '') + list.map(f => {
-        let st;
-        if(f.error) st = `<span class="ferr">ใช้ไม่ได้: ${esc(f.error)}</span>`;
-        else if(!f.pages) st = 'กำลังเปิดไฟล์...';
-        else if(!f.parts) st = `<b>${f.pages}</b> หน้า · รอ AI`;
-        else { const ok = f.parts.filter(p => p.status === 'ok'), er = f.parts.filter(p => p.status === 'err'), run = f.parts.filter(p => p.status === 'run');
-          const pg = ok.reduce((a, p) => a + p.abs.length, 0);
-          st = `<b>${f.pages}</b> หน้า · AI อ่านแล้ว <b>${pg}/${f.pages}</b> หน้า` + (ok.some(p => p.cached) ? ` · Cache ${ok.filter(p => p.cached).length} ช่วง` : '') + (run.length ? ` · กำลังอ่าน ${run.length} ช่วง` : '')
-            + (er.length ? ` · <span class="ferr">ไม่สำเร็จ ${er.length} ช่วง (หน้า ${er.map(p => p.abs[0] + '-' + p.abs[p.abs.length - 1]).join(', ')}): ${esc(er[0].msg)}</span>` : (pg === f.pages ? ' · <span class="fok">ครบ</span>' : '')); }
-        return `<div class="frow"><span class="fn" title="${esc(f.name)}">📄 ${esc(f.name)}</span><span class="fmeta">${fmtBytes(f.size)} · ${st}</span><button class="del" title="ลบไฟล์นี้" onclick="borgDel('${doc}',${f.id})">✕</button></div>`; }).join('');
-    }
-    const bl = $('bwBoiList'); if(bl){ const list = E.boi || [], used = E.boiRes && E.boiRes.used;   // local063: รายการไฟล์ BOI EXCEL
-      bl.innerHTML = (list.length ? `<div class="bw-fcount">ทั้งหมด <b>${list.length}</b> ไฟล์ · ${list.reduce((a, f) => a + ((f.rows || []).length), 0)} รายการ</div>` : '') + list.map(f => {
-        const st = f.error ? `<span class="ferr">ใช้ไม่ได้: ${esc(f.error)}</span>` : !f.rows ? 'กำลังเปิดไฟล์...' : `<b>${f.rows.length}</b> รายการ BOI` + (used && E.model && E.model.rows.length ? ` · เข้า MAPPING <b>${E.model.rows.filter(r => r.lic && String(r.lic.src).startsWith(f.name + ' ')).length}</b>` : '');
-        return `<div class="frow"><span class="fn" title="${esc(f.name)}">📊 ${esc(f.name)}</span><span class="fmeta">${fmtBytes(f.size)} · ${st}</span><button class="del" title="ลบไฟล์นี้" onclick="borgBoiDel(${f.id})">✕</button></div>`; }).join(''); }
+      const list = E.files[doc]; el.innerHTML = fileCount(list) + list.map(f => fileRow(doc, f, '📎', `borgDel('${doc}',${f.id})`)).join(''); }
+    const bl = $('bwBoiList'); if(bl){ const list = E.boi || [];   // local063: รายการไฟล์ BOI EXCEL
+      bl.innerHTML = fileCount(list) + list.map(f => fileRow('boi', f, '📎', `borgBoiDel(${f.id})`)).join(''); }
   }
   function renderActions(){
     const el = $('bwActions'); if(!el) return;
@@ -10100,7 +10153,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
     const v3 = v => v == null ? '<span class="bw-na">—</span>' : fmtN(v, 3);
     tb.innerHTML = rows.map((r, i) => `<tr class="bw-${r.status}">
       <td>${i + 1}</td><td>${esc(r.inv)}</td><td class="bw-code">${esc(r.part)}</td><td>${esc(r.description)}</td><td class="bw-code">${esc(r.hs_code)}</td>
-      ${r.plate ? `<td class="bw-pl">${esc(r.plate.th)}</td><td class="bw-code bw-pl">${esc(r.plate.hs)}</td>` : `<td></td><td class="bw-code">${esc(r.hs_code)}</td>`}${(m => `<td class="bw-code">${esc(m.L || '')}</td><td class="bw-code">${esc(m.U || '')}</td><td class="bw-code${r.plate && r.plate.boi ? ' bw-pl' : ''}">${esc(m.V || '')}</td><td class="bw-code">${esc(m.Y || '')}</td><td class="bw-code">${esc(m.Z || '')}</td><td>${esc(m.AA || '')}</td><td class="bw-code">${esc(m.AB || '')}</td>`)(C.mappingRow(r, 0))}<td class="bw-code">${esc(r.order)}</td>
+      ${(m => `<td class="bw-pl">${esc(m.P || '')}</td><td class="bw-code bw-pl">${esc(m.Q || '')}</td><td class="bw-code">${esc(m.L || '')}</td><td class="bw-code">${esc(m.U || '')}</td><td class="bw-code${r.plate && r.plate.boi ? ' bw-pl' : ''}">${esc(m.V || '')}</td><td class="bw-code">${esc(m.Y || '')}</td><td class="bw-code">${esc(m.Z || '')}</td><td>${esc(m.AA || '')}</td><td class="bw-code">${esc(m.AB || '')}</td>`)(C.mappingRow(r, 0))}<td class="bw-code">${esc(r.order)}</td>
       <td class="r">${r.qty == null ? '<span class="bw-na">—</span>' : fmtN(r.qty, Number.isInteger(r.qty) ? 0 : 3)} ${esc(r.unit || '')}</td>
       <td class="r">${r.unit_price == null ? '<span class="bw-na">—</span>' : fmtN(r.unit_price, 2)}</td><td class="r">${r.amount == null ? '<span class="bw-na">—</span>' : fmtN(r.amount, 2)} ${esc(r.currency || '')}</td>
       <td class="r">${v3(r.nw)}</td><td class="r">${v3(r.gw)}</td>
