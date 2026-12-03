@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local067</div>
+<div id="njDeployVer">Deploy github local068</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -12271,12 +12271,18 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       //   ถูก = ทั้งสองแหล่งพบ Sequence ค่าเดียวและตรงกัน (แม้ NETBAY ว่าง) · แหล่งใดว่าง / ไม่ตรง / หลาย Sequence ที่ระบุค่าไม่ได้ = ผิด · ทั้งสองว่าง = ผิด (ตรวจไม่ได้)
       //   NETBAY (ค่าต้นฉบับ) แสดงเป็นข้อมูลประกอบเท่านั้น — ไม่ใช้ตัดสิน · ไม่สร้าง ERROR จาก NETBAY ว่าง
       const finalSeq = dig(f(i, 'seq')), nbSeq = dig(o(i, 'seq')), s1 = sSeq.length === 1 ? sSeq[0] : '', h1 = !mNA && hSeq.length === 1 ? hSeq[0] : '';
+      // local068: สาเหตุจริงราย Item เมื่อ StatMaster ไม่พบ — Stat / Privilege ไม่ตรง (TARIFF มีใน StatMaster) · Invoice ไม่ตรง (Key อยู่ใน StatMaster ของ Invoice อื่น — ไม่นำมาใช้) · ไม่พบ TARIFF
+      //   MASTER HS CODE มีค่า แต่ StatMaster ว่าง = ไม่เติม AA จาก MASTER (แจ้งค่าใน MASTER ให้แก้ที่ StatMaster ของ CIPL)
+      const seqOther = !stat || sSeq.length || !SI ? [] : [...SI.values()].filter(e => e !== stat && e.files.length && e.seq.has(key)).map(e => e.inv);
+      const seqSmCause = !stat ? 'StatMaster: ' + (sWhy || NF) : sKeys.length ? `StatMaster ไม่พบ Key ${t}+${sc}+${pv} — TARIFF นี้ใน StatMaster มีเฉพาะ Stat / Privilege ${uniq(sKeys.map(k => { const [, a2, b2] = k.split('|'); return `${a2}/${b2} → ${[...stat.seq.get(k)].join('/')}`; })).join(' , ')}`
+        : seqOther.length ? `Invoice ไม่ตรง — Key ${t}+${sc}+${pv} อยู่ใน StatMaster ของ Invoice ${seqOther.join(', ')} (ไม่ใช้ของ Invoice อื่น)` : `StatMaster ของ Invoice นี้ไม่มี TARIFF ${t}`;
+      const seqMasterNote = !mNA && hSeq.length ? ` · MASTER HS CODE มี ${hSeq.join(' / ')}${hSeq.length > 1 ? ' (หลายค่า)' : ''} — ไม่นำมาเติม Tariff Sequence (ต้องแก้ SHEET StatMaster ใน CIPL)` : '';
       const seqOk = !!stat && !!s1 && !!h1 && s1 === h1, sBad = !s1 || (h1 && s1 !== h1), hBad = !h1 || (s1 && s1 !== h1);
       E('Sequence', { nb:show(nbSeq), stat:!stat ? sNF : sSeq.length ? sSeq.join(' / ') + (sSeq.length > 1 ? ' (หลายค่า)' : '') : NF,
         mhs:mNA || (hSeq.length ? hSeq.join(' / ') + (hSeq.length > 1 ? ' (พบหลาย Sequence)' : '') : NF), ok:seqOk,
         src:seqOk ? [] : [...(sBad ? ['StatMaster'] : []), ...(hBad ? ['MASTER HS CODE'] : [])],
-        why:seqOk ? '' : !stat && sWhy ? 'StatMaster: ' + sWhy : mNA ? hWhy : !sSeq.length && !hSeq.length ? 'StatMaster และ MASTER HS CODE ไม่พบ TARIFF + STAT + PRIVILEGE นี้ — ตรวจสอบไม่ได้'
-          : !sSeq.length ? 'StatMaster ไม่พบ TARIFF + STAT + PRIVILEGE นี้' : !hSeq.length ? 'MASTER HS CODE ไม่พบ TARIFF + STAT + PRIVILEGE นี้'
+        why:seqOk ? '' : !stat && sWhy ? 'StatMaster: ' + sWhy + seqMasterNote : mNA ? hWhy : !sSeq.length && !hSeq.length ? `${seqSmCause} · MASTER HS CODE ไม่พบ ${t}+${sc}+${pv} — ตรวจสอบไม่ได้`
+          : !sSeq.length ? seqSmCause + seqMasterNote : !hSeq.length ? `MASTER HS CODE ไม่พบ ${t}+${sc}+${pv} (StatMaster = ${sSeq.join(' / ')})`
           : sSeq.length > 1 ? 'StatMaster มีหลาย Sequence — ระบุค่าที่ถูกต้องไม่ได้' : hSeq.length > 1 ? 'MASTER HS CODE พบหลาย Sequence — ระบุค่าที่ถูกต้องไม่ได้' : 'Sequence ของ StatMaster ไม่ตรงกับ MASTER HS CODE' });
       // DUTY RATE: เปรียบเทียบเมื่อ NETBAY มี Import Tariff (AB) · ไม่มีค่าใน NETBAY = ไม่มีข้อมูลเปรียบเทียบ (ไม่สร้างข้อผิดพลาด) · แสดงอัตราจาก MASTER ตาม Key + Sequence
       const impV = cImp >= 0 && orig[i][cImp] ? orig[i][cImp].v : null, duty = uniq(hRows.filter(r => r.stat_code === sc && r.privilege_code === pv && r.seq === finalSeq).map(r => r.duty_rate));
