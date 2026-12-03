@@ -641,7 +641,7 @@ body.legacy-active .content-area { display: none !important; }
 <!-- ═══ DEPLOY VERSION (ศูนย์กลาง · จุดเดียวทั้งไฟล์) — ทุก Release แก้เฉพาะค่า NJL_DEPLOY_VERSION บรรทัดเดียว ═══ -->
 <div id="njl-deploy-version" style="position:fixed;top:3px;right:6px;z-index:10050;pointer-events:none;font:700 10px/1.2 'Courier New',monospace;color:#3fb950;background:rgba(13,17,23,.78);border:1px solid rgba(63,185,80,.55);border-radius:4px;padding:2px 6px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
-var NJL_DEPLOY_VERSION = 'local149';
+var NJL_DEPLOY_VERSION = 'local150';
 (function(){
   var CUR = NJL_DEPLOY_VERSION, el = document.getElementById('njl-deploy-version');
   function show(txt, warn){
@@ -1610,9 +1610,9 @@ var NJL_DEPLOY_VERSION = 'local149';
       <div>
         <div class="page-title">Electrolux P DOM</div>
         <div class="page-sub">อัพโหลด 4 ไฟล์ → กด MAPPING → VALIDATION → Export (ตั้งชื่อไฟล์ด้วยเลข INVOICE แรก)</div>
-            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local149</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
+            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local150</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
       </div>
-      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local149</div>
+      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local150</div>
     </div>
 
     <div id="epdom-err" style="display:none;border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:14px;line-height:1.6"></div>
@@ -17407,6 +17407,25 @@ function _pdBuild(inv, ct, pl, master, fix){
             } else if(eq.length && eqDn.length===1){
               eq[0].left=0;
               plan=[{dn:eq[0].dn, qty:r.qty, src:'TH Sales แถว '+eq[0].srcRow+' (QTY ตรง · DN เดียว)'}];
+            } else if(eq.length>1 && (function(){
+                /* local150: หลาย DN ที่ QTY ตรงเท่ากัน — ถ้าทุกตัวเลือกให้ผลเหมือนกันทุกประการ
+                   (CT: Entry + Line เดียวกัน ไม่ต้อง SPLIT · PL: NW ต่อหน่วยเท่ากัน มียอดพอ) → ผลไม่ขึ้นกับการเลือก จึงจัดสรรได้
+                   ผลต่างกันแม้แต่ค่าเดียว → คงเป็น AMBIGUOUS ตามเดิม (ห้ามเลือก DN แรก) */
+                const outcome=function(dn){
+                  const C=ctIdx.get(dn+'\u0001'+r.part)||[];
+                  const c=C.find(function(x){ return x.rem!=null && x.rem>EPS && Math.abs(x.rem-r.qty)<=EPS; }) || C.find(function(x){ return x.rem!=null && x.rem>EPS; });
+                  if(!c || c.rem<r.qty-EPS || !c.entry || !c.line) return null;
+                  const pg=plIdx.get(r.part+'\u0001'+r.sd+'\u0001'+dn)||[];
+                  const p=pg.find(function(x){ return x.qty!=null && (x.qty-x._alloc)>EPS; });
+                  if(!p || (p.qty-p._alloc)<r.qty-EPS || p.nw==null) return null;
+                  return c.entry+'\u0001'+c.line+'\u0001'+r6(p.nw);
+                };
+                const outs=eq.map(function(x){ return outcome(x.dn); });
+                return outs[0]!=null && outs.every(function(o){ return o===outs[0]; });
+              })()){
+              eq[0].left=0;
+              plan=[{dn:eq[0].dn, qty:r.qty, src:'TH Sales แถว '+eq[0].srcRow+' (หลาย DN ผลเหมือนกันทุกตัวเลือก)'}];
+              issue('WARNING','MULTI_DN',r,'DELIVERY NO.','พบหลาย Delivery No. ('+eqDn.join(', ')+') QTY ตรงกันทุกตัว · ทุกตัวเลือกให้ Entry / Line / NW เหมือนกัน → ใช้ '+eq[0].dn+' (ไม่กระทบผลลัพธ์)');
             } else if(!eq.length && Math.abs(sumFree-r.qty)<=EPS){
               plan=free.map(function(x){ const q=x.left; x.left=0; return {dn:x.dn, qty:q, src:'TH Sales แถว '+x.srcRow}; });
               issue('WARNING','MULTI_DN',r,'DELIVERY NO.','หลาย Delivery No. ตาม TH Sales Invoice → '+plan.map(function(g){return g.dn+' (QTY '+r6(g.qty)+')';}).join(', '));
