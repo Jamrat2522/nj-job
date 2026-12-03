@@ -18,6 +18,7 @@ var IC = {
   bin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg>',
   file: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>',
   clip: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>',
+  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',   /* V.949 */
   ok: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>'
 };
 export function err725(e) {
@@ -30,6 +31,10 @@ export function err725(e) {
   if (/NJACC_ADV701_STATE|NJACC_ADV701_NOT_APPROVED|NJACC_ADV701_ALL_PAID/.test(m)) return "สถานะคำขอเปลี่ยนไปแล้ว — โหลดข้อมูลล่าสุด";
   if (/NJACC_ADV701_SLIP_NOT_FOUND|NJACC_ADV701_SLIP_INVALID/.test(m)) return "ไฟล์สลิปไม่ถูกต้อง / อัปโหลดไม่สำเร็จ — กรุณาลองใหม่";
   if (/NJACC_ADV701_ITEM_INVALID/.test(m)) return "รายการไม่ถูกต้อง — โหลดข้อมูลล่าสุด";
+  if (/NJACC_ADV949_NO_SLIP/.test(m)) return "รายการนี้ไม่มีสลิปแล้ว — โหลดข้อมูลล่าสุด";   /* V.949 */
+  if (/NJACC_ADV949_SLIP_CHANGED/.test(m)) return "สลิปถูกเปลี่ยนจากหน้าจออื่นแล้ว — โหลดข้อมูลล่าสุด";
+  if (/NJACC_ADV949_NOT_PAID/.test(m)) return "รายการนี้ยังไม่ได้ยืนยันจ่าย — โหลดข้อมูลล่าสุด";
+  if (/njacc_adv949_/.test(m) && /(does not exist|Could not find|schema cache|42883|PGRST202)/i.test(m)) return "ระบบแก้ไข / ลบสลิปยังไม่พร้อม (ยังไม่ได้รัน RUN-948)";
   if (/NJACC_JOB_CANCELED/.test(m)) return "JOB ถูกยกเลิกแล้ว — ทำรายการต่อไม่ได้";
   if (/NJACC_FORBIDDEN/.test(m)) return "ไม่มีสิทธิ์ดู JOB นี้";
   if (/njacc_adv725_|PGRST202|42883|schema cache/i.test(m) && /(does not exist|Could not find|schema cache|42883|PGRST202)/i.test(m)) return "ระบบแนบ / ลบสลิปล่วงหน้ายังไม่พร้อม (ยังไม่ได้รัน RUN-725)";
@@ -52,7 +57,8 @@ export function cell725(r, n) {
   return '<div class="a725-fr"><i>' + IC.file + '</i><span title="' + esc(d.name) + '">' + esc(d.name) + " <small>(" + esc(kb(d.size)) + ")</small></span>" +
     '<button type="button" class="a725-fb" data-s725="v"' + a + ">" + IC.eye + "ดูไฟล์</button>" +
     '<button type="button" class="a725-fb" data-s725="d"' + a + ">" + IC.dl + "ดาวน์โหลด</button>" +
-    (can ? '<button type="button" class="a725-fb x" data-s725="x"' + a + ' title="ลบไฟล์" aria-label="ลบไฟล์">' + IC.bin + "ลบไฟล์</button>" : "") + "</div>" +
+    (can && r.status === "APPROVED" ? '<label class="a725-fb e" title="แก้ไข/เปลี่ยนไฟล์">' + IC.edit + 'แก้ไข/เปลี่ยนไฟล์<input type="file" data-s949f="d"' + a + ' data-jn="' + esc(r.job_no || "") + '" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" hidden></label>' : "") +   /* V.949 */
+    (can ? '<button type="button" class="a725-fb x" data-s725="x"' + a + ' title="ลบไฟล์" aria-label="ลบไฟล์">' + IC.bin + "ลบไฟล์</button>" : "") + "</div>" + '<div class="ca24-s9" data-s949st hidden></div>' +
     '<div class="a725-fm">แนบล่วงหน้าโดย ' + esc(d.uploaded_by || "-") + " · " + esc(dtm(d.uploaded_at)) + " · ยังไม่ใช่การยืนยันจ่ายเงิน</div>";
 }
 async function openFile(path, name, dl, b) {
@@ -90,11 +96,62 @@ async function delSlip(req, job, n, b) {
     fire(req, job, "del", n);
   } catch (e) { b && (b.disabled = !1); toast(err725(e), "err"); M && M.req === req && M.msg(err725(e), "e"); if (/NOT_FOUND|LOCKED|STATE/.test(String(e && e.message))) { await slips725(req); fire(req, job, "reload", n); } }
 }
+/* ═══ V.949 (RUN-948) · สลิปโอนเงินประจำรายการ (อนุมัติแล้ว / จ่ายเงินแล้ว · SUPER_ADMIN ตรวจที่ Server)
+   ✏️ แก้ไข/เปลี่ยนไฟล์ · + แนบสลิปใหม่ : อัปโหลดไฟล์ใหม่ (path ใหม่ · ไม่ทับไฟล์เดิม) → njacc_adv949_slip_set · สำเร็จแล้วจึงแทนที่ · ล้มเหลว = ไฟล์เดิมยังใช้งานได้
+   🗑 ลบไฟล์ : หน้าต่างยืนยัน (ชื่อไฟล์ + รายการเงินสำรองจ่าย) → njacc_adv949_slip_del (เฉพาะรายการนั้น · คงยอด / วันที่ / ผู้จ่าย / สถานะ)
+   สำเร็จ = แจ้ง njacc:slip725 (act s949) → หน้าจอโหลดข้อมูลล่าสุดจาก Server ═══ */
+var B949 = {};
+function box949(el) { return el && el.closest && (el.closest(".ca24-slip") || el.closest(".c2") || el.parentElement); }
+function lock949(el, on, t, k) {
+  var bx = box949(el); if (!bx) return;
+  bx.querySelectorAll("[data-s949],[data-s949f],[data-s725],[data-slipv],[data-slipd]").forEach(function (x) { var l = x.tagName === "INPUT" ? x.closest("label") : x; if (x.tagName === "INPUT") x.disabled = !!on; else x.disabled = !!on; l && l.classList.toggle("dis", !!on); });
+  var st = bx.querySelector("[data-s949st]"); if (st) { st.hidden = !t; st.textContent = t || ""; st.className = "ca24-s9" + (k ? " " + k : ""); }
+}
+async function up949(fi) {
+  var req = fi.getAttribute("data-r"), job = fi.getAttribute("data-j"), n = Number(fi.getAttribute("data-n")), md = fi.getAttribute("data-s949f"), f = fi.files && fi.files[0], key = req + ":" + n;
+  fi.value = ""; if (!f || !req || !job || !n || B949[key]) return;
+  var ty = String(f.type || "").toLowerCase(), ex = (String(f.name || "").split(".").pop() || "").toLowerCase();
+  if (!/^(image\/jpeg|image\/png|application\/pdf)$/.test(ty) || !/^(jpe?g|png|pdf)$/.test(ex)) { toast("รองรับเฉพาะไฟล์ JPG / PNG / PDF", "err"); lock949(fi, !1, "รองรับเฉพาะไฟล์ JPG / PNG / PDF", "e"); return; }
+  if (f.size > MAXF) { toast("ไฟล์ใหญ่เกิน 5 MB", "err"); lock949(fi, !1, "ไฟล์ใหญ่เกิน 5 MB", "e"); return; }
+  B949[key] = 1; lock949(fi, !0, "กำลังอัปโหลด : " + f.name + " …");
+  var ext = ty === "application/pdf" ? "pdf" : ty === "image/png" ? "png" : "jpg", path = job + "/" + req + "/" + n + "-" + rnd() + "." + ext;
+  try {
+    var u = await SB().storage.from(BK).upload(path, f, { contentType: ty, upsert: !1, cacheControl: "3600" });
+    if (u.error) throw u.error;
+    await RPC("njacc_adv949_slip_set", { p: { req_id: req, item_no: n, slip_path: path, slip_name: String(f.name || "").slice(0, 150) } });
+    delete B949[key];
+    if (md === "d") await slips725(req);
+    toast((md === "a" ? "แนบสลิปใหม่" : "เปลี่ยนไฟล์สลิป") + "รายการที่ " + n + " แล้ว : " + f.name, "ok");
+    fire(req, job, "s949", n);
+  } catch (e) {
+    delete B949[key]; var t = err725(e);
+    toast(t, "err"); lock949(fi, !1, (md === "a" ? "แนบสลิปไม่สำเร็จ" : "เปลี่ยนไฟล์ไม่สำเร็จ — ไฟล์เดิมยังใช้งานได้") + " · " + t, "e");
+    if (/NO_SLIP|SLIP_CHANGED|NOT_PAID|STATE|NOT_FOUND|CANCELED/.test(String(e && e.message))) { if (md === "d") await slips725(req); fire(req, job, "s949", n); }
+  }
+}
+async function del949(b) {
+  var req = b.getAttribute("data-r"), job = b.getAttribute("data-j"), n = Number(b.getAttribute("data-n")), nm = b.getAttribute("data-nm") || "-", key = req + ":" + n;
+  if (!req || !n || B949[key]) return;
+  var ok = await ask725("ลบไฟล์สลิปโอนเงิน", "ลบไฟล์ <b>" + esc(nm) + "</b><br>ของ <b>รายการที่ " + n + " : " + esc(b.getAttribute("data-it") || "-") + "</b>" + (b.getAttribute("data-jn") ? " · JOB " + esc(b.getAttribute("data-jn")) : "") +
+    " ?<small>ลบเฉพาะสลิปของรายการนี้ · สถานะอนุมัติ / จ่ายเงินแล้ว ยอดเงิน วันที่จ่าย ผู้จ่าย คงเดิม · สลิปรายการอื่นและเอกสารเพิ่มเติมไม่กระทบ · แนบสลิปใหม่ได้ภายหลัง</small>", "ยืนยันลบไฟล์");
+  if (!ok) return;
+  B949[key] = 1; lock949(b, !0, "กำลังลบไฟล์ : " + nm + " …");
+  try {
+    await RPC("njacc_adv949_slip_del", { p: { req_id: req, item_no: n, slip_path: b.getAttribute("data-p") || null } });
+    delete B949[key]; toast("ลบไฟล์สลิปรายการที่ " + n + " แล้ว", "ok"); fire(req, job, "s949", n);
+  } catch (e) {
+    delete B949[key]; var t = err725(e); toast(t, "err"); lock949(b, !1, "ลบไฟล์ไม่สำเร็จ · " + t, "e");
+    if (/NO_SLIP|SLIP_CHANGED|NOT_PAID|STATE|CANCELED/.test(String(e && e.message))) fire(req, job, "s949", n);
+  }
+}
 function fire(req, job, act, n) { try { window.dispatchEvent(new CustomEvent("njacc:slip725", { detail: { req_id: req, job_id: job, act: act, item_no: n } })); } catch (e) {} }
 var BOUND = !1;
 function bind() {
   if (BOUND) return; BOUND = !0;
+  document.addEventListener("change", function (e) { var fi = e.target; if (fi && fi.matches && fi.matches("input[data-s949f]")) { e.stopPropagation(); up949(fi); } }, !0);   /* V.949 */
   document.addEventListener("click", function (e) {
+    var x9 = e.target && e.target.closest && e.target.closest("[data-s949]"); if (x9) { e.stopPropagation(); if (!x9.disabled) del949(x9); return; }   /* V.949 */
+    var l9 = e.target && e.target.closest && e.target.closest("label"); if (l9 && l9.querySelector("input[data-s949f]")) { e.stopPropagation(); return; }   /* V.949 : เลือกไฟล์ (ไม่ส่งต่อให้ตัวจัดการคลิกของหน้าต่าง) */
     var b = e.target && e.target.closest && e.target.closest("[data-s725]"); if (!b || b.disabled) return;
     e.stopPropagation();
     var req = b.getAttribute("data-r"), n = Number(b.getAttribute("data-n")), a = b.getAttribute("data-s725"), d = draft725(req, n);
@@ -210,7 +267,8 @@ export function css725() {
     ".a725-fr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.a725-fr>i{display:flex;color:#dc2626}.a725-fr>span{flex:1 1 110px;min-width:0;border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:5px 8px;overflow-wrap:anywhere;font-style:italic}",
     ".a725-fr small{color:#64748b;font-style:normal}.a725-fm{color:#64748b;font-size:11.5px;margin-top:4px}",
     ".a725-fb{min-height:32px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:12.5px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-family:inherit;white-space:nowrap}",
-    ".a725-fb.x{border-color:#fecaca;background:#fef2f2;color:#dc2626}.a725-fb:disabled{opacity:.55;cursor:not-allowed}",
+    ".a725-fb.x{border-color:#fecaca;background:#fef2f2;color:#dc2626}.a725-fb:disabled{opacity:.55;cursor:not-allowed}.a725-fb.e{border-color:#fde68a;background:#fffbeb;color:#b45309}.a725-fb.dis{opacity:.55;pointer-events:none}",   /* V.949 */
+    ".ca24-s9{margin-top:6px;font-size:12px;font-weight:600;color:#4338ca;overflow-wrap:anywhere}.ca24-s9.e{color:#b91c1c}",
     ".a725-no{color:#64748b;margin:0 0 6px}.a725-up{color:#4338ca;font-weight:600}.a725-hint{display:block;color:#64748b;font-size:11.5px;margin-top:4px}",
     ".a725-at{min-height:34px;border-radius:8px;border:1px solid #7c3aed;background:#7c3aed;color:#fff;font-weight:700;font-size:13px;padding:0 12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}",
     ".a725-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid #e2e8f0;background:#f8fafc;flex:none;flex-wrap:wrap}",

@@ -13,7 +13,7 @@ var LB = {
   UNPOST_INVOICE: "UNPOST INVOICE ADV", UNPOST_TO_DRAFT: "UNPOST INVOICE ADV", VOID_INVOICE: "VOID INVOICE ADV", EDIT_INVOICE_DATE: "แก้วันที่ INVOICE ADV", RESET_INVOICE_NO: "รีเซ็ตเลข INVOICE ADV",
   ADV705_AUTO_CLOSE: "ปิดงานอัตโนมัติ (CASH ADVANCE จ่ายครบ) → ส่ง ACCOUNTING", ADV705_AUTO_CLOSE_FAIL: "ปิดงานอัตโนมัติไม่สำเร็จ",
   ADV716_DOC_ADD: "แนบเอกสารเพิ่มเติม",   /* V.716 */
-  JOB_NO_REUSE738: "ออกเลข JOB (ใช้เลขที่คืนจากงานที่ลบ)", ADV737_RESUBMIT: "ส่งคำขออนุมัติใหม่ (รอบก่อนไม่อนุมัติ)", ADV737_REOPEN: "เปิดงานกลับ (ส่งคำขออนุมัติใหม่)", ADV737_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังอนุมัติ)", ADV739_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังจ่ายเงิน + สลิปครบ)", DUP946_POST: "POST ข้อมูลซ้ำ (ระบุเหตุผล)"   /* V.947 */   /* V.737 */
+  JOB_NO_REUSE738: "ออกเลข JOB (ใช้เลขที่คืนจากงานที่ลบ)", ADV737_RESUBMIT: "ส่งคำขออนุมัติใหม่ (รอบก่อนไม่อนุมัติ)", ADV737_REOPEN: "เปิดงานกลับ (ส่งคำขออนุมัติใหม่)", ADV737_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังอนุมัติ)", ADV739_AUTO_POST: "AUTO POST + ออกเลข JOB AD (หลังจ่ายเงิน + สลิปครบ)", DUP946_POST: "POST ข้อมูลซ้ำ (ระบุเหตุผล)", ADV949_SLIP_REPLACE: "เปลี่ยนไฟล์สลิปโอนเงิน", ADV949_SLIP_DEL: "ลบไฟล์สลิปโอนเงิน", ADV949_SLIP_ADD: "แนบสลิปโอนเงินใหม่"   /* V.949 */   /* V.947 */   /* V.737 */
 };
 var ACC = /^(SAVE_INVOICE_DRAFT|ISSUE_INVOICE_NO_ON_SAVE|POST_DRAFT_INVOICE|POST_INVOICE|UNPOST_INVOICE|UNPOST_TO_DRAFT|VOID_INVOICE|EDIT_INVOICE_DATE|RESET_INVOICE_NO|ACC_HANDOFF|ACC_REOPEN|ADVANCE_PAY|ADVANCE_UNPAY)$/;
 var OPEN = new Map();
@@ -87,6 +87,8 @@ function docMain(tl, r) {
   var auto737 = tl.some(function (e) { return e.action === "ADV737_AUTO_POST"; });   /* V.737 : ออกเลขอัตโนมัติหลังอนุมัติ = แสดงหลังเหตุการณ์อนุมัติ */
   var auto739 = tl.some(function (e) { return e.action === "ADV739_AUTO_POST"; });   /* V.739 : ออกเลขอัตโนมัติหลังจ่ายครบ = แสดงหลังการจ่ายรายการสุดท้าย */
   ad && out.push({ at: auto739 && r && r.paid_at && tms(r.paid_at) >= tms(ad.at) ? new Date(tms(r.paid_at) + 1).toISOString() : auto737 && r && r.approved_at && tms(r.approved_at) >= tms(ad.at) ? new Date(tms(r.approved_at) + 1).toISOString() : ad.at, t: auto739 || auto737 ? "AUTO POST + ออกเลข JOB AD" : "ออกเลข AD", c: "g", by: ad.by, s: String((ad.detail || {}).job_no || "") });
+  tl.forEach(function (e) { var a9 = { ADV949_SLIP_REPLACE: ["เปลี่ยนไฟล์สลิปโอนเงิน", "b"], ADV949_SLIP_DEL: ["ลบไฟล์สลิปโอนเงิน", "r"], ADV949_SLIP_ADD: ["แนบสลิปโอนเงินใหม่", "g"] }[e.action]; if (!a9) return; var d = e.detail || {};   /* V.949 : สลิปโอนเงินประจำรายการ */
+    out.push({ at: e.at, id: e.id, t: a9[0], c: a9[1], by: e.by, s: "🧾 " + (d.file_name || "-") + (d.item_no ? " (รายการที่ " + d.item_no + ")" : "") }); });
   tl.forEach(function (e) { if (e.action !== "ADV716_DOC_ADD") return; var d = e.detail || {}; out.push({ at: e.at, id: e.id, t: "แนบเอกสารเพิ่มเติม", c: "b", by: e.by, s: "📎 " + (d.file_name || "-") + (d.item_no ? " (รายการที่ " + d.item_no + ")" : "") }); });   /* V.716 : แสดงใน Timeline หลักโดยตรง */
   if (r) {
     past737(tl, r).forEach(function (x) { out.push(x); });   /* V.737 */

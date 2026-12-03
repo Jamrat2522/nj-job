@@ -263,7 +263,7 @@ function detail(g) {
   css726();   /* V.726 : มือถือ — AUTO SUMMARY บนสุด · ไม่แสดงข้อมูล JOB / แถบสถานะซ้ำ / Timeline · INVOICE ADV เฉพาะที่ออกเลขแล้ว · ไม่อนุมัติ = ข้อมูลคำขอ + เหตุผล */
   if (r.status === "REJECTED") h += J724(r, j, !1) + T724(r);   /* V.732 : ไม่อนุมัติ (มือถือ) = ข้อมูล JOB + กรอบไม่อนุมัติ (เหตุผล) เท่านั้น — ไม่มีรายการ / สลิป / เอกสาร / Timeline / INVOICE / AUTO SUMMARY / Footer */
   else {
-    h += sum726(g) + IT724(r, r.status === "APPROVED", function (n) { return L725(r, n); });
+    h += sum726(g) + IT724(r, r.status === "APPROVED", function (n) { return L725(r, n); }, g.is_super !== !1 && j.operational_status !== "CANCELED" /* V.949 */);
     if ((g.invoices || []).some(function (x) { return x.status === "POSTED" && x.invoice_no; })) h += '<div class="aq7-h3">INVOICE ADV</div>' + invHTML(r, g.invoices);
   }
   if (r.status !== "REJECTED") h += D716(r.job_id || j.id, { src: "CASH_ADVANCE", mobile: !0, reload: !0, del: !0 });   /* V.725 : ปุ่มลบ (SUPER_ADMIN · JOB ยังไม่ปิด / ยกเลิก) */
@@ -370,6 +370,7 @@ function payForm(r, j, n) {
 }
 async function slip(r, n, dl, b) {
   var p = (r.pays || []).find(function (x) { return Number(x.item_no) === n; }); if (!p) return;
+  if (!p.slip_path) { toast("ยังไม่มีสลิปโอนเงิน", "err"); return; }   /* V.949 : ลบสลิปแล้ว */
   var w = dl ? null : window.open("", "_blank"); b && (b.disabled = !0);
   try {
     var q = await SB().storage.from(BK).createSignedUrl(p.slip_path, 120, dl ? { download: p.slip_name || !0 } : void 0);

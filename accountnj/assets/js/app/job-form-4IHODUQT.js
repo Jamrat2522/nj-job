@@ -1384,6 +1384,7 @@ var AD698 = (function () {
     return '<div class="ad701-p">' + h + "</div>";
   }
   function slipBox(p, it, n) {
+    if (!p.slip_path) return '<div class="ad701-slip"><div class="ad701-sn">🧾 สลิปการโอนเงิน<small>ยังไม่มีสลิปโอนเงิน</small></div><div class="ad701-sa"><button type="button" class="ad701-b" data-a6="cppaid" data-n7="' + n + '">📋 COPY แจ้งจ่ายแล้ว</button></div></div>';   /* V.949 : ลบสลิปแล้ว (แก้ไข / แนบใหม่ใน CASH ADVANCE) */
     return '<div class="ad701-slip"><div class="ad701-sn">🧾 สลิปการโอนเงิน<small>' + esc(p.slip_name || "-") + (p.slip_size ? " · " + (Math.round(Number(p.slip_size) / 1024)) + " KB" : "") + "</small></div>" +
       '<div class="ad701-sa"><button type="button" class="ad701-b" data-a6="slipv" data-n7="' + n + '">👁 ดูสลิป</button><button type="button" class="ad701-b" data-a6="slipd" data-n7="' + n + '">⬇ ดาวน์โหลดสลิป</button>' +
       '<button type="button" class="ad701-b" data-a6="cppaid" data-n7="' + n + '">📋 COPY แจ้งจ่ายแล้ว</button></div></div>';
@@ -1479,7 +1480,7 @@ var AD698 = (function () {
     } catch (e) { btn && (btn.disabled = !1); try { P(rqErr(e), "err"); } catch (_e) {} loadRq(st); }
   }
   async function slip7(st, n, dl, btn) {
-    var r = st.rq && st.rq.req, p = r && (r.pays || []).find(function (x) { return Number(x.item_no) === Number(n); }); if (!p) return;
+    var r = st.rq && st.rq.req, p = r && (r.pays || []).find(function (x) { return Number(x.item_no) === Number(n); }); if (!p || !p.slip_path) return;   /* V.949 */
     var w = dl ? null : window.open("", "_blank"); btn && (btn.disabled = !0);
     try {
       var q = await SB701().storage.from("njacc-adv-slips").createSignedUrl(p.slip_path, 120, dl ? { download: p.slip_name || !0 } : void 0);

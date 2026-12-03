@@ -376,7 +376,7 @@ async function openView(jobId) {
     me.querySelector(".ca7-dh b").textContent = "CASH ADVANCE · " + (r.job_no || "");
     var rt = !1 && S.sup && r.status === "PAID" && j.operational_status !== "CLOSE" && j.operational_status !== "CANCELED"   /* V.710 : ยกเลิกปิดงานอัตโนมัติ */
       ? '<div class="ca7-retry" data-rtw><b>⚠ จ่ายครบแล้ว แต่ปิดงาน DOCUMENT อัตโนมัติยังไม่สำเร็จ — การจ่าย / สลิปบันทึกครบแล้ว</b><button type="button" class="ca7-b p" data-retry>↻ ลองปิดงานอีกครั้ง</button></div>' : "";
-    me.querySelector(".ca7-db").innerHTML = J724(r, j, ap) + T724(r) + rt + IT724(r, r.status === "APPROVED" && S.sup && !r.job_canceled705, function (n) { return L725(r, n); }) +   /* V.724 : ข้อมูล JOB → สถานะ → รายการ + สลิปประจำรายการ */
+    me.querySelector(".ca7-db").innerHTML = J724(r, j, ap) + T724(r) + rt + IT724(r, r.status === "APPROVED" && S.sup && !r.job_canceled705, function (n) { return L725(r, n); }, S.sup && !r.job_canceled705 /* V.949 */) +   /* V.724 : ข้อมูล JOB → สถานะ → รายการ + สลิปประจำรายการ */
       (ap ? '<div class="ca7-h3">ข้อมูล INVOICE ADV</div>' + (g.invoices ? invHTML(g) : '<div class="ca7-warn">โหลดข้อมูล INVOICE ADV ไม่สำเร็จ</div>') : "") +
       D716(jobId, { src: "CASH_ADVANCE", reload: !0, del: !0 }) +   /* V.725 : ปุ่มลบ (SUPER_ADMIN · JOB ยังไม่ปิด / ยกเลิก) */   /* V.716 : เอกสารเพิ่มเติม (แยกจากสลิป) */
       TL724(tlHTML(g, res[1] && res[1].timeline), C708());   /* V.724 : Timeline ล่างสุด · พับทุกครั้งที่เปิด */
@@ -487,6 +487,7 @@ function payBox(me, r, n) {
 }
 async function slip(r, n, dl, b) {
   var p = (r.pays || []).find(function (x) { return Number(x.item_no) === n; }); if (!p) return;
+  if (!p.slip_path) { toast("ยังไม่มีสลิปโอนเงิน", "err"); return; }   /* V.949 : ลบสลิปแล้ว */
   var w = dl ? null : window.open("", "_blank"); b && (b.disabled = !0);
   try {
     var q = await SB().storage.from(BK).createSignedUrl(p.slip_path, 120, dl ? { download: p.slip_name || !0 } : void 0);

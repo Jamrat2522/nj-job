@@ -19,7 +19,7 @@ var I724 = (function () {
     clk: s('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 22), bank: s('<path d="M3 9 12 4l9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'), card: s('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'),
     clip: s('<path d="M21 11.5 12.5 20a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.5 7.5"/>'), file: s('<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>'),
     eye: s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 15), dl: s('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>', 15),
-    chev: s('<path d="m6 9 6 6 6-6"/>', 20), plus: s('<path d="M12 5v14M5 12h14"/>', 15), hd: s('<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/>', 22)
+    chev: s('<path d="m6 9 6 6 6-6"/>', 20), edit: s('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 15), bin: s('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>', 15),   /* V.949 */ plus: s('<path d="M12 5v14M5 12h14"/>', 15), hd: s('<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/>', 22)
   };
 })();
 function jobCard724(r, j, ap, extra) {
@@ -44,12 +44,17 @@ function stBar724(r) {
     (r.status === "PAID" ? '<span class="it">จ่ายรวม : <b>' + fm(r.paid_total) + " บาท</b> · " + esc(dtm(r.paid_at)) + "</span>" : "") +
     (r.status === "REJECTED" ? '<span class="rs">เหตุผล : ' + esc(r.reject_reason || "-") + "</span>" : "") + "</section>";
 }
-function items724(r, canPay, cell) {   /* V.725 : cell(n) = สลิปแนบล่วงหน้า (adv-slip-A725.js) ของรายการที่ยังไม่จ่าย */
+function items724(r, canPay, cell, sup) {   /* V.725 : cell(n) = สลิปแนบล่วงหน้า (adv-slip-A725.js) ของรายการที่ยังไม่จ่าย · V.949 : sup = SUPER_ADMIN (แก้ไข / ลบ / แนบสลิปของรายการที่จ่ายแล้ว) */
   var it = (r.items || []).map(function (x, i) {
     var dh = "", n = i + 1, p = (r.pays || []).find(function (y) { return Number(y.item_no) === n; });
     var st = p ? '<span class="ca7-bd g">จ่ายแล้ว ' + esc(dd(p.pay_date)) + "</span>" : r.status === "APPROVED" ? '<span class="ca7-bd o">รอจ่ายเงิน</span>' : '<span class="ca7-bd x">' + (r.status === "PENDING" ? "รออนุมัติ" : r.status === "REJECTED" ? "ไม่อนุมัติ" : esc(r.status || "-")) + "</span>";
-    var sl = p ? '<div class="ca24-fr"><i>' + I724.file + "</i><span>" + esc(p.slip_name || "-") + (p.slip_size ? " <small>(" + Math.max(1, Math.round(Number(p.slip_size) / 1024)) + " KB)</small>" : "") + "</span>" +
-        '<button type="button" class="ca24-fb v" data-slipv="' + n + '">' + I724.eye + 'ดูไฟล์</button><button type="button" class="ca24-fb d" data-slipd="' + n + '">' + I724.dl + "ดาวน์โหลด</button></div>" +
+    var mg = !!sup && (r.status === "APPROVED" || r.status === "PAID"), a9 = ' data-r="' + esc(r.id) + '" data-j="' + esc(r.job_id) + '" data-n="' + n + '" data-jn="' + esc(r.job_no || "") + '" data-it="' + esc(x.payment_type || "-") + '"';   /* V.949 */
+    var sl = p ? (p.slip_path ? '<div class="ca24-fr"><i>' + I724.file + "</i><span>" + esc(p.slip_name || "-") + (p.slip_size ? " <small>(" + Math.max(1, Math.round(Number(p.slip_size) / 1024)) + " KB)</small>" : "") + "</span>" +
+        '<button type="button" class="ca24-fb v" data-slipv="' + n + '">' + I724.eye + 'ดูไฟล์</button><button type="button" class="ca24-fb d" data-slipd="' + n + '">' + I724.dl + "ดาวน์โหลด</button>" +
+        (mg ? '<label class="ca24-fb e" title="แก้ไข/เปลี่ยนไฟล์">' + I724.edit + 'แก้ไข/เปลี่ยนไฟล์<input type="file" data-s949f="e"' + a9 + ' accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" hidden></label>' +
+          '<button type="button" class="ca24-fb x" data-s949="x"' + a9 + ' data-nm="' + esc(p.slip_name || "-") + '" data-p="' + esc(p.slip_path) + '" title="ลบไฟล์">' + I724.bin + "ลบไฟล์</button>" : "") + "</div>"
+        : '<div class="ca24-no">ยังไม่มีสลิปโอนเงิน</div>' + (mg ? '<label class="ca24-at s949">' + I724.plus + '+ แนบสลิปใหม่<input type="file" data-s949f="a"' + a9 + ' accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" hidden></label>' : "")) +   /* V.949 */
+        '<div class="ca24-s9" data-s949st hidden></div>' +
         '<div class="ca24-pm">จ่ายแล้ว ' + fm(p.amount) + " บาท · วันที่จ่าย " + esc(dd(p.pay_date)) + " · โดย " + esc(p.paid_by || "-") + '</div><div class="ca24-pa"><button type="button" class="ca7-cp" data-cppaid="' + n + '">📋 COPY ข้อความจ่ายแล้ว</button></div>'
       : (dh = cell ? cell(n) : "") ? dh + (canPay ? '<button type="button" class="ca24-at" data-pay="' + n + '">' + I724.plus + "ยืนยันจ่ายเงิน (ใช้สลิปที่แนบไว้)</button>" : "")
       : '<div class="ca24-no">ยังไม่มีสลิปโอนเงิน</div>' + (canPay ? '<button type="button" class="ca24-at" data-pay="' + n + '">' + I724.plus + "แนบสลิป / ยืนยันจ่ายเงิน</button>" : "");
@@ -97,6 +102,8 @@ function css724() {
     ".ca24-slip{background:#fbf8ff}.ca24-sh{display:flex;align-items:center;gap:6px;font-weight:800;color:#3b0764;margin:0 0 6px}.ca24-sh i{display:flex;color:#7c3aed}",
     ".ca24-fr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ca24-fr>span{flex:1 1 140px;min-width:0;border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:5px 8px;overflow-wrap:anywhere;font-style:italic}.ca24-fr>i{display:flex;color:#dc2626}",
     ".ca24-fb{min-height:32px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:12.5px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-family:inherit;white-space:nowrap}",
+    ".ca24-fb.e{border-color:#fde68a;background:#fffbeb;color:#b45309}.ca24-fb.x{border-color:#fecaca;background:#fef2f2;color:#dc2626}.ca24-fb:disabled,.ca24-fb.dis,.ca24-at.dis{opacity:.55;cursor:not-allowed;pointer-events:none}.ca24-at.s949{background:#7c3aed;border-color:#7c3aed}",   /* V.949 */
+    ".ca24-s9{margin-top:6px;font-size:12px;font-weight:600;color:#4338ca;overflow-wrap:anywhere}.ca24-s9.e{color:#b91c1c}",
     ".ca24-pm{color:#64748b;font-size:12px;margin-top:4px}.ca24-pa{margin-top:4px}.ca24-no{color:#64748b;margin:0 0 6px}",
     ".ca24-at{min-height:34px;border-radius:8px;border:1px solid #16a34a;background:#16a34a;color:#fff;font-weight:700;font-size:13px;padding:0 12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-family:inherit}",
     ".ca24-it [data-pf]:not(:empty){padding:0 12px 10px}",
