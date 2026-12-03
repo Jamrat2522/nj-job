@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local068</div>
+<div id="njDeployVer">Deploy github local069</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -11509,6 +11509,9 @@ const DECA_CORE = (() => {
     // "Qty" ต้องไม่ชนกับ "Inv Qty": หา qty ตัวที่ไม่ใช่ invqty
     col.qty = hk.findIndex(h => h === 'qty');
     col.gwUnit = col.gw >= 0 && hk[col.gw + 1] === 'kgm' ? col.gw + 1 : -1;      // AP: คอลัมน์หน่วยของ G.W. (หัวข้อ "KGM" ถัดจาก G.W.)
+    // local069: AQ — NET WEIGHT (KGM) ถัดจาก AP · มีหัวข้อนี้อยู่แล้ว = ใช้คอลัมน์เดิม · ยังไม่มีและถัดจาก AP ว่าง = เพิ่มคอลัมน์ใหม่ (ไม่ย้าย A–AP) · ถัดจาก AP มีหัวข้ออื่น = ไม่เขียนทับ
+    col.nwKg = hk.findIndex(h => h === 'netweightkgm'); col.nwKgNew = false; col.nwKgBlocked = '';
+    if(col.nwKg < 0 && col.gwUnit >= 0){ const c = col.gwUnit + 1; if(c >= g.nCols || hk[c] === '' || hk[c] == null){ col.nwKg = c; col.nwKgNew = true; } else col.nwKgBlocked = head[c]; }
     const miss = NB_REQUIRED.filter(k => col[k] < 0);
     if(miss.length) throw new Error('หัวคอลัมน์ NETBAY ไม่ครบ: ' + miss.map(k => NB[k][0]).join(', '));
     // ตัดแถวท้ายที่ว่างทั้งแถว (ไม่ถือเป็นรายการ)
@@ -11891,10 +11894,11 @@ const DECA_CORE = (() => {
   //    AA Tariff Sequence ← SHEET StatMaster ใน CIPL ของ Invoice นั้น (local031) · AO G.W. ← PackingList_Form คอลัมน์ I · AP ← KGM
   //    AD CARTON / AE–AG Permit 1 / AH–AJ Permit 2 ← FORM PDF (รอ Mapping — ยังไม่แตะ ไม่สร้างค่าเอง)
   //    อีก 32 คอลัมน์ไม่ถูกเขียนไม่ว่ากรณีใด
-  const EDITABLE = ['seq', 'carton', 'permitNo', 'permitDate', 'permitAuth', 'permitNo2', 'permitDate2', 'permitAuth2', 'gw', 'gwUnit'];
+  const EDITABLE = ['seq', 'carton', 'permitNo', 'permitDate', 'permitAuth', 'permitNo2', 'permitDate2', 'permitAuth2', 'gw', 'gwUnit', 'nwKg'];   // local069: + AQ NET WEIGHT (KGM)
+  const NWKG_HEAD = 'NET WEIGHT (KGM)';
   function process(nb, cipls, opt){
     opt = opt || {};
-    const S = { rows:0, seqFilled:0, seqFixed:0, gwFilled:0, gwFixed:0, unitFilled:0, formCleared:0, issues:[], evidence:[] };
+    const S = { rows:0, seqFilled:0, seqFixed:0, gwFilled:0, gwFixed:0, unitFilled:0, nwFilled:0, nwFixed:0, formCleared:0, issues:[], evidence:[] };
     const iss = new Map(); const add = (k, text, where) => { let x = iss.get(k); if(!x){ x = { k, text, n:0, where:[], all:[] }; iss.set(k, x); } x.n++; if(where && x.where.length < 5) x.where.push(where); if(where) x.all.push(where); };
     const C = nb.col, data = nb.rows.slice(1), allow = new Set(EDITABLE.map(k => C[k]).filter(c => c >= 0));
     nb.cleared = new Set();
@@ -11955,6 +11959,17 @@ const DECA_CORE = (() => {
       const v = gwVal.get(i); if(!v || C.gw < 0) return; const cur = g('gw');
       if(blank(cur)){ setCell(row, C.gw, v.gw); S.gwFilled++; } else if(!numEq(cur, v.gw)){ setCell(row, C.gw, v.gw); S.gwFixed++; }
       EV[i].gw = { file:EV[i].cipl.file, sheet:'PackingList_Form', rows:v.pl, col:'I', value:v.gw }; });
+    // ── 2b) local069: AQ — NET WEIGHT (KGM) ← PackingList_Form คอลัมน์ J ของแถวที่จับคู่ได้ชุดเดียวกับ G.W. (INVOICE + PO + PRODUCT CODE ผ่าน ComInv_Form + ITEM + QTY ตรง · แถว PL ไม่ใช้ซ้ำ)
+    //     หลายแถว PL = รวม J · J ว่างแถวใดแถวหนึ่ง = ไม่เติม (ไม่ใส่ 0) · จับคู่ไม่ได้ = ว่าง (สาเหตุเดียวกับ G.W.) · ไม่ใช้ G.W. แทน · ไม่ใช้ Invoice อื่น · ไม่แตะคอลัมน์ N.W. เดิม
+    if(C.nwKgBlocked) add('nwkgcol', `คอลัมน์ถัดจาก KGM (AP) มีหัวข้อ "${C.nwKgBlocked}" อยู่แล้ว — ไม่เขียน NET WEIGHT (KGM) ทับ`);
+    if(C.nwKg >= 0 && cipls.length){
+      if(C.nwKgNew){ const hr = nb.rows[0]; hr[C.nwKg] = { t:'s', v:NWKG_HEAD }; allow.add(C.nwKg); nb.nCols = Math.max(nb.nCols || 0, C.nwKg + 1); nb.added = new Set([C.nwKg]); }
+      data.forEach((row, i) => { const g = k => (C[k] >= 0 ? cv(row[C[k]]) : null), xr = i + 2; if(!digits(g('inv')) && !digits(g('po')) && !digits(g('code'))) return;
+        const v = gwVal.get(i); if(!v){ add('nwkgskip', 'NET WEIGHT (KGM) ว่าง — จับคู่ PackingList_Form ไม่ได้ (สาเหตุเดียวกับ G.W.)', 'แถว ' + xr); return; }
+        if(v.nw == null){ add('nwkgblank', 'PackingList_Form คอลัมน์ J ไม่มี Net Weight — ไม่เติม NET WEIGHT (KGM) (ไม่ใส่ 0 · ไม่ใช้ G.W. แทน)', `แถว ${xr} (PL แถว ${v.pl.join(', ')})`); return; }
+        const cur = g('nwKg'); if(blank(cur)){ setCell(row, C.nwKg, v.nw); S.nwFilled++; } else if(!numEq(cur, v.nw)){ setCell(row, C.nwKg, v.nw); S.nwFixed++; }
+        EV[i].nwKg = { file:EV[i].cipl.file, sheet:'PackingList_Form', rows:v.pl, col:'J', value:v.nw }; });
+    }
 
     // ── 3) AD–AJ จาก FORM PDF: เฉพาะแถวที่ผ่านทุกเงื่อนไข · Privilege 000 + No use Form E = ล้างข้อมูล FORM E เก่า ──
     const FM = opt.formRes && opt.formRes.length ? formMatch(nb, opt.formRes, rowInfo) : null;
@@ -12018,7 +12033,7 @@ const DECA_CORE = (() => {
       if(ri.length) iss.set('blank:' + k, { k:'blank:' + k, text:`${label} ยังว่าง`, n:ri.length, where:[], all:[], rowsIdx:ri, label }); }
     S.issues = [...iss.values()];
     // ห้ามแจ้ง SUCCESS เมื่อข้อมูลยังผิด / ไม่ครบ / ตรวจสอบไม่ได้: ทุกข้อสังเกตที่ไม่ใช่ข้อมูลประกอบ = UNVERIFIED
-    const INFO = new Set(['ciplunused', 'ctnskip', 'formfix', 'nopriv', 'nopriv0', 'formclear', 'pldesc', 'plunit', 'multi', 'formother']);
+    const INFO = new Set(['ciplunused', 'ctnskip', 'formfix', 'nopriv', 'nopriv0', 'formclear', 'pldesc', 'plunit', 'multi', 'formother', 'nwkgskip']);   // local069: AQ ว่างเพราะจับคู่ไม่ได้ = ฟ้องที่ G.W. แล้ว (ไม่นับซ้ำ)
     S.blocking = S.issues.filter(x => !INFO.has(x.k)); S.complete = S.blocking.length === 0;
     S.evidence = EV.filter(e => Object.keys(e).length > 2); S.rowInfo = rowInfo;
     S.invKey = invKey; S.gwInfo = gwVal; S.ciplInv = new Map([...byInv].map(([k, v]) => [k, { name:v.f.name, date:v.f.date, bad:v.bad }]));   // local023: ข้อมูล CIPL สำหรับรายงาน
@@ -12030,13 +12045,13 @@ const DECA_CORE = (() => {
   const ETOP = { qty:['QTY', 'ผิด'], ctn:['CARTON', 'ผิด'], origin:['Issued Country / Origin', 'ผิด'], certbad:['ข้อมูลใบรับรอง', 'ยังยืนยันไม่ได้'], certconf:['FORM ซ้ำ (ข้อมูลขัดแย้ง)', 'ยังยืนยันไม่ได้'],
     noref:['Reference No.', 'ยังยืนยันไม่ได้'], poamb:['PO', 'ยังยืนยันไม่ได้'], permitconf:['Permit เดิมใน NETBAY', 'ยังยืนยันไม่ได้'], privnote:['Privilege Code / Form E', 'ยังยืนยันไม่ได้'], privconf:['Privilege Code / Form E', 'ยังยืนยันไม่ได้'],
     otherpermit:['Permit อื่น', 'ยังยืนยันไม่ได้'], seqmiss:['Tariff Sequence', 'ยังยืนยันไม่ได้'], seqconf:['Tariff Sequence', 'ยังยืนยันไม่ได้'], seqkey:['Tariff Sequence', 'ยังยืนยันไม่ได้'], seqnostat:['Tariff Sequence', 'ยังยืนยันไม่ได้'], nostatsheet:['StatMaster', 'ผิด'],
-    ciqty:['G.W. (QTY CIPL)', 'ผิด'], nomatch:['G.W. (CIPL)', 'ยังยืนยันไม่ได้'], ciplamb:['G.W. (CIPL)', 'ยังยืนยันไม่ได้'], nopl:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'], plblank:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'], plqty:['G.W. (PackingList)', 'ผิด'], pldup:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'],
+    ciqty:['G.W. (QTY CIPL)', 'ผิด'], nwkgblank:['NET WEIGHT (KGM)', 'ยังยืนยันไม่ได้'], nwkgcol:['NET WEIGHT (KGM)', 'ยังยืนยันไม่ได้'], nomatch:['G.W. (CIPL)', 'ยังยืนยันไม่ได้'], ciplamb:['G.W. (CIPL)', 'ยังยืนยันไม่ได้'], nopl:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'], plblank:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'], plqty:['G.W. (PackingList)', 'ผิด'], pldup:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'],
     dupnb:['NETBAY รายการซ้ำ', 'ยังยืนยันไม่ได้'], nocipl:['CIPL', 'ยังยืนยันไม่ได้'], ciplbad:['CIPL', 'ยังยืนยันไม่ได้'], ciplconf:['CIPL', 'ยังยืนยันไม่ได้'], formai:['FORM PDF (AI)', 'ยังยืนยันไม่ได้'],
     nociplfile:['CIPL', 'ยังยืนยันไม่ได้'], nostat:['StatMaster', 'ยังยืนยันไม่ได้'], noformfile:['FORM PDF', 'ยังยืนยันไม่ได้'], file:['ไฟล์', 'ยังยืนยันไม่ได้'] };
   const SEQTXT = { seqmiss:'StatMaster: ไม่พบ Key นี้', seqconf:'StatMaster: พบหลายค่าขัดแย้งกัน', seqkey:'NETBAY: TARIFF / Stat / Privilege ไม่ครบ', seqnostat:'StatMaster: ไม่มีของ Invoice นี้' };
   const ESTRUCT = new Set(['hs', 'desc', 'code', 'unit', 'noform', 'noforminv', 'amb', 'hdrunv', 'unused', 'itemunv']);
   function errorRows(nb, S, FM){
-    const C = nb.col, data = nb.rows.slice(1), INFO = new Set(['ciplunused', 'ctnskip', 'formfix', 'nopriv', 'nopriv0', 'formclear', 'pldesc', 'plunit', 'multi', 'formother']);
+    const C = nb.col, data = nb.rows.slice(1), INFO = new Set(['ciplunused', 'ctnskip', 'formfix', 'nopriv', 'nopriv0', 'formclear', 'pldesc', 'plunit', 'multi', 'formother', 'nwkgskip']);
     const itemNo = i => { const v = C.item >= 0 ? str(cv(data[i][C.item])) : ''; return v; }, invOf = i => digits(cv(data[i][C.inv]));
     const byItem = new Map(); data.forEach((r, i) => { const it = itemNo(i); if(!it) return; if(!byItem.has(it)) byItem.set(it, new Set()); byItem.get(it).add(invOf(i)); });
     const label = i => { if(i == null || i < 0 || i >= data.length) return '-'; const it = itemNo(i) || String(i + 2); return (byItem.get(it) || new Set()).size > 1 ? `${invOf(i)} / ${it}` : it; };
@@ -12096,7 +12111,7 @@ const DECA_CORE = (() => {
   const xesc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const xun = t => String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&');
   const colIdx = a => { let n = 0; for(const ch of a) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
-  function changedCells(nb){ const out = [], allow = new Set(EDITABLE.map(k => nb.col[k]).filter(c => c >= 0));
+  function changedCells(nb){ const out = [], allow = new Set(EDITABLE.map(k => nb.col[k]).filter(c => c >= 0));   // AQ ใหม่ (local069) อยู่ใน EDITABLE ผ่าน nb.col.nwKg
     nb.rows.forEach((row, r) => row.forEach((c, i) => { const o = nb.orig[r] && nb.orig[r][i]; const a = c && c.v != null ? String(c.v) : '', b = o && o.v != null ? String(o.v) : '';
       if(a === b && (!c || !o || c.t === o.t)) return; if(!allow.has(i)) throw new Error('ห้ามเขียนคอลัมน์ ' + colName(i)); if(a === '' && !(nb.cleared && nb.cleared.has(r + '|' + i))) throw new Error('ห้ามลบค่าเดิม ' + colName(i) + (r + 1)); out.push({ r, c:i, cell:c }); }));
     return out; }
@@ -12133,6 +12148,15 @@ const DECA_CORE = (() => {
         row = row.slice(0, pos) + nx + row.slice(pos); }
       x = x.replace(rm[0], () => row);
     }
+    // local069: คอลัมน์ใหม่ AQ (NET WEIGHT (KGM)) — ขยาย dimension + ความกว้างคอลัมน์ · ไม่แตะ Table / Query เดิม (A–AP)
+    if(nb.added && nb.added.size){ const mx = Math.max(...nb.added);
+      x = x.replace(/<dimension ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/, (m, a, r1, b, r2) => colIdx(b) >= mx ? m : `<dimension ref="${a}${r1}:${colName(mx)}${Math.max(+r2, nb.rows.length)}"/>`);
+      for(const c of nb.added){ const n1 = c + 1, W = `<col min="${n1}" max="${n1}" width="18.7109375" customWidth="1"/>`; if(!/<cols>/.test(x)) continue;
+        const hit = [...x.matchAll(/<col\b([^>]*?)\bmin="(\d+)"([^>]*?)\bmax="(\d+)"([^>]*?)\/>/g)].find(m => +m[2] <= n1 && +m[4] >= n1);
+        if(!hit){ x = x.replace(/<\/cols>/, W + '</cols>'); continue; }
+        // ช่วงความกว้างเดิมที่ครอบคลุม AQ (คอลัมน์ว่างเดิม) → แยกเฉพาะ AQ ออก · คอลัมน์อื่นในช่วงเดิมคงความกว้างเดิม
+        const part = (lo, hi) => (lo <= hi ? `<col${hit[1]}min="${lo}"${hit[3]}max="${hi}"${hit[5]}/>` : '');
+        x = x.replace(hit[0], () => part(+hit[2], n1 - 1) + W + part(n1 + 1, +hit[4])); } }
     z[sp] = te.encode(x);
     if(sst && (add.length || refs)){ sst = sst.replace(/<\/sst>\s*$/, add.map(t => `<si><t xml:space="preserve">${xesc(t)}</t></si>`).join('') + '</sst>');
       sst = sst.replace(/(<sst\b[^>]*?\buniqueCount=")(\d+)"/, (m, a, n) => a + (Number(n) + add.length) + '"').replace(/(<sst\b[^>]*?\bcount=")(\d+)"/, (m, a, n) => a + (Number(n) + refs) + '"');
@@ -12725,7 +12749,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     catch(e){ mapErr = emsg(e); bytes = C.buildWorkbook(X, nb, []); }   // เขียนกลับไฟล์เดิมไม่ได้ → Sheet CSV แบบ Value (ข้อมูลชุดเดียวกัน)
     if(!snap) setProg('กำลังเชื่อม MASTER HS CODE / MASTER พิกัดใบอนุญาต...');
     let M; try{ M = await loadMasters(nb); } catch(e){ const er = emsg(e); M = { hs:{ ok:false, err:er, rows:[] }, pm:{ ok:false, err:er, rows:[] }, ver:null }; }
-    const done = [S.seqFilled + S.seqFixed ? `Tariff Sequence ${S.seqFilled + S.seqFixed}` : '', S.gwFilled + S.gwFixed ? `G.W. ${S.gwFilled + S.gwFixed}` : '', S.unitFilled ? `KGM ${S.unitFilled}` : '', S.formRows ? `Permit ${S.formRows} แถว` : ''].filter(Boolean).join(' · ');
+    const done = [S.seqFilled + S.seqFixed ? `Tariff Sequence ${S.seqFilled + S.seqFixed}` : '', S.gwFilled + S.gwFixed ? `G.W. ${S.gwFilled + S.gwFixed}` : '', S.unitFilled ? `KGM ${S.unitFilled}` : '', S.nwFilled + S.nwFixed ? `NET WEIGHT (KGM) ${S.nwFilled + S.nwFixed}` : '', S.formRows ? `Permit ${S.formRows} แถว` : ''].filter(Boolean).join(' · ');
     const res = { summary:S, notes, rows:S.rows, errors:eRows, bytes, fp, done, nb, M, mver:M.ver, baseOk, nbName:nbF.name, formFiles:fs.length, snap:!!snap, mapErr };
     buildReport(res);
     try{ const rep = res.rep; saveEvidence({ at:new Date().toISOString(), user:curUser(), netbay:nbF.name, output:res.name, report:res.rname, complete:res.complete, snapshot:!!snap, reportError:res.repErr || '', master:{ hs:M.hs.ok, pm:M.pm.ok, ver:M.ver, err:[M.hs.err, M.pm.err].filter(Boolean) },
