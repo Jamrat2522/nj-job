@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local065</div>
+<div id="njDeployVer">Deploy github local067</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -12230,17 +12230,19 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         if(!e.ok && !e.src.length) e.src = []; out.push(e); return e; };
       const join = (...a) => a.filter(x => x != null && x !== '').join(' · ');
       const ciplV = v => 'CIPL: ' + (ci ? show(v) : NF);
+      // local067: คอลัมน์ FORM แสดงค่าเดียวต่อหัวข้อ (เหมือน NETBAY) — FORM ที่จับคู่ได้ก่อน (กฎเดิม) · ไม่มีค่า FORM = ค่า CIPL (ไม่มีคำนำหน้า "CIPL:") · ไม่มีทั้งสอง = ไม่พบ ("-") · ไม่เติมจาก NETBAY
+      const hasV = v => { const t = str(v); return t !== '' && t !== EMPTY && t !== NF; }, one = (fv, cv) => (hasV(fv) ? fv : cv), cip = v => (ci ? show(v) : NF);
       const formV = val => (formReq ? (fm ? val : NF) : DASH);
       const fin = k => str(f(i, k)), ori = k => str(o(i, k));
       // 1) INVOICE NO. / INVOICE DATE — CIPL ComInv_Form (B1 / B4) · FORM (จับคู่ต้องตรง Invoice ทั้งเลข)
       const IK = v => (S.invKey ? S.invKey(v) : v), cinv = S.ciplInv && S.ciplInv.get(IK(inv));
-      E('INVOICE NO.', { nb:show(o(i, 'inv')), form:join(formReq ? (fm ? uniq(its.flatMap(x => (x.rinv || []).filter(v => (S.invKey ? S.invKey(v) === S.invKey(inv) : an(v) === an(inv))))).join(', ') || inv : NF) : null, ciplV(ci ? inv : null)), ok:!!ci, src:ci ? [] : [] , why:ci ? '' : 'CIPL ไม่พบ Invoice / รายการนี้' });
-      E('INVOICE DATE', { nb:show(o(i, 'date')), form:'CIPL: ' + (cinv ? show(cinv.date) : NF), ok:!!cinv && dateKey(o(i, 'date')) === dateKey(cinv.date), why:cinv ? '' : 'CIPL ไม่พบ' });
+      E('INVOICE NO.', { nb:show(o(i, 'inv')), form:one(formReq && fm ? uniq(its.flatMap(x => (x.rinv || []).filter(v => (S.invKey ? S.invKey(v) === S.invKey(inv) : an(v) === an(inv))))).join(', ') : null, cip(ci ? inv : null)), ok:!!ci, src:ci ? [] : [] , why:ci ? '' : 'CIPL ไม่พบ Invoice / รายการนี้' });
+      E('INVOICE DATE', { nb:show(o(i, 'date')), form:cinv ? show(cinv.date) : NF, ok:!!cinv && dateKey(o(i, 'date')) === dateKey(cinv.date), why:cinv ? '' : 'CIPL ไม่พบ' });
       // 2) PO / PRODUCT CODE / DESCRIPTION — FORM (ถ้าระบุรายการได้) + CIPL · PO Normalize เฉพาะ Key (PO / P0 / ตัวเลข)
-      E('PO NO.', { nb:show(o(i, 'po')), form:join(formReq ? (fm ? show(uniq(its.flatMap(x => (x.rpo && x.rpo.length ? x.rpo : x.cpo || []))).join(', ')) : NF) : null, ciplV(ci && ci.po)), ok:!!ci && (!fm || fOk('po')), src:fm && !fOk('po') ? ['FORM'] : [] });
-      E('PRODUCT CODE', { nb:show(o(i, 'code')), form:join(formReq ? (fm ? (uniq(its.flatMap(x => x.rcodes || [])).join(', ') || 'ไม่ได้พิมพ์') : NF) : null, ciplV(ci && ci.code)), ok:!!ci && (!fm || fOk('code')), src:fm && !fOk('code') ? ['FORM'] : [] });
+      E('PO NO.', { nb:show(o(i, 'po')), form:one(formReq && fm ? show(uniq(its.flatMap(x => (x.rpo && x.rpo.length ? x.rpo : x.cpo || []))).join(', ')) : null, cip(ci && ci.po)), ok:!!ci && (!fm || fOk('po')), src:fm && !fOk('po') ? ['FORM'] : [] });
+      E('PRODUCT CODE', { nb:show(o(i, 'code')), form:one(formReq && fm ? (uniq(its.flatMap(x => x.rcodes || [])).join(', ') || 'ไม่ได้พิมพ์') : null, cip(ci && ci.code)), ok:!!ci && (!fm || fOk('code')), src:fm && !fOk('code') ? ['FORM'] : [] });
       const dOk = fm ? fOk('desc') : !!ci && an(o(i, 'desc1')) === an(ci.desc);
-      E('DESCRIPTION', { nb:show(o(i, 'desc1')), form:fm ? uniq(its.map(x => x.rdesc)).join(' / ') : (formReq ? join(NF, ciplV(ci && ci.desc)) : ciplV(ci && ci.desc)), ok:dOk, src:dOk ? [] : (fm ? ['FORM'] : []) });
+      E('DESCRIPTION', { nb:show(o(i, 'desc1')), form:one(fm ? uniq(its.map(x => x.rdesc)).join(' / ') : null, cip(ci && ci.desc)), ok:dOk, src:dOk ? [] : (fm ? ['FORM'] : []) });
       // 3) HS / STAT / PRIVILEGE / Sequence / DUTY RATE — แต่ละหัวข้อตรวจแยกกัน
       const t = dig(o(i, 'tariff')).replace(/\D/g, ''), sc = z3(o(i, 'stat')), pv = z3(o(i, 'priv')), key = t + '|' + sc + '|' + pv;
       const hRows = X.H.ok ? (X.H.by.get(t) || []) : [], hStat = uniq(hRows.map(r => r.stat_code)), hPrivAny = uniq(hRows.map(r => r.privilege_code));
@@ -12252,12 +12254,12 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       const mNA = hDown;
       // HS / STAT / PRIVILEGE ตัดสินจาก FORM / CIPL + MASTER HS CODE · StatMaster แสดงเป็นข้อมูลประกอบ (ความครอบคลุม StatMaster ตัดสินที่หัวข้อ Sequence เท่านั้น — ไม่ลามไปหัวข้ออื่น)
       const hsF = fm ? fOk('hs') : true, hsC = !ci || !ci.hs || str(ci.hs).replace(/\D/g, '').slice(0, 8) === t, hsM = X.H.ok && hRows.length > 0, hsS = !!stat && sKeys.length > 0;
-      E('HS CODE', { nb:show(o(i, 'tariff')), form:join(formReq ? (fm ? uniq(its.map(x => x.rhs || x.hs6)).join(' / ') : NF) : null, ciplV(ci && ci.hs)), stat:!stat ? sNF : hsS ? t : NF, mhs:mNA || (hsM ? t : NF),
+      E('HS CODE', { nb:show(o(i, 'tariff')), form:one(formReq && fm ? uniq(its.map(x => x.rhs || x.hs6)).join(' / ') : null, cip(ci && ci.hs)), stat:!stat ? sNF : hsS ? t : NF, mhs:mNA || (hsM ? t : NF),
         ok:hsF && hsC && hsM, src:[...(hsF && hsC ? [] : ['FORM']), ...(hsM ? [] : ['MASTER HS CODE'])],
         why:!hsF ? 'HS ของ NETBAY ไม่ตรงกับ FORM' : !hsC ? 'HS ของ NETBAY ไม่ตรงกับ CIPL' : mNA ? hWhy : !hsM ? 'MASTER HS CODE ไม่พบ HS นี้' : '' });
       // STAT CODE: NETBAY ↔ CIPL · StatMaster / MASTER มี HS + STAT นี้ (ไม่ใช้ STAT อื่นแทน)
       const stM = X.H.ok && hStat.includes(sc), stS = !!stat && sStat.includes(sc), stC = !ci || !ci.stat || z3(ci.stat) === sc;
-      E('STAT CODE', { nb:show(o(i, 'stat')), form:ci && ci.stat ? 'CIPL: ' + z3(ci.stat) : DASH, stat:!stat ? sNF : stS ? sc : sStat.length ? `${NF} · มีเฉพาะ STAT ${sStat.join(' / ')}` : NF,
+      E('STAT CODE', { nb:show(o(i, 'stat')), form:ci && ci.stat ? z3(ci.stat) : DASH, stat:!stat ? sNF : stS ? sc : sStat.length ? `${NF} · มีเฉพาะ STAT ${sStat.join(' / ')}` : NF,
         mhs:mNA || (stM ? sc : hRows.length ? `${NF} · มีเฉพาะ STAT ${hStat.join(' / ')}` : NF), ok:stM && stC,
         src:[...(stC ? [] : ['FORM']), ...(stM ? [] : ['MASTER HS CODE'])], why:!stC ? 'STAT ของ NETBAY ไม่ตรงกับ CIPL' : mNA ? hWhy : !stM ? 'MASTER HS CODE ไม่ครอบคลุม STAT นี้ของ HS นี้ (ไม่ใช้ STAT อื่นแทน)' : '' });
       // PRIVILEGE CODE: StatMaster / MASTER มี HS + PRIVILEGE นี้ (ตรวจแยกจาก STAT — STAT ผิดไม่ทำให้ PRIVILEGE ผิดตาม)
@@ -12265,27 +12267,32 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       E('PRIVILEGE CODE', { nb:show(o(i, 'priv')), form:DASH, stat:!stat ? sNF : pvS ? pv : sPrivAny.length ? `${NF} · มีเฉพาะ ${sPrivAny.join(' / ')}` : NF,
         mhs:mNA || (pvM ? pv : hRows.length ? `${NF} · มีเฉพาะ ${hPrivAny.join(' / ')}` : NF), ok:pvM,
         src:pvM ? [] : ['MASTER HS CODE'], why:mNA ? hWhy : !pvM ? 'MASTER HS CODE ไม่มี PRIVILEGE นี้ของ HS นี้' : '' });
-      // Sequence: ใช้ค่า AA หลัง Mapping (เติมจาก StatMaster ตาม Logic เดิม) เทียบ StatMaster + MASTER HS CODE (Key ครบ 3 ค่า)
-      const finalSeq = dig(f(i, 'seq')), sOk = sSeq.length === 1 && sSeq[0] === finalSeq, mOk = X.H.ok && hSeq.includes(finalSeq) && (hSeq.length === 1 || hSeq.includes(sSeq[0]));
-      E('Sequence', { nb:show(finalSeq), stat:!stat ? sNF : sSeq.length ? sSeq.join(' / ') + (sSeq.length > 1 ? ' (หลายค่า)' : '') : NF,
-        mhs:mNA || (hSeq.length ? hSeq.join(' / ') + (hSeq.length > 1 ? ' (พบหลาย Sequence)' : '') : NF), ok:!blank(finalSeq) && sOk && mOk,
-        src:[...(sOk ? [] : ['StatMaster']), ...(mOk ? [] : ['MASTER HS CODE'])],
-        why:!stat && sWhy ? 'StatMaster: ' + sWhy : mNA ? hWhy : !sSeq.length ? 'StatMaster ไม่พบ TARIFF + STAT + PRIVILEGE นี้' : !hSeq.length ? 'MASTER HS CODE ไม่พบ TARIFF + STAT + PRIVILEGE นี้' : blank(finalSeq) ? 'ยังไม่ได้เติม Sequence ใน Mapping' : !sOk || !mOk ? 'Sequence ไม่ตรงกัน' : '' });
+      // local065→local066 Sequence: ตัดสินจาก 2 แหล่งเท่านั้น — StatMaster (SHEET StatMaster ใน CIPL ของ Invoice นั้น) เทียบ MASTER HS CODE (Key TARIFF + STAT + PRIVILEGE ครบ 3 ค่า)
+      //   ถูก = ทั้งสองแหล่งพบ Sequence ค่าเดียวและตรงกัน (แม้ NETBAY ว่าง) · แหล่งใดว่าง / ไม่ตรง / หลาย Sequence ที่ระบุค่าไม่ได้ = ผิด · ทั้งสองว่าง = ผิด (ตรวจไม่ได้)
+      //   NETBAY (ค่าต้นฉบับ) แสดงเป็นข้อมูลประกอบเท่านั้น — ไม่ใช้ตัดสิน · ไม่สร้าง ERROR จาก NETBAY ว่าง
+      const finalSeq = dig(f(i, 'seq')), nbSeq = dig(o(i, 'seq')), s1 = sSeq.length === 1 ? sSeq[0] : '', h1 = !mNA && hSeq.length === 1 ? hSeq[0] : '';
+      const seqOk = !!stat && !!s1 && !!h1 && s1 === h1, sBad = !s1 || (h1 && s1 !== h1), hBad = !h1 || (s1 && s1 !== h1);
+      E('Sequence', { nb:show(nbSeq), stat:!stat ? sNF : sSeq.length ? sSeq.join(' / ') + (sSeq.length > 1 ? ' (หลายค่า)' : '') : NF,
+        mhs:mNA || (hSeq.length ? hSeq.join(' / ') + (hSeq.length > 1 ? ' (พบหลาย Sequence)' : '') : NF), ok:seqOk,
+        src:seqOk ? [] : [...(sBad ? ['StatMaster'] : []), ...(hBad ? ['MASTER HS CODE'] : [])],
+        why:seqOk ? '' : !stat && sWhy ? 'StatMaster: ' + sWhy : mNA ? hWhy : !sSeq.length && !hSeq.length ? 'StatMaster และ MASTER HS CODE ไม่พบ TARIFF + STAT + PRIVILEGE นี้ — ตรวจสอบไม่ได้'
+          : !sSeq.length ? 'StatMaster ไม่พบ TARIFF + STAT + PRIVILEGE นี้' : !hSeq.length ? 'MASTER HS CODE ไม่พบ TARIFF + STAT + PRIVILEGE นี้'
+          : sSeq.length > 1 ? 'StatMaster มีหลาย Sequence — ระบุค่าที่ถูกต้องไม่ได้' : hSeq.length > 1 ? 'MASTER HS CODE พบหลาย Sequence — ระบุค่าที่ถูกต้องไม่ได้' : 'Sequence ของ StatMaster ไม่ตรงกับ MASTER HS CODE' });
       // DUTY RATE: เปรียบเทียบเมื่อ NETBAY มี Import Tariff (AB) · ไม่มีค่าใน NETBAY = ไม่มีข้อมูลเปรียบเทียบ (ไม่สร้างข้อผิดพลาด) · แสดงอัตราจาก MASTER ตาม Key + Sequence
       const impV = cImp >= 0 && orig[i][cImp] ? orig[i][cImp].v : null, duty = uniq(hRows.filter(r => r.stat_code === sc && r.privilege_code === pv && r.seq === finalSeq).map(r => r.duty_rate));
       E('DUTY RATE', { nb:show(impV), mhs:mNA || (duty.length ? duty.join(' / ') : NF), ok:blank(impV) ? true : !mNA && duty.length === 1 && an(duty[0]) === an(impV), src:blank(impV) || (duty.length === 1 && an(duty[0]) === an(impV)) ? [] : ['MASTER HS CODE'],
         why:blank(impV) ? 'NETBAY ไม่มี Import Tariff — ไม่มีข้อมูลเปรียบเทียบ' : '' });
       // 4) QTY / UNIT / CARTON
       const qC = !!ci && numEq(o(i, 'qty'), ci.qty), qF = !fm || (mt ? true : its.every(x => numEq(x.qty, o(i, 'qty'))));
-      E('QTY', { nb:show(o(i, 'qty')), form:join(formReq ? (fm ? uniq(its.map(x => x.rqty)).join(' / ') : NF) : null, ciplV(ci && ci.qty)), ok:qC && qF, src:qF ? [] : ['FORM'] });
+      E('QTY', { nb:show(o(i, 'qty')), form:one(formReq && fm ? uniq(its.map(x => x.rqty)).join(' / ') : null, cip(ci && ci.qty)), ok:qC && qF, src:qF ? [] : ['FORM'] });
       if(formReq && fm) E('UNIT', { nb:show(o(i, 'qtyUnit')), form:uniq(its.map(x => x.runit)).join(' / '), ok:fOk('unit'), src:fOk('unit') ? [] : ['FORM'] });
       if(formReq && fm && ri && ri.ctn != null && its.every(x => x.ctn != null)){ const cOk = mt ? true : its.every(x => numEq(x.ctn, ri.ctn));
-        E('จำนวน CARTON', { nb:DASH, form:join(uniq(its.map(x => x.ctn)).join(' / '), 'CIPL: ' + ri.ctn), ok:cOk, src:cOk ? [] : ['FORM'] }); }
+        E('จำนวน CARTON', { nb:DASH, form:one(uniq(its.map(x => x.ctn)).join(' / '), show(ri.ctn)), ok:cOk, src:cOk ? [] : ['FORM'] }); }
       // 5) Origin Criteria / Permit (FORM E) — ค่าหลัง Mapping เทียบ FORM (Normalize Origin Criteria แล้ว) · Privilege 000 = ไม่ใช้สิทธิ FORM ต้องว่าง
       const certOf = x => FM && FM.certs && FM.certs.get(x.ref), c0 = asg ? null : (its[0] && certOf(its[0]));
       const want1 = asg ? { crit:asg.crit, no:asg.p[0].no, date:asg.p[0].date, auth:asg.p[0].auth } : fm ? { crit:str(its[0].crit).toUpperCase(), no:c0 ? c0.ref : '', date:c0 ? c0.date : '', auth:c0 ? c0.iso : '' } : null;
       for(const [tp, k, w] of [['Origin Criteria', 'carton', 'crit'], ['Permit Number', 'permitNo', 'no'], ['Permit Issue Date', 'permitDate', 'date'], ['PermitIssueAuthority1', 'permitAuth', 'auth']]){ if(C[k] < 0) continue;
-        if(!formReq){ E(tp, { nb:show(fin(k)), form:join(DASH, ri && ri.noFormE ? 'CIPL: No use Form E' : ''), ok:blank(fin(k)), src:blank(fin(k)) ? [] : ['FORM'], why:'Privilege 000 — ไม่ใช้สิทธิ FORM (ต้องว่าง)' }); continue; }
+        if(!formReq){ E(tp, { nb:show(fin(k)), form:ri && ri.noFormE ? 'No use Form E' : DASH, ok:blank(fin(k)), src:blank(fin(k)) ? [] : ['FORM'], why:'Privilege 000 — ไม่ใช้สิทธิ FORM (ต้องว่าง)' }); continue; }
         const want = want1 ? str(want1[w]) : ''; const ok = !!want1 && !blank(want) && fin(k) === want;
         E(tp, { nb:show(fin(k)), form:want1 ? show(want) : NF, ok, src:ok ? [] : ['FORM'], why:!want1 ? 'ไม่พบรายการใน FORM' : !ok && blank(fin(k)) ? 'ยังไม่ได้เติมใน Mapping' : '' }); }
       // PermitNo2 / 3: มีใบรับรองที่ 2 จาก FORM = เทียบค่า · ไม่มี = ต้องว่าง (ไม่เกี่ยวกับการฟ้อง MASTER พิกัดใบอนุญาต)
@@ -12303,11 +12310,11 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       if(ag.length) permits.push({ i, item:label, inv, code:str(o(i, 'code')) || DASH, hs:t || DASH, stat:sc || DASH, agency:ag.join(' / '), agencies:ag, ok:true,
         ref:pRows.map(r => ({ id:r.id, agency:r.agency, tariff:r.tariff, stat:r.stat, mode:r.mode })) });
       // 7) N.W. / G.W. / KGM / UNIT PRICE / AMOUNT (CIPL)
-      E('N.W.', { nb:show(o(i, 'nw')), form:'CIPL: ' + (gw && gw.nw != null ? gw.nw : NF), ok:!!gw && numEq(o(i, 'nw'), gw.nw) });
-      E('G.W.', { nb:show(fin('gw')), form:'CIPL: ' + (gw ? gw.gw : NF), ok:!!gw && numEq(f(i, 'gw'), gw.gw) });
+      E('N.W.', { nb:show(o(i, 'nw')), form:gw && gw.nw != null ? show(gw.nw) : NF, ok:!!gw && numEq(o(i, 'nw'), gw.nw) });
+      E('G.W.', { nb:show(fin('gw')), form:gw ? show(gw.gw) : NF, ok:!!gw && numEq(f(i, 'gw'), gw.gw) });
       if(C.gwUnit >= 0){ const u1 = str(data[i][C.gwUnit] && data[i][C.gwUnit].v); E('KGM', { nb:show(u1), form:DASH, ok:u1 === 'KGM' }); }
-      E('UNIT PRICE', { nb:show(o(i, 'price')), form:ciplV(ci && ci.price), ok:!!ci && numEq(o(i, 'price'), ci.price) });
-      E('AMOUNT', { nb:show(o(i, 'amount')), form:ciplV(ci && ci.amount), ok:!!ci && numEq(o(i, 'amount'), ci.amount) });
+      E('UNIT PRICE', { nb:show(o(i, 'price')), form:cip(ci && ci.price), ok:!!ci && numEq(o(i, 'price'), ci.price) });
+      E('AMOUNT', { nb:show(o(i, 'amount')), form:cip(ci && ci.amount), ok:!!ci && numEq(o(i, 'amount'), ci.amount) });
       // 8) AI DOUBLE CHECK (เฉพาะรายการที่ใช้สิทธิ FORM): ผลอ่าน Sonnet / Opus ของรายการนี้ยืนยันได้ · อ่านไม่ตรงกันและตรวจซ้ำไม่ได้ = ผิด (จากรายการฟ้องเดิม)
       if(formReq){ const model = fm ? uniq(its.map(x => x.model === 'sonnet+opus' ? 'Sonnet 5.5 + Opus 5.5' : 'Sonnet 5.5')).join(' / ') : NF;
         E('AI DOUBLE CHECK', { nb:DASH, form:model, ok:fm || !aiFail, src:fm || !aiFail ? [] : ['FORM'], why:!fm && aiFail ? 'AI อ่าน FORM ไม่สำเร็จ' : '' }); }
