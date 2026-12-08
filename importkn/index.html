@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local070</div>
+<div id="njDeployVer">Deploy github local071</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -10320,7 +10320,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = BORG_CORE;
 </style>
 <script id="stae-core">
 /* ═══════════════════════════════════════════════════════════════════════════
- * REPORT ALL — STAEDTLER (local004) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
+ * REPORT ALL — STAEDTLER (local004 · local071 หลาย Shipper + MAPPING 22 คอลัมน์) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
  * COMMERCIAL INVOICE = เอกสารหลักของสินค้าและราคา · PACKING LIST = เอกสารหลักของบรรจุภัณฑ์และน้ำหนัก
  * จับคู่ด้วย INVOICE NO. + CUST PO# + CUST ITEM# (ตรวจ QUANTITY และ UNIT ให้ตรงกัน) — ห้ามจับคู่จากลำดับบรรทัด
  * ห้ามเดา · ห้ามเฉลี่ยน้ำหนัก · ห้ามแปลงหน่วย · ห้ามแก้ตัวเลขต้นฉบับเพื่อบังคับให้ยอดรวมตรง
@@ -10331,6 +10331,7 @@ const STAE_CORE = (function(){
   const W_TOL = 0.0005, M_TOL = 0.005, C_TOL = 0.0005;
   const str = v => (v == null ? '' : String(v).trim());
   const U = v => str(v).toUpperCase();
+  const NS = v => U(v).replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, '');   // local071: เทียบข้อความโดยไม่สนช่องว่าง / การตัดบรรทัด (เช่น THA ILAND = THAILAND)
   const num = v => { if(v == null) return null; if(typeof v === 'number') return isFinite(v) ? v : null; const s = String(v).trim(); return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null; };
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, r4 = v => Math.round(v * 10000) / 10000;
   const eqW = (a, b) => a != null && b != null && Math.abs(a - b) < W_TOL;
@@ -10341,7 +10342,8 @@ const STAE_CORE = (function(){
   const noCmp = (a, b) => { const A = str(a), B = str(b); if(/^\d+$/.test(A) && /^\d+$/.test(B)) return A.length - B.length || (A < B ? -1 : A > B ? 1 : 0); return A < B ? -1 : A > B ? 1 : 0; };
   // ตรวจตัวเลขที่ AI แปลง กับข้อความที่พิมพ์ (กำหนดตายตัว): "," คั่นหลักพัน "." ทศนิยม · ตัดสัญลักษณ์สกุลเงิน / หน่วย
   function textNum(text){
-    const t = str(text).replace(/[¥$€£]|KGS?|PCS|SET|CTNS?|CBM|USD|M3|,/gi, '').replace(/\s/g, '');
+    // local071: ตัดฐานราคาท้ายตัวเลข เช่น "/100 SET" · รองรับหน่วยพหูพจน์ (SETS / PCS / CARTONS)
+    const t = str(text).replace(/\/\s*[\d,]+(\.\d+)?\s*[A-Z]*\.?\s*$/i, '').replace(/[¥$€£]|KGS?|PCS?|SETS?|CARTONS?|CTNS?|CBM|USD|M3|,/gi, '').replace(/\s/g, '');
     if(!t) return null; if(!/^-?\d+(\.\d+)?$/.test(t)) return undefined; return parseFloat(t);
   }
   // ปัดเศษตามจำนวนทศนิยมที่พิมพ์ในช่อง AMOUNT (ไม่แก้ตัวเลขต้นฉบับ — ใช้ตรวจอย่างเดียว)
@@ -10356,7 +10358,9 @@ const STAE_CORE = (function(){
         pages.set(pg.pg, { file:p.file, fileName:p.fileName, abs, kind:pg.kind, id:str(pg.invoice_no), page_x:Number.isInteger(pg.page_x) ? pg.page_x : null, page_y:Number.isInteger(pg.page_y) ? pg.page_y : null, filePages:Number.isInteger(p.filePages) ? p.filePages : null, items:[], model:p.model || 'sonnet' }); }
       for(const g of (r[cfg.listKey] || [])){ const gid = str(g.invoice_no);
         headers.push({ id:gid, model:p.model || 'sonnet', g });
-        (g.items || []).forEach((row, i) => { const pr = pages.get(row.pg); if(pr){ if(!pr.id) pr.id = gid; pr.items.push({ ...row, _i:i }); } }); }
+        // local071: รหัสสินค้า = CUST ITEM# (ถ้ามีคอลัมน์) หรือ Product Code ที่พิมพ์ในเอกสาร · ไม่มีคอลัมน์ PO = ใช้ P.O. # ที่พิมพ์บนหัวเอกสาร
+        (g.items || []).forEach((row, i) => { const pr = pages.get(row.pg); if(pr){ if(!pr.id) pr.id = gid;
+          pr.items.push({ ...row, cust_item:str(row.cust_item) || str(row.product_code), cust_po:str(row.cust_po) || str(g.po_no), code_src:str(row.cust_item) ? 'CUST ITEM#' : str(row.product_code) ? 'PRODUCT CODE' : '', _i:i }); } }); }
       for(const pr of pages.values()){ const k = pr.file + '#' + pr.abs; if(!by.has(k)) by.set(k, {}); by.get(k)[pr.model === 'opus' ? 'opus' : 'sonnet'] = pr; }
     }
     const reads = [], other = [];
@@ -10369,26 +10373,28 @@ const STAE_CORE = (function(){
     const nn = cands.filter(c => c.v != null && c.v !== '');
     if(!nn.length) return null;
     const u = uniq(nn.map(c => String(c.v)));
-    if(u.length === 1) return nn[0].v;
-    const op = nn.filter(c => c.model === 'opus'), ou = uniq(op.map(c => String(c.v)));
+    if(u.length === 1 || uniq(nn.map(c => NS(c.v))).length === 1) return nn[0].v;   // local071: ต่างเพียงช่องว่าง / ตัดบรรทัด = ค่าเดียวกัน
+    const op = nn.filter(c => c.model === 'opus'), ou = uniq(op.map(c => NS(c.v)));
     if(ou.length === 1){ mk('W', 'Sonnet / Opus อ่านไม่ตรงกัน (ใช้ค่า Opus)', u.join(' ≠ ')); return op[0].v; }
     mk('E', 'สำเนาเอกสารมีข้อมูลต่างกัน', u.join(' ≠ ')); return nn[0].v;
   }
-  const sig = (o, F) => F.map(k => str(o[k])).join('\u0001');
+  const sig = (o, F) => F.map(k => NS(o[k])).join('\u0001');
 
-  const IF = ['cust_po', 'cust_item', 'description', 'qty', 'unit', 'currency', 'unit_price', 'amount'];
-  const IFN = { cust_po:'CUST PO#', cust_item:'CUST ITEM#', description:'ITEM DESCRIPTION', qty:'QUANTITY', unit:'UNIT', currency:'CURRENCY', unit_price:'UNIT PRICE', amount:'AMOUNT' };
-  const PF = ['cust_po', 'cust_item', 'description', 'qty', 'unit', 'ctns', 'gw', 'nw', 'cbm'];
-  const PFN = { cust_po:'CUST PO#', cust_item:'CUST ITEM#', description:'ITEM DESCRIPTION', qty:'QUANTITY', unit:'UNIT', ctns:'PACKING (CTNS)', gw:'G.W. KGS', nw:'N.W. KGS', cbm:'VOLUME (CBM)' };
+  const IF = ['cust_po', 'cust_item', 'description', 'qty', 'unit', 'currency', 'unit_price', 'price_per', 'amount'];
+  const IFN = { cust_po:'CUST PO#', cust_item:'CUST ITEM#', description:'ITEM DESCRIPTION', qty:'QUANTITY', unit:'UNIT', currency:'CURRENCY', unit_price:'UNIT PRICE', price_per:'UNIT PRICE', amount:'AMOUNT' };
+  const PF = ['cust_po', 'cust_item', 'description', 'qty', 'unit', 'ctns', 'ctn_from', 'ctn_to', 'qty_per_ctn', 'gw', 'nw', 'gw_per_ctn', 'nw_per_ctn', 'cbm'];
+  const PFN = { cust_po:'CUST PO#', cust_item:'CUST ITEM#', description:'ITEM DESCRIPTION', qty:'QUANTITY', unit:'UNIT', ctns:'PACKING (CTNS)', ctn_from:'PACKING (CTNS)', ctn_to:'PACKING (CTNS)', qty_per_ctn:'PACKING (CTNS)',
+    gw:'G.W. KGS', nw:'N.W. KGS', gw_per_ctn:'G.W. KGS', nw_per_ctn:'N.W. KGS', cbm:'VOLUME (CBM)' };
   const INV_CFG = { k:'inv', side:'a', th:'COMMERCIAL INVOICE', listKey:'invoices', kind:'invoice', F:IF, FN:IFN,
-    numF:['qty', 'unit_price', 'amount'], txtChk:[['qty', 'qty_text'], ['unit_price', 'unit_price_text'], ['amount', 'amount_text']],
+    numF:['qty', 'unit_price', 'price_per', 'amount'], txtChk:[['qty', 'qty_text'], ['unit_price', 'unit_price_text'], ['amount', 'amount_text']],
     req:[['cust_item', 'E'], ['cust_po', 'E'], ['qty', 'E'], ['unit', 'E'], ['unit_price', 'E'], ['amount', 'E'], ['currency', 'E'], ['description', 'W']],
-    hdr:['date', 'date_text', 'seller', 'buyer', 'sc_no', 'incoterm', 'marks', 'from_place', 'to_place', 'total_qty', 'total_qty_text', 'total_amount', 'total_amount_text'],
-    hdrN:{ date:'INVOICE DATE', seller:'SELLER', buyer:'BUYER', sc_no:'S/C NO.', incoterm:'INCOTERM', total_qty:'TOTAL QUANTITY', total_amount:'TOTAL AMOUNT' } };
+    hdr:['date', 'date_text', 'seller', 'buyer', 'sc_no', 'po_no', 'incoterm', 'marks', 'from_place', 'to_place', 'origin_country', 'loading_country', 'total_qty', 'total_qty_text', 'total_amount', 'total_amount_text'],
+    hdrN:{ date:'INVOICE DATE', seller:'SELLER', buyer:'BUYER', sc_no:'S/C NO.', po_no:'P.O. #', incoterm:'INCOTERM', origin_country:'Origin Country (CO)', loading_country:'Origin Country (CO)', total_qty:'TOTAL QUANTITY', total_amount:'TOTAL AMOUNT' } };
   const PL_CFG = { k:'pl', side:'b', th:'PACKING LIST', listKey:'packing_lists', kind:'packing', F:PF, FN:PFN,
-    numF:['qty', 'ctns', 'gw', 'nw', 'cbm'], txtChk:[['qty', 'qty_text'], ['ctns', 'ctns_text'], ['gw', 'gw_text'], ['nw', 'nw_text'], ['cbm', 'cbm_text']],
-    req:[['cust_item', 'E'], ['cust_po', 'E'], ['qty', 'E'], ['unit', 'E'], ['ctns', 'E'], ['gw', 'E'], ['nw', 'E'], ['cbm', 'W'], ['description', 'W']],
-    hdr:['date', 'date_text', 'seller', 'buyer', 'sc_no', 'marks', 'total_qty', 'total_qty_text', 'total_ctns', 'total_ctns_text', 'total_gw', 'total_gw_text', 'total_nw', 'total_nw_text', 'total_cbm', 'total_cbm_text'],
+    numF:['qty', 'ctns', 'ctn_from', 'ctn_to', 'qty_per_ctn', 'gw', 'nw', 'gw_per_ctn', 'nw_per_ctn', 'cbm'],
+    txtChk:[['qty', 'qty_text'], ['ctns', 'ctns_text'], ['qty_per_ctn', 'qty_per_ctn_text'], ['gw', 'gw_text'], ['nw', 'nw_text'], ['gw_per_ctn', 'gw_per_ctn_text'], ['nw_per_ctn', 'nw_per_ctn_text'], ['cbm', 'cbm_text']],
+    req:[['cust_item', 'E'], ['cust_po', 'E'], ['qty', 'E'], ['unit', 'E'], ['ctns', 'E'], ['gw', 'E'], ['nw', 'E'], ['description', 'W']],   // local071: CBM ไม่อยู่ใน MAPPING · บางรูปแบบพิมพ์เพียงขนาดกล่อง
+    hdr:['date', 'date_text', 'seller', 'buyer', 'sc_no', 'po_no', 'marks', 'total_qty', 'total_qty_text', 'total_ctns', 'total_ctns_text', 'total_gw', 'total_gw_text', 'total_nw', 'total_nw_text', 'total_cbm', 'total_cbm_text'],
     hdrN:{ date:'DATE', seller:'SELLER', buyer:'BUYER', sc_no:'S/C NO.', total_qty:'TOTAL QUANTITY', total_ctns:'TOTAL CTNS', total_gw:'TOTAL GW', total_nw:'TOTAL NW', total_cbm:'TOTAL CBM' } };
 
   /* ── อ่านเอกสารฝั่งเดียว ── */
@@ -10406,7 +10412,7 @@ const STAE_CORE = (function(){
       if(pr.opus && pr.sonnet){ const key = x => U(x.cust_item) + '|' + str(x.cust_po) + '|' + U(x.unit), sm = new Map(pr.sonnet.items.map(x => [key(x), x]));
         for(const o of pr.items){ const s = sm.get(key(o));
           if(!s){ diffs.set(key(o), ['Sonnet ไม่พบรายการนี้']); continue; }
-          const dd = cfg.F.filter(k => str(o[k]) !== str(s[k])).map(k => `${cfg.FN[k]}: ${str(s[k]) || '(ว่าง)'} → ${str(o[k]) || '(ว่าง)'}`); if(dd.length) diffs.set(key(o), dd); }
+          const dd = cfg.F.filter(k => NS(o[k]) !== NS(s[k])).map(k => `${cfg.FN[k]}: ${str(s[k]) || '(ว่าง)'} → ${str(o[k]) || '(ว่าง)'}`); if(dd.length) diffs.set(key(o), dd); }
         for(const [k2, s] of sm) if(!pr.items.some(o => key(o) === k2)) push({ topic:'Sonnet / Opus อ่านไม่ตรงกัน', field:'ITEM', item:str(s.cust_item), [cfg.side]:'Sonnet พบรายการ', note:`Opus ไม่พบ ${str(s.cust_item)} บน ${pr.fileName} หน้า ${pr.abs}`, pages:[{ doc:cfg.k, file:pr.file, abs:pr.abs }] }); }
       for(const row of pr.items) d.ent.push({ row, pr, opus:pr.opus ? (diffs.get(U(row.cust_item) + '|' + str(row.cust_po) + '|' + U(row.unit)) || 'confirmed') : null });
     }
@@ -10436,8 +10442,34 @@ const STAE_CORE = (function(){
         for(const f of cfg.F) it[f] = cfg.numF.includes(f) ? num(row[f]) : str(row[f]);
         for(const f of cfg.F) it.raw[f] = str(row[f]);
         it.hs_code = str(row.hs_code);   // local030: ใช้ตรวจ MASTER HS CODE / พิกัดใบอนุญาต เมื่อเอกสารพิมพ์ HS CODE (ไม่มี = ตรวจสอบไม่ได้)
-        it.note_ai = str(row.note);
-        for(const [nk, tk] of cfg.txtChk){ const t = str(row[tk]); it.raw[tk] = t; if(!t) continue; const v = textNum(t);
+        it.note_ai = str(row.note); it.code_src = str(row.code_src); it.product_code = str(row.product_code); it.derived = {};
+        const ePush = (sev, field, v, note, extra) => push({ sev, ...DN, topic:field, field, item, [cfg.side]:v, note:`${cfg.th} ${d.no} ${item}: ${note}`, key, pages:[src[0]], recheck:true, ...(extra || {}) });
+        if(cfg.k === 'inv'){
+          // local071: ราคาต่อฐานหน่วย (เช่น พิมพ์ "/100 SET") → ราคาต่อ 1 หน่วย = UNIT PRICE ÷ ฐาน · ฐานมาจาก AI (price_per) และตรวจกับข้อความที่พิมพ์
+          const ppT = str(row.price_per_text), bm = /\/\s*([\d,]+(?:\.\d+)?)/.exec(ppT) || /\/\s*([\d,]+(?:\.\d+)?)/.exec(str(row.unit_price_text));
+          const basis = bm ? parseFloat(bm[1].replace(/,/g, '')) : null; it.raw.price_per_text = ppT;
+          if(it.price_per == null) it.price_per = basis != null ? basis : (str(row.price_per) === '' && !ppT ? 1 : null);
+          else if(basis != null && Math.abs(basis - it.price_per) > W_TOL) ePush('E', 'UNIT PRICE', `ฐานราคา ${it.price_per} (พิมพ์ "${ppT || row.unit_price_text}")`, 'ฐานราคา (ต่อกี่หน่วย) ไม่ตรงกับข้อความที่พิมพ์');
+          if(!(it.price_per > 0)) ePush('E', 'UNIT PRICE', `ฐานราคา "${str(row.price_per) || ppT || '(ว่าง)'}"`, 'อ่านฐานราคาไม่ได้ — ไม่คำนวณราคาต่อหน่วย');
+          it.unit_price_1 = it.unit_price != null && it.price_per > 0 ? it.unit_price / it.price_per : null;
+          if(it.price_per > 0 && it.price_per !== 1) it.derived.unit_price = `${it.unit_price} ÷ ${it.price_per}`;
+        } else {
+          // local071: ช่วงเลขกล่อง a-b = (b − a + 1) กล่อง · น้ำหนักรวม = น้ำหนักต่อกล่อง × จำนวนกล่อง · ตรวจ QTY/CTN × CTNS = QUANTITY (ค่ามาจาก AI · ข้อความที่พิมพ์ใช้ตรวจเท่านั้น)
+          const ct = str(row.ctns_text), rm = /^\s*(\d+)\s*[-–~]\s*(\d+)\s*$/.exec(ct);
+          if(rm && ((it.ctn_from != null && it.ctn_from !== +rm[1]) || (it.ctn_to != null && it.ctn_to !== +rm[2]))) ePush('E', 'PACKING (CTNS)', `${it.ctn_from}-${it.ctn_to} (พิมพ์ "${ct}")`, 'ช่วงเลขกล่องไม่ตรงกับข้อความที่พิมพ์');
+          if(it.ctn_from != null && it.ctn_to != null){
+            if(it.ctn_to < it.ctn_from || it.ctn_from !== Math.round(it.ctn_from) || it.ctn_to !== Math.round(it.ctn_to)) ePush('E', 'PACKING (CTNS)', `${it.ctn_from}-${it.ctn_to}`, 'ช่วงเลขกล่องไม่ถูกต้อง');
+            else { const n = it.ctn_to - it.ctn_from + 1;
+              if(it.ctns == null){ it.ctns = n; it.derived.ctns = `${it.ctn_from}-${it.ctn_to}`; }
+              else if(it.ctns !== n) ePush('E', 'PACKING (CTNS)', `${it.ctns} ≠ ช่วง ${it.ctn_from}-${it.ctn_to} (${n})`, 'จำนวนกล่องไม่ตรงกับช่วงเลขกล่อง'); } }
+          for(const [f, pf, lab] of [['gw', 'gw_per_ctn', 'G.W. KGS'], ['nw', 'nw_per_ctn', 'N.W. KGS']]) if(it[pf] != null && it.ctns != null){ const c = r3(it[pf] * it.ctns);
+            if(it[f] == null){ it[f] = c; it.derived[f] = `${it[pf]} × ${it.ctns}`; }
+            else if(Math.abs(c - it[f]) > 0.005) ePush('E', lab, `${fq(it[f])} ≠ ${it[pf]} × ${it.ctns} = ${fq(c)}`, 'น้ำหนักรวมของรายการไม่ตรงกับน้ำหนักต่อกล่อง × จำนวนกล่อง'); }
+          if(it.qty_per_ctn != null && it.ctns != null && it.qty != null && !eqW(r3(it.qty_per_ctn * it.ctns), it.qty))
+            ePush('E', 'PACKING (CTNS)', `QTY/CTN ${fq(it.qty_per_ctn)} × ${it.ctns} = ${fq(r3(it.qty_per_ctn * it.ctns))} ≠ QUANTITY ${fq(it.qty)}`, 'QTY/CTN × จำนวนกล่อง ไม่เท่ากับ QUANTITY', { diff:fq(r3(it.qty_per_ctn * it.ctns) - it.qty) });
+          for(const f of ['ctns', 'gw', 'nw']) if(it.derived[f]) it.raw[f] = `${fq(it[f])} (${f === 'ctns' ? 'ช่วงกล่อง ' : ''}${it.derived[f]})`;
+        }
+        for(const [nk, tk] of cfg.txtChk){ const t = str(row[tk]); it.raw[tk] = t; if(!t) continue; if(nk === 'ctns' && /^\s*\d+\s*[-–~]\s*\d+\s*$/.test(t)) continue; const v = textNum(t);
           if(v === undefined) push({ sev:'W', ...DN, topic:cfg.FN[nk], field:cfg.FN[nk], item, [cfg.side]:t, note:`${cfg.th} ${d.no} ${item}: อ่านรูปแบบตัวเลขที่พิมพ์ไม่ออก — ไม่นำมาใช้ยืนยัน`, key, pages:[src[0]] });
           else if(it[nk] != null && Math.abs(v - it[nk]) > W_TOL) push({ ...DN, topic:cfg.FN[nk], field:cfg.FN[nk], item, [cfg.side]:`${it[nk]} (พิมพ์ "${t}")`, note:`${cfg.th} ${d.no} ${item}: ตัวเลขที่ AI แปลงไม่ตรงกับข้อความที่พิมพ์`, key, pages:[src[0]], recheck:true }); }
         const ops = es.map(e => e.opus).filter(x => x != null);
@@ -10467,25 +10499,26 @@ const STAE_CORE = (function(){
       ctns:sum('ctns'), gw:sum('gw'), nw:sum('nw'), cbm:d.items.length && d.items.every(i => i.cbm != null) ? r3(d.items.reduce((a, i) => a + i.cbm, 0)) : null };
     // TOTAL QUANTITY ของเอกสาร: ถ้าไม่ตรงกับผลรวมรายบรรทัด = WARNING (เก็บทั้งสองยอด ห้ามแปลงหน่วย ห้ามแทนที่จำนวนรายบรรทัด)
     const tq = N('total_qty');
-    if(tq == null) add('W', 'TOTAL QUANTITY', 'TOTAL QUANTITY', 'ไม่พบยอดรวมบนเอกสาร', `${cfg.th} ${d.no}: ยืนยันยอดรวมจำนวนไม่ได้`);
-    else if(d.calc.qty != null && !eqW(tq, d.calc.qty))
-      add('W', 'TOTAL QUANTITY', 'TOTAL QUANTITY', `ยอดตามเอกสาร ${fq(tq)} ≠ ผลรวมรายบรรทัด ${fq(d.calc.qty)} (${unitStr(d.qtyByUnit)})`,
-        `${cfg.th} ${d.no}: ยอดรวมจำนวนตามเอกสารไม่ตรงกับผลรวมรายบรรทัด — เก็บทั้งสองยอดไว้ ไม่แทนจำนวนรายบรรทัดและไม่แปลงหน่วย`, { diff:fq(tq - d.calc.qty), recheck:true, qtyNote:true });
+    // local071: เอกสารไม่พิมพ์ยอดรวมจำนวน = ไม่มีสิ่งให้ตรวจ (ไม่ฟ้อง) · หลายหน่วย = ตรวจแยกตามหน่วย · ยอดที่พิมพ์ขัดกับผลรวมรายการ = แจ้งข้อผิดพลาดของต้นฉบับ (ไม่แก้ตัวเลข)
+    const units = Object.keys(d.qtyByUnit), unitHit = units.length > 1 && tq != null && units.some(u => d.qtyByUnit[u] != null && eqW(d.qtyByUnit[u], tq));
+    if(tq != null && d.calc.qty != null && !eqW(tq, d.calc.qty) && !unitHit)
+      add('W', 'TOTAL QUANTITY', 'TOTAL QUANTITY', `ยอดตามเอกสาร ${fq(tq)} ≠ ผลรวมรายบรรทัด ${fq(d.calc.qty)}${units.length > 1 ? ' — แยกตามหน่วย ' : ' '}(${unitStr(d.qtyByUnit)})`,
+        `${cfg.th} ${d.no}: ข้อผิดพลาดของต้นฉบับ — ยอดรวมจำนวนที่พิมพ์ไม่ตรงกับผลรวมรายการ${units.length > 1 ? ' (ตรวจแยกตามหน่วยแล้ว ไม่ตรงหน่วยใด)' : ''} · เก็บทั้งสองยอดไว้ ไม่แก้ตัวเลขต้นฉบับ ไม่แปลงหน่วย`, { diff:fq(tq - d.calc.qty), recheck:true, qtyNote:true });
     if(isInv){
       const ta = N('total_amount');
       if(ta == null) add('W', 'TOTAL AMOUNT', 'TOTAL AMOUNT', 'ไม่พบยอดรวมบนเอกสาร', `INVOICE ${d.no}: ยืนยันยอดเงินรวมไม่ได้`);
       else if(d.calc.amount != null && !eqM(ta, d.calc.amount)) add('E', 'TOTAL AMOUNT', 'TOTAL AMOUNT', `ยอดตามเอกสาร ${f2(ta)} ≠ ผลรวมรายบรรทัด ${f2(d.calc.amount)}`, `INVOICE ${d.no}: ยอดเงินรวมไม่ตรงกับผลรวมรายบรรทัด`, { diff:f2(ta - d.calc.amount), recheck:true });
       // QUANTITY × UNIT PRICE = AMOUNT โดยปัดเศษตามจำนวนทศนิยมที่พิมพ์ในช่อง AMOUNT
-      for(const i of d.items) if(i.qty != null && i.unit_price != null && i.amount != null){
-        const dp = decOf(i.raw.amount_text || i.raw.amount, 2), f = Math.pow(10, dp), calc = Math.round(i.qty * i.unit_price * f) / f;
-        if(Math.abs(calc - i.amount) > 0.5 / f) issues.push({ sev:'E', inv:d.no, item:i.item, topic:'AMOUNT', field:'AMOUNT', a:`${i.amount} (QTY ${fq(i.qty)} × ${i.unit_price} = ${calc.toFixed(dp)})`, b:'', diff:(calc - i.amount).toFixed(dp), note:`INVOICE ${d.no} ${i.item}: QUANTITY × UNIT PRICE ไม่เท่ากับ AMOUNT ที่พิมพ์ (ปัดเศษ ${dp} ตำแหน่งตามเอกสาร) — ใช้ค่าที่พิมพ์`, key:i.key, pages:[i.src[0]], recheck:true }); }
+      for(const i of d.items) if(i.qty != null && i.unit_price != null && i.amount != null && i.price_per > 0){   // local071: ราคาต่อฐานหน่วย → QTY × UNIT PRICE ÷ ฐาน
+        const dp = decOf(i.raw.amount_text || i.raw.amount, 2), f = Math.pow(10, dp), calc = Math.round(i.qty * i.unit_price / i.price_per * f + 1e-9) / f;
+        if(Math.abs(calc - i.amount) > 0.5 / f) issues.push({ sev:'E', inv:d.no, item:i.item, topic:'AMOUNT', field:'AMOUNT', a:`${i.amount} (QTY ${fq(i.qty)} × ${i.unit_price}${i.price_per !== 1 ? ' ÷ ' + i.price_per : ''} = ${calc.toFixed(dp)})`, b:'', diff:(calc - i.amount).toFixed(dp), note:`INVOICE ${d.no} ${i.item}: QUANTITY × UNIT PRICE ไม่เท่ากับ AMOUNT ที่พิมพ์ (ปัดเศษ ${dp} ตำแหน่งตามเอกสาร) — ใช้ค่าที่พิมพ์`, key:i.key, pages:[i.src[0]], recheck:true }); }
       if(uniq(d.items.map(i => U(i.currency)).filter(Boolean)).length > 1) add('W', 'CURRENCY', 'CURRENCY', uniq(d.items.map(i => i.currency)).join(' / '), `INVOICE ${d.no}: มีหลายสกุลเงินในใบเดียว — แยกยอดตามสกุลเงิน`);
-      for(const k of ['seller', 'buyer', 'sc_no', 'incoterm']) if(!str(H[k])) add('W', cfg.hdrN[k] || k, cfg.hdrN[k] || k, 'ไม่พบบนเอกสาร', `INVOICE ${d.no}: ไม่พบ ${cfg.hdrN[k] || k}`);
+      for(const k of ['seller', 'buyer']) if(!str(H[k])) add('W', cfg.hdrN[k] || k, cfg.hdrN[k] || k, 'ไม่พบบนเอกสาร', `INVOICE ${d.no}: ไม่พบ ${cfg.hdrN[k] || k}`);
       if(!str(H.date)) add('E', 'INVOICE DATE', 'INVOICE DATE', 'อ่านไม่ได้', `INVOICE ${d.no}: ไม่พบวันที่`, { recheck:true });
     } else {
-      const chk = (label, printed, calcV, dec) => { if(printed == null){ add('W', label, label, 'ไม่พบยอดรวมบนเอกสาร', `PACKING LIST ${d.no}: ยืนยัน ${label} ไม่ได้`); return; }
+      const chk = (label, printed, calcV, dec, need) => { if(printed == null){ if(need) add('W', label, label, 'ไม่พบยอดรวมบนเอกสาร', `PACKING LIST ${d.no}: ยืนยัน ${label} ไม่ได้`); return; }   // local071: ฟ้องเฉพาะ TOTAL CTNS / TOTAL GW ที่ต้องอ่านจากส่วนสรุป
         if(calcV == null) return; if(Math.abs(printed - calcV) > (dec || W_TOL)) add('E', label, label, `ยอดตามเอกสาร ${fq(printed)} ≠ ผลรวมรายบรรทัด ${fq(calcV)}`, `PACKING LIST ${d.no}: ยอดรวมไม่ตรงกับผลรวมรายบรรทัด`, { diff:fq(printed - calcV), recheck:true }); };
-      chk('TOTAL CTNS', N('total_ctns'), d.calc.ctns); chk('TOTAL GW', N('total_gw'), d.calc.gw); chk('TOTAL NW', N('total_nw'), d.calc.nw); chk('TOTAL CBM', N('total_cbm'), d.calc.cbm, C_TOL);
+      chk('TOTAL CTNS', N('total_ctns'), d.calc.ctns, 0, true); chk('TOTAL GW', N('total_gw'), d.calc.gw, 0.005, true); chk('TOTAL NW', N('total_nw'), d.calc.nw, 0.005); chk('TOTAL CBM', N('total_cbm'), d.calc.cbm, C_TOL);
       for(const i of d.items) if(i.gw != null && i.nw != null && i.gw + W_TOL < i.nw)
         issues.push({ sev:'E', inv:d.no, item:i.item, topic:'G.W. KGS', field:'G.W. KGS', a:'', b:`G.W. ${fq(i.gw)} < N.W. ${fq(i.nw)}`, diff:fq(i.gw - i.nw), note:`PACKING LIST ${d.no} ${i.item}: น้ำหนักรวมน้อยกว่าน้ำหนักสุทธิ`, key:i.key, pages:[i.src[0]], recheck:true });
       const tg = N('total_gw'), tn = N('total_nw');
@@ -10527,13 +10560,44 @@ const STAE_CORE = (function(){
         if(it.unit && m.i.unit && U(it.unit) !== U(m.i.unit))
           issues.push({ sev:'E', inv:iv.no, item:it.item, topic:'UNIT', field:'UNIT OF QUANTITY', a:it.unit, b:m.i.unit, diff:'', note:`INVOICE ${iv.no} ${it.item}: หน่วยนับของ 2 เอกสารไม่ตรงกัน — ห้ามแปลงหน่วยเอง`, key:it.key, pages, recheck:true });
         const dd = str(m.i.description);
-        if(dd && it.description && U(dd) !== U(it.description))
+        if(dd && it.description && NS(dd) !== NS(it.description))   // local071: ไม่ฟ้องเพราะช่องว่าง / การตัดบรรทัด
           issues.push({ sev:'W', inv:iv.no, item:it.item, topic:'ITEM DESCRIPTION', field:'ITEM DESCRIPTION', a:it.description, b:dd, diff:'', note:`INVOICE ${iv.no} ${it.item}: ชื่อสินค้าใน 2 เอกสารไม่ตรงกัน — ใช้ค่าจาก INVOICE`, key:it.key, pages });
       }
     }
     if(hasPl) for(const p of pls){
       if(!invs.some(iv => iv.no === p.no)) issues.push({ sev:'W', inv:p.no, item:'', topic:'INVOICE NO.', field:'INVOICE NO.', a:'ไม่พบ INVOICE ของเลขที่นี้', b:`PACKING LIST ${p.no}`, diff:'', note:'PACKING LIST ที่ไม่มี COMMERCIAL INVOICE คู่กัน — ไม่นำน้ำหนักมาใช้', pages:p.pages, recheck:true });
       else for(const i of p.items) if(!used.has(i)) issues.push({ sev:'W', inv:p.no, item:i.item, topic:'รายการตกหล่น', field:'CUST ITEM#', a:'ไม่มีรายการนี้ใน INVOICE', b:`${i.item} · PO ${i.po} · ${fq(i.qty)} ${i.unit}`, diff:'', note:`PACKING LIST ${p.no}: มีรายการที่จับคู่กับ INVOICE ไม่ได้`, key:i.key, pages:i.src.slice(0, 1), recheck:true });
+    }
+  }
+
+  /* ── local071: ข้อมูลสำหรับ MAPPING 22 คอลัมน์ (หน่วยตามกฎ · Origin Country · MASTER) — ไม่สร้างค่าที่ไม่มีหลักฐาน ── */
+  // กฎหน่วย MAPPING (ตามไฟล์ MAPPING ที่ถูกต้อง): PCS → Qty.INV.Unit C62 · SET → SET · Qty.ใบขน Unit = C62 · หน่วยอื่นไม่มีกฎ = เว้นว่าง + WARNING
+  const UNIT_RULE = { PCS:['C62', 'C62'], PC:['C62', 'C62'], PCE:['C62', 'C62'], PIECE:['C62', 'C62'], PIECES:['C62', 'C62'], SET:['SET', 'C62'], SETS:['SET', 'C62'] };
+  const unitRule = u => UNIT_RULE[U(u).replace(/[^A-Z]/g, '')] || null;
+  // ชื่อประเทศ → รหัส ISO 3166-1 alpha-2 (ตารางอ้างอิงมาตรฐาน · เทียบโดยไม่สนช่องว่าง / จุด เช่น "THA ILAND")
+  const ISO2 = { CHINA:'CN', PRC:'CN', PRCHINA:'CN', PEOPLESREPUBLICOFCHINA:'CN', HONGKONG:'HK', TAIWAN:'TW', JAPAN:'JP', KOREA:'KR', SOUTHKOREA:'KR', REPUBLICOFKOREA:'KR', THAILAND:'TH', VIETNAM:'VN',
+    MALAYSIA:'MY', SINGAPORE:'SG', INDONESIA:'ID', PHILIPPINES:'PH', INDIA:'IN', CAMBODIA:'KH', MYANMAR:'MM', LAOS:'LA', BANGLADESH:'BD', SRILANKA:'LK', PAKISTAN:'PK', GERMANY:'DE', FRANCE:'FR', ITALY:'IT',
+    SPAIN:'ES', PORTUGAL:'PT', UNITEDKINGDOM:'GB', UK:'GB', GREATBRITAIN:'GB', ENGLAND:'GB', NETHERLANDS:'NL', BELGIUM:'BE', SWITZERLAND:'CH', AUSTRIA:'AT', CZECHREPUBLIC:'CZ', CZECHIA:'CZ', POLAND:'PL', HUNGARY:'HU',
+    SWEDEN:'SE', DENMARK:'DK', FINLAND:'FI', NORWAY:'NO', TURKEY:'TR', TURKIYE:'TR', USA:'US', US:'US', UNITEDSTATES:'US', UNITEDSTATESOFAMERICA:'US', CANADA:'CA', MEXICO:'MX', BRAZIL:'BR', AUSTRALIA:'AU', NEWZEALAND:'NZ' };
+  const ISO2SET = new Set(Object.values(ISO2));
+  const iso2 = v => { const k = U(v).replace(/[^A-Z]/g, ''); if(!k) return ''; if(ISO2[k]) return ISO2[k]; if(k.length === 2 && ISO2SET.has(k)) return k; return null; };
+  function mapPrep(invs, issues, ctx){
+    const hsOk = !!(ctx && ctx.hs && ctx.hs.ok);
+    for(const iv of invs){
+      const H = iv.hdr, o = str(H.origin_country), l = str(H.loading_country);
+      const co = o ? iso2(o) : null, cl = l ? iso2(l) : null;
+      iv.co = o && co ? { code:co, src:'origin', text:o } : !o && l && cl ? { code:cl, src:'loading', text:l } : { code:'', src:'', text:o || l };
+      if(o && !co) issues.push({ sev:'W', inv:iv.no, item:'', topic:'Origin Country (CO)', field:'Origin Country (CO)', a:o, b:'', diff:'', note:`INVOICE ${iv.no}: ประเทศต้นกำเนิดที่พิมพ์ "${o}" ไม่มีรหัสประเทศในตารางอ้างอิง — เว้นว่างใน MAPPING`, pages:iv.pages });
+      else if(!o && l && !cl) issues.push({ sev:'W', inv:iv.no, item:'', topic:'Origin Country (CO)', field:'Origin Country (CO)', a:l, b:'', diff:'', note:`INVOICE ${iv.no}: ประเทศท่าต้นทาง "${l}" ไม่มีรหัสประเทศในตารางอ้างอิง — เว้นว่างใน MAPPING`, pages:iv.pages });
+      else if(!o && !l) issues.push({ sev:'W', inv:iv.no, item:'', topic:'Origin Country (CO)', field:'Origin Country (CO)', a:'ไม่พบบนเอกสาร', b:'', diff:'', note:`INVOICE ${iv.no}: ไม่พบประเทศต้นกำเนิด / ท่าต้นทาง — เว้นว่างใน MAPPING`, pages:iv.pages, recheck:true });
+      for(const it of iv.items){
+        const ur = unitRule(it.unit); it.mapUnit = ur ? ur[0] : ''; it.mapDeclUnit = ur ? ur[1] : '';
+        if(it.unit && !ur) issues.push({ sev:'W', inv:iv.no, item:it.item, topic:'UNIT', field:'UNIT', a:it.unit, b:'', diff:'', note:`INVOICE ${iv.no} ${it.item}: หน่วย "${it.unit}" ไม่มีกฎ MAPPING (PCS → C62 · SET → SET) — เว้นว่าง Qty.INV.Unit / Qty.ใบขน Unit`, key:it.key, pages:[it.src[0]] });
+        // Tariff / Stat / Priv. / Seq. จาก MASTER HS CODE เฉพาะเมื่อเอกสารพิมพ์ HS CODE และ MASTER ยืนยันได้ 1 ระเบียน · ไม่มี HS = เว้นว่าง (ไม่สร้าง HS CODE เอง)
+        const hd = digitsOf(it.hs_code), m = hd && hsOk ? (ctx.hs.rows || []).filter(r => digitsOf(r.hs_code) === hd) : [];
+        it.mx = m.length === 1 ? { tariff:str(m[0].hs_code), stat:str(m[0].stat_code), priv:str(m[0].privilege_code), seq:str(m[0].seq), th:str(m[0].desc_th || m[0].description_th) } : null;
+        it.mxN = m.length;
+      }
     }
   }
 
@@ -10570,6 +10634,7 @@ const STAE_CORE = (function(){
     for(const d of A.docs) selfCheck(d, INV_CFG, issues);
     for(const d of B.docs) selfCheck(d, PL_CFG, issues);
     matchAll(A.docs, B.docs, hasPl, issues);
+    mapPrep(A.docs, issues, ctx);
     const AK = acks instanceof Map ? acks : new Map();
     issues.forEach((x, i) => { x.id = [x.sev, x.topic, x.inv, x.item, x.a, x.b].join('|'); const c = AK.get(x.id); if(c) x.ack = c; });
     const plByNo = new Map(B.docs.map(d => [d.no, d]));
@@ -10579,10 +10644,10 @@ const STAE_CORE = (function(){
       iv.pkg = p ? (num(p.hdr.total_ctns) != null ? num(p.hdr.total_ctns) : p.calc.ctns) : null;
       const docIss = issues.filter(x => !x.key && (x.inv === iv.no));   // การรับทราบไม่ลบปัญหา — สถานะยังเป็น ERROR / WARNING ตามจริง
       for(const it of iv.items){
-        const mine = issues.filter(x => x.key === it.key);
-        const all = mine.concat(docIss);
-        it.status = all.some(x => x.sev === 'E') ? 'ERROR' : all.length ? 'WARNING' : 'PASS';
-        it.msgs = issues.filter(x => x.key === it.key).concat(issues.filter(x => !x.key && x.inv === iv.no)).map(x =>
+        const plk = it.pl && it.pl.key, mine = issues.filter(x => x.key === it.key || (plk && x.key === plk));   // local071: รวมผลตรวจของรายการ PACKING LIST ที่จับคู่ได้
+        // local071: สถานะรายการ = ผลตรวจของรายการนั้น + ERROR ระดับเอกสาร · WARNING ระดับเอกสาร (เช่น ยอดรวมต้นฉบับขัดกัน) แสดงที่สรุป / รายงาน ไม่ทำให้ทุกแถวเป็น WARNING
+        it.status = mine.concat(docIss).some(x => x.sev === 'E') ? 'ERROR' : mine.length ? 'WARNING' : 'PASS';
+        it.msgs = mine.concat(issues.filter(x => !x.key && x.inv === iv.no)).map(x =>
           `[${x.sev === 'E' ? 'ERROR' : 'WARNING'}] ${x.topic}: ${x.note || x.b || x.a}` + (x.diff ? ` (ผลต่าง ${x.diff})` : '') +
           (x.pages && x.pages.length ? ` [${uniq(x.pages.map(q => `${q.fileName || (q.doc === 'pl' ? 'PACKING LIST' : 'INVOICE')} หน้า ${q.abs}`)).join(' · ')}]` : '') +
           (x.ack ? ` · รับทราบโดย ${x.ack.user} ${x.ack.at}${x.ack.reason ? ' — ' + x.ack.reason : ''}` : ''));
@@ -10628,24 +10693,27 @@ const STAE_CORE = (function(){
     for(const iv of model.invoices.slice().sort((a, b) => noCmp(a.no, b.no))){
       const rows = model.rows.filter(r => r.inv === iv.no);
       rows.forEach((it, k) => { cur = it.key; const n = k + 1, inv = iv.no, pi = it.pl || null, by = {};
-        for(const x of model.issues.filter(y => y.key === it.key)){ const t = topicOf(x); (by[t] = by[t] || []).push(x); }
+        const plk = pi && pi.key; for(const x of model.issues.filter(y => y.key === it.key || (plk && y.key === plk))){ const t = topicOf(x); (by[t] = by[t] || []).push(x); }
         const raw = (o, f) => o ? (o.raw && str(o.raw[f]) !== '' ? o.raw[f] : o[f]) : '';
         const row = (topic, ci, plv, need) => { const st = by[topic] ? stOf(by[topic]) : need ? NA : OK; push(n, inv, topic, ci, plv, null, null, st); };
         const noPl = !pi;
         row('CUST PO#', it.po, pi && pi.cust_po, !it.po); row('CUST ITEM#', it.item, pi && pi.cust_item, !it.item); row('ITEM DESCRIPTION', it.description, pi && pi.description, !it.description);
         row('QUANTITY', raw(it, 'qty'), pi && raw(pi, 'qty'), it.qty == null || noPl); row('UNIT', it.unit, pi && pi.unit, !it.unit || noPl);
-        row('CURRENCY', it.currency, null, !it.currency); row('UNIT PRICE', raw(it, 'unit_price'), null, it.unit_price == null); row('AMOUNT', raw(it, 'amount'), null, it.amount == null);
+        row('CURRENCY', it.currency, null, !it.currency); row('UNIT PRICE', it.price_per > 0 && it.price_per !== 1 ? `${raw(it, 'unit_price_text') || raw(it, 'unit_price')} → ${String(+(it.unit_price_1).toFixed(8))} ต่อ 1 ${it.unit || 'หน่วย'}` : raw(it, 'unit_price'), null, it.unit_price == null); row('AMOUNT', raw(it, 'amount'), null, it.amount == null);
         for(const [t, f] of [['PACKING (CTNS)', 'ctns'], ['G.W. KGS', 'gw'], ['N.W. KGS', 'nw'], ['CBM', 'cbm']]){ const list = (by[t] || []).concat(by.PL || []);
+          if(f === 'cbm' && !(by[t] || []).length && !(pi && pi.cbm != null)) continue;   // local071: เอกสารไม่พิมพ์ CBM รายบรรทัด (มีเพียงขนาดกล่อง) และ CBM ไม่อยู่ใน MAPPING — ไม่สร้างแถว
           push(n, inv, t, null, pi ? raw(pi, f) : 'ไม่มี PACKING LIST ที่จับคู่ได้', null, null, list.length ? stOf(list) : (pi && pi[f] != null) ? OK : NA); }
         // HS CODE (เอกสาร STAEDTLER ไม่พิมพ์ HS CODE → ตรวจสอบไม่ได้) · มี HS = เทียบ MASTER HS CODE
         const hs = str(it.hs_code || (it.raw && it.raw.hs_code)), hd = digitsOf(hs);
         const hsRows = hd && hsOk ? (ctx.hs.rows || []).filter(r => digitsOf(r.hs_code) === hd) : [];
-        push(n, inv, 'HS CODE', hs || 'เอกสารไม่มี HS CODE', null, !hd ? '' : !hsOk ? (ctx.hs ? 'โหลด MASTER HS CODE ไม่สำเร็จ' : 'ยังไม่ได้ตรวจ') : hsRows.length ? hs : 'ไม่พบ', null, !hd || !hsOk ? NA : hsRows.length ? OK : BAD);
+        push(n, inv, 'HS CODE', hs || 'เอกสารไม่มี HS CODE · ไม่มี MASTER Product Code ยืนยัน — Tariff / Stat / Priv. / Seq. เว้นว่าง', null, !hd ? '' : !hsOk ? (ctx.hs ? 'โหลด MASTER HS CODE ไม่สำเร็จ' : 'ยังไม่ได้ตรวจ') : hsRows.length === 1 ? hs : hsRows.length ? `พบ ${hsRows.length} ระเบียน — ยืนยัน Stat / Priv. / Seq. ไม่ได้` : 'ไม่พบ', null, !hd || !hsOk ? NA : hsRows.length === 1 ? OK : hsRows.length ? NA : BAD);
         // ใบอนุญาต: ติด = 1 แถวต่อ 1 ระเบียน (ผิด) · ไม่ติด = ไม่สร้างแถว · ไม่มี HS / โหลดไม่สำเร็จ = ตรวจสอบไม่ได้
         if(hd && pmOk){ for(const r of (ctx.pm.rows || []).filter(r => digitsOf(r.tariff) === hd)) push(n, inv, 'ใบอนุญาต', hs, null, null, `HS ${hs} · ${ABBR[str(r.agency)] || str(r.agency)}${str(r.stat) ? ' · STAT ' + str(r.stat) : ''}${str(r.mode) ? ' · ' + str(r.mode) : ''}`, BAD); }
         else push(n, inv, 'ใบอนุญาต', hs, null, null, !hd ? 'ยังตรวจพิกัดใบอนุญาตไม่ได้ (ไม่มี HS CODE)' : 'ยังตรวจพิกัดใบอนุญาตไม่ได้ (โหลด MASTER ไม่สำเร็จ)', NA);
       });
       cur = '';
+      // local071: Origin Country (CO) — พิมพ์เป็นประเทศต้นกำเนิด = ถูก · ใช้ประเทศท่าต้นทาง (เอกสารไม่พิมพ์ประเทศต้นกำเนิด) = ตรวจสอบไม่ได้ (ต้องยืนยันกับ C/O)
+      if(iv.co && iv.co.code) push(DASH, iv.no, 'Origin Country (CO)', iv.co.src === 'origin' ? `${iv.co.code} (พิมพ์ "${iv.co.text}")` : `${iv.co.code} (จากประเทศท่าต้นทาง "${iv.co.text}" — เอกสารไม่พิมพ์ประเทศต้นกำเนิด กรุณายืนยันกับ C/O)`, null, null, null, iv.co.src === 'origin' ? OK : NA);
       for(const x of model.issues.filter(y => !y.key && y.inv === iv.no)) push(DASH, iv.no, x.field || x.topic, x.a, x.b, null, null, x.sev === 'E' || (str(x.a) && str(x.b)) ? BAD : NA);
     }
     cur = '';
@@ -10673,9 +10741,10 @@ const STAE_CORE = (function(){
   }
 
   /* ── EXPORT EXCEL: 3 Sheets (MAPPING / SUMMARY / ERROR) ── */
-  const M_HEAD = ['NO.', 'INVOICE NO.', 'INVOICE DATE', 'CUST PO#', 'CUST ITEM#', 'ITEM DESCRIPTION', 'QUANTITY', 'UNIT', 'CURRENCY', 'UNIT PRICE', 'AMOUNT', 'PACKING (CTNS)', 'G.W. KGS', 'N.W. KGS', 'CBM', 'STATUS'];
-  const M_W = { A:6, B:18, C:13, D:14, E:14, F:34, G:11, H:7, I:10, J:11, K:12, L:14, M:11, N:11, O:9, P:11 };
-  const M_TXT = 'BDEHIP', M_NUM = { G:'#,##0.###', J:'#,##0.0000', K:'#,##0.00', L:'#,##0', M:'#,##0.00', N:'#,##0.00', O:'#,##0.000' };
+  // local071: MAPPING 22 คอลัมน์ ตามไฟล์ "70391126100001_MAPPING -ถูก.xlsx" (ไม่มี STATUS) · ตัวเลขเป็น Number ไม่มีคอมม่าคั่นหลักพัน
+  const M_HEAD = ['NO.', 'INVOICE NO.', 'INVOICE DATE', 'Product Code', 'Desc. ENG1', 'Desc. ENG2', 'Qty.INV.', 'Qty.INV.Unit', 'Qty.ใบขน', 'Qty.ใบขน Unit', 'UNIT PRICE', 'Amount', 'CURRENCY', 'Origin Country (CO)',
+    'PACKING ', 'N.W. KGS', 'G.W. KGS', 'DescTH', 'Tariff', 'Stat', 'Priv.', 'Seq.'];
+  const M_W = { A:5.78, B:14.33, E:35.11, F:14.33 };
   const S_HEAD = ['NO.', 'INVOICE NO.', 'INVOICE DATE', 'SELLER', 'BUYER', 'S/C NO.', 'CUST PO#', 'INCOTERM', 'ITEMS', 'TOTAL QUANTITY (ตามหน่วย)', 'TOTAL QTY ตามเอกสาร', 'TOTAL CTNS', 'TOTAL N.W.', 'TOTAL G.W.', 'TOTAL CBM', 'TOTAL AMOUNT', 'CURRENCY', 'STATUS'];
   const S_W = { A:6, B:18, C:13, D:30, E:30, F:18, G:14, H:18, I:7, J:26, K:18, L:11, M:12, N:12, O:10, P:14, Q:10, R:11 };
   const E_HEAD = ['NO.', 'INVOICE NO.', 'CUST ITEM#', 'FIELD', 'ORIGINAL VALUE', 'CHECKED VALUE', 'ERROR / WARNING', 'REASON', 'SOURCE FILE', 'PAGE NO.'];
@@ -10695,14 +10764,39 @@ const STAE_CORE = (function(){
       return { t:'s', v:String(v), s:{ font:F, border:B, alignment:{ vertical:'top', wrapText:true } } };
     };
     if(meta.mapping !== false){
-      // Sheet 1 — MAPPING
-      const L = LET(16), ws = {};
-      L.forEach((c, i) => ws[c + '1'] = { t:'s', v:M_HEAD[i], s:HF });
-      rows.forEach((r, i) => { const R = i + 2;
-        const v = { A:i + 1, B:r.inv, C:r.date || r.date_text, D:r.po, E:r.item, F:r.description, G:r.qty, H:r.unit, I:r.currency, J:r.unit_price, K:r.amount, L:r.ctns, M:r.gw, N:r.nw, O:r.cbm, P:r.status };
-        for(const c of L) ws[c + R] = cellOf(v[c], c, M_TXT, M_NUM); });
-      ws['!ref'] = 'A1:P' + (rows.length + 1); ws['!cols'] = L.map(c => ({ wch:M_W[c] }));
-      ws['!autofilter'] = { ref:'A1:P' + Math.max(1, rows.length + 1) };
+      // Sheet 1 — MAPPING (local071: 22 คอลัมน์ · NO. เป็นข้อความ 0001 · Desc. ENG1 = รหัส + ขึ้นบรรทัด + ชื่อสินค้า · UNIT PRICE = สูตร Amount ÷ Qty
+      //   PACKING / N.W. / G.W. ยอดรวมของ INVOICE อยู่แถวแรกของ INVOICE และแถว TOTAL เท่านั้น · Tariff / Stat / Priv. / Seq. จาก MASTER ที่ยืนยันแล้วเท่านั้น)
+      const L = LET(22), ws = {}, MF = { name:'Tahoma', sz:10 }, TF = { name:'Tahoma', sz:10, bold:true };
+      L.forEach((c, i) => ws[c + '1'] = { t:'s', v:M_HEAD[i], s:{ font:MF, alignment:{ wrapText:true } } });
+      const T = (v, z) => ({ t:'s', v:String(v), ...(z ? { z } : {}), s:{ font:MF, ...(z ? { numFmt:z } : {}) } });
+      const Nn = v => ({ t:'n', v, s:{ font:MF } });
+      const sumOf = (its, f) => its.every(r => r[f] != null) ? r3(its.reduce((a, r) => a + r[f], 0)) : null;
+      let R = 1;
+      const tot = { G:0, I:0, L:0, O:0, P:0, Q:0 };
+      const invNos = uniq(rows.map(r => r.inv));
+      for(const no of invNos){ const its = rows.filter(r => r.inv === no), iv = (its[0] && its[0].invDoc) || invoices.find(x => x.no === no) || null, pl = iv && iv.plDoc;
+        const pH = k => pl ? num(pl.hdr[k]) : null;
+        const pack = { O:sumOf(its, 'ctns') != null ? sumOf(its, 'ctns') : pH('total_ctns'), P:sumOf(its, 'nw') != null ? sumOf(its, 'nw') : pH('total_nw'), Q:sumOf(its, 'gw') != null ? sumOf(its, 'gw') : pH('total_gw') };
+        its.forEach((r, k) => { R++; const code = str(r.item), desc = str(r.description), mx = r.mx || {};
+          ws['A' + R] = T(String(R - 1).padStart(4, '0')); ws['B' + R] = T(r.inv, '@');
+          const sn = dateSerial(r.date); if(sn != null) ws['C' + R] = { t:'n', v:sn, z:'dd/mm/yyyy', s:{ font:MF, numFmt:'dd/mm/yyyy' } }; else if(str(r.date_text)) ws['C' + R] = T(r.date_text, '@');
+          if(code) ws['D' + R] = T(code);
+          if(code || desc) ws['E' + R] = T(code && desc ? code + '\r\n' + desc : code || desc);
+          if(r.qty != null){ ws['G' + R] = Nn(r.qty); tot.G += r.qty; }
+          if(r.mapUnit) ws['H' + R] = T(r.mapUnit);
+          if(r.qty != null && r.mapDeclUnit){ ws['I' + R] = Nn(r.qty); tot.I += r.qty; ws['J' + R] = T(r.mapDeclUnit); }
+          if(r.amount != null && r.qty) ws['K' + R] = { t:'n', f:`L${R}/G${R}`, v:r.amount / r.qty, z:'0.0000', s:{ font:MF, numFmt:'0.0000' } };
+          if(r.amount != null){ ws['L' + R] = Nn(r.amount); tot.L += r.amount; }
+          if(str(r.currency)) ws['M' + R] = T(U(r.currency), '@');
+          if(iv && iv.co && iv.co.code) ws['N' + R] = T(iv.co.code);
+          if(k === 0) for(const c of ['O', 'P', 'Q']) if(pack[c] != null){ ws[c + R] = Nn(pack[c]); tot[c] += pack[c]; }
+          if(mx.th) ws['R' + R] = T(mx.th);
+          if(mx.tariff) ws['S' + R] = T(mx.tariff); if(mx.stat) ws['T' + R] = T(mx.stat); if(mx.priv) ws['U' + R] = T(mx.priv); if(mx.seq) ws['V' + R] = T(mx.seq);
+        }); }
+      if(R > 1){ const last = R; R++;
+        ws['E' + R] = { t:'s', v:'TOTAL', s:{ font:{ name:'Tahoma', sz:11, bold:true } } };
+        for(const c of ['G', 'I', 'L', 'O', 'P', 'Q']) ws[c + R] = { t:'n', f:`SUM(${c}2:${c}${last})`, v:c === 'L' ? r2(tot[c]) : r3(tot[c]), s:{ font:TF } }; }
+      ws['!ref'] = 'A1:V' + Math.max(1, R); ws['!cols'] = L.map(c => (M_W[c] ? { wch:M_W[c] } : {}));
       XLSX.utils.book_append_sheet(wb, ws, 'MAPPING');
       // Sheet 2 — SUMMARY
       const SL = LET(18), sw = {};
@@ -10727,6 +10821,7 @@ const STAE_CORE = (function(){
     const z = fflate.unzipSync(bytes);
     for(let i = 1; i <= n; i++){ const p = 'xl/worksheets/sheet' + i + '.xml'; if(!z[p]) continue;
       let x = fflate.strFromU8(z[p]);
+      if(i === 1) x = x.replace(/_x000d_/g, '_x000D_');   // local071: Desc. ENG1 ขึ้นบรรทัดแบบ CR LF เหมือนไฟล์ MAPPING ที่ถูกต้อง (_x000D_)
       x = x.replace('<sheetView workbookViewId="0"/>', '<sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView>');
       z[p] = fflate.strToU8(x); }
     return fflate.zipSync(z);
