@@ -6437,7 +6437,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local069</div>
+<div id="njDeployVer">Deploy github local070</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -7140,18 +7140,19 @@ const GROHE_CORE = (function(){
     const thin = { style:'thin' }, B = { top:thin, bottom:thin, left:thin, right:thin }, F = { name:'Tahoma', sz:11 };
     if(meta.mapping !== false){
       const ws = {}; COLS.forEach((c, i) => ws[c + '1'] = { t:'s', v:HEAD[i], s:{ font:F, border:B } });
+      // local070: MAPPING ตัวเลข (G Qty · J Net value · M NW · N GW · O PKG + แถว TOTAL) ใช้รูปแบบไม่มีคอมม่าคั่นหลักพัน ('0' / '0.00' / '0.000') — ค่า Number เดิม ทศนิยมที่แสดงเท่าเดิม
       rows.forEach((r, i) => { const m = mappingRow(r, i + 1), R = i + 2;
         for(const c of COLS){ const v = m[c]; let cell;
-          if(v == null || v === ''){ cell = (c === 'M' || c === 'N') ? { t:'s', v:'', s:{ font:F, border:B, numFmt:'#,##0.000' } } : { t:'s', v:'', s:{ font:F, border:B } }; }
+          if(v == null || v === ''){ cell = (c === 'M' || c === 'N') ? { t:'s', v:'', s:{ font:F, border:B, numFmt:'0.000' } } : { t:'s', v:'', s:{ font:F, border:B } }; }
           else if(c === 'C'){ const sn = dateSerial(v); cell = sn == null ? { t:'s', v:'', s:{ font:F, border:B } } : { t:'n', v:sn, z:'dd/mm/yyyy', s:{ font:F, border:B, numFmt:'dd/mm/yyyy' } }; }
           else if('BDEKLPQRST'.includes(c)) cell = { t:'s', v:String(v), z:'@', s:{ font:F, border:B, numFmt:'@' } };
-          else { const z = c === 'J' ? '#,##0.00' : (c === 'M' || c === 'N') ? '#,##0.000' : c === 'G' ? '#,##0' : 'General'; cell = { t:'n', v:Number(v), z, s:{ font:F, border:B, numFmt:z } }; }
+          else { const z = c === 'J' ? '0.00' : (c === 'M' || c === 'N') ? '0.000' : c === 'G' ? '0' : 'General'; cell = { t:'n', v:Number(v), z, s:{ font:F, border:B, numFmt:z } }; }
           ws[c + R] = cell; } });
       /* local049: แถว TOTAL ต่อจากรายการสุดท้าย (COMMERCIAL INVOICE + FILE FOC) — สูตร SUM ตามจำนวนแถวจริง: G Qty1 · J Amt. · M Net WT · N G.W. WT · O PKG
        * พื้นฟ้าอ่อน ตัวดำหนา · หลายสกุลเงิน = แยก Amt. ตาม Currency (แถว TOTAL ต่อสกุล · SUMIF) · คอลัมน์ A = "TOTAL" (ไม่มีเลข No. → ไม่นับเป็น ITEM) */
       let last = rows.length + 1; const need = {};
-      const fmtLen = (v, z) => { if(v == null || v === '') return 0; const d = z === '#,##0.00' ? 2 : z === '#,##0.000' ? 3 : 0; return Number(v).toLocaleString('en-US', { minimumFractionDigits:d, maximumFractionDigits:d }).length; };
-      const ZT = { G:'#,##0', J:'#,##0.00', M:'#,##0.000', N:'#,##0.000', O:'#,##0' };
+      const fmtLen = (v, z) => { if(v == null || v === '') return 0; const d = z === '0.00' ? 2 : z === '0.000' ? 3 : 0; return Number(v).toLocaleString('en-US', { minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false }).length; };
+      const ZT = { G:'0', J:'0.00', M:'0.000', N:'0.000', O:'0' };
       rows.forEach(r => { const m = mappingRow(r, 0); for(const c in ZT) need[c] = Math.max(need[c] || 0, fmtLen(m[c], ZT[c])); });
       if(rows.length){ const n = rows.length, TS = z => ({ font:{ name:'Tahoma', sz:11, bold:true, color:{ rgb:'000000' } }, fill:{ patternType:'solid', fgColor:{ rgb:'DDEBF7' } }, border:B, ...(z ? { numFmt:z, alignment:{ horizontal:'right' } } : {}) });
         const sum = f => { const v = rows.map(r => r[f]).filter(x => x != null && x !== ''); return v.length ? Number(v.reduce((a, b) => a + Number(b), 0).toFixed(6)) : 0; };
@@ -7219,6 +7220,8 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   const $ = id => document.getElementById(id);
   const onView = () => (typeof VIEW !== 'undefined' && VIEW === 'grohe') && !!$('grView');
   const fmtN = (v, d) => v == null ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits:d || 0, maximumFractionDigits:d || 0 });
+  // local070: ตัวเลขในตาราง MAPPING บนหน้าจอ — ไม่มีคอมม่าคั่นหลักพัน · ทศนิยมเท่าเดิม (fmtN เดิมยังใช้กับข้อความอื่น เช่น งบ AI)
+  const fmtM = (v, d) => v == null ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits:d || 0, maximumFractionDigits:d || 0, useGrouping:false });
   const fmtBytes = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   function loadTok(){ try{ const t = JSON.parse(sessionStorage.getItem(TOK_KEY) || 'null'); if(t && t.token && Date.parse(t.exp) > Date.now() + 60000){ G.token = t.token; G.tokenUser = t.user || ''; return true; } } catch(e){} return false; }
   loadTok();
@@ -7769,13 +7772,13 @@ if(typeof module !== 'undefined' && module.exports) module.exports = GROHE_CORE;
   function renderRows(){
     const tb = $('grBody'); if(!tb) return; const rows = filtered();
     const chip = r => `<span class="gr-st ${r.status}" title="${esc(r.msgs.join('\n'))}">${r.status === 'PASS' ? '🟢' : r.status === 'WARNING' ? '🟡' : '🔴'} ${r.status}</span>`;
-    const v3 = v => v == null ? '<span class="gr-na">—</span>' : fmtN(v, 3);
+    const v3 = v => v == null ? '<span class="gr-na">—</span>' : fmtM(v, 3);
     const tx = v => v ? esc(v) : '<span class="gr-na">—</span>';
     const pmc = r => r.permit === 'hit' ? `<span class="gr-pm hit" title="${esc((r.permitRef || []).map(x => x.agency + ' · STAT ' + x.stat).join('\n'))}">⚠ ติด MASTER พิกัดใบอนุญาต</span>` : r.permit === 'ok' ? '<span class="gr-pm ok">ไม่ติด</span>' : '<span class="gr-pm na">ยังตรวจพิกัดใบอนุญาตไม่ได้</span>';
     tb.innerHTML = rows.map((r, i) => `<tr class="gr-${r.status}">
       <td><input type="checkbox" ${G.sel.has(r.key) ? 'checked' : ''} onchange="groheSel('${esc(r.key)}',this.checked)"></td>
       <td>${r.no}</td><td>${esc(r.inv)}</td><td>${esc(C.dateTh(r.date) || r.date_text || '')}</td><td>${esc(r.pos)}</td><td>${esc(r.dn)}</td><td class="gr-code">${esc(r.code || r.article)}</td><td>${esc(r.desc)}</td>
-      <td class="r">${r.qty == null ? '<span class="gr-na">—</span>' : fmtN(r.qty, Number.isInteger(r.qty) ? 0 : 3)}</td><td class="r">${r.price == null ? '<span class="gr-na">—</span>' : esc(r.raw.price)}</td><td class="r">${r.amount == null ? '<span class="gr-na">—</span>' : fmtN(r.amount, 2)}</td>
+      <td class="r">${r.qty == null ? '<span class="gr-na">—</span>' : fmtM(r.qty, Number.isInteger(r.qty) ? 0 : 3)}</td><td class="r">${r.price == null ? '<span class="gr-na">—</span>' : esc(r.raw.price)}</td><td class="r">${r.amount == null ? '<span class="gr-na">—</span>' : fmtM(r.amount, 2)}</td>
       <td>${esc(r.currency || '')}</td><td>${esc(r.coo)}</td><td>${esc(r.hs)}</td><td class="r">${v3(r.nw)}</td><td class="r">${v3(r.gw)}</td><td class="r">${r.pkg == null ? '<span class="gr-na">—</span>' : r.pkg}</td>
       <td class="gr-th">${tx(r.th)}</td><td class="gr-code">${tx(r.tariff)}</td><td>${tx(r.stat)}</td><td>${tx(r.priv)}</td><td>${tx(r.seq)}</td><td>${pmc(r)}</td>
       <td>${r.status === 'PASS' ? `<span class="gr-st PASS">🟢 PASS</span>` : `<button class="gr-st ${r.status} gr-stbtn" onclick="groheShowMsg('${esc(r.key)}')" title="กดเพื่อดูรายละเอียดปัญหา">${r.status === 'WARNING' ? '🟡' : '🔴'} ${r.status}</button>`}</td>
