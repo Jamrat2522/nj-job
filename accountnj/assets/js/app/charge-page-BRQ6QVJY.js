@@ -1,4 +1,8 @@
 import{m as X946}from"./chunk-JXQJ6337.js";import{l as SB943}from"./chunk-SGWIBJH6.js";import{css762 as CS762,dd762 as DD762,sel762 as SL762,field762 as FD762,txt762 as TX762,chips762 as CH762}from"./ui-dd762.js";import{a as PB569}from"./chunk-6NADHKLT.js";import{c as CU804}from"./chunk-6NADHKLT.js";import{m as RPC710}from"./chunk-SGWIBJH6.js";import{a as AS712}from"./chunk-GDT6F23K.js";import{n as PF569}from"./chunk-SGWIBJH6.js";import{e as NE523,g as IE523}from"./chunk-IOOV4VJU.js";import{d as CO523}from"./chunk-6NADHKLT.js";import{a as kt,b as At,c as Tt,d as Ot,e as ot}from"./chunk-J26HUKJ4.js";import"./chunk-IIDKIKVM.js";import{a as jt,b as Vt}from"./chunk-IOEZHYTZ.js";import{e as wt}from"./chunk-ETXG4BWC.js";import{a as Dt}from"./chunk-6REVCVGI.js";import{g as ft,j as D,f as MA660}from"./chunk-2B2FLIKC.js";import{a as G}from"./chunk-4ATLROGD.js";import"./chunk-FHYZBT2Q.js";import"./chunk-LAFWE2EM.js";import{b as U}from"./chunk-Q7FMECGI.js";import{a as gt,b as et,c as Lt,e as I,f as H}from"./chunk-OPGKUGLK.js";import{a as m}from"./chunk-YM5GFE6V.js";import{a as x}from"./chunk-GDT6F23K.js";import{a as y}from"./chunk-OFOOXWUM.js";import{b as XLJ734}from"./chunk-FHYZBT2Q.js";import{j as LC734}from"./chunk-6NADHKLT.js";import{a as mt,b as yt,d as O,e as tt}from"./chunk-LNP7HEMP.js";import{a as f,c as S,e as n,f as vt,g as ht}from"./chunk-NQOCXXA2.js";import{A as $t,B as Ct,C as Nt,E as It,F as St,b as Et,z as R}from"./chunk-6NADHKLT.js";import{f as pt,m as RPC499}from"./chunk-SGWIBJH6.js";function Pt(t,e,a,o={}){let i=C=>(C??0).toLocaleString("th-TH");if(a==="document")return"";let k=["Total Job",i(t?.total_job),"var(--blue-600)",""],_=["Total Over Due",i(t?.total_overdue),"var(--red-600)","\u0E25\u0E39\u0E01\u0E2B\u0E19\u0E35\u0E49\u0E17\u0E35\u0E48\u0E21\u0E35 INVOICE \u0E41\u0E25\u0E30\u0E22\u0E31\u0E07\u0E04\u0E49\u0E32\u0E07\u0E0A\u0E33\u0E23\u0E30 \xB7 \u0E07\u0E32\u0E19\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E2D\u0E2D\u0E01 INV \u0E40\u0E25\u0E22 Due = "+i(t?.job_overdue_no_invoice)],A=["Service Charge",f(t?.service_charge),"var(--acc-service)",""],d=["Advance Charge",f(t?.advance_charge),"var(--acc-advance)",""],v=["VAT",f(t?.vat),"var(--purple-600)",""],j=["Total Amount",f(t?.total_amount),"var(--green-600)","Net Payable = Gross "+f(t?.gross_total)+" \u2212 WHT "+f(t?.wht_total)];return'<div class="kpi-row">'+[k,_,A,d,v,j].map(([C,q,M,P])=>`<div class="kpi" style="--kpi-c:${M}" title="${P}"><div class="lb">${C}</div><div class="v">${q}</div></div>`).join("")+"</div>"}var Mt=(t,e)=>e==="document"?0:6;function J(t,e={},a,o={}){let i=a==="document",k=a==="accounting",HF696=i&&(t.department_id="",t.created_by="",1),HF694=k&&(t.due="",e.users514||(t.cs=""),1),HF789=a==="advance"&&(t.f678_customer="",t.status="",t.department_id="",t.created_by="",1),_=(v,j)=>v===j?"selected":"",A=e.customers||[],d=e.cs_names||[];return`<div class="fbar fbar-grid${i?" fbar-doc":""}${k?" fbar-acc523":""}${a==="advance"?"":SCC593(e)}" id="ch-fbar">
+
+/* V.943 (RUN-943) : สถานะใบเสร็จ ADVANCE ที่ถือว่า "ยกเลิก"
+   VOID_RESET = ยกเลิกจากการคืนค่ารอบเดิม (V.791) · VOID = ยกเลิกจากการแก้ไขใบเสร็จจนไม่เหลือรายการ (V.942) */
+var VC943 = (s) => s === "VOID" || s === "VOID_RESET";
     <input class="inp inp-search" data-f="q" value="${n(t.q||"")}"
       placeholder="${k?"\u0E04\u0E49\u0E19\u0E2B\u0E32\u0E17\u0E38\u0E01\u0E04\u0E2D\u0E25\u0E31\u0E21\u0E19\u0E4C : Invoice / Job / \u0E1A\u0E23\u0E34\u0E29\u0E31\u0E17 / \u0E25\u0E39\u0E01\u0E04\u0E49\u0E32 / B/L / \u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 / \u0E22\u0E2D\u0E14\u0E40\u0E07\u0E34\u0E19 / USER / \u0E2A\u0E16\u0E32\u0E19\u0E30":"\u0E04\u0E49\u0E19\u0E2B\u0E32: Invoice / SRC / \u0E25\u0E39\u0E01\u0E04\u0E49\u0E32 / Job / B/L / Master / \u0E43\u0E1A\u0E02\u0E19 / Case / APL / \u0E15\u0E39\u0E49"}">${a==="advance"?FI678(t):""}
     <select class="sel" data-f="customer">
@@ -1669,7 +1673,7 @@ async function RW788(docs, o, host) {   /* Preview = DOM เดียวกั�
   let parts = docs.map((d) => RF788(d, o.sample)), html = parts.join(""), nos = docs.map((d) => d.receipt_no);
   host && (host.innerHTML = "");
   PV813({ title: o.sample ? "RECEIPT ADVANCE — ตัวอย่าง " + docs.length + " ฉบับ" : (o.title || "RECEIPT ADVANCE " + nos.join(", ")), note: o.sample ? "ยังไม่ออกเลข · ยังไม่ตัดจ่าย · ยังไม่ล็อก (แยกตามลูกค้า)" : "",
-    warn: docs.some((d) => d.status === "VOID_RESET") ? "ยกเลิก — คืนค่ารอบเดิม" : "",
+    warn: docs.some((d) => VC943(d.status)) ? (docs.some((d) => d.status === "VOID") ? "ยกเลิก — ใบเสร็จนี้ถูกยกเลิกแล้ว" : "ยกเลิก — คืนค่ารอบเดิม") : "",   /* V.943 */
     html, parts, names: nos.map((x) => "RECEIPT_ADVANCE_" + x), save: o.sample ? null : SVH791,
     print: () => RX788(html, o.sample ? "RECEIPT_ADVANCE_SAMPLE" : "RECEIPT_ADVANCE_" + nos.join("_")), onClose: o.back });
 }
@@ -1845,7 +1849,7 @@ function PB791(r) {   /* ปุ่มจัดการ แถบใบเสร
     + `<button type="button" class="btn btn-sm radv791-b radv791-pr" data-radv-pr="${id}" title="PRINT — ${no} (เลขเดิม)">PRINT</button>`
     + `<button type="button" class="btn btn-sm radv791-b radv791-sv" data-radv-sv="${id}" title="SAVE PDF — RECEIPT_ADVANCE_${no}.pdf">SAVE PDF</button>`;
 }
-function VD791(doc) { return doc && doc.status === "VOID_RESET" ? (ST791(), '<div class="radv791-vs">ยกเลิก · VOID<small>ยกเลิกจากการคืนค่ารอบเดิม</small></div>') : ""; }
+function VD791(doc) { return doc && VC943(doc.status) ? (ST791(), '<div class="radv791-vs">ยกเลิก · VOID<small>' + (doc.status === "VOID" ? "ยกเลิกจากการแก้ไขใบเสร็จ (ไม่เหลือรายการ)" : "ยกเลิกจากการคืนค่ารอบเดิม") + '</small></div>') : ""; }   /* V.943 : ใบที่ VOID ต้องมีตราประทับทุกหน้าเช่นกัน */
 var LJ791 = {};
 function LS791(url, ok) {   /* โหลดสคริปต์ครั้งเดียว (CDN เดียวกับ Excel เดิม) */
   if (ok()) return Promise.resolve();
@@ -2099,7 +2103,7 @@ async function LD811(t, p, g, rf) {   /* V.884 : rf = กดรีเฟรช (
   }
 }
 function DH811(d, lab) {   /* เนื้อหาหน้าต่างรายละเอียด */
-  let it = (d && d.items) || [], st = d && d.status === "VOID_RESET" ? "ยกเลิก" : "ออกใบเสร็จแล้ว";
+  let it = (d && d.items) || [], st = d && VC943(d.status) ? "ยกเลิก" : "ออกใบเสร็จแล้ว";   /* V.943 */
   return `<div class="h811"><div><span>เลขที่ใบเสร็จ</span><b>${n(d.receipt_no || "-")}</b></div><div><span>วันที่ออก</span><b>${D788(d.receipt_date) || "-"}</b></div>`
     + `<div class="h811-c"><span>Customer</span><b>${n(d.customer_name || "-")}</b></div><div><span>จำนวน JOB</span><b>${N811(d.job_count)}</b></div><div><span>จำนวน INVOICE</span><b>${N811(d.invoice_count)}</b></div><div><span>สถานะ</span><b class="s811">${st}</b></div></div>`
     + `<div class="tbl-wrap w811"><table class="tbl t811"><thead><tr><th class="center">ลำดับ</th><th>JOB No.</th><th>INVOICE No. <small>(${lab})</small></th><th>วันที่ INVOICE</th><th>Customer</th><th class="r">Amount</th></tr></thead><tbody>`
