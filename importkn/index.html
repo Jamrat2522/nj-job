@@ -6438,7 +6438,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local075</div>
+<div id="njDeployVer">Deploy github local076</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -12115,7 +12115,16 @@ const DECA_CORE = (() => {
     for(const e of SMI.values()) e.name = e.files.join(' + ');
     const seqNum = data.some(r => r[C.seq] && r[C.seq].t === 'n') || [...SMI.values()].some(e => e.files.length && e.numeric);
     S.seqInfo = new Map();
+    // local076: Tariff Sequence (AA) = MASTER HS CODE เท่านั้น — Key TARIFF + STAT + PRIVILEGE ของ ITEM ตรงครบ 3 หัวข้อ (ไม่ใช้ TARIFF อย่างเดียว)
+    //   ค่าเดียว = ใส่ทุกครั้ง · หลายค่า = ไม่สุ่มเลือก · ไม่พบ / MASTER เชื่อมต่อไม่ได้ = ไม่เติม (ไม่มีค่า Default) · StatMaster ใช้เทียบเพื่อฟ้องเท่านั้น (การฟ้อง / รายงานเดิมทุกอย่าง)
+    S.seqMaster = new Map();
+    const fillSeq = (row, i, t8, st, pv, cur) => { if(!HM.ok || !t8 || !st || !pv) return;
+      const hK = (HM.by.get(t8) || []).filter(r => z3(r.privilege_code) === pv && z3(r.stat_code) === st), q = [...new Set(hK.map(r => digits(r.seq)).filter(Boolean))];
+      S.seqMaster.set(i, q); if(q.length !== 1) return;
+      const v = q[0], val = seqNum && /^\d+$/.test(v) ? Number(v) : v; if(blank(cur)){ setCell(row, C.seq, val); S.seqFilled++; } else if(digits(cur) !== v){ setCell(row, C.seq, val); S.seqFixed++; }
+      EV[i].aa = { file:'MASTER HS CODE', sheet:'rpa_hs_master', rows:hK.filter(r => digits(r.seq) === v).map(r => 'id ' + r.id), key:`${t8}|${st}|${pv}`, value:v }; };
     data.forEach((row, i) => { const g = k => (C[k] >= 0 ? cv(row[C[k]]) : null), xr = i + 2;
+      if(C.seq >= 0 && (digits(g('inv')) || digits(g('po')) || digits(g('code')))) fillSeq(row, i, digits(g('tariff')).replace(/\D/g, ''), z3(g('stat')), z3(g('priv')), g('seq'));
       if(C.seq < 0 || !cipls.length || (!digits(g('inv')) && !digits(g('po')) && !digits(g('code')))) return;
       const inv = digits(g('inv')), sm = SMI.get(invKey(inv)), smOk = !!(sm && sm.files.length);
       const t = digits(g('tariff')), t8 = t.replace(/\D/g, ''), sc0 = z3(g('stat')), pv = z3(g('priv')), cur = g('seq');
@@ -12139,9 +12148,7 @@ const DECA_CORE = (() => {
       const st = sc0, k = t + '|' + st + '|' + pv, hit = byS.get(st);
       if(hit.size > 1){ S.smRec.set(i, { src, t, pv, stat:st, seq:'', seqs:[...hit] }); S.seqInfo.set(i, `${src}: ${k.replace(/\|/g, '+')} มีหลายค่า ${[...hit].join(' / ')}`);
         add('seqconf', 'StatMaster ให้ Tariff Sequence หลายค่าขัดแย้งกัน — ไม่เลือกเอง (UNVERIFIED)', `แถว ${xr}: ${t} / ${st} / ${pv}`); return; }
-      const v = [...hit][0]; S.smRec.set(i, { src, t, pv, stat:st, seq:v });
-      const val = seqNum && /^\d+$/.test(v) ? Number(v) : v; if(blank(cur)){ setCell(row, C.seq, val); S.seqFilled++; } else if(digits(cur) !== v){ setCell(row, C.seq, val); S.seqFixed++; }
-      EV[i].aa = { file:sm.name, sheet:'StatMaster', rows:sm.at.get(k) || [], key:k, value:v };
+      const v = [...hit][0]; S.smRec.set(i, { src, t, pv, stat:st, seq:v });   // local076: StatMaster Sequence ใช้เทียบเพื่อฟ้องเท่านั้น — ไม่ใส่ใน MAPPING
       // ตรวจกับ MASTER HS CODE ทีละหัวข้อ (ไม่แก้ค่า)
       if(!hr) return;
       if(!hr.length){ add('hsnoref', 'MASTER HS CODE ไม่พบ TARIFF CODE นี้ — ไม่พบข้อมูลอ้างอิง', `แถว ${xr}: StatMaster ${t}`); return; }
