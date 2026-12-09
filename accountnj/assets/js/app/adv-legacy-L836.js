@@ -825,18 +825,19 @@ function ST932() {
   s.textContent = ".e932-fc{display:flex;flex-direction:column;gap:8px}.e932-fc .sel{height:34px}"
     + ".e932-ap{display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:8px 10px;border:1px solid #f59e0b;background:#fffbeb;border-radius:8px;font-size:13px;color:#92400e;cursor:pointer}.e932-ap input{margin-top:3px;flex:0 0 auto}"
     + ".btn.e932-sv{background:#2563EB!important;border:1px solid #2563EB!important;color:#fff!important;font-weight:700}.btn.e932-pr{background:#fff!important;border:1px solid #17365D!important;color:#17365D!important;font-weight:700}.btn.e932-sv:disabled,.btn.e932-pr:disabled{opacity:.5}"
+    + ".e942-rw{flex:1 1 100%;order:-1;margin:0 0 6px;padding:6px 9px;border:1px solid #dc2626;background:#fef2f2;border-radius:6px;font-size:12.5px;line-height:1.5;color:#991b1b;text-align:left}.e942-rw b{color:#991b1b}.e942-rw ul{margin:4px 0 0;padding-left:18px}"   /* V.942 : เหตุผลที่บันทึกไม่ได้ — แสดงติดปุ่มบันทึก */
     + ".e837 .inp.e932-job{width:130px;min-width:110px;height:30px;padding:2px 6px;font-size:12.5px}"
     + ".radv788-foot:has(#e932-pr){display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}@media (max-width:640px){.radv788-foot:has(#e932-pr){width:100%}.radv788-foot:has(#e932-pr) .btn{flex:1 1 45%;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px}}";
   document.head.appendChild(s);
 }
 export async function edit837(o) {
   ST836(); ST837(); o = o || {};
-  let src = o.src === "ADV" ? "ADV" : "RCP", id = o.id, acc = o.sys === "ACC", X9 = !!o.x932 /* V.932 : acc = ระบบใหม่ · X9 = เปิดจาก FINANCE → RECEIPT */, st = { x: null, meth: "", jobs: new Map(), jobs0: {}, appr: !1, g: null, add: new Map(), rem: new Set(), pv: null, seen: !1, busy: !1, req: RQ("r837"), done: null, tm: 0, tk: 0, f863: { inv: "", comp: "", cjn: "" }, d863: { inv: "", comp: "", cjn: "" } };   /* V.863 */
+  let src = o.src === "ADV" ? "ADV" : "RCP", id = o.id, acc = o.sys === "ACC", X9 = !!o.x932 /* V.932 : acc = ระบบใหม่ · X9 = เปิดจาก FINANCE → RECEIPT */, st = { x: null, meth: "", jobs: new Map(), jobs0: {}, appr: !1, g: null, add: new Map(), rem: new Set(), pv: null, seen: !1, busy: !1, req: RQ("r837"), done: null, tm: 0, tk: 0, f863: { inv: "", comp: "", cjn: "" }, d863: { inv: "", comp: "", cjn: "" }, err942: "" };   /* V.863 · V.942 */
   let lab = src === "RCP" ? "RECEIPT (SERVICE)" : "RECEIPT ADVANCE";
   let body = document.createElement("div"); body.className = "e837";
   body.innerHTML = '<div id="e837-form"><div class="load-row"><div class="spin"></div></div></div><div id="e837-doc" hidden></div>';
   let foot = document.createElement("div"); foot.className = "radv788-foot";
-  foot.innerHTML = X9 ? '<button class="btn btn-o" data-close>ปิด</button><button class="btn btn-o" id="e837-pv" disabled>👁️ ดูตัวอย่าง</button><button class="btn e932-sv" id="e837-ok" disabled>🔵 บันทึกการแก้ไข</button><button class="btn e932-pr" id="e932-pr" disabled>🖨️ พิมพ์ PDF</button>'   /* V.932 */
+  foot.innerHTML = X9 ? '<button class="btn btn-o" data-close>ปิด</button><button class="btn btn-o" id="e837-pv" disabled>👁️ ดูตัวอย่าง</button><button class="btn e932-sv" id="e837-ok" disabled>🔵 บันทึกการแก้ไข</button><button class="btn e932-pr" id="e932-pr" disabled>🖨️ พิมพ์ PDF</button><div class="e942-rw" id="e942-rw" hidden></div>'   /* V.942 */   /* V.932 */
     : '<button class="btn btn-o" data-close>ปิด</button><button class="btn btn-o" id="e837-pv" disabled>👁 PREVIEW ฉบับแก้ไข</button><button class="btn btn-green" id="e837-ok" disabled>💾 บันทึกการแก้ไข</button>';   /* V.845 */
   X9 && ST932();
   let M845 = MODAL({ title: "แก้ไข " + lab + (acc ? " — ACCOUNTING (ระบบใหม่)" : " — UPLOAD EXCEL (ระบบเก่า)"), body, footer: foot, fullscreen: !0, wide: !0 });
@@ -858,7 +859,25 @@ export async function edit837(o) {
     q("#e837-ok").disabled = !act || !st.pv || !!e || !changed() || st.busy;   /* V.845 : บันทึกได้โดยไม่ต้อง PREVIEW ก่อน */
     q("#e837-ok").title = !act ? "" : !changed() ? "ยังไม่มีรายการที่เพิ่ม / นำออก" : !st.pv ? "กำลังคำนวณยอดจาก Database…" : e ? "แก้ไขข้อผิดพลาดก่อน" : rs.length < 5 ? "กรุณาระบุเหตุผล (อย่างน้อย 5 ตัวอักษร)" : vo ? "VOID ใบเสร็จเดิม · INVOICE ทั้งหมดกลับรอรับชำระ (ไม่ออกใบใหม่)" : X9 ? "บันทึกการแก้ไข — ใช้เลขใบเสร็จเดิม" : "บันทึก : VOID ใบเดิม + ออกใบใหม่";
     let pr9 = q("#e932-pr"); pr9 && (pr9.disabled = !g || g.status !== "ACTIVE" || st.busy || changed(), pr9.title = changed() ? "มีการแก้ไขที่ยังไม่บันทึก — บันทึกการแก้ไขก่อนพิมพ์" : "พิมพ์ PDF ใบเสร็จ " + ((g && g.receipt_no) || "") + " (เลขเดิม)");   /* V.932 */
+    RW942(act, e, rs);   /* V.942 : ห้ามปล่อยให้ปุ่มบันทึก Disabled โดยไม่แจ้งเหตุผล */
   };
+  /* V.942 (RUN-942) : เหตุผลที่ปุ่ม "บันทึกการแก้ไข" ยังกดไม่ได้ — แสดงติดปุ่มทันที (ไม่ปล่อยให้ Disabled เงียบ ๆ) */
+  let RW942 = (act, e, rs) => {
+    let box = q("#e942-rw"); if (!box) return;
+    if (st.err942) { box.hidden = !1; box.innerHTML = st.err942; return; }
+    let p = st.pv, dis = q("#e837-ok").disabled, msg = "";
+    if (dis && act && st.busy) msg = "<b>กำลังบันทึก…</b>";
+    else if (dis && act) {
+      if (e) msg = "<b>⚠ ยังบันทึกไม่ได้ :</b><ul>" + (p.errors || []).map((x) => "<li>" + n(x) + "</li>").join("") + "</ul>";
+      else if (!p) msg = "<b>กำลังคำนวณยอดใหม่จาก Database…</b> รอสักครู่แล้วปุ่มบันทึกจะเปิดให้กด";
+      else if (changed() && String(rs || "").length < 5) msg = "<b>⚠ ยังบันทึกไม่ได้ :</b> กรุณาระบุเหตุผลการแก้ไข (อย่างน้อย 5 ตัวอักษร)";
+      else if (changed()) msg = "<b>⚠ ยังบันทึกไม่ได้</b> — กรุณาตรวจสอบข้อมูลในหน้าต่างนี้อีกครั้ง";
+    }
+    box.hidden = !msg; box.innerHTML = msg;
+  };
+  /* V.942 : ใบ ADVANCE ที่จะถูก VOID (ไม่เหลือรายการ) — ข้อความเดียวใช้ทั้งสรุปยอดและหน้าต่างยืนยัน */
+  let VD942 = (p) => (p && p.adv849 && (p.adv849.void || [])) || [];
+  let VT942 = (p) => VD942(p).map((z) => `<b>${n(z.adv_no)}</b> (${MONEY(z.amount)})`).join(" · ");
   let SUM = () => {
     let p = st.pv, g = st.g; if (!p) return '<div class="load-row"><div class="spin"></div></div>';
     let d = Number(p.diff || 0);
@@ -870,6 +889,7 @@ export async function edit837(o) {
       + ((p.errors || []).length ? `<div class="radv788-err"><b>⚠ ยืนยันไม่ได้ :</b><ul>${p.errors.map((e) => `<li>${n(e)}</li>`).join("")}</ul></div>` : "")
       + (st.x && changed() && !(p.errors || []).length && amt() ? `<label class="e932-ap" id="e932-apbox"><input type="checkbox" id="e932-ap"${st.appr ? " checked" : ""}><span><b>ยอดเงินของใบเสร็จเปลี่ยนจากที่ออกไว้</b> — ข้าพเจ้า (SUPER_ADMIN) ตรวจสอบและอนุมัติการแก้ไขเอกสารนี้แล้ว (บันทึกชื่อผู้อนุมัติ วันที่ และเวลา)</span></label>` : "")   /* V.932 */
       + (changed() && !(p.errors || []).length && p.void_only ? `<div class="radv788-err" id="e845-vo"><b>⚠ นำ INVOICE ออกทั้งหมด (${N(p.rem_count)} รายการ)</b> — เมื่อบันทึก : <b>VOID ${n(g.receipt_no)}</b> อย่างเดียว · ไม่ออกใบเสร็จใหม่ (ไม่มีใบยอดศูนย์ · ไม่ใช้เลขใหม่) · INVOICE ทั้งหมดกลับไป <b>รอรับชำระ</b> · ไม่ลบ INVOICE · เก็บประวัติ / Audit ครบ</div>` : "")
+      + (changed() && !(p.errors || []).length && VD942(p).length ? `<div class="radv788-err" id="e942-vo"><b>⚠ ใบ ADVANCE จะถูก VOID เมื่อยืนยัน</b> — ${VT942(p)} : ไม่เหลือรายการหลังนำ INVOICE ออก · ใช้<b>เลขเดิม</b> ไม่สร้างใบยอดศูนย์ · เก็บยอดเดิม / Snapshot / ประวัติก่อน VOID ครบ · ยอด ADVANCE กลับไป<b>รอรับชำระ</b> · ไม่ลบ INVOICE / JOB ต้นทาง</div>` : "")   /* V.942 */
       + (changed() && !(p.errors || []).length && !p.void_only ? `<div class="e837-note">` + (p.v849 ? `เมื่อบันทึก : แก้ไขใบเสร็จ<b>เลขเดิม ${n(g.receipt_no)}</b> (ไม่ออกเลขใหม่ · ไม่ใช้ตัวนับ · เก็บฉบับก่อนแก้ไข + Audit Log)` + (p.adv849 && ((p.adv849.add || []).length || (p.adv849.rem || []).length) ? `<br>ADVANCE คู่ : ` + (p.adv849.target ? `<b>${n(p.adv849.target.receipt_no)}</b> (เลขเดิม) ` : "") + ((p.adv849.add || []).length ? (p.adv849.target ? `เพิ่ม ${N(p.adv849.add.length)} INVOICE · ${MONEY(p.adv849.add_amount)}` : `<b>ยังไม่มีใบ ADV ของชุดนี้</b> — INVOICE ที่เพิ่ม ${N(p.adv849.add.length)} รายการมี ADVANCE ${MONEY(p.adv849.add_amount)} ต้องออกใบ ADV ใหม่ (ปุ่ม ออก ADV)`) : "") + ((p.adv849.rem || []).length ? ` · นำออก ${N(p.adv849.rem.length)} INVOICE · ${MONEY(p.adv849.rem_amount)} (กลับรอรับชำระ)` : "") : "") + ``
         : `เมื่อบันทึก : <b>VOID ${n(g.receipt_no)}</b> (เก็บเลข / รายการ / ยอด / PDF เดิมไว้ครบ) → ออกใบใหม่เลขถัดไป <b>${n(p.next_no || g.next_no)}</b> (ตัวนับส่วนกลาง · ออกเลขจริงเมื่อยืนยัน)`)
         + (p.rem_count ? (p.v845 ? ` · INVOICE ที่นำออก ${N(p.rem_count)} รายการ = <b>กลับไปรอรับชำระ</b> ` + (acc ? (src === "ADV" ? "(ไม่ลบ INVOICE · ใบ RCP ไม่เปลี่ยน)" : "(FINANCE → RECEIPT → รอรับชำระ · ไม่ลบ INVOICE · ใบ ADV คู่ปรับพร้อมกัน)") : src === "ADV" ? "(FINANCE → ADVANCE → รอรับชำระ · ไม่ลบ INVOICE / JOB ต้นทาง · ไม่ต้อง UPLOAD EXCEL ใหม่ · ใบ RCP / SERVICE ไม่เปลี่ยน)" : "(FINANCE → RECEIPT → รอรับชำระ · ไม่ลบ INVOICE · ไม่ต้อง UPLOAD EXCEL ใหม่ · ADVANCE ไม่เปลี่ยน)")
@@ -960,7 +980,8 @@ export async function edit837(o) {
   let paint = () => { let s = q("#e837-sum"); s && (s.innerHTML = SUM()); let c = q("#e837-cunew"); c && (c.innerHTML = CUN()); sc(); };
   let recalc = () => { st.seen = !1; st.pv = null; draw(); upd(); };   /* รายการเปลี่ยน = วาดตารางใหม่ + ยอดใหม่จาก Server */
   let upd = () => {   /* ยอดใหม่จาก Server (อ่านอย่างเดียว · ไม่ออกเลข) */
-    st.seen = !1; st.pv = null; paint();
+    st.seen = !1; st.pv = null; st.err942 = "";   /* V.942 : มีการแก้ไขใหม่ = ล้างข้อความผิดพลาดครั้งก่อน */
+    paint();
     clearTimeout(st.tm); let tk = ++st.tk;
     st.tm = setTimeout(async () => {
       try {
@@ -1045,7 +1066,7 @@ export async function edit837(o) {
       F.insertAdjacentHTML("afterbegin", `<div class="radv788-ask"><div>` + (vo ? `<b>⚠ นำ INVOICE ออกทั้งหมด</b> — ยืนยัน <b>VOID ${n(g.receipt_no)}</b> โดย<b>ไม่ออกใบเสร็จใหม่</b> · INVOICE ${N(p.rem_count)} รายการกลับไปรอรับชำระ<br>`
         : (p.v849 ? `บันทึกการแก้ไข <b>${n(g.receipt_no)}</b> — <b>ใช้เลขเดิม</b> (${N(p.new.count)} INVOICE · ${MONEY(p.new.amount)}) วันที่ ${D(dt || g.receipt_date)}`
           : `บันทึกการแก้ไข : <b>VOID ${n(g.receipt_no)}</b> และออกใบใหม่ (${N(p.new.count)} INVOICE · ${MONEY(p.new.amount)}) วันที่ ${D(dt || g.receipt_date)}`)
-          + (p.add_count ? ` · เพิ่ม ${N(p.add_count)}` : "") + (p.rem_count ? ` · นำออก ${N(p.rem_count)}` + (p.v845 ? " (กลับรอรับชำระ)" : "") : "") + `<br>`) + `` + (p.v849 && !vo ? "ระบบจะตรวจสิทธิ์ / ข้อมูลจาก Database อีกครั้ง · ไม่ออกเลขใหม่ · SERVICE และ ADVANCE คู่บันทึกในธุรกรรมเดียว (ล้มเหลว = ไม่เปลี่ยนอะไร)" : "ระบบจะตรวจสิทธิ์ / ข้อมูลจาก Database อีกครั้ง · ออกเลขจริงจากตัวนับส่วนกลาง · ทำทั้งหมดในธุรกรรมเดียว (ล้มเหลว = ไม่เปลี่ยนอะไร)") + `</div><div class="radv788-ask-b"><button class="btn btn-o" data-ask="0">ยกเลิก</button><button class="btn btn-p" data-ask="1">ยืนยัน</button></div></div>`);
+          + (p.add_count ? ` · เพิ่ม ${N(p.add_count)}` : "") + (p.rem_count ? ` · นำออก ${N(p.rem_count)}` + (p.v845 ? " (กลับรอรับชำระ)" : "") : "") + `<br>`) + (VD942(p).length ? `<b>⚠ ใบ ADVANCE ${VT942(p)} จะถูก VOID</b> (ไม่เหลือรายการ · ใช้เลขเดิม · ไม่สร้างใบยอดศูนย์ · ยอด ADVANCE กลับรอรับชำระ)<br>` : "")   /* V.942 */ + (p.v849 && !vo ? "ระบบจะตรวจสิทธิ์ / ข้อมูลจาก Database อีกครั้ง · ไม่ออกเลขใหม่ · SERVICE และ ADVANCE คู่บันทึกในธุรกรรมเดียว (ล้มเหลว = ไม่เปลี่ยนอะไร)" : "ระบบจะตรวจสิทธิ์ / ข้อมูลจาก Database อีกครั้ง · ออกเลขจริงจากตัวนับส่วนกลาง · ทำทั้งหมดในธุรกรรมเดียว (ล้มเหลว = ไม่เปลี่ยนอะไร)") + `</div><div class="radv788-ask-b"><button class="btn btn-o" data-ask="0">ยกเลิก</button><button class="btn btn-p" data-ask="1">ยืนยัน</button></div></div>`);
       F.querySelectorAll("[data-ask]").forEach((x) => { x.onclick = () => { F.querySelector(".radv788-ask").remove(); res(x.dataset.ask === "1"); }; });
       F.scrollIntoView && F.scrollIntoView({ block: "start" }); });
     if (!yes) return;
@@ -1082,6 +1103,7 @@ export async function edit837(o) {
       let op = F.querySelector("#e837-open"); op && (op.onclick = async () => { try { await showDocs(await o.load(r.new.id), { sample: !1, title: lab + " " + r.new.receipt_no }); } catch (e) { TOAST(R837(e), "err"); } });
     } catch (e) {
       ok.textContent = lb; TOAST("บันทึกไม่สำเร็จ — " + R837(e), "err");
+      st.err942 = `<b>⚠ บันทึกไม่สำเร็จ :</b> ${n(R837(e))}<br><small>ไม่มีการเปลี่ยนแปลงข้อมูลใด ๆ (SERVICE + ADVANCE อยู่ในธุรกรรมเดียว — ล้มเหลว = ย้อนกลับทั้งหมด)</small>`;   /* V.942 */
       if (/R837_(CHANGED|INVALID|NOT_ACTIVE)|CUST836|RDF_IN_DRAFT/.test(String(e && e.message || e))) { await load(); F.insertAdjacentHTML("afterbegin", `<div class="radv788-err">${n(R837(e))}</div>`); }
     } finally { st.busy = !1; sc(); }
   };
