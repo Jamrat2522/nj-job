@@ -641,7 +641,7 @@ body.legacy-active .content-area { display: none !important; }
 <!-- ═══ DEPLOY VERSION (ศูนย์กลาง · จุดเดียวทั้งไฟล์) — ทุก Release แก้เฉพาะค่า NJL_DEPLOY_VERSION บรรทัดเดียว ═══ -->
 <div id="njl-deploy-version" style="position:fixed;top:3px;right:6px;z-index:10050;pointer-events:none;font:700 10px/1.2 'Courier New',monospace;color:#3fb950;background:rgba(13,17,23,.78);border:1px solid rgba(63,185,80,.55);border-radius:4px;padding:2px 6px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
-var NJL_DEPLOY_VERSION = 'local150';
+var NJL_DEPLOY_VERSION = 'local151';
 (function(){
   var CUR = NJL_DEPLOY_VERSION, el = document.getElementById('njl-deploy-version');
   function show(txt, warn){
@@ -1610,9 +1610,9 @@ var NJL_DEPLOY_VERSION = 'local150';
       <div>
         <div class="page-title">Electrolux P DOM</div>
         <div class="page-sub">อัพโหลด 4 ไฟล์ → กด MAPPING → VALIDATION → Export (ตั้งชื่อไฟล์ด้วยเลข INVOICE แรก)</div>
-            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local150</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
+            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local151</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
       </div>
-      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local150</div>
+      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local151</div>
     </div>
 
     <div id="epdom-err" style="display:none;border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:14px;line-height:1.6"></div>
@@ -2626,6 +2626,11 @@ async function processFiles(files, key){
           toast(`OCR: ${f.name} → BOOKING ${parsed.bookingNo||'(?)'} · CLP ${parsed.clpKey||'(?)'} · ECIS [${parsed.ecisList.join(',')}]`, parsed.bookingNo?'ok':'warn');
         } else {
           info = isPdf ? await readPDF(f) : await readHOXINXlsxAsPDF(f);
+          // WORD เท่านั้น: เก็บบรรทัดที่จัดด้วยพิกัด X/Y เพิ่ม (readPDF เดิมไม่แตะ)
+          if(activeCustomer === 'word' && key === 'PDF' && isPdf){
+            try{ info.xyLines = await _wordReadPdfXY(f); }
+            catch(e){ console.warn('[WORD] XY read failed', f.name, e); }
+          }
         }
         if(singlePdfSlot) arr.length = 0;   // ช่องไฟล์เดียว → เก็บเฉพาะไฟล์ล่าสุด
         arr.push(info);
@@ -2793,7 +2798,7 @@ function autoFillWordInvoice(){
     const allResults = [];
     for(const pdf of pdfs){
       try{
-        const r = parseLinesWORDSafe(_pdfToLines(pdf));
+        const r = _wordParseEntry(pdf);
         if(r) allResults.push(r);
       } catch(e){ console.error('autoFillWord parseLinesWORDSafe error', pdf.name, e); }
     }
@@ -5268,6 +5273,55 @@ function parseLinesWORDSafe(lines){
   return parseLinesWORD(lines);
 }
 
+/* ═══ WORD เท่านั้น — อ่าน PDF ด้วยพิกัด X/Y (local151)
+ * PDF บางชุด (เช่น WORLD W2650) เก็บข้อความใน content stream ไม่ตรงลำดับที่เห็น
+ * (ชื่อสินค้าอยู่หลังตัวเลขทั้งตาราง) → จัดข้อความที่ Y เดียวกันเป็นแถว เรียงซ้าย→ขวา
+ * ชิ้นที่ติดกัน (ช่องว่าง ≤ 0.5) ต่อกันโดยไม่เว้นวรรค · "฿ 1,257.70" → "฿1,257.70" ═══ */
+async function _wordReadPdfXY(file){
+  const data = new Uint8Array(await file.arrayBuffer());
+  const pdf = await pdfjsLib.getDocument({data}).promise;
+  const lines = [];
+  for(let i=1; i<=pdf.numPages; i++){
+    const tc = await (await pdf.getPage(i)).getTextContent();
+    const its = tc.items
+      .filter(it => it && it.str && it.str.trim() && it.transform)
+      .map(it => ({ s:it.str.replace(/\s+/g,' ').trim(), x:it.transform[4], y:it.transform[5], w:it.width||0 }));
+    its.sort((a,b) => (b.y - a.y) || (a.x - b.x));
+    const rows = [];
+    for(const it of its){
+      const r = rows.find(r => Math.abs(r.y - it.y) <= 2.5);
+      if(r) r.items.push(it); else rows.push({ y:it.y, items:[it] });
+    }
+    rows.sort((a,b) => b.y - a.y);
+    for(const r of rows){
+      r.items.sort((a,b) => a.x - b.x);
+      let s = '', end = null;
+      for(const it of r.items){
+        if(s && end !== null && (it.x - end) <= 0.5) s += it.s;
+        else s += (s ? ' ' : '') + it.s;
+        end = it.x + it.w;
+      }
+      s = s.replace(/฿\s+/g, '฿').trim();
+      if(s) lines.push(s);
+    }
+  }
+  return lines;
+}
+
+/* ตัวอ่านเดียวกันสำหรับ Auto-fill หลังอัปโหลด และปุ่ม EXPORT
+ * 1) บรรทัดพิกัด X/Y → 2) ถ้าได้ 0 รายการ ใช้วิธีเดิม (รองรับ PDF รูปแบบเก่า) */
+function _wordParseEntry(pdf){
+  let rXY = null;
+  if(pdf && Array.isArray(pdf.xyLines) && pdf.xyLines.length){
+    rXY = parseLinesWORDSafe(pdf.xyLines);
+    if(rXY && rXY.items && rXY.items.length){ rXY._reader = 'xy'; return rXY; }
+  }
+  const rOld = parseLinesWORDSafe(_pdfToLines(pdf));
+  if(rOld) rOld._reader = 'flat';
+  if(rOld && rOld.items && rOld.items.length) return rOld;
+  return rOld || rXY;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
  *  WORD MODE ONLY — BOOK PDF (CLP Report) + BOOK EXCEL (Vessel Schedule)
  *  ใช้เติมคอลัมน์ AC–AH เท่านั้น · ไม่แตะคอลัมน์ A–AB และไม่แตะโหมดอื่น
@@ -6803,14 +6857,15 @@ async function doExportWORD(){
 
   const files = [];          // { name, wb, invNo, items }
   const invoiceList = [];     // สำหรับ debug
+  const skippedPdf = [];      // PDF ที่อ่านสินค้าได้ 0 รายการ → ข้าม
 
   if(d.PDF && d.PDF.length){
     // ── WORD PDF Parser Loop — parse แยกทีละไฟล์ (ห้ามรวมข้าม PDF) ──
     for(const pdf of d.PDF){
       let r;
-      try{ r = parseLinesWORDSafe(_pdfToLines(pdf)); }
-      catch(e){ console.error('parseLinesWORDSafe error', pdf.name, e); continue; }
-      if(!r) continue;
+      try{ r = _wordParseEntry(pdf); }
+      catch(e){ console.error('parseLinesWORDSafe error', pdf.name, e); skippedPdf.push(pdf.name||'?'); continue; }
+      if(!r || !r.items || !r.items.length){ skippedPdf.push(pdf.name||'?'); continue; }   // ห้ามสร้าง Excel ที่มีแค่หัวตาราง
       const invNo = String(r.invoice_number || '').trim();
       const name  = uniqueName(baseName(invNo, pdf.name));
       const wb = XLSX.utils.book_new();
@@ -6834,7 +6889,12 @@ async function doExportWORD(){
     return;
   }
 
-  if(!files.length){ toast('ไม่ได้ข้อมูลจาก PDF/Invoice', 'err'); return; }
+  if(skippedPdf.length) console.warn('[WORD-EXPORT] ข้าม PDF ที่อ่านสินค้าได้ 0 รายการ:', skippedPdf.join(', '));
+  if(!files.length){
+    if(skippedPdf.length){ toast('✗ อ่านรายการสินค้าไม่ได้ทุกไฟล์ (0 รายการ): ' + skippedPdf.join(', ') + ' — หยุดดาวน์โหลด', 'err'); return; }
+    toast('ไม่ได้ข้อมูลจาก PDF/Invoice', 'err'); return;
+  }
+  const skipNote = skippedPdf.length ? ` · ⚠ ข้าม ${skippedPdf.length} ไฟล์ (0 รายการ): ${skippedPdf.join(', ')}` : '';
 
   const zipMode   = files.length > 1;
   const hasMaster = masterRows.length > 0;
@@ -6864,7 +6924,7 @@ async function doExportWORD(){
   // ── 1 ไฟล์ → Excel เดี่ยว (ไม่ zip) ──
   if(!zipMode){
     XLSX.writeFile(files[0].wb, files[0].name, {bookSST:false, type:'binary', cellStyles:true});
-    toast(`✓ Export: ${files[0].name} (${files[0].items} items${hasMaster?' · joined Master':''})`, 'ok');
+    toast(`✓ Export: ${files[0].name} (${files[0].items} items${hasMaster?' · joined Master':''})${skipNote}`, skippedPdf.length?'warn':'ok');
     return;
   }
 
@@ -6890,7 +6950,7 @@ async function doExportWORD(){
     setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 100);
 
     const totalItems = files.reduce((s,f)=>s+(f.items||0),0);
-    toast(`✓ Export ZIP: ${zipName} (${files.length} ไฟล์ · ${totalItems} items${hasMaster?' · joined Master':''})`, 'ok');
+    toast(`✓ Export ZIP: ${zipName} (${files.length} ไฟล์ · ${totalItems} items${hasMaster?' · joined Master':''})${skipNote}`, skippedPdf.length?'warn':'ok');
   } catch(e){
     console.error('ZIP export error:', e);
     toast('ZIP export ผิดพลาด: ' + e.message, 'err');
