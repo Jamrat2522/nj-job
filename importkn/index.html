@@ -6438,7 +6438,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local074</div>
+<div id="njDeployVer">Deploy github local075</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -13158,7 +13158,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const MODE_TH = v => { const t = str(v).replace(/\s+/g, '').toUpperCase();
     if(/^(นำเข้า(และ|-|\/|,|&)?ส่งออก|IMPORT(\+|&|\/|-|AND)?EXPORT|ทั้งนำเข้าและส่งออก)$/.test(t)) return { imp:'Y', exp:'Y' };
     if(/^(นำเข้า|IMPORT)$/.test(t)) return { imp:'Y', exp:'' }; if(/^(ส่งออก|EXPORT)$/.test(t)) return { imp:'', exp:'Y' }; return null; };
-  const cellClean = v => str(v).replace(/<br\s*\/?>/gi, ' ').replace(/\\\|/g, '|').replace(/[ ​﻿]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cellClean = v => str(v).replace(/<br\s*\/?>/gi, ' ').replace(/^\s*(\*\*|__|`)(.*?)\1\s*$/, '$2').replace(/^\s*`([^`]*)`\s*$/, '$1').replace(/\\\|/g, '|').replace(/[ ​﻿]/g, ' ').replace(/\s+/g, ' ').trim();
   const isRule = l => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) || /^\s*[+\-=|:\s]{3,}$/.test(l) && /[-=]{3,}/.test(l);
   function splitMd(l){ const t = l.trim().replace(/^\|/, '').replace(/(^|[^\\])\|\s*$/, '$1'), out = []; let cur = '';
     for(let k = 0; k < t.length; k++){ if(t[k] === '\\' && t[k + 1] === '|'){ cur += '\\|'; k++; } else if(t[k] === '|'){ out.push(cur); cur = ''; } else cur += t[k]; } out.push(cur); return out; }
@@ -13175,13 +13175,23 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const hasTariff = v => /^\d[\d.\s]*$/.test(cellClean(v)) && cellClean(v).replace(/\D/g, '').length >= 6;
   function mapHead(cells){ const m = {}; cells.forEach((c, i) => { const t = cellClean(c); if(!t) return; const h = HK.find(([k, re]) => !(k in m) && re.test(t)); if(h) m[h[0]] = i; else m['?' + i] = i; });
     return m.tariff != null && m.stat != null && m.agency != null && (m.mode != null || m.imp != null || m.exp != null) ? m : null; }
-  function normDate(v){ const t = cellClean(v); if(!t || /^[-–—]$/.test(t)) return { v:'' }; const a = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(t);
-    if(!a || +a[1] < 1 || +a[1] > 31 || +a[2] < 1 || +a[2] > 12) return { err:`วันที่มีผลบังคับใช้ "${t}" ไม่ใช่รูปแบบ DD/MM/YYYY` }; return { v:`${a[1].padStart(2, '0')}/${a[2].padStart(2, '0')}/${a[3]}` }; }
+  const MON = (() => { const m = {}; ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'].forEach((k, n) => { m[k.replace(/\./g, '')] = n + 1; });
+    ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'].forEach((k, n) => { m[k] = n + 1; });
+    ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].forEach((k, n) => { m[k] = n + 1; }); return m; })();
+  const monOf = t => { const k = t.toLowerCase().replace(/\./g, ''); return MON[k] || MON[k.slice(0, 3)] || null; };
+  // ปี: ค.ศ. 1900–2200 หรือ พ.ศ. 2443–2743 (คงตามต้นฉบับ) · วันต้องมีจริงในเดือนนั้น (พ.ศ. คิดปีอธิกสุรทินจาก ค.ศ. = พ.ศ. − 543)
+  function okDate(d, m, y){ if(!(y >= 1900 && y <= 2200) && !(y >= 2443 && y <= 2743)) return false; const ad = y > 2400 ? y - 543 : y; return m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(ad, m, 0)).getUTCDate(); }
+  function normDate(v){ const t = cellClean(v).replace(/^(วันที่|ณ วันที่)\s*/, ''); if(!t || /^[-–—]$/.test(t)) return { v:'' }; let d, m, y, a;
+    if((a = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(t))){ d = +a[1]; m = +a[2]; y = +a[3]; }
+    else if((a = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))){ y = +a[1]; m = +a[2]; d = +a[3]; }
+    else if((a = /^(\d{1,2})\s*([ก-๙A-Za-z.]+)\s*(?:พ\.?ศ\.?|ค\.?ศ\.?)?\s*(\d{4})$/.exec(t)) && monOf(a[2])){ d = +a[1]; m = monOf(a[2]); y = +a[3]; }
+    if(d == null || !okDate(d, m, y)) return { err:`วันที่มีผลบังคับใช้ "${t}" ไม่ถูกต้อง (รองรับ วัน/เดือน/ปี พ.ศ. หรือ ค.ศ.)` };
+    return { v:`${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}` }; }
   function webRow(c, m, line){ const g = k => m[k] == null ? '' : cellClean(c[m[k]]), e = [], o = { idx:line, tax_optional:true };
     const tr = g('tariff'); o.tariff = tr.replace(/[\s.]/g, ''); if(!tr) e.push('ไม่มีพิกัด (HS CODE)'); else if(!/^\d[\d.\s]*$/.test(tr) || o.tariff.length < 8 || o.tariff.length > 12) e.push(`พิกัด "${tr}" ไม่ถูกต้อง (ต้องเป็นตัวเลข 8–12 หลัก)`);
     const st = g('stat'); o.stat = /^\d{1,3}$/.test(st) ? st.padStart(3, '0') : st; if(!st) e.push('ไม่มี Stat Code'); else if(!/^\d{1,3}$/.test(st)) e.push(`Stat Code "${st}" ต้องเป็นตัวเลข 3 หลัก`);
     o.tax_no = g('tax_no'); if(/^[-–—]$/.test(o.tax_no)) o.tax_no = ''; o.agency = g('agency'); if(!o.agency) e.push('ไม่มีหน่วยงาน');
-    const yn = k => { const t = g(k).toUpperCase(); return ['', 'Y', '-'].includes(t) ? (t === 'Y' ? 'Y' : '') : null; };
+    const yn = k => { const t = g(k).toUpperCase(); return ['', 'Y', 'N', '-'].includes(t) ? (t === 'Y' ? 'Y' : '') : null; };   // N = ไม่ใช่ (เก็บว่างตามรูปแบบ MASTER เดิม)
     const md = m.mode != null ? MODE_TH(g('mode')) : (yn('imp') != null && yn('exp') != null && (yn('imp') || yn('exp')) ? { imp:yn('imp'), exp:yn('exp') } : null);
     if(!md) e.push(m.mode != null ? (g('mode') ? `ประเภท "${g('mode')}" ต้องเป็น นำเข้า / ส่งออก / นำเข้าและส่งออก` : 'ไม่มีประเภท นำเข้า / ส่งออก') : 'IMPORT / EXPORT ต้องเป็น Y อย่างน้อย 1 ช่อง');
     else { o.imp = md.imp; o.exp = md.exp; o.mode = modeOf(md.imp, md.exp); if(m.mode_chk != null && g('mode_chk') && g('mode_chk').replace(/\s+/g, '').toUpperCase() !== o.mode) e.push(`MODE "${g('mode_chk')}" ไม่ตรงกับ IMPORT / EXPORT`); }
@@ -13190,7 +13200,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     const extra = Object.keys(m).filter(k => k[0] === '?').map(k => cellClean(c[m[k]])).concat(c.slice(Math.max(...Object.values(m)) + 1).map(cellClean)).filter(Boolean);
     if(extra.length) e.push(`มีข้อมูลในคอลัมน์ที่ไม่รู้จัก ("${extra.join('" , "')}") — ไม่บันทึกเอง กรุณาวางพร้อมหัวตาราง`);
     return { row:o, errors:e }; }
-  const POS = { tariff:0, stat:1, agency:2, mode:3, permit_cond:4, effective_date:5, '?6':6 };
+  const POS = { tariff:0, stat:1, agency:2, mode:3, permit_cond:4, effective_date:5, tax_no:6 };   // local075: คอลัมน์ที่ 7 = Company Tax Number (17A)
   const legacyLike = c => c.length >= 5 && !MODE_TH(c[3]) && ['', 'Y'].includes(cellClean(c[4]).toUpperCase()) && ['', 'Y'].includes(cellClean(c[5]).toUpperCase());
   function parsePaste(text){
     const raw = str(text).replace(/\r\n?/g, '\n'), lines = raw.split('\n');
@@ -13200,14 +13210,15 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       // ข้อมูลรูปแบบเดิม 7 คอลัมน์ (หัวตาราง Tariff Classification... หรือ IMPORT / EXPORT = Y) → ตรรกะเดิมทุกอย่าง
       const first = aoa0.find(a => !isBlank(a)); if(/tariff/i.test(first[0] || '') || legacyLike(first)) return parsePasteLegacy(aoa0); }
     // แยกเป็นแถว: Markdown ทีละบรรทัด · ข้อความแบบ Tab ใช้ TSV (รองรับเซลล์หลายบรรทัดของ Excel)
-    const recs = []; if(md){ lines.forEach((l, i) => { if(!l.trim() || isRule(l)) return; recs.push({ line:i + 1, c:l.includes('|') ? splitMd(l) : l.split('\t') }); }); }
-    else { let ln = 1; for(const r of splitTsv(raw)){ const n = ln; ln += r.reduce((a, v) => a + (v.match(/\n/g) || []).length, 0) + 1; if(r.every(v => !cellClean(v)) || r.length === 1 && isRule(r[0])) continue; recs.push({ line:n, c:r }); } }
+    const recs = []; if(md){ lines.forEach((l, i) => { if(!l.trim() || isRule(l) || /^\s*#/.test(l)) return; recs.push({ line:i + 1, c:l.includes('|') ? splitMd(l) : l.split('\t') }); }); }
+    else { let ln = 1; for(const r of splitTsv(raw)){ const n = ln; ln += r.reduce((a, v) => a + (v.match(/\n/g) || []).length, 0) + 1; if(r.every(v => !cellClean(v)) || r.length === 1 && (isRule(r[0]) || /^\s*#/.test(r[0]))) continue; recs.push({ line:n, c:r }); } }
     if(!recs.length) return { ok:false, errors:['ยังไม่ได้วางข้อมูล'], rows:[], header:false };
     let m = null, header = false; const errors = [], rows = [], skipped = [], warns = [];
     for(const { line, c } of recs){
       if(!c.some(hasTariff)){ const h = mapHead(c); if(h){ m = h; header = true; continue; } if(!/\d/.test(cellClean(c[(m || POS).tariff]))){ skipped.push(line); continue; } }   // หัวตาราง / บรรทัดที่ไม่ใช่ข้อมูล
       if(!m && legacyLike(c) && !md){ errors.push(`บรรทัด ${line}: ข้อมูลรูปแบบเดิม 7 คอลัมน์ ปนกับรูปแบบเว็บไซต์`); continue; }
-      const r = webRow(c, m || POS, line); if(r.errors.length) errors.push(`บรรทัด ${line}: ${r.errors.join(' · ')}`); else { if(r.row._warn){ warns.push(`บรรทัด ${line}: ${r.row._warn}`); delete r.row._warn; } rows.push(r.row); } }
+      const c2 = !m && /^\d{1,5}\.?$/.test(cellClean(c[0])) && hasTariff(c[1]) && cellClean(c[1]).replace(/\D/g, '').length >= 8 ? c.slice(1) : c;
+      const r = webRow(c2, m || POS, line); if(r.errors.length) errors.push(`บรรทัด ${line}: ${r.errors.join(' · ')}`); else { if(r.row._warn){ warns.push(`บรรทัด ${line}: ${r.row._warn}`); delete r.row._warn; } rows.push(r.row); } }
     return { ok:!errors.length, errors, rows, header, web:true, skipped, warns };
   }
   // ตรวจเบื้องต้นฝั่งหน้าเว็บ (Server ตรวจซ้ำเสมอ)
@@ -13234,7 +13245,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   function bkk(d){ const t = new Date(new Date(d).getTime() + 7 * 3600e3); return { y:t.getUTCFullYear(), m:p2(t.getUTCMonth() + 1), d:p2(t.getUTCDate()), H:p2(t.getUTCHours()), M:p2(t.getUTCMinutes()) }; }
   const fileName = (d = new Date()) => { const b = bkk(d); return `พิกัดใบอนุญาต_${b.y}${b.m}${b.d}_${b.H}${b.M}.xlsx`; };
   const fmtDate = v => { if(!v) return '-'; const b = bkk(v); return `${b.d}/${b.m}/${b.y} ${b.H}:${b.M}`; };
-  const api = { VER:'local074', HEAD, KEYS, SHEET, modeOf, checkHead, readFile, parsePaste, MODE_TH, splitTsv, splitMd, check, keyOf, dupKeys, buildExport, fileName, fmtDate };
+  const api = { VER:'local075', normDate, HEAD, KEYS, SHEET, modeOf, checkHead, readFile, parsePaste, MODE_TH, splitTsv, splitMd, check, keyOf, dupKeys, buildExport, fileName, fmtDate };
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.PM_CORE = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -13341,8 +13352,8 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     return out.join('\n'); }
   window.pmHtmlToTsv = htmlToTsv;
   function openPaste(){
-    const o = modal('PASTE ข้อมูล', `<p class="pm-help">คัดลอกจากเว็บไซต์ / ตาราง Excel / ตาราง Markdown แล้ววาง (Ctrl+V) — แยกคอลัมน์อัตโนมัติ (Tab หรือ |) · ข้ามเส้นแบ่งตารางและหัวตาราง · วางได้หลายรายการ<br>
-      รูปแบบเว็บไซต์: พิกัด · Stat · หน่วยงาน · นำเข้า / ส่งออก / นำเข้าและส่งออก · เงื่อนไขใบอนุญาต · วันที่มีผลบังคับใช้ (ไม่มี Company Tax Number = เว้นว่าง ไม่สร้างค่าเอง)<br>
+    const o = modal('PASTE ข้อมูล', `<p class="pm-help">คัดลอกจากเว็บไซต์ / ตาราง Excel / ChatGPT / ตาราง Markdown แล้ววาง (Ctrl+V) — แยกคอลัมน์อัตโนมัติ (Tab หรือ |) · ข้ามเส้นแบ่งตาราง หัวตาราง # และบรรทัดว่าง · วางได้หลายพันรายการ<br>
+      รูปแบบเว็บไซต์ / ChatGPT: พิกัด · Stat · หน่วยงาน · นำเข้า / ส่งออก / นำเข้าและส่งออก · เงื่อนไขใบอนุญาต · วันที่มีผลบังคับใช้ (พ.ศ. / ค.ศ.) · Company Tax Number (ตามต้นฉบับ เช่น 99/99/9999 · ไม่มี = เว้นว่าง ไม่สร้างค่าเอง)<br>
       รูปแบบเดิม 7 คอลัมน์: ${C.HEAD.map(esc).join(' · ')}</p>
       <textarea id="pmPasteTx" class="pm-ta" spellcheck="false" placeholder="วางข้อมูลที่นี่"></textarea><div id="pmPasteErr" class="pm-perr"></div>`,
       `<button type="button" class="pm-btn ghost" data-x>ยกเลิก</button><button type="button" class="pm-btn purple" id="pmPasteGo">บันทึก</button>`, true);
