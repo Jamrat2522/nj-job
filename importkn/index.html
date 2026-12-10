@@ -6109,7 +6109,7 @@ function cvtReset(){
   const uniq = a => [...new Set(a)];
   // ข้อมูลว่าง / ไม่พบ / ไม่มีข้อมูล / null / undefined → "-" (0 · 000 คงเดิม) · ค่าที่มีคำนำ เช่น "CIPL: ไม่พบ" → "CIPL: -"
   const EMPTY_RE = /^(–|—|-|ว่าง|ค่าว่าง|ไม่พบ|ไม่พบข้อมูล|ไม่มีข้อมูล|ไม่มี|null|undefined)$/i;
-  function shown(v){ const t = str(v); if(t === '' || EMPTY_RE.test(t) || (/^(ว่าง|ค่าว่าง|ไม่พบ|ไม่มี|ยังไม่|ยังตรวจ|โหลด .*ไม่สำเร็จ)/.test(t) && !/→/.test(t))) return DASH;   // ข้อความบอกว่า "ไม่มีค่า" ทั้งช่อง = "-" (สาเหตุเก็บใน why)
+  function shown(v){ const t = str(v); if(t === '' || EMPTY_RE.test(t) || (/^(ว่าง|ค่าว่าง|ไม่พบ|ไม่มี|ยังไม่|ยังตรวจ|โหลด .*ไม่สำเร็จ)/.test(t) && !/→/.test(t) && !/^ไม่พบรหัสสถิติ \S+ สำหรับพิกัดและสิทธินี้$/.test(t))) return DASH;   // local079: ข้อความฟ้อง STAT CODE ของ Project Decathlon แสดงเต็ม (โหมดอื่นไม่มีข้อความนี้)   // ข้อความบอกว่า "ไม่มีค่า" ทั้งช่อง = "-" (สาเหตุเก็บใน why)
     return t.replace(/(^|[:→]\s*)(ว่าง|ไม่พบ|ไม่มีข้อมูล)(?=\s*$|\s*→|\s*·)/g, '$1' + DASH); }
   const topicOf = t => str(t).replace(/\s+(ว่าง|ไม่พบ|ไม่ตรง|ไม่มีข้อมูล)$/, '') || str(t);
   // MASTER พิกัดใบอนุญาต: ใช้เฉพาะระเบียนนำเข้า — ประเภท IMPORT หรือ IMPORT EXPORT (เทียบทั้งคำ) · ฐานข้อมูลแยกคอลัมน์ = IMPORT = Y · EXPORT อย่างเดียว / ประเภทอื่น ไม่นำมาใช้
@@ -6438,7 +6438,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local078</div>
+<div id="njDeployVer">Deploy github local079</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -12146,6 +12146,7 @@ const DECA_CORE = (() => {
       EV[i].aa = { file:'MASTER HS CODE', sheet:'rpa_hs_master', rows:hK.filter(r => digits(r.seq) === v).map(r => 'id ' + r.id), key:`${t8}|${st}|${pv}`, value:v }; };
     // local077: Y (Stat Code) / Z (Privilege Code) — ไฟล์ช่อง StatMaster ก่อนทุกครั้ง → ไม่ได้แนบ / ไม่มีแถวที่ตรงในไฟล์ = MASTER HS CODE (กติกาเดียวกัน) · X คงค่าเดิม
     const SF = opt.statFile || null; S.statFile = SF ? { name:SF.name, sheet:SF.sheet, rows:SF.rows.length } : null; S.yzFilled = 0; S.yz = new Map();
+    S.statFileIdx = SF ? { name:SF.name, sheet:SF.sheet, by:SF.by } : null;   // local079: ดัชนีไฟล์ช่อง StatMaster สำหรับตรวจหัวข้อ STAT CODE ในรายงาน (อ่านอย่างเดียว)
     if(SF && SF.bad && SF.bad.length) add('sfbad', `ไฟล์ StatMaster (${SF.name}) มีแถวข้อมูลไม่ครบ — ไม่นำมาใช้`, 'แถว ' + SF.bad.slice(0, 20).join(', '));
     //   ไฟล์: พบแถวเดียว = ใช้แถวนั้น · หลายแถว → Y / Z ใน NETBAY ช่วยเลือก → เหลือ 1 = ใช้ · เหลือหลายแถว = ฟ้อง · ไม่มีแถวที่ตรง = ค้น MASTER HS CODE ต่อ (กติกาเดียวกัน)
     //   เลือกไม่ได้ = ฟ้อง ไม่แก้ Y / Z และไม่เติม AA ของแถวนั้น (ยังไม่ได้ X + Y + Z ที่ยืนยันแล้ว)
@@ -12386,6 +12387,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const hs6 = v => { const d = str(v).replace(/\D/g, ''); return d.length >= 6 ? d.slice(0, 6) : ''; };
   // local032: วันที่รูปแบบ วัน-เดือน-ปี ที่ต่างกันเฉพาะตัวคั่น (29/10/2026 = 29-10-2026 = 29.10.2026) = วันเดียวกัน — Normalize เฉพาะ Key เปรียบเทียบ · แสดงค่าต้นฉบับ
   const dateKey = v => { const t = str(v), m = /^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})$/.exec(t); return m ? m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + m[3] : t; };
+  const STMISS = /^ไม่พบรหัสสถิติ \S+ สำหรับพิกัดและสิทธินี้$/;   // local079: ข้อความฟ้อง STAT CODE (ระบุรหัสที่ค้น) — แสดงทั้งข้อความ ไม่ย่อเป็น "-"
   const AI_ERR = /Sonnet|Opus|FORM Header|ข้อมูลใบรับรอง|FORM ซ้ำ|FORM PDF \(AI\)|Reference No\./;
 
   // MASTER (ผลจาก RPC อ่านอย่างเดียว) → ดัชนี
@@ -12435,7 +12437,8 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       const E = (topic, v) => { const e = { seq:seq++, i, inv, item:label, topic, netbay:v.nb == null ? DASH : v.nb, form:v.form == null ? DASH : v.form, stat:v.stat == null ? DASH : v.stat,
         mhs:v.mhs == null ? DASH : v.mhs, mpm:v.mpm == null ? DASH : v.mpm, ok:!!v.ok, cause:v.why || '', src:v.src || [], why:v.why || '' };
         const mine = rowErrs.filter((x, n) => !used.has(n) && mapTopic(x.topic) === topic);
-        if(mine.length){ rowErrs.forEach((x, n) => { if(mine.includes(x)) used.add(n); }); e.ok = false; e.why = e.why || uniq(mine.map(x => x.form)).join(' · '); e.cause = e.why;
+        if(mine.length && v.own) rowErrs.forEach((x, n) => { if(mine.includes(x)) used.add(n); });   // local079: หัวข้อที่ตัดสินด้วยกติกาของตัวเอง (STAT CODE) — รายการฟ้องเดิมของหัวข้อนี้ไม่ใช้ตัดสิน · ไม่แสดงซ้ำเป็นแถวแยก
+        else if(mine.length){ rowErrs.forEach((x, n) => { if(mine.includes(x)) used.add(n); }); e.ok = false; e.why = e.why || uniq(mine.map(x => x.form)).join(' · '); e.cause = e.why;
           if(mine[0].form && /Sonnet|Opus/.test(str(mine[0].form))) e.form = str(mine[0].form);
           if(!e.src.length) e.src = /^StatMaster/.test(str(mine[0].form)) ? ['StatMaster'] : ['FORM']; }
         if(!e.ok && !e.src.length) e.src = []; out.push(e); return e; };
@@ -12471,11 +12474,17 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       const hsF = fm ? fOk('hs') : true, hsM = X.H.ok && hRows.length > 0;
       E('HS CODE', { nb:show(o(i, 'tariff')), form:one(formReq && fm ? uniq(its.map(x => x.rhs || x.hs6)).join(' / ') : null, cip(ci && ci.hs)), stat:smCell(rec && !rec.miss ? t : ''), mhs:mNA || (hsM ? t : NF),
         ok:hsF && hsM, src:[...(hsF ? [] : ['FORM']), ...(hsM ? [] : ['MASTER HS CODE'])], why:!hsF ? 'HS ของ ITEM ไม่ตรงกับ FORM' : mNA ? hWhy : !hsM ? 'MASTER HS CODE ไม่พบ TARIFF นี้ — ไม่พบข้อมูลอ้างอิง' : '' });
-      // STAT CODE: ค่าจาก StatMaster ต้องมีใน MASTER HS CODE คู่กับ TARIFF + PRIVILEGE
-      const stOk = !!smSt && !mNA && hStatTP.includes(smSt);
-      E('STAT CODE', { nb:show(o(i, 'stat')), form:DASH, stat:smCell(smSt), mhs:mNA || (hStatTP.length ? hStatTP.join(' / ') : NF), ok:stOk,
-        src:stOk ? [] : [...(!smSt ? ['StatMaster'] : []), ...(smSt && !mNA ? ['MASTER HS CODE'] : [])],
-        why:stOk ? '' : smWhy || (mNA ? hWhy : !hTP.length ? `MASTER HS CODE ไม่พบ ${t} + ${pv} — ไม่พบข้อมูลอ้างอิง` : `StatMaster ${smSt} ไม่ตรงกับ MASTER HS CODE (${hStatTP.join(' / ')})`) });
+      // local079: STAT CODE — ค่าอ้างอิง = NETBAY ช่อง Y ของ Item (3 หลัก) · Key X + Y + Z ของ Item
+      //   StatMaster (ไฟล์ช่อง StatMaster) พบ = แสดงเฉพาะรหัสที่ตรง · ไม่พบ / ไม่ได้แนบ = "-" → ค้น MASTER HS CODE ต่อด้วยชุดรหัสเดิม
+      //   HS CODE = แสดงเฉพาะรหัสที่ตรงกับ NETBAY · พบชุด X + Y + Z ใน MASTER HS CODE = ผ่าน (แม้พิกัดเดียวกันมีรหัสสถิติอื่น) · ไม่พบ = ฟ้องพร้อมรหัสที่ค้น
+      //   NETBAY ช่อง Y / Z ว่าง = ใช้ค่าหลัง MAPPING (เติมตามกติกา local077) · MAPPING เปลี่ยน Y ที่ NETBAY มีค่าอยู่แล้ว = ฟ้อง (ค่าที่ EXPORT ไม่ใช่ค่าที่ตรวจ)
+      const SFX = S.statFileIdx || null, yN = z3(o(i, 'stat')), zN = z3(o(i, 'priv')).toUpperCase(), yQ = yN || sc, zQ = zN || pv.toUpperCase(), yChg = !!yN && !blank(sc) && sc !== yN;
+      const sfHit = !!(SFX && SFX.by && t && yQ && zQ && (SFX.by.get(t.replace(/^0+/, '')) || []).some(r => r.stat === yQ && r.priv === zQ));
+      const hHit = !mNA && !!yQ && !!zQ && hRows.some(r => z3(r.stat_code) === yQ && z3(r.privilege_code).toUpperCase() === zQ), stOk = hHit && !yChg;
+      const stMiss = !yQ ? 'NETBAY ไม่มี STAT CODE (ช่อง Y ว่าง)' : `ไม่พบรหัสสถิติ ${yQ} สำหรับพิกัดและสิทธินี้`, yzS = S.yz && S.yz.get(i);
+      E('STAT CODE', { nb:!yN && yQ ? `${EMPTY} → ${yQ}` : show(o(i, 'stat')), form:DASH, stat:sfHit ? yQ : DASH, mhs:mNA || (hHit ? yQ : stMiss), ok:stOk, own:true,
+        src:stOk ? [] : yChg && hHit ? [yzS && yzS.src === 'StatMaster' ? 'StatMaster' : 'MASTER HS CODE'] : ['MASTER HS CODE'],
+        why:stOk ? '' : mNA ? hWhy : !hHit ? `${stMiss} (${t || '(ว่าง)'} + ${yQ || '(ว่าง)'} + ${zQ || '(ว่าง)'})` : `MAPPING เปลี่ยน STAT CODE ${yN} → ${sc}${yzS ? ' (' + yzS.src + ')' : ''} — ค่าที่ EXPORT ไม่ตรง NETBAY` });
       // PRIVILEGE CODE: StatMaster มี TARIFF + PRIVILEGE นี้ · MASTER HS CODE มี PRIVILEGE นี้ของ TARIFF นี้
       const pvS = !!rec && !rec.miss, pvM = !mNA && hPrivAny.includes(pv), pvOk = pvM && (pvS || !!(rec && rec.miss));   // StatMaster ไม่ครบ ฟ้องที่ STAT / Sequence (ไม่ฟ้องซ้ำ 3 หัวข้อ)
       E('PRIVILEGE CODE', { nb:show(o(i, 'priv')), form:DASH, stat:smCell(pvS ? pv : ''), mhs:mNA || (pvM ? pv : hRows.length ? `${NF} · มีเฉพาะ ${hPrivAny.join(' / ')}` : NF), ok:pvOk,
@@ -12553,7 +12562,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   }
 
   // local046: การแสดงผลในรายงาน (หน้าจอ + Excel ใช้ชุดเดียวกัน) — ว่าง / ไม่พบ / ไม่มีข้อมูล / null / undefined = "-" · 0 และ 000 คงเดิม · หัวข้อไม่มีคำต่อท้าย (ค่าในผลตรวจ / NETBAY MAPPING ไม่เปลี่ยน)
-  const shown = v => { if(v == null) return DASH; const t = String(v).trim(); if(!t || t === 'null' || t === 'undefined' || t === EMPTY || t === 'ไม่มีข้อมูล' || t.startsWith(NF)) return DASH;
+  const shown = v => { if(v == null) return DASH; const t = String(v).trim(); if(!t || t === 'null' || t === 'undefined' || t === EMPTY || t === 'ไม่มีข้อมูล' || (t.startsWith(NF) && !STMISS.test(t))) return DASH;
     return String(v).replace(/(^|[:→]\s*)(ว่าง|ไม่พบ|ไม่มีข้อมูล)(?=\s*$|\s*→|\s*·)/g, '$1' + DASH); };   // ค่าที่มีคำนำ เช่น "CIPL: ไม่พบ" / "ว่าง → 5" → "CIPL: -" / "- → 5"
   const topicOf = t => String(t == null ? '' : t).replace(/\s*[—–-]\s.*$/, '').replace(/\s+(ว่าง|ไม่พบ|ไม่ตรง|ไม่มีข้อมูล|ข้อมูลไม่ครบ)$/, '').trim() || String(t);
   // local047: ผลตรวจ → รูปแบบมาตรฐานกลาง (NJ_STD) สำหรับ Excel 1 ไฟล์ 3 Sheet (NETBAY · รายการถูก-ผิด · ใบอนุญาต) — ทุกแถวของผลตรวจ (ถูก + ผิด) ไม่ใช้ตัวกรองหน้าจอ
