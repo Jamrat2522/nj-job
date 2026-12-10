@@ -125,10 +125,10 @@ async function openSoaMulti(o={}){
       st.textContent=msg;TS651(msg,fail.length||s.warn.length?"err":"ok");openSoaMulti.last=s}catch(e){st.textContent="EXPORT ไม่สำเร็จ";TS651(String(e&&e.message||e),"err")}finally{busy=!1;cnt()}};
   return{close:MC651}}
 
-/* ══ V.947 BUILD START ══ */
+/* ══ V.949 BUILD START ══ */
 /* ═══ V.947 (local947) · ACCOUNTING → BILLING → Billing PDF : ปุ่ม 📗 EXCEL SOA (ซ้ายปุ่ม "ยกเลิก")
    โคลนความสามารถ EXPORT EXCEL SOA จาก ACCOUNTING → SERVICE · ใช้ชุดงานเดียวกับ Preview PDF ([...g.values()] = ทุกงานที่เลือก รวมหน้าอื่น)
-   1 ไฟล์ 3 Sheet : SOA (ต้นแบบชีต Template ของ Maersk LnS Pre-Invoice) · Billing Detail (ทุกงาน) · Summary
+   1 ไฟล์ 3 Sheet (V.948) : Summary → SOA → Report · ชีต SOA ตรงแม่แบบ Maersk LnS Pre-Invoice NJ Calcomp 100% (V.949 · local949)
    ยอดทุกชีตมาจากรายการจริงใน INVOICE ของแต่ละ JOB (njacc_invoice_items ผ่าน njacc_invoice_view) ฐานภาษี/ปัดเศษเดียวกับ Billing PDF
    อ่านอย่างเดียว · ไม่แก้ข้อมูล · ไม่เปลี่ยนสถานะเอกสาร · ใบที่ POST แล้วกดได้ทันที ═══ */
 var MF947 = '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)', DF947 = "[$-409]d\\-mmm\\-yy",
@@ -209,178 +209,236 @@ function BD947(ctx) {
 function ST947(ws, ad, v, o) { let c = ws.getCell(ad); if (v !== void 0) c.value = v === "" ? null : v; o && Object.assign(c, o); return c; }
 function FT947(sz, b) { return { name: "Calibri", size: sz, bold: !!b }; }
 function FL947(argb) { return { type: "pattern", pattern: "solid", fgColor: { argb } }; }
-/* Sheet 1 — SOA : โครงเดียวกับชีต "Template" ของไฟล์ต้นแบบ (หัวเอกสาร · ข้อมูลลูกค้า · หัวตารางไทย–อังกฤษ 3 แถว
-   · กลุ่มค่าใช้จ่ายตามชื่อผู้รับใบเสร็จ · ช่องลงชื่อผู้วางบิล / ผู้รับวางบิล)
-   แถวยอดรวมใช้สูตร =SUM เพื่อให้ตรวจย้อนได้ · แถว VAT / WHT ใช้ยอดจริงจากรายการใน INVOICE (ไม่ใช้สูตรอัตรา
-   เพื่อให้ตรงกับ Billing PDF ทุกบาท แม้รายการจะมีอัตราต่างกัน) */
+/* ═══ V.949 · Sheet 2 — SOA : ใช้ชีต "Template" ของไฟล์แม่แบบ Maersk LnS Pre-Invoice NJ Calcomp เป็นต้นแบบ 100%
+   หัวเอกสาร INVOICE (P4:S4) · Kevin / PO No. (P8:Q8) หัวข้อคงไว้ แต่ค่า R8:S8 เว้นว่างเสมอ
+   พื้นที่รายการแถว 13–20 คงไว้ครบ (รายการน้อยกว่านั้นเว้นแถวที่เหลือ) ส่วนสรุปจึงเริ่มแถว 22 เสมอ
+   รายการเกิน 8 แถว = ขยายพื้นที่และช่วงสูตรให้ครบเอง · ช่องลงชื่อถัดจากส่วนสรุป 2 แถว
+   แถว VAT / WHT ใช้ยอดจริงจากรายการใน INVOICE (ไม่ใช้สูตรอัตรา) เพื่อให้ตรงกับ Billing PDF ทุกบาท ═══ */
+var GY949 = "FF7F7F7F",                                  /* สีเทาช่องที่ไม่เกี่ยวข้อง ตามแม่แบบ */
+  CN949 = { "CAL-COMP ELECTRONICS (THAILAND) PUBLIC COMPANY LIMITED": "CAL-COMP" },   /* ชื่อย่อเฉพาะตอน Export */
+  GP949 = [["1I", ["J"], 0], ["1J", ["P", "Q"], 1], ["1E", ["K", "L"], 0], ["1F", ["N", "O"], 0]],
+  VA949 = ["K", "L", "N", "O"],                          /* แถว VAT 7% : ช่องที่ใช้งาน */
+  WA949 = ["J", "N", "O"];                               /* แถว WHT : ช่องที่ใช้งาน */
+function SN949(v) { let t = T947(v); return CN949[t.toUpperCase().replace(/\s+/g, " ")] || t; }
 function S1947(wb, ctx, d) {
-  let ws = wb.addWorksheet("SOA", { views: [{ showGridLines: !1 }], pageSetup: { orientation: "landscape", fitToPage: !0, fitToWidth: 1, fitToHeight: 0 } });
+  let ws = wb.addWorksheet("SOA", {
+    views: [{ showGridLines: !1, zoomScale: 60 }],
+    pageSetup: { orientation: "landscape", fitToPage: !0, fitToWidth: 1, fitToHeight: 0, horizontalCentered: !1, margins: { left: .7086614173228347, right: .7086614173228347, top: .7480314960629921, bottom: .7480314960629921, header: 0, footer: 0 } }
+  });
   WD947.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
   ["A1:U1", "A2:U2", "A3:U3", "C5:F5", "P4:S4", "P5:Q5", "R5:S5", "P6:Q6", "R6:S6", "P7:Q7", "R7:S7", "P8:Q8", "R8:S8"].forEach(r => ws.mergeCells(r));
   let V = ctx.vendor || {}, C = ctx.customer || {};
   [[1, "VENDOR Name : " + T947(V.name)], [2, "Address : " + T947(V.addr)], [3, "Tax ID : " + T947(V.taxId)]].forEach(([r, t]) => {
-    ws.getRow(r).height = 28.15; ST947(ws, "A" + r, t, { font: FT947(18, !0), alignment: { horizontal: "center", vertical: "middle", wrapText: !0 } });
+    ws.getRow(r).height = 28.15; ST947(ws, "A" + r, t, { font: FT947(24, !0), alignment: { horizontal: "center", vertical: "middle", wrapText: !0 } });
   });
   ws.getRow(4).height = 15.75;
-  ST947(ws, "P4", "BILLING NOTE", { font: FT947(18, !0), fill: FL947(YB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
+  ST947(ws, "P4", "INVOICE", { font: FT947(18, !0), fill: FL947(YB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
+  /* R8:S8 (Kevin / PO No.) เว้นว่างเสมอ — ไม่ดึง JOB OWNER CODE มาใส่ */
   let hd = [[5, "Customer :", C.name, "Invoice no. ", T947(ctx.noteNo)],
   [6, "Address :", C.address, "Invoice Date : ", D947(ctx.billingDate)],
-  [7, "Tel :", C.phone, "Due Date :", D947(ctx.submitDate)],
-  [8, "Tax ID :", C.taxId, "Kevin / PO No. :", T947(ctx.jobOwner) || T947(ctx.caseNo)]];
+  [7, "Tel :", C.phone, "Due Date :", null],
+  [8, "Tax ID :", C.taxId, "Kevin / PO No. :", null]];
   hd.forEach(([r, la, lv, ra, rv]) => {
     ws.getRow(r).height = 27;
-    ST947(ws, "A" + r, la, { font: FT947(16), alignment: { vertical: "middle" } });
-    ST947(ws, "C" + r, T947(lv), { font: FT947(16), alignment: { horizontal: "left", vertical: "middle", wrapText: !0 } });
-    ST947(ws, "P" + r, ra, { font: FT947(14), border: BX947, alignment: { horizontal: "left", vertical: "middle" } });
-    let c = ST947(ws, "R" + r, rv === "" || rv == null ? null : rv, { font: FT947(14), border: BX947, alignment: { horizontal: "center", vertical: "middle", wrapText: !0 } });
-    rv instanceof Date && (c.numFmt = DF947);
+    ST947(ws, "A" + r, la, { font: FT947(22), alignment: { vertical: "middle" } });
+    ST947(ws, "C" + r, T947(lv), { font: FT947(22, r === 8), alignment: { horizontal: "left", vertical: "middle", wrapText: r === 5 } });   /* ตัดบรรทัดเฉพาะ C5 ที่รวมเซลล์ C5:F5 — แถวอื่นปล่อยข้อความล้นเหมือนแม่แบบ */
+    ST947(ws, "P" + r, ra, { font: FT947(18), border: BX947, alignment: { horizontal: "left", vertical: "middle" } });
+    let c = ST947(ws, "R" + r, rv === "" || rv == null ? null : rv, { font: FT947(18), border: BX947, alignment: { horizontal: "center", vertical: "middle", wrapText: !0 } });
+    rv instanceof Date && (c.numFmt = "[$-409]d\\-mmm\\-yyyy");
   });
-  ws.getRow(9).height = 15.75;
-  [10, 11, 12].forEach(r => { ws.getRow(r).height = 15.75; });
+  [9, 10, 11, 12].forEach(r => { ws.getRow(r).height = 15.75; });
   let L = ["ลำดับที่", "วันที่ทำงาน", "ชื่อลูกค้า", "รายการ", "เลขที่ใบจอง", "เส้นทาง(จาก-ถึง)", "หมายเลขตู้", "ขนาดตู้", "จำนวน"],
-    E = ["No.", "Date", "Customer", "Description", "Booking no. ", "Routing", "Container No.", "Size", "Quantity"];
-  L.forEach((t, i) => { ws.mergeCells(10, i + 1, 11, i + 1); ST947(ws, ws.getCell(10, i + 1).address, t, { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } }); });
-  E.forEach((t, i) => ST947(ws, ws.getCell(12, i + 1).address, t, { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } }));
-  ws.mergeCells("J10:O10"); ws.mergeCells("P10:R10");
-  ST947(ws, "J10", "ใบเสร็จชื่อ Maersk Logistics", { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  ST947(ws, "P10", "ใบเสร็จชื่อลูกค้า", { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  CO947.forEach(c => {
-    ST947(ws, c.k + "11", c.th, { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-    ST947(ws, c.k + "12", c.en, { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  });
-  ws.mergeCells("S10:S11");
-  ST947(ws, "S10", "ยอดรวม", { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  ST947(ws, "S12", "Total Amount", { font: FT947(13, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  let r0 = 13, r = r0;
-  d.soa.forEach((g, i) => {
+    E = ["No.", "Date", "Customer", "Description", "Booking no. ", "Routing", "Container No.", "Size", "Quantity"],
+    BR = (t, l, b, r) => ({ top: t ? TH947 : void 0, left: l ? TH947 : void 0, bottom: b ? TH947 : void 0, right: r ? TH947 : void 0 }),
+    HS = (t, l, b, r) => ({ font: FT947(13, !0), fill: FL947(HB947), border: BR(t, l, b, r), alignment: { horizontal: "center", vertical: "middle" } });
+  /* แถบหัวตาราง 3 แถว : เส้นคั่นใต้แถวกลุ่ม (J10:R10) และใต้แถว 12 เท่านั้น — คอลัมน์ A–I รวมเซลล์ 10:11 เหมือนแม่แบบ
+     หมายเหตุ : ห้ามเขียนค่าลงเซลล์ลูกของช่วงที่ merge ไว้ เพราะจะไปทับค่าของเซลล์แม่ */
+  L.forEach((t, i) => { ws.mergeCells(10, i + 1, 11, i + 1); ST947(ws, ws.getCell(10, i + 1).address, t, HS(1, 1, 0, 1)); ST947(ws, ws.getCell(12, i + 1).address, E[i], HS(0, 1, 1, 1)); });
+  ws.mergeCells("J10:O10"); ws.mergeCells("P10:R10");   /* S10 / S11 / S12 ไม่รวมเซลล์ — ตามแม่แบบ */
+  ST947(ws, "J10", "ใบเสร็จชื่อ Maersk Logistics", HS(1, 1, 1, 1));
+  ST947(ws, "P10", "ใบเสร็จชื่อลูกค้า", HS(1, 1, 1, 1));
+  ST947(ws, "S10", "ยอดรวม", HS(1, 1, 0, 1)); ST947(ws, "S11", null, HS(0, 1, 0, 1)); ST947(ws, "S12", "Total Amount", HS(0, 1, 1, 1));
+  CO947.forEach(c => { ST947(ws, c.k + "11", c.th, HS(0, 1, 0, 1)); ST947(ws, c.k + "12", c.en, HS(0, 1, 1, 1)); });
+  let r0 = 13, n = d.soa.length, rl = Math.max(r0 + 7, r0 + n - 1);   /* คงพื้นที่รายการ 8 แถว (13–20) เป็นอย่างน้อย */
+  for (let r = r0; r <= rl; r++) {
+    let g = d.soa[r - r0] || null;
     ws.getRow(r).height = 30;
-    let cells = [i + 1, D947(g.date), g.comp, g.desc, g.booking, "", g.cont, g.size, g.qty || null];
+    let cells = g ? [r - r0 + 1, D947(g.date), SN949(g.comp), g.desc, g.booking, "", g.cont, g.size, g.qty || null] : [null, null, null, null, null, null, null, null, null];
     cells.forEach((v, k) => {
       let c = ST947(ws, ws.getCell(r, k + 1).address, v === "" || v == null ? null : v, { font: FT947(14), border: BX947, alignment: { horizontal: k === 3 ? "left" : "center", vertical: "middle" } });
-      k === 1 && v instanceof Date && (c.numFmt = DF947);
+      k === 1 && (c.numFmt = DF947);
     });
-    CO947.forEach(c => ST947(ws, c.k + r, c.k === g.col ? g.amt : null, { font: FT947(14), border: BX947, numFmt: MF947, alignment: { horizontal: "center", vertical: "middle" } }));
+    CO947.forEach(c => ST947(ws, c.k + r, g && c.k === g.col ? g.amt : null, { font: FT947(14), border: BX947, numFmt: MF947, alignment: { horizontal: "center", vertical: "middle" } }));
     ST947(ws, "S" + r, { formula: "SUM(J" + r + ":R" + r + ")" }, { font: FT947(14), border: BX947, numFmt: MF947, alignment: { horizontal: "center", vertical: "middle" } });
-    r++;
-  });
-  let rl = r - 1, sk = n => d.soa.length ? "SUM(" + n + r0 + ":" + n + rl + ")" : "0";
-  r++;                                                            /* แถวว่าง 1 แถว เหมือนต้นแบบ */
-  let tb = r, tag = (rw, lb, code) => {
-    ws.getRow(rw).height = 36.75;
-    ws.mergeCells(rw, 7, rw, 8);
-    ST947(ws, "G" + rw, lb, { font: FT947(16, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "left", vertical: "middle" } });
-    ST947(ws, "I" + rw, code === void 0 ? null : code, { font: FT947(16), fill: code ? FL947(HB947) : void 0, border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  };
-  tag(tb, "Total (Before Vat)");
-  ST947(ws, "I" + tb, { formula: sk("I") }, { font: FT947(16, !0), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  CO947.forEach(c => ST947(ws, c.k + tb, { formula: sk(c.k) }, { font: FT947(14, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } }));
+  }
+  ws.getRow(rl + 1).height = 15.75;                                   /* แถวว่าง 1 แถว เหมือนแม่แบบ */
+  let tb = rl + 2, sk = x => "SUM(" + x + r0 + ":" + x + rl + ")",
+    GC = (rw, on, val, f, bold) => CO947.forEach(c => {
+      let a = on.indexOf(c.k) >= 0;
+      ST947(ws, c.k + rw, a ? val(c) : null, { font: FT947(f, bold), fill: a ? void 0 : FL947(GY949), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
+    }),
+    LB = (rw, lb, code, cf) => {
+      ws.getRow(rw).height = 36.75; ws.mergeCells(rw, 7, rw, 8);
+      ST947(ws, "G" + rw, lb, { font: FT947(18, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "left", vertical: "middle" } });
+      ST947(ws, "I" + rw, code === void 0 ? null : code, { font: FT947(16, !!cf), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
+    };
+  LB(tb, "Total (Before Vat)"); ST947(ws, "I" + tb, { formula: sk("I") }, { font: FT947(16, !0), fill: void 0, border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
+  GC(tb, CO947.map(c => c.k), c => ({ formula: sk(c.k) }), 14, !0);
   ST947(ws, "S" + tb, { formula: "SUM(J" + tb + ":R" + tb + ")" }, { font: FT947(16, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
-  let grp = [["1I", ["J"], 0], ["1J", ["P", "Q"], 1], ["1E", ["K", "L"], 0], ["1F", ["N", "O"], 0]], gr = {};
-  grp.forEach(([code, ks, inc], x) => {
-    let rw = tb + 1 + x; gr[code] = rw; tag(rw, "", code);
-    CO947.forEach(c => {
-      let on = ks.indexOf(c.k) >= 0;
-      ST947(ws, c.k + rw, on ? (inc ? R947(d.col[c.k] + d.vat[c.k]) : { formula: c.k + tb }) : null, { font: FT947(14), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
-    });
-    ST947(ws, "S" + rw, { formula: "SUM(J" + rw + ":R" + rw + ")" }, { font: FT947(14), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
+  GP949.forEach(([code, ks, inc], x) => {
+    let rw = tb + 1 + x; LB(rw, "", code);
+    GC(rw, ks, c => inc ? R947(d.col[c.k] + d.vat[c.k]) : { formula: c.k + tb }, 14, !1);
+    ST947(ws, "S" + rw, { formula: "SUM(J" + rw + ":R" + rw + ")" }, { font: FT947(16), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
   });
-  let rv = tb + 5; tag(rv, "VAT 7%");
-  CO947.forEach(c => ST947(ws, c.k + rv, c.g === "MAE" && d.vat[c.k] ? d.vat[c.k] : null, { font: FT947(14, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } }));
-  ST947(ws, "S" + rv, { formula: "SUM(J" + rv + ":R" + rv + ")" }, { font: FT947(14, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
-  let ra = tb + 6; tag(ra, "Total (After VAT)");
-  ST947(ws, "I" + ra, { formula: sk("I") }, { font: FT947(16, !0), border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
-  CO947.forEach(c => ST947(ws, c.k + ra, { formula: c.pass ? c.k + tb : "SUM(" + c.k + (tb + 1) + ":" + c.k + rv + ")" }, { font: FT947(14, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } }));
+  let rv = tb + 5; LB(rv, "VAT 7%", null, !0);
+  GC(rv, VA949, c => d.vat[c.k] || null, 14, !0);
+  ST947(ws, "S" + rv, { formula: "SUM(J" + rv + ":R" + rv + ")" }, { font: FT947(16, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
+  let ra = tb + 6; LB(ra, "Total (After VAT)");
+  ST947(ws, "I" + ra, { formula: sk("I") }, { font: FT947(16, !0), fill: void 0, border: BX947, alignment: { horizontal: "center", vertical: "middle" } });
+  GC(ra, CO947.map(c => c.k), c => ({ formula: c.pass ? c.k + tb : "SUM(" + c.k + (tb + 1) + ":" + c.k + rv + ")" }), 14, !0);
   ST947(ws, "S" + ra, { formula: "SUM(J" + ra + ":R" + ra + ")" }, { font: FT947(16, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
-  let rw2 = tb + 7; tag(rw2, "WHT 1% / 3%");
-  CO947.forEach(c => ST947(ws, c.k + rw2, d.wht[c.k] ? d.wht[c.k] : null, { font: FT947(14, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } }));
-  ST947(ws, "S" + rw2, { formula: "SUM(J" + rw2 + ":R" + rw2 + ")" }, { font: FT947(14, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
-  let rc = tb + 8; tag(rc, "WHT Code");
+  let rw2 = tb + 7; LB(rw2, "WHT 1% / 3%", null, !0);
+  GC(rw2, WA949, c => d.wht[c.k] || null, 14, !0);
+  ST947(ws, "S" + rw2, { formula: "SUM(J" + rw2 + ":R" + rw2 + ")" }, { font: FT947(16, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
+  let rc = tb + 8; LB(rc, "WHT Code", null, !0);
   CO947.forEach(c => ST947(ws, c.k + rc, c.wht && d.wht[c.k] ? c.wht : null, { font: FT947(14, !0), fill: FL947(HB947), border: BX947, alignment: { horizontal: "center", vertical: "middle" } }));
-  let rn = tb + 9; tag(rn, "Total (After WHT)");
-  CO947.forEach(c => ST947(ws, c.k + rn, { formula: c.k + ra + "-" + c.k + rw2 }, { font: FT947(16, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } }));
+  ST947(ws, "S" + rc, null, { font: FT947(14, !0), fill: FL947(HB947), border: BX947, alignment: { vertical: "middle" } });
+  let rn = tb + 9; LB(rn, "Total (After WHT)", null, !0);
+  GC(rn, CO947.map(c => c.k), c => ({ formula: c.k + ra + "-" + c.k + rw2 }), 16, !0);
   ST947(ws, "S" + rn, { formula: "SUM(J" + rn + ":R" + rn + ")" }, { font: FT947(16, !0), border: BX947, numFmt: MF947, alignment: { vertical: "middle" } });
-  ws.mergeCells(tb, 1, rn, 6);
-  ST947(ws, "A" + tb, "REMARK : Billing Note no. " + T947(ctx.noteNo) + " · " + d.jobCount + " JOB · " + d.soa.length + " ประเภทรายการ" + (d.warn.length ? " · ⚠ ตรวจยอด JOB : " + d.warn.join(", ") : ""), { font: FT947(14), alignment: { horizontal: "left", vertical: "top", wrapText: !0 } });
+  ST947(ws, "A" + tb, "REMARK :", { font: FT947(18, !0), alignment: { vertical: "middle" } });
+  ws.mergeCells(tb + 1, 1, rn, 6);                                    /* พื้นที่ REMARK ว่างตามแม่แบบ — ใส่ข้อความเฉพาะเมื่อมีเรื่องต้องแจ้ง */
+  ws.getCell(tb + 1, 1).border = BX947;                               /* กรอบรอบพื้นที่ REMARK เหมือนแม่แบบ (ช่วงที่ merge ใช้สไตล์ของเซลล์แม่) */
+  d.warn.length && ST947(ws, "A" + (tb + 1), "⚠ ตรวจยอด JOB : " + d.warn.join(", "), { font: FT947(14), alignment: { horizontal: "left", vertical: "top", wrapText: !0 } });
+  ws.getRow(rn + 1).height = 15.75;
   let s1 = rn + 2;
+  ws.getRow(s1).height = 15.75; ws.getRow(s1 + 1).height = 28.5; ws.getRow(s1 + 2).height = 30;
   [[11, "ผู้วางบิล"], [16, "ผู้รับวางบิล"]].forEach(([cc, t]) => {
+    let ce = Math.min(cc + 4, 19);                                     /* กรอบช่องลงชื่อ + เส้นสำหรับเซ็น 2 เส้น เหมือนแม่แบบ (ไม่เกินคอลัมน์ S) */
+    for (let c = cc; c <= ce; c++) {
+      ws.getCell(s1, c).border = BR(1, c === cc, 0, c === ce);
+      ws.getCell(s1 + 1, c).border = BR(0, c === cc, c > cc, c === ce);
+      ws.getCell(s1 + 2, c).border = BR(c > cc, c === cc, c > cc, c === ce);
+    }
     ST947(ws, ws.getCell(s1, cc).address, t, { font: FT947(14, !0), alignment: { horizontal: "center", vertical: "middle" } });
     ST947(ws, ws.getCell(s1 + 1, cc).address, "ลงชื่อ", { font: FT947(14), alignment: { horizontal: "center", vertical: "middle" } });
     ST947(ws, ws.getCell(s1 + 2, cc).address, "วันที่", { font: FT947(14), alignment: { horizontal: "center", vertical: "middle" } });
   });
-  ws.getRow(s1 + 1).height = 28.5; ws.getRow(s1 + 2).height = 30;
-  return { rowFirst: r0, rowLast: rl, rowTotal: tb, rowVat: rv, rowAfter: ra, rowWht: rw2, rowNet: rn };
+  return { rowFirst: r0, rowLast: rl, rowTotal: tb, rowVat: rv, rowAfter: ra, rowWht: rw2, rowCode: rc, rowNet: rn, rowSign: s1 };
 }
-/* Sheet 2 — Billing Detail : ทุกงานตามลำดับใน Billing PDF · 1 คอลัมน์ต่อ 1 ประเภทค่าใช้จ่าย
-   ตรวจย้อนจากยอดในชีต SOA -> JOB -> Invoice ต้นทางได้ */
-function S2947(wb, ctx, d) {
-  let ws = wb.addWorksheet("Billing Detail", { views: [{ state: "frozen", xSplit: 2, ySplit: 1 }] }),
-    tp = d.types.map(t => ({ k: T947(t.code) + "\0" + T947(t.desc), h: (t.desc || t.code || "-") + (t.code ? " [" + t.code + "]" : "") })),
-    H = ["ลำดับ", "เลขที่งาน", "Customer Job No.", "ลูกค้า", "ชื่อบริษัท", "Invoice No.", "House B/L", "ประเภทงาน", "LOT", "โหมด", "วันที่งาน", "USER"]
-      .concat(tp.map(x => x.h))
-      .concat(["ยอดก่อน VAT", "VAT", "ยอดรวม VAT", "WHT", "ยอดสุทธิหลังหัก WHT"]),
-    nF = 12, nT = tp.length, money = [], hr = ws.addRow(H);
-  for (let i = nF + 1; i <= nF + nT + 5; i++) money.push(i);
-  d.det.forEach((x, i) => {
-    let j = x.j, before = R947(x.sv + x.ad),
-      row = [i + 1, T947(j.job_no) || "-", T947(j.customer_job_no) || "-", T947(j.customer_name) || "-", T947(j.company_invoice) || "-",
-      T947(j.invoice_no) || "-", T947(j.house_bl_no) || "-", T947(j.job_category) || "-", T947(j.lot_no) || "-", T947(j.data_type) || "-",
-      DS947(j.date) || "-", T947(j.user) || "-"]
-        .concat(tp.map(t => N947(x.per[t.k])))
-        .concat([before, x.vat, R947(before + x.vat), x.wht, R947(before + x.vat - x.wht)]);
-    ws.addRow(row);
-  });
-  let lr = ws.rowCount + 1, sumAt = c => ({ formula: "SUM(" + ws.getColumn(c).letter + "2:" + ws.getColumn(c).letter + (lr - 1) + ")" }),
-    tot = new Array(H.length).fill(null);
-  tot[0] = "รวม"; d.det.length && money.forEach(c => { tot[c - 1] = sumAt(c); });
-  ws.addRow(tot);
-  ws.columns.forEach((c, i) => { c.width = i === 0 ? 7 : i < nF ? [0, 18, 20, 30, 30, 18, 18, 18, 12, 14, 13, 14][i] || 16 : 20; });
-  for (let r = 1; r <= lr; r++) for (let c = 1; c <= H.length; c++) {
-    let p = ws.getCell(r, c);
-    p.font = FT947(11, r === 1 || r === lr); p.border = BX947;
-    r === 1 ? (p.fill = FL947(YB947), p.alignment = { horizontal: "center", vertical: "middle", wrapText: !0 }) : money.indexOf(c) >= 0 && (p.numFmt = MF947);
+/* ═══ V.948 · Sheet 1 — Summary : คัดลอกรูปแบบจากชีต "Summary" ของไฟล์แม่แบบ
+   หัวข้อ 2 ฝั่งตำแหน่งเดิม (A1:E3 · G1:N3) · หัวตารางแถว 5 ทั้ง 2 ฝั่ง
+   ช่องกรอกใต้หัวตารางเว้นว่างจริงทั้งหมด (ไม่เติมยอดเงิน เลขเอกสาร เลข 0 หรือขีด) ═══ */
+var SH948L = ["Supplier Inv No. ", "Execution Date ", "Booking no./Job no. ", "Kevin no", "Remark"],
+  SH948R = ["Customer name", "Case no", "CM Send Date", "Supplier Inv No. ", "Execution Date ", "Booking no./Job no. ", "Kevin no", "Remark"],
+  SB948 = [1, 7, 8, 9, 10],        /* คอลัมน์ที่มีเส้นขอบซ้าย : A G H I J */
+  SD948 = [2, 11],                 /* คอลัมน์วันที่ : B K */
+  SL948 = [3, 12],                 /* คอลัมน์ชิดซ้าย : C L */
+  SF948 = "FF002451", SA948 = "FFFFC000", SW948 = "FFFFFFFF";
+function S0948(wb) {
+  let ws = wb.addWorksheet("Summary"), B = c => ({ top: void 0, left: SB948.indexOf(c) >= 0 ? TH947 : void 0, bottom: TH947, right: TH947 }),
+    hd = (r, c, t) => {
+      let x = ws.getCell(r, c);
+      x.value = t; x.font = { name: "Aptos", size: 11, bold: !0, color: { argb: SF948 } };
+      x.fill = FL947(SA948); x.alignment = { horizontal: "center", vertical: "middle" };
+      x.border = { top: TH947, left: SB948.indexOf(c) >= 0 ? TH947 : void 0, bottom: TH947, right: TH947 };
+    },
+    bl = (r, c) => {
+      let x = ws.getCell(r, c);
+      x.value = null; x.font = { name: "Aptos", size: 11, color: { argb: SF948 } };
+      x.fill = FL947(SW948); x.border = B(c);
+      x.alignment = { horizontal: SD948.indexOf(c) >= 0 ? "center" : SL948.indexOf(c) >= 0 ? "left" : void 0, vertical: "middle" };
+      SD948.indexOf(c) >= 0 && (x.numFmt = "d-mmm-yy");
+    };
+  ws.mergeCells("A1:E3"); ws.mergeCells("G1:N3");
+  let t1 = ws.getCell("A1");
+  t1.value = "แบบฟอร์มการทำสรุปในหน้าเมล";
+  t1.font = { name: "Arial", size: 18, bold: !0 }; t1.alignment = { horizontal: "center", vertical: "middle" };
+  t1.fill = { type: "pattern", pattern: "solid", fgColor: { theme: 7, tint: .3999755851924192 } };
+  let t2 = ws.getCell("G1");
+  t2.value = "แบบฟอร์มการทำสรุปเพื่อติดตามเคสรอนานเกิน 4 วันทำการ";
+  t2.font = { name: "Arial", size: 20, bold: !0 }; t2.alignment = { horizontal: "center", vertical: "middle" };
+  t2.fill = { type: "pattern", pattern: "solid", fgColor: { theme: 4, tint: .3999755851924192 } };
+  SH948L.forEach((t, k) => hd(5, k + 1, t));
+  SH948R.forEach((t, k) => hd(5, k + 7, t));
+  for (let r = 6; r <= 13; r++) { for (let c = 1; c <= 5; c++) bl(r, c); if (r <= 8) for (let c = 7; c <= 14; c++) bl(r, c); }
+  ws.getColumn(3).width = 21.855; ws.getColumn(12).width = 21.141;
+  for (let r = 5; r <= 13; r++) ws.getRow(r).height = 15;
+  return { rows: 0 };
+}
+/* ═══ V.948 · Sheet 3 — Report : ชีต "Report" ของแม่แบบ (แทน Billing Detail)
+   หัวตารางแถว 1 ตรงต้นฉบับทุกตัวอักษร 10 คอลัมน์ · ข้อมูลจริงของงานที่เลือกเริ่มแถว 2 · แถว Total ต่อท้าย (SUBTOTAL รวมเฉพาะ G:J)
+   Customs OT2 = เฉพาะ ADVANCE OVER TIME · WHARF HANDLING CHARGE ไม่ลงช่องนี้ (และไม่ลงช่องอื่นของตารางนี้) ═══ */
+var RH948 = ["Loading date", "Factory", "Warehouse", "Carrier BKG", "Customer's inv no", "Entry no",
+  "Service charge Customs clearance", "Handing charge", "Customs Fee2", "Customs OT2"],
+  RW948 = [15.57, 11.285, 14.57, 15.426, 39.426, 20.426, 15.285, 17.426, 16.57, 15.855],
+  RK948 = ["G", "H", "I", "J"];
+function MR948(it) {
+  let kd = String(it && it.charge_kind || "").toUpperCase(),
+    d = (" " + T947(it && it.description) + " " + T947(it && it.code) + " ").toUpperCase().replace(/\s+/g, " ");
+  if (kd === "ADVANCE") {
+    if (d.indexOf("WHARF") >= 0) return "";                       /* ห้ามนำ WHARF HANDLING CHARGE มาลง Customs OT2 */
+    if (d.indexOf("CUSTOMS FEE") >= 0) return "I";
+    if (d.indexOf("OVER TIME") >= 0 || d.indexOf("OVERTIME") >= 0) return "J";
+    return "";
   }
-  ws.getRow(1).height = 32;
-  return { cols: tp.length, rows: d.det.length };
+  if (kd === "SERVICE") {
+    if (d.indexOf("HANDLING") >= 0) return "H";
+    if (d.indexOf("CLEARANCE") >= 0) return "G";
+    return "";
+  }
+  return "";
 }
-/* Sheet 3 — Summary : หัวใบวางบิล + จำนวน JOB ไม่ซ้ำ + สรุปยอดแยกตามประเภทค่าใช้จ่าย + 5 ยอดรวม */
-function S3947(wb, ctx, d) {
-  let ws = wb.addWorksheet("Summary", { views: [{ showGridLines: !1 }] }), r = 1,
-    put = (lb, v, o) => { let a = ws.getCell(r, 2), b = ws.getCell(r, 3); a.value = lb; a.font = FT947(11, !0); a.alignment = { vertical: "middle" }; b.value = v === "" || v == null ? null : v; b.font = FT947(11, !!(o && o.b)); b.alignment = { horizontal: o && o.m ? "right" : "left", vertical: "middle" }; o && o.m && (b.numFmt = MF947); r++; return b; };
-  ws.getColumn(1).width = 3; ws.getColumn(2).width = 34; ws.getColumn(3).width = 44; ws.getColumn(4).width = 18; ws.getColumn(5).width = 18; ws.getColumn(6).width = 18; ws.getColumn(7).width = 18;
-  ws.getCell("B" + r).value = "SUMMARY — EXCEL SOA"; ws.getCell("B" + r).font = FT947(16, !0); r += 2;
-  put("Billing Note No.", T947(ctx.noteNo) || "-");
-  put("วันที่ใบวางบิล", DS947(ctx.billingDate) || "-");
-  put("ชื่อลูกค้า", T947(ctx.customer && ctx.customer.name) || "-");
-  put("จำนวน JOB (ไม่ซ้ำ)", d.jobCount);
-  put("จำนวนรายการที่ส่งออก", d.det.length);
-  r++;
-  let h0 = r, H = ["ประเภทค่าใช้จ่าย", "รหัส", "กลุ่ม", "จำนวน", "ยอดก่อน VAT", "VAT", "WHT"];
-  H.forEach((t, i) => { let c = ws.getCell(h0, i + 2); c.value = t; c.font = FT947(11, !0); c.fill = FL947(YB947); c.border = BX947; c.alignment = { horizontal: "center", vertical: "middle", wrapText: !0 }; });
-  r++;
-  d.types.forEach(t => {
-    let cc = CO947.filter(x => x.k === t.col)[0], vals = [t.desc || t.code || "-", t.code || "-", (cc ? (cc.g === "MAE" ? "ใบเสร็จชื่อ Maersk Logistics" : "ใบเสร็จชื่อลูกค้า") + " · " + cc.en : "-"), t.qty, t.amt, t.vat, t.wht];
-    vals.forEach((v, i) => { let c = ws.getCell(r, i + 2); c.value = v; c.font = FT947(11); c.border = BX947; i >= 4 && (c.numFmt = MF947); i === 3 && (c.alignment = { horizontal: "center" }); });
-    r++;
+function BR948(d) {
+  let rows = [], off = { G: 0, H: 0, I: 0, J: 0 }, skip = 0;
+  d.det.forEach(x => {
+    let j = x.j, a = { G: 0, H: 0, I: 0, J: 0 };
+    (j.items || []).forEach(it => {
+      let k = MR948(it), v = N947(it.amount);
+      k ? (a[k] = R947(a[k] + v), off[k] = R947(off[k] + v)) : skip = R947(skip + v);
+    });
+    /* ช่องใดไม่มีข้อมูล = เว้นว่าง (เหมือนแม่แบบ · SUBTOTAL ข้ามช่องว่างอยู่แล้ว) */
+    rows.push([D947(j.date), T947(j.factory) || null, T947(j.warehouse) || null, T947(j.booking_no) || null,
+      T947(j.source_invoice_no) || null, T947(j.customs_declaration_no) || null,
+      a.G || null, a.H || null, a.I || null, a.J || null]);
   });
-  let le = r - 1, sm = col => d.types.length ? { formula: "SUM(" + col + (h0 + 1) + ":" + col + le + ")" } : 0;
-  ["รวม", "", "", sm("E"), sm("F"), sm("G"), sm("H")].forEach((v, i) => {
-    let c = ws.getCell(r, i + 2); c.value = v === "" ? null : v; c.font = FT947(11, !0); c.border = BX947; c.fill = FL947(HB947); i >= 4 && (c.numFmt = MF947); i === 3 && (c.alignment = { horizontal: "center" });
+  return { rows, total: off, skipped: skip };
+}
+function S2948(wb, ctx, d) {
+  let ws = wb.addWorksheet("Report"), R = BR948(d),
+    body = R.rows.length ? R.rows : [[null, "", "", "", "", "", 0, 0, 0, 0]];
+  ws.addTable({
+    name: "Table1", ref: "A1", headerRow: !0, totalsRow: !0,
+    style: { theme: "TableStyleMedium2", showRowStripes: !0 },
+    columns: RH948.map((h, k) => k === 0 ? { name: h, totalsRowLabel: "Total", filterButton: !0 }
+      : k < 6 ? { name: h, filterButton: !0 } : { name: h, totalsRowFunction: "sum", filterButton: !0 }),
+    rows: body
   });
-  let rt = r; r += 2;
-  put("ยอดก่อน VAT", { formula: "F" + rt }, { m: !0, b: !0 });
-  put("VAT", { formula: "G" + rt }, { m: !0, b: !0 });
-  put("ยอดรวม VAT", { formula: "F" + rt + "+G" + rt }, { m: !0, b: !0 });
-  put("WHT", { formula: "H" + rt }, { m: !0, b: !0 });
-  put("ยอดสุทธิหลังหัก WHT", { formula: "F" + rt + "+G" + rt + "-H" + rt }, { m: !0, b: !0 });
-  d.warn.length && (r++, put("⚠ JOB ที่ยอดรายการไม่ตรงกับใบวางบิล", d.warn.join(", ")));
-  return { rowTotal: rt };
+  RW948.forEach((w, k) => { ws.getColumn(k + 1).width = w; });
+  let last = body.length + 2;
+  for (let r = 1; r <= last; r++) {
+    ws.getRow(r).height = r === 1 ? 38.25 : 14.25;
+    for (let c = 1; c <= 10; c++) {
+      let p = ws.getCell(r, c);
+      p.font = { name: "Calibri", size: 10, bold: r === 1 };
+      p.alignment = { horizontal: r > 1 && c >= 7 ? "left" : "center", vertical: "middle", wrapText: r === 1 };
+      p.border = r === 1
+        ? { left: c > 1 ? TH947 : void 0, bottom: { style: "thick" }, right: c < 10 ? TH947 : void 0 }
+        : { top: TH947, left: c > 1 ? TH947 : void 0, bottom: r < last ? TH947 : void 0, right: c < 10 ? TH947 : void 0 };
+      r > 1 && (p.fill = { type: "pattern", pattern: "solid", fgColor: { theme: 4, tint: .5999938962981048 } });
+      c === 1 && (p.numFmt = "[$-409]d/mmm/yy;@");
+      c >= 7 && (p.numFmt = MF947);
+    }
+  }
+  ws.getCell("A1").numFmt = "[$-409]d/mmm/yy;@";
+  return { rows: R.rows.length, total: R.total, skipped: R.skipped };
 }
 async function WB947(ctx, ExcelJS) {
   let d = BD947(ctx), wb = new ExcelJS.Workbook();
   wb.calcProperties = wb.calcProperties || {}; wb.calcProperties.fullCalcOnLoad = !0;
-  let a = S1947(wb, ctx, d), b = S2947(wb, ctx, d), c = S3947(wb, ctx, d);
+  let s = S0948(wb), a = S1947(wb, ctx, d), r = S2948(wb, ctx, d);   /* V.948 : ลำดับชีต Summary → SOA → Report (3 ชีตเท่านั้น) */
   try { wb.views = [{ activeTab: 0, firstSheet: 0, visibility: "visible" }] } catch { }
-  return { wb, data: d, map: { soa: a, detail: b, summary: c }, fileName: FN947(ctx.noteNo) };
+  return { wb, data: d, map: { summary: s, soa: a, report: r }, fileName: FN947(ctx.noteNo) };
 }
 function UN947(s) { let e = String(s == null ? "" : s).trim().split(/\s+/).filter(Boolean), P = ["นาย", "นาง", "นางสาว", "น.ส.", "น.ส", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "miss"]; for (; e.length > 1 && P.indexOf(e[0].toLowerCase()) >= 0;) e.shift(); return e[0] || ""; }
 function AU947(t) {   /* คอลัมน์ USER = ชุดเดียวกับหน้า Billing PDF (V.638) */
@@ -420,6 +478,9 @@ async function exportBillingSoa947(o = {}) {
         job_category: P(w.job_category, d.job_category), lot_no: d.lot_no,
         data_type: P(w.data_type, d.data_type), date: P(w.date, d.job_date), user: AU947(w),
         booking_no: d.booking_no, container_no: d.container_no, container_size: d.container_size,
+        factory: d.cargo_fz ? "FREEZONE" : d.cargo_bonded ? "BONDED" : "", warehouse: "",   /* V.948 : Report · Warehouse ไม่มีในระบบ = เว้นว่าง */
+        source_invoice_no: P(w.source_invoice_no, d.source_invoice_no),
+        customs_declaration_no: P(w.customs_declaration_no, d.customs_declaration_no),
         snap: { service: w.service_amount, advance: w.advance_amount, vat: w.vat_amount, wht: w.wht_amount },
         items: iv && Array.isArray(iv.items) ? iv.items : []
       };
@@ -436,9 +497,9 @@ async function exportBillingSoa947(o = {}) {
     a.href = u; a.download = r.fileName; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 6e3);
   }
-  return { fileName: r.fileName, rows: jobs.length, jobCount: r.data.jobCount, types: r.data.types.length, warn: r.data.warn, noInvoice: nv, totals: r.data.totals, wb: r.wb };
+  return { fileName: r.fileName, rows: jobs.length, jobCount: r.data.jobCount, types: r.data.types.length, warn: r.data.warn, noInvoice: nv, totals: r.data.totals, report: r.map.report, wb: r.wb };
 }
-/* ══ V.947 BUILD END ══ */
+/* ══ V.949 BUILD END ══ */
 export{x as SOA_ROWS,_ as SOA_ROW_FIRST,S as SOA_ROW_LAST,R as SOA_SAMPLE_CELLS,A as buildSoaWorkbook,y as exportSoa,N as soaFileName,b as soaSheetName,BM651 as buildSoaMultiWorkbook,FN651 as soaMultiFileName,openSoaMulti,exportBillingSoa947,BD947 as buildBillingSoaData947,WB947 as buildBillingSoaWorkbook947,FN947 as billingSoaFileName947};
 
 /* \u2550\u2550\u2550 V.665 \u00B7 EXCEL SOA (1 \u0E44\u0E1F\u0E25\u0E4C \u0E2B\u0E25\u0E32\u0E22 Sheet) : \u0E41\u0E15\u0E48\u0E25\u0E30 Sheet = \u0E1C\u0E25 EXPORT EXCEL \u0E20\u0E32\u0E22\u0E43\u0E19 JOB \u0E17\u0E38\u0E01\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E23
