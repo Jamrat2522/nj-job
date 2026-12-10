@@ -6439,7 +6439,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local083</div>
+<div id="njDeployVer">Deploy github local084</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -12226,8 +12226,25 @@ const DECA_CORE = (() => {
         if(us.length > 1) add('unitconf', 'MASTER HS CODE มี STAT UNIT หลายหน่วยแม้เทียบ STAT CODE แล้ว — Qty Unit คงค่าเดิม (ไม่เลือกเอง)', `แถว ${i + 2}: ${t8} / ${y} · ${us.join(' / ')}`); return; }
       const u = us[0], nu = u === 'KGM' ? cur : u; info.unit = u; info.to = nu;
       if(nu !== cur){ setCell(row, C.qtyUnit, nu); S.qtyUnitSet++; EV[i].qtyUnit = { file:'MASTER HS CODE', sheet:'rpa_hs_master', rows:pick.map(r => 'id ' + r.id), hs:t8, stat:y, unit:u, from:cur, to:nu }; } };
+    /* local084: Y (Stat Code) / AA (Tariff Sequence) — MASTER HS CODE ก่อนทุกครั้ง (Key = X + Y ของ NETBAY + Z ของ NETBAY)
+         1) พบตรงครบ 3 ค่า = คง Y เดิม (AA เติมเมื่อ SEQ ค่าเดียว · ไม่ใช้ไฟล์ StatMaster เปลี่ยน Y)
+         2) Y = 090 และ MASTER ไม่มี 090 ของ X + Z = ค้น 000 ด้วย X + Z เดิม → SEQ ค่าเดียว = Y = "000" (ข้อความ 3 หลัก) + AA = SEQ นั้น
+            ไม่พบ 000 / SEQ หลายค่า = คง Y เดิม · AA ว่าง · ฟ้อง (Invoice / Item / ชุดรหัสที่ค้น) — ไม่ใช้กติกาอื่นแทน
+         3) กรณีอื่น (Y / Z ว่าง · Y อื่นที่ไม่พบใน MASTER) = กติกาเดิม local077 (ไฟล์ StatMaster → MASTER HS CODE) */
+    S.y090 = new Map();
+    const yzMaster = (row, i, g) => { if(!HM.ok || C.stat < 0) return null; const t8 = digits(g('tariff')).replace(/\D/g, ''), y0 = z3(g('stat')), p0 = z3(g('priv')).toUpperCase(); if(!t8 || !y0 || !p0) return null;
+      const rs = HM.by.get(t8) || [], of = st => rs.filter(r => z3(r.stat_code) === st && z3(r.privilege_code).toUpperCase() === p0), sq = a => [...new Set(a.map(r => digits(r.seq)).filter(Boolean))];
+      const ex = of(y0); if(ex.length){ S.yz.set(i, { src:'MASTER HS CODE', rule:'netbay', pick:{ stat:y0, priv:p0 } }); EV[i].yz = { src:'MASTER HS CODE', ref:ex.map(r => 'rpa_hs_master id ' + r.id).join(' · '), stat:y0, priv:p0 }; return 'done'; }
+      if(y0 !== '090') return null;
+      const z0 = of('000'), q = sq(z0), info = { inv:str(g('inv')), item:str(g('item')), key:`${t8} + 090 + ${p0}`, alt:`${t8} + 000 + ${p0}`, seqs:q, ok:q.length === 1 }; S.y090.set(i, info);
+      if(info.ok){ if(!allow.has(C.stat)) throw new Error('ห้ามเขียนคอลัมน์ ' + colName(C.stat)); row[C.stat] = { t:'s', v:'000' }; S.yzFilled++;
+        S.yz.set(i, { src:'MASTER HS CODE', rule:'090→000', pick:{ stat:'000', priv:p0 } }); EV[i].yz = { src:'MASTER HS CODE', ref:z0.map(r => 'rpa_hs_master id ' + r.id).join(' · '), stat:'000', priv:p0, from:'090', rule:'local084' }; return 'done'; }
+      if(C.seq >= 0 && !blank(g('seq'))) clearCell(row, i, C.seq);   // AA ว่าง (ยืนยัน SEQ ค่าเดียวไม่ได้)
+      add('y090', 'Stat Code 090 ไม่มีใน MASTER HS CODE และค้น Stat Code 000 ไม่ได้ — คง Y เดิม · AA ว่าง', `แถว ${i + 2}: Invoice ${info.inv || '-'} · Item ${info.item || '-'} · ค้น ${info.key} = ไม่พบ · ค้น ${info.alt} = ${q.length ? 'SEQ หลายค่า ' + q.join(' / ') : 'ไม่พบ'}`);
+      return 'stop'; };
     data.forEach((row, i) => { const g = k => (C[k] >= 0 ? cv(row[C[k]]) : null), xr = i + 2;
-      const yzOk = (digits(g('inv')) || digits(g('po')) || digits(g('code'))) ? pickYZ(row, i, g) : true;
+      const hasItem = !!(digits(g('inv')) || digits(g('po')) || digits(g('code'))), pre = hasItem ? yzMaster(row, i, g) : null;   // local084: MASTER ก่อน (X + Y + Z ของ NETBAY) → 090 ไม่มี = ค้น 000
+      const yzOk = pre === 'done' ? true : pre === 'stop' ? false : hasItem ? pickYZ(row, i, g) : true;
       if(yzOk && C.seq >= 0 && (digits(g('inv')) || digits(g('po')) || digits(g('code')))) fillSeq(row, i, digits(g('tariff')).replace(/\D/g, ''), z3(g('stat')), z3(g('priv')), g('seq'));
       if(C.qtyUnit >= 0 && (digits(g('inv')) || digits(g('po')) || digits(g('code')))) qtyUnitOf(row, i, g);
       if(C.seq < 0 || !cipls.length || (!digits(g('inv')) && !digits(g('po')) && !digits(g('code')))) return;
@@ -12288,7 +12305,7 @@ const DECA_CORE = (() => {
   const ETOP = { qty:['QTY', 'ผิด'], ctn:['CARTON', 'ผิด'], origin:['Issued Country / Origin', 'ผิด'], certbad:['ข้อมูลใบรับรอง', 'ยังยืนยันไม่ได้'], certconf:['FORM ซ้ำ (ข้อมูลขัดแย้ง)', 'ยังยืนยันไม่ได้'],
     noref:['Reference No.', 'ยังยืนยันไม่ได้'], poamb:['PO', 'ยังยืนยันไม่ได้'], permitconf:['Permit เดิมใน NETBAY', 'ยังยืนยันไม่ได้'], privnote:['Privilege Code / Form E', 'ยังยืนยันไม่ได้'], privconf:['Privilege Code / Form E', 'ยังยืนยันไม่ได้'],
     otherpermit:['Permit อื่น', 'ยังยืนยันไม่ได้'], seqmiss:['Tariff Sequence', 'ยังยืนยันไม่ได้'], seqconf:['Tariff Sequence', 'ยังยืนยันไม่ได้'], seqkey:['Tariff Sequence', 'ยังยืนยันไม่ได้'], seqnostat:['Tariff Sequence', 'ยังยืนยันไม่ได้'], smmiss:['Tariff Sequence', 'ยังยืนยันไม่ได้'], smnone:['Tariff Sequence', 'ยังยืนยันไม่ได้'], smstat:['Stat Code', 'ยังยืนยันไม่ได้'], nostatsheet:['StatMaster', 'ผิด'],
-    hsnoref:['MASTER HS CODE', 'ยังยืนยันไม่ได้'], unitnomaster:['Qty Unit', 'ยังยืนยันไม่ได้'], unitconf:['Qty Unit', 'ยังยืนยันไม่ได้'], yzamb:['Stat Code', 'ยังยืนยันไม่ได้'], yzambp:['Privilege Code', 'ยังยืนยันไม่ได้'], sfbad:['StatMaster', 'ยังยืนยันไม่ได้'], smhs_p:['Privilege Code', 'ยังยืนยันไม่ได้'], smhs_s:['Stat Code', 'ยังยืนยันไม่ได้'], smhs_q:['Tariff Sequence', 'ยังยืนยันไม่ได้'], statnomaster:['MASTER HS CODE', 'ยังยืนยันไม่ได้'],
+    hsnoref:['MASTER HS CODE', 'ยังยืนยันไม่ได้'], unitnomaster:['Qty Unit', 'ยังยืนยันไม่ได้'], unitconf:['Qty Unit', 'ยังยืนยันไม่ได้'], yzamb:['Stat Code', 'ยังยืนยันไม่ได้'], y090:['Stat Code', 'ยังยืนยันไม่ได้'], yzambp:['Privilege Code', 'ยังยืนยันไม่ได้'], sfbad:['StatMaster', 'ยังยืนยันไม่ได้'], smhs_p:['Privilege Code', 'ยังยืนยันไม่ได้'], smhs_s:['Stat Code', 'ยังยืนยันไม่ได้'], smhs_q:['Tariff Sequence', 'ยังยืนยันไม่ได้'], statnomaster:['MASTER HS CODE', 'ยังยืนยันไม่ได้'],
     ciqty:['G.W. (QTY CIPL)', 'ผิด'], nwkgblank:['NET WEIGHT (KGM)', 'ยังยืนยันไม่ได้'], nwkgcol:['NET WEIGHT (KGM)', 'ยังยืนยันไม่ได้'], nomatch:['G.W. (CIPL)', 'ยังยืนยันไม่ได้'], ciplamb:['G.W. (CIPL)', 'ยังยืนยันไม่ได้'], nopl:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'], plblank:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'], plqty:['G.W. (PackingList)', 'ผิด'], pldup:['G.W. (PackingList)', 'ยังยืนยันไม่ได้'],
     dupnb:['NETBAY รายการซ้ำ', 'ยังยืนยันไม่ได้'], nocipl:['CIPL', 'ยังยืนยันไม่ได้'], ciplbad:['CIPL', 'ยังยืนยันไม่ได้'], ciplconf:['CIPL', 'ยังยืนยันไม่ได้'], formai:['FORM PDF (AI)', 'ยังยืนยันไม่ได้'],
     nociplfile:['CIPL', 'ยังยืนยันไม่ได้'], nostat:['StatMaster', 'ยังยืนยันไม่ได้'], noformfile:['FORM PDF', 'ยังยืนยันไม่ได้'], file:['ไฟล์', 'ยังยืนยันไม่ได้'] };
@@ -12539,13 +12556,14 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       //   StatMaster (ไฟล์ช่อง StatMaster) พบ = แสดงเฉพาะรหัสที่ตรง · ไม่พบ / ไม่ได้แนบ = "-" → ค้น MASTER HS CODE ต่อด้วยชุดรหัสเดิม
       //   HS CODE = แสดงเฉพาะรหัสที่ตรงกับ NETBAY · พบชุด X + Y + Z ใน MASTER HS CODE = ผ่าน (แม้พิกัดเดียวกันมีรหัสสถิติอื่น) · ไม่พบ = ฟ้องพร้อมรหัสที่ค้น
       //   NETBAY ช่อง Y / Z ว่าง = ใช้ค่าหลัง MAPPING (เติมตามกติกา local077) · MAPPING เปลี่ยน Y ที่ NETBAY มีค่าอยู่แล้ว = ฟ้อง (ค่าที่ EXPORT ไม่ใช่ค่าที่ตรวจ)
-      const SFX = S.statFileIdx || null, yN = z3(o(i, 'stat')), zN = z3(o(i, 'priv')).toUpperCase(), yQ = yN || sc, zQ = zN || pv.toUpperCase(), yChg = !!yN && !blank(sc) && sc !== yN;
+      const y84 = S.y090 instanceof Map ? S.y090.get(i) : null, f84 = !!(y84 && y84.ok && sc === '000');   // local084: 090 → 000 ตามกติกาสำรอง = ตรวจด้วยค่าที่ MAPPING / EXPORT ใช้ (ไม่ฟ้องซ้ำเพราะ NETBAY เป็น 090)
+      const SFX = S.statFileIdx || null, yN = z3(o(i, 'stat')), zN = z3(o(i, 'priv')).toUpperCase(), yQ = f84 ? sc : yN || sc, zQ = zN || pv.toUpperCase(), yChg = !f84 && !!yN && !blank(sc) && sc !== yN;
       const sfHit = !!(SFX && SFX.by && t && yQ && zQ && (SFX.by.get(t.replace(/^0+/, '')) || []).some(r => r.stat === yQ && r.priv === zQ));
       const hHit = !mNA && !!yQ && !!zQ && hRows.some(r => z3(r.stat_code) === yQ && z3(r.privilege_code).toUpperCase() === zQ), stOk = hHit && !yChg;
       const stMiss = !yQ ? 'NETBAY ไม่มี STAT CODE (ช่อง Y ว่าง)' : `ไม่พบรหัสสถิติ ${yQ} สำหรับพิกัดและสิทธินี้`, yzS = S.yz && S.yz.get(i);
-      E('STAT CODE', { nb:!yN && yQ ? `${EMPTY} → ${yQ}` : show(o(i, 'stat')), form:DASH, stat:sfHit ? yQ : DASH, mhs:mNA || (hHit ? yQ : stMiss), ok:stOk, own:true,
+      E('STAT CODE', { nb:f84 ? `${yN} → ${yQ}` : !yN && yQ ? `${EMPTY} → ${yQ}` : show(o(i, 'stat')), form:DASH, stat:sfHit ? yQ : DASH, mhs:mNA || (hHit ? yQ : stMiss), ok:stOk, own:true,
         src:stOk ? [] : yChg && hHit ? [yzS && yzS.src === 'StatMaster' ? 'StatMaster' : 'MASTER HS CODE'] : ['MASTER HS CODE'],
-        why:stOk ? '' : mNA ? hWhy : !hHit ? `${stMiss} (${t || '(ว่าง)'} + ${yQ || '(ว่าง)'} + ${zQ || '(ว่าง)'})` : `MAPPING เปลี่ยน STAT CODE ${yN} → ${sc}${yzS ? ' (' + yzS.src + ')' : ''} — ค่าที่ EXPORT ไม่ตรง NETBAY` });
+        why:stOk ? (f84 ? `NETBAY 090 ไม่มีใน MASTER HS CODE — ใช้ 000 (${y84.alt} · SEQ ${y84.seqs[0]})` : '') : mNA ? hWhy : !hHit ? `${stMiss} (${t || '(ว่าง)'} + ${yQ || '(ว่าง)'} + ${zQ || '(ว่าง)'})${y84 && !y84.ok ? ` · ค้น ${y84.alt} = ${y84.seqs.length ? 'SEQ หลายค่า ' + y84.seqs.join(' / ') : 'ไม่พบ'} · Invoice ${y84.inv || '-'} · Item ${y84.item || '-'}` : ''}` : `MAPPING เปลี่ยน STAT CODE ${yN} → ${sc}${yzS ? ' (' + yzS.src + ')' : ''} — ค่าที่ EXPORT ไม่ตรง NETBAY` });
       // PRIVILEGE CODE: StatMaster มี TARIFF + PRIVILEGE นี้ · MASTER HS CODE มี PRIVILEGE นี้ของ TARIFF นี้
       const pvS = !!rec && !rec.miss, pvM = !mNA && hPrivAny.includes(pv), pvOk = pvM && (pvS || !!(rec && rec.miss));   // StatMaster ไม่ครบ ฟ้องที่ STAT / Sequence (ไม่ฟ้องซ้ำ 3 หัวข้อ)
       E('PRIVILEGE CODE', { nb:show(o(i, 'priv')), form:DASH, stat:smCell(pvS ? pv : ''), mhs:mNA || (pvM ? pv : hRows.length ? `${NF} · มีเฉพาะ ${hPrivAny.join(' / ')}` : NF), ok:pvOk,
