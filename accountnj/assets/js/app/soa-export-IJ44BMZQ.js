@@ -125,10 +125,10 @@ async function openSoaMulti(o={}){
       st.textContent=msg;TS651(msg,fail.length||s.warn.length?"err":"ok");openSoaMulti.last=s}catch(e){st.textContent="EXPORT ไม่สำเร็จ";TS651(String(e&&e.message||e),"err")}finally{busy=!1;cnt()}};
   return{close:MC651}}
 
-/* ══ V.949 BUILD START ══ */
+/* ══ V.951 BUILD START ══ */
 /* ═══ V.947 (local947) · ACCOUNTING → BILLING → Billing PDF : ปุ่ม 📗 EXCEL SOA (ซ้ายปุ่ม "ยกเลิก")
    โคลนความสามารถ EXPORT EXCEL SOA จาก ACCOUNTING → SERVICE · ใช้ชุดงานเดียวกับ Preview PDF ([...g.values()] = ทุกงานที่เลือก รวมหน้าอื่น)
-   1 ไฟล์ 3 Sheet (V.948) : Summary → SOA → Report · ชีต SOA ตรงแม่แบบ Maersk LnS Pre-Invoice NJ Calcomp 100% (V.949 · local949)
+   1 ไฟล์ 3 Sheet (V.948) : Summary → SOA → Report · ชีต SOA ตรงแม่แบบ Maersk LnS Pre-Invoice NJ Calcomp 100% (V.949) · วันที่ทำงานทุกแถว (V.950) · ชีต Summary อ่านครบไม่ทับกัน (V.951 · local951)
    ยอดทุกชีตมาจากรายการจริงใน INVOICE ของแต่ละ JOB (njacc_invoice_items ผ่าน njacc_invoice_view) ฐานภาษี/ปัดเศษเดียวกับ Billing PDF
    อ่านอย่างเดียว · ไม่แก้ข้อมูล · ไม่เปลี่ยนสถานะเอกสาร · ใบที่ POST แล้วกดได้ทันที ═══ */
 var MF947 = '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)', DF947 = "[$-409]d\\-mmm\\-yy",
@@ -153,6 +153,9 @@ function T947(v) { return v == null ? "" : String(v).trim(); }
 function D947(v) { let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
 function DS947(v) { let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); return m ? m[3] + "/" + m[2] + "/" + m[1] : ""; }
 function U947(list) { let s = [...new Set(list.map(T947).filter(Boolean))]; return s.length === 1 ? s[0] : ""; }
+/* V.950 : วันที่ทำงานของรายการ = วันแรกสุดของ JOB ที่ประกอบเป็นรายการนั้น
+   (1 รายการใน SOA รวมหลาย JOB ที่อาจทำงานคนละวัน — ใช้วันแรกสุดเพื่อให้ทุกแถวที่มีรายการมีวันที่เสมอ) */
+function MN949(list) { let s = (list || []).map(T947).filter(Boolean).sort(); return s.length ? s[0] : ""; }
 /* ประเภทรายการ -> คอลัมน์ : ADVANCE = ใบเสร็จชื่อลูกค้า (มี VAT = Other-VAT · ไม่มี = Other-NON VAT)
    SERVICE = ใบเสร็จชื่อ Maersk (มี VAT = ค่าบริการ · ไม่มี = Other-NON VAT ฝั่ง Maersk) */
 function MP947(it) {
@@ -194,7 +197,7 @@ function BD947(ctx) {
     det.push({ j, per, sv, ad, vat: pv, wht: pw, diff: !!(d1 || d2 || d3 || d4) });
   });
   let soa = order.map(k => gkey.get(k)).map(g => Object.assign({}, g, {
-    date: U947(g.dates), booking: U947(g.bk), cont: U947(g.cn), size: U947(g.cs)
+    date: MN949(g.dates), booking: U947(g.bk), cont: U947(g.cn), size: U947(g.cs)
   }));
   let before = R947(CO947.reduce((a, c) => a + col[c.k], 0)),
     tvat = R947(CO947.reduce((a, c) => a + vat[c.k], 0)),
@@ -336,11 +339,13 @@ var SH948L = ["Supplier Inv No. ", "Execution Date ", "Booking no./Job no. ",
   SL948 = [3, 12],                 /* คอลัมน์ชิดซ้าย : C L */
   SF948 = "FF002451", SA948 = "FFFFC000", SW948 = "FFFFFFFF";
 function S0948(wb) {
+  /* V.951 : หัวเรื่อง 2 ฝั่งอยู่กึ่งกลางและตัดบรรทัดได้ · หัวตารางแถว 5 สูง 30pt ตัดบรรทัด · แถวกรอก 6–13 สูง 20pt
+     ความกว้างพื้นฐาน 18 ตัวอักษร · C และ L กว้าง 23 ตัวอักษร · คอลัมน์ F เว้นเป็นช่องว่างระหว่าง 2 ตาราง */
   let ws = wb.addWorksheet("Summary"), B = c => ({ top: void 0, left: SB948.indexOf(c) >= 0 ? TH947 : void 0, bottom: TH947, right: TH947 }),
     hd = (r, c, t) => {
       let x = ws.getCell(r, c);
       x.value = t; x.font = { name: "Aptos", size: 11, bold: !0, color: { argb: SF948 } };
-      x.fill = FL947(SA948); x.alignment = { horizontal: "center", vertical: "middle" };
+      x.fill = FL947(SA948); x.alignment = { horizontal: "center", vertical: "middle", wrapText: !0 };
       x.border = { top: TH947, left: SB948.indexOf(c) >= 0 ? TH947 : void 0, bottom: TH947, right: TH947 };
     },
     bl = (r, c) => {
@@ -353,17 +358,18 @@ function S0948(wb) {
   ws.mergeCells("A1:E3"); ws.mergeCells("G1:N3");
   let t1 = ws.getCell("A1");
   t1.value = "แบบฟอร์มการทำสรุปในหน้าเมล";
-  t1.font = { name: "Arial", size: 18, bold: !0 }; t1.alignment = { horizontal: "center", vertical: "middle" };
+  t1.font = { name: "Arial", size: 18, bold: !0 }; t1.alignment = { horizontal: "center", vertical: "middle", wrapText: !0 };
   t1.fill = { type: "pattern", pattern: "solid", fgColor: { theme: 7, tint: .3999755851924192 } };
   let t2 = ws.getCell("G1");
   t2.value = "แบบฟอร์มการทำสรุปเพื่อติดตามเคสรอนานเกิน 4 วันทำการ";
-  t2.font = { name: "Arial", size: 20, bold: !0 }; t2.alignment = { horizontal: "center", vertical: "middle" };
+  t2.font = { name: "Arial", size: 20, bold: !0 }; t2.alignment = { horizontal: "center", vertical: "middle", wrapText: !0 };
   t2.fill = { type: "pattern", pattern: "solid", fgColor: { theme: 4, tint: .3999755851924192 } };
   SH948L.forEach((t, k) => hd(5, k + 1, t));
   SH948R.forEach((t, k) => hd(5, k + 7, t));
   for (let r = 6; r <= 13; r++) { for (let c = 1; c <= 5; c++) bl(r, c); if (r <= 8) for (let c = 7; c <= 14; c++) bl(r, c); }
-  ws.getColumn(3).width = 21.855; ws.getColumn(12).width = 21.141;
-  for (let r = 5; r <= 13; r++) ws.getRow(r).height = 15;
+  [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14].forEach(c => { ws.getColumn(c).width = SL948.indexOf(c) >= 0 ? 23 : 18; });
+  ws.getRow(5).height = 30;
+  for (let r = 6; r <= 13; r++) ws.getRow(r).height = 20;
   return { rows: 0 };
 }
 /* ═══ V.948 · Sheet 3 — Report : ชีต "Report" ของแม่แบบ (แทน Billing Detail)
@@ -499,7 +505,7 @@ async function exportBillingSoa947(o = {}) {
   }
   return { fileName: r.fileName, rows: jobs.length, jobCount: r.data.jobCount, types: r.data.types.length, warn: r.data.warn, noInvoice: nv, totals: r.data.totals, report: r.map.report, wb: r.wb };
 }
-/* ══ V.949 BUILD END ══ */
+/* ══ V.951 BUILD END ══ */
 export{x as SOA_ROWS,_ as SOA_ROW_FIRST,S as SOA_ROW_LAST,R as SOA_SAMPLE_CELLS,A as buildSoaWorkbook,y as exportSoa,N as soaFileName,b as soaSheetName,BM651 as buildSoaMultiWorkbook,FN651 as soaMultiFileName,openSoaMulti,exportBillingSoa947,BD947 as buildBillingSoaData947,WB947 as buildBillingSoaWorkbook947,FN947 as billingSoaFileName947};
 
 /* \u2550\u2550\u2550 V.665 \u00B7 EXCEL SOA (1 \u0E44\u0E1F\u0E25\u0E4C \u0E2B\u0E25\u0E32\u0E22 Sheet) : \u0E41\u0E15\u0E48\u0E25\u0E30 Sheet = \u0E1C\u0E25 EXPORT EXCEL \u0E20\u0E32\u0E22\u0E43\u0E19 JOB \u0E17\u0E38\u0E01\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E23
