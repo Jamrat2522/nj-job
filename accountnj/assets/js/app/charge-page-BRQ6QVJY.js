@@ -692,10 +692,10 @@ function CB941(t, a) {
   return '<button type="button" class="btn btn-sm cx941" data-act="cx941" data-id="' + n(t.id) + '" data-inv="' + n(t.invoice_id) + '" data-no="' + n(t.invoice_no || "") + '" data-job="' + n(t.job_no || "") + '" data-ch="' + n(t.charge_type) + '" title="ยกเลิกรายการที่ POST แล้ว (ปิดจบ · ไม่ออก INVOICE ใหม่) → FINANCE — RECEIPT แท็บ ยกเลิก">CANCEL</button>';
 }
 function RD953(d, e, o) {   /* V.953 : ถ้าค้างอยู่ที่แท็บ "ปิดงานแล้ว" ของ ACCOUNTING → ADVANCE ให้กลับแท็บ "ทั้งหมด" หน้า 1 */
-  try { if (o === "accounting" && e === "ADVANCE" && (d.accq || "") === "done") { d.accq = ""; d.page = 1; } } catch (x953) {}
+  try { if (o === "accounting" && (e === "SERVICE" || e === "ADVANCE") && (d.accq || "") === "done") { d.accq = ""; d.page = 1; } } catch (x953) {}   /* V.954 : ครบทั้ง 2 หน้า */
   return d;
 }
-function TX941(k, o, e) { if (o !== "accounting") return ""; /* V.953 : ACCOUNTING → ADVANCE ไม่แสดงแท็บ "ปิดงานแล้ว" (ซ่อนเฉพาะปุ่ม · ข้อมูลและสถานะปิดงานคงเดิมทุกประการ) */ if (e === "ADVANCE") return ""; ST941c(); return '<button type="button" class="rep-tab tab941' + ((k || "") === "done" ? " active" : "") + '" data-accq="done" title="รายการที่ POST และกดปิดงาน (ส่ง FINANCE) แล้ว">✅ ปิดงานแล้ว<span class="cj-n" id="acc499-n-done" hidden></span></button>'; }
+function TX941(k, o, e) { if (o !== "accounting") return ""; /* V.953 : ACCOUNTING → ADVANCE ไม่แสดงแท็บ "ปิดงานแล้ว" (ซ่อนเฉพาะปุ่ม · ข้อมูลและสถานะปิดงานคงเดิมทุกประการ) */ if (e === "SERVICE" || e === "ADVANCE") return ""; /* V.954 : ครบทั้ง ACCOUNTING → SERVICE และ ADVANCE */ ST941c(); return '<button type="button" class="rep-tab tab941' + ((k || "") === "done" ? " active" : "") + '" data-accq="done" title="รายการที่ POST และกดปิดงาน (ส่ง FINANCE) แล้ว">✅ ปิดงานแล้ว<span class="cj-n" id="acc499-n-done" hidden></span></button>'; }
 function ND941(t, n0) { try { var el = t.querySelector("#acc499-n-done"); if (!el || n0 == null || !isFinite(Number(n0))) return; el.textContent = Number(n0).toLocaleString("th-TH"); el.hidden = !1; } catch (e) {} }
 function CF941(btn) {
   return new Promise(function (ok) {
