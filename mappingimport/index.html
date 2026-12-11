@@ -15496,17 +15496,19 @@ function spCheckReady(){
     ? (readOk && !busy && G.length > 0 && G.every(g => g.ok))                       /* [489] หลายชุดเอกสาร: ทุกชุดต้องผ่าน Mapping */
     : (readOk && !busy && Array.isArray(spState.result) && spState.result.length > 0);
   const a=document.getElementById('sp-btn-analyze'); if(a) a.disabled=!(readOk && !busy);
-  /* [490] MAPPING Export ได้เฉพาะเมื่อ VALIDATION ตรวจแล้วไม่พบข้อผิดพลาด · พบข้อผิดพลาด = ปุ่มเดิม Export ตาราง VALIDATION ERROR (ไม่ปิดปุ่ม) */
-  const V = spRd.val, vBusy = spRd.running || spRd.mapping || spRd.intake > 0 || !!spRd.scope;
+  /* [491] EXPORT ไม่ผูกกับผล Validation: มีรายการฟ้องก็กดได้ (Export Mapping + KN + แนบ VALIDATION ERROR.xlsx)
+     ปิดเฉพาะ: กำลังอ่าน / ประมวลผล / สร้างไฟล์ · หรือไม่มีข้อมูลให้ Export (PDF ที่อ่านสำเร็จ 0 ไฟล์ · CLC / RM ยังอ่านไม่สำเร็จ) · DWAK ไม่ใช่เงื่อนไข */
+  const V = spRd.val, vBusy = busy || !!spRd.exporting;
   const vErr = !!(V && V.seq === spRd.seq && V.rows.length);
-  const mapOk = ready && !!(V && V.seq === spRd.seq && !V.rows.length);
-  const dl=document.getElementById('sp-btn-download'); if(dl && dl.dataset.busy!=='1') dl.disabled=!(mapOk || (vErr && !vBusy));
+  const fileBusy = (spState.pdf || []).concat([spState.inv, spState.rm]).filter(Boolean).some(f => ['wait','run','opus'].indexOf(spMeta(f).st) >= 0);
+  const hasData = P.some(spFileOk) && spFileOk(spState.inv) && spFileOk(spState.rm);
+  const dl=document.getElementById('sp-btn-download'); if(dl && dl.dataset.busy!=='1') dl.disabled=!(hasData && !vBusy && !fileBusy && spRd.tried);
   /* ★ ปุ่ม EXPORT ตรวจสอบ เปิดเมื่อ Mapping ผ่านแล้ว + DWAK อ่านสำเร็จ */
   const ck=document.getElementById('sp-btn-check');
   if(ck && ck.dataset.busy!=='1'){ ck.disabled = !((spMulti() ? (readOk && !busy && !!spActiveGroup() && spActiveGroup().ok) : ready) && spFileOk(spState.dwak));
           ck.title = spState.dwak ? 'ตรวจ Mapping ที่สร้างแล้วกับ DWAK (MASTER)' : 'กรุณา Upload DWAK'; }
-  if(dl && dl.dataset.busy!=='1') dl.title = (vErr && !vBusy) ? 'พบข้อผิดพลาด ' + V.rows.length + ' รายการ — EXPORT EXCEL จะได้ไฟล์ VALIDATION ERROR (ยังไม่ Export MAPPING)'
-    : spMulti() ? 'สร้างไฟล์แยกตามชุดเอกสาร (1 ZIP ต่อ Container) — ทุกชุดต้องผ่าน Mapping' : '';
+  if(dl && dl.dataset.busy!=='1') dl.title = (vErr && !vBusy) ? 'พบข้อผิดพลาด ' + V.rows.length + ' รายการ — EXPORT EXCEL ได้ Mapping + KN พร้อมรายงาน VALIDATION ERROR.xlsx ใน ZIP เดียวกัน'
+    : spMulti() ? 'สร้างไฟล์แยกตามชุดเอกสาร (1 ZIP ต่อ Container)' : '';
   spRenderGroups();
 }
 const SP_SLOT = { 'sp-inv-list':'inv', 'sp-rm-list':'rm', 'sp-dwak-list':'dwak' };
@@ -16434,18 +16436,31 @@ async function spGroupExport(i, what){
   await spWithScope(g, () => what === 'check' ? spExportCheck() : spDownload());
 }
 async function spDownloadMain(){
-  /* [490] พบข้อผิดพลาด → Export เฉพาะตาราง VALIDATION ERROR · ห้าม Export MAPPING ที่ยังไม่ผ่าน */
-  const V = spRd.val;
-  if(!V || V.seq !== spRd.seq) return;
-  if(V.rows.length) return spExportValidation();
-  if(!spMulti()) return spDownload();                      /* ชุดเดียว = เดิมทุกประการ */
-  const G = (spRd.groups || []).filter(g => g.ok), done = [];
-  for(const g of G){
-    await spWithScope(g, () => spDownload());
-    const el = document.getElementById('sp-status');
-    done.push((/\berr\b/.test(el.className) ? '✕ ' : '✓ ') + g.label + ' — ' + el.textContent.replace(/\s+/g, ' ').slice(0, 220));
-  }
-  spSetStatus('EXPORT EXCEL แยกตามชุดเอกสาร ' + G.length + ' ชุด:\n' + done.join('\n'), done.some(t => t[0] === '✕'));
+  /* [491] Export Mapping + KN ตามปกติแม้มีรายการฟ้อง (แนบ VALIDATION ERROR.xlsx ใน ZIP เดียวกัน) · ไม่ต้องกดยืนยันเพิ่ม
+     ผล Validation ยังไม่มี / เป็นของชุดไฟล์ก่อนหน้า → ตรวจใหม่ก่อน (แจ้งสถานะ · ห้าม return เงียบ) · กดซ้ำระหว่างทำงาน = ไม่สร้างงานซ้อน */
+  const dl = document.getElementById('sp-btn-download');
+  if(spRd.exporting || (dl && dl.dataset.busy === '1')) return;
+  if(spRd.mapping || spRd.running || spRd.intake > 0 || spRd.scope){ spSetStatus('กำลังอ่าน / ประมวลผลไฟล์อยู่ — กรุณารอให้เสร็จแล้วกด EXPORT อีกครั้ง', true); return; }
+  spRd.exporting = true; spCheckReady();
+  try{
+    let V = spRd.val;
+    if(!V || V.seq !== spRd.seq){
+      spSetStatus('ผลตรวจยังไม่มี หรือเป็นผลของชุดไฟล์ก่อนหน้า — กำลังประมวลผลและตรวจใหม่ก่อน Export…');
+      spRd.tried = false; spState.result = null; spRd.groups = [];
+      await spAutoMap(); V = spRd.val;
+      if(!V || V.seq !== spRd.seq){ spSetStatus('ยังไม่ Export — ตรวจข้อมูลไม่สำเร็จ หรือไฟล์เปลี่ยนระหว่างตรวจ กรุณากด EXPORT อีกครั้ง', true); return; }
+    }
+    if(!spMulti()){ await spDownload(); return; }          /* ชุดเดียว */
+    const G = spRd.groups || [], done = [];
+    for(const g of G){
+      if(g.issues && g.issues.length){ done.push('✕ ' + g.label + ' — ไม่ได้ Export: ' + g.issues.join(' / ').slice(0, 200)); continue; }   /* ชุดเอกสารปะปน — สร้างไม่ได้จริง */
+      await spWithScope(g, () => spDownload());
+      const el = document.getElementById('sp-status');
+      done.push((/\berr\b/.test(el.className) ? '✕ ' : '✓ ') + g.label + ' — ' + el.textContent.replace(/\s+/g, ' ').slice(0, 260));
+    }
+    const nErr = (spRd.val && spRd.val.seq === spRd.seq) ? spRd.val.rows.length : 0, okN = done.filter(t => t[0] === '✓').length;
+    spSetStatus((okN ? (nErr ? 'Export สำเร็จ — มีข้อผิดพลาด ' + nErr + ' รายการ · ' : 'Export สำเร็จ · ') : 'Export ไม่สำเร็จ · ') + 'EXPORT EXCEL แยกตามชุดเอกสาร ' + okN + '/' + G.length + ' ชุด:\n' + done.join('\n'), okN !== G.length);
+  }finally{ spRd.exporting = false; spCheckReady(); }
 }
 async function spExportCheckMain(){
   if(!spMulti()) return spExportCheck();
@@ -16460,7 +16475,7 @@ window.spDownloadMain = spDownloadMain; window.spExportCheckMain = spExportCheck
    PDF Invoice  ↔ RM          : DN + Part → ผลรวม QTY ของทุกใบขนต้องเท่ากับ QTY ของ PDF (เกิน / ไม่พอ / ไม่พบ = ผิด · ห้ามปรับยอด)
    CLC มี Invoice ที่ไม่มี PDF = แจ้งเตือน (ไม่นำมาใช้) · ตารางแสดงเฉพาะรายการที่ผิด */
 const SP_VAL_HDR = ['NO.', 'INVOICE', 'ITEM', 'หัวข้อ', 'PDF Invoice', 'INVOICE CLC', 'RM', 'สถานะ'];
-const SP_VAL_TOPIC = ['ไฟล์', 'ชุดเอกสาร', 'INVOICE', 'ITEM', 'MATERIAL NO.', 'DELIVERY NOTE', 'COO', 'CURRENCY', 'QTY', 'AMOUNT', 'NW', 'RM QTY', 'TOTAL QTY', 'TOTAL AMOUNT', 'MAPPING'];
+const SP_VAL_TOPIC = ['ไฟล์', 'ชุดเอกสาร', 'INVOICE', 'ITEM', 'MATERIAL NO.', 'DELIVERY NOTE', 'COO', 'CURRENCY', 'QTY', 'AMOUNT', 'NW', 'RM QTY', 'TOTAL QTY', 'TOTAL AMOUNT', 'EXPORT', 'INCOTERM', 'MAPPING'];
 const spValQ = n => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const spValA = n => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 async function spValidate(seq, mapErr){
@@ -16473,7 +16488,7 @@ async function spValidate(seq, mapErr){
     pdf: T(pdf) || '—', clc: T(clc) || '—', rm: T(rm) || '—', st: 'ผิด — ' + st });
   /* 1) ไฟล์ที่อ่านไม่สำเร็จ — แจ้งชื่อไฟล์ + สาเหตุ (ห้ามข้ามเงียบ · ห้ามใช้ Excel แทน) */
   for(const f of (spState.pdf || [])){ const m = spMeta(f);
-    if(m.st === 'err') add('', '', 'ไฟล์', f.name + '\nอ่านไม่สำเร็จ: ' + T(m.msg), '', '', 'AI อ่าน PDF Invoice ไม่สำเร็จ — กด ↻ Retry เฉพาะไฟล์นี้'); }
+    if(m.st === 'err') add('', '', 'ไฟล์', f.name + '\nอ่านไม่สำเร็จ: ' + T(m.msg), '', '', 'AI อ่าน PDF Invoice ไม่สำเร็จ — ไม่ได้ Export รายการของไฟล์นี้ (ไม่ใช้ Excel แทน) · กด ↻ Retry เฉพาะไฟล์นี้'); }
   const P = spInvPdfs().filter(f => spMeta(f).st === 'ok' && Array.isArray(spMeta(f).list));
   const items = []; P.forEach(f => spMeta(f).list.forEach(it => items.push(Object.assign({ _file: f.name }, it))));
   let clcAll = null, rmAll = null;
@@ -16577,6 +16592,9 @@ async function spValidate(seq, mapErr){
   /* 5) ปัญหาระดับชุดเอกสาร (ต่าง Container ปะปน) และ MAPPING ที่ไม่ผ่าน — ห้ามผ่านเงียบ */
   const itemErr = rows.length;
   for(const e of (mapErr || [])){
+    if(e.row){ if(!(e.covered && itemErr)) add(e.row.inv, e.row.item, e.row.topic, e.row.pdf, e.row.clc, e.row.rm, e.row.st); continue; }   /* [491] */
+    if(e.covered !== undefined){ if(itemErr) continue; const l2 = String(e.msg || '').split('\n').map(T).filter(Boolean);
+      add('', '', 'MAPPING', '', '', '', l2.slice(0, 8).join('\n') + (l2.length > 8 ? '\n… รวม ' + l2.length + ' บรรทัด' : '')); continue; }
     if(!e.issue && itemErr) continue;                 /* สาเหตุแสดงในรายการด้านบนแล้ว */
     const ln = String(e.msg || '').split('\n').map(T).filter(Boolean);
     add('', '', e.issue ? 'ชุดเอกสาร' : 'MAPPING', e.label ? 'ชุดเอกสาร ' + e.label : '', '', '', ln.slice(0, 8).join('\n') + (ln.length > 8 ? '\n… รวม ' + ln.length + ' บรรทัด' : ''));
@@ -16598,12 +16616,54 @@ function spRenderVal(){
   let h = '<div class="sp-val-h">VALIDATION — PDF Invoice ' + V.nInv + ' ใบ · ' + V.nItem + ' รายการ (PDF Invoice = MASTER)</div>';
   if(V.warns.length) h += '<div class="sp-val-w">' + V.warns.map(w => 'แจ้งเตือน: ' + spEsc(w)).join('\n') + '</div>';
   if(!V.rows.length) h += '<div class="sp-val-ok">ถูก — PDF Invoice ตรงกับ INVOICE CLC และ RM ทุกหัวข้อ · EXPORT EXCEL = ไฟล์ MAPPING</div>';
-  else h += '<div class="sp-val-h">พบข้อผิดพลาด ' + V.rows.length + ' รายการ — EXPORT EXCEL = ไฟล์ VALIDATION ERROR (ยังไม่ Export MAPPING)</div>'
+  else h += '<div class="sp-val-h">พบข้อผิดพลาด ' + V.rows.length + ' รายการ — EXPORT EXCEL ได้ Mapping + KN พร้อมรายงาน VALIDATION ERROR.xlsx ใน ZIP เดียวกัน</div>'
     + '<div class="sp-val-wrap"><table class="sp-val-tbl"><thead><tr>' + SP_VAL_HDR.map(x => '<th>' + spEsc(x) + '</th>').join('') + '</tr></thead><tbody>'
     + V.rows.map(r => '<tr><td>' + r.no + '</td><td>' + spEsc(r.inv) + '</td><td>' + spEsc(r.item) + '</td><td>' + spEsc(r.topic) + '</td><td>' + spEsc(r.pdf)
       + '</td><td>' + spEsc(r.clc) + '</td><td>' + spEsc(r.rm) + '</td><td class="st-err">' + spEsc(r.st) + '</td></tr>').join('')
     + '</tbody></table></div>';
   el.innerHTML = h; el.style.display = '';
+}
+/* [491] รายงานที่แนบใน ZIP: แถวในตาราง VALIDATION (เฉพาะ Invoice ของ ZIP นี้ + แถวระดับไฟล์) + รายการฟ้องตอนสร้างไฟล์ที่ยังไม่มีในตาราง
+   รูปแบบเดียวกับ [490]: Sheet "VALIDATION ERROR" · หัว NO.–สถานะ · พื้นขาว · เส้นขอบ · สถานะสีแดง · ITEM / PART เป็นข้อความ */
+async function spValBuf(rows){
+  if(typeof ExcelJS === 'undefined') throw new Error('โหลดตัวสร้างไฟล์ Excel (ExcelJS) ไม่สำเร็จ กรุณาโหลดหน้าเว็บใหม่');
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('VALIDATION ERROR', { views:[{ state:'frozen', ySplit:1 }] });
+  const bd = { style:'thin', color:{ argb:'FF000000' } }, border = { top:bd, left:bd, bottom:bd, right:bd };
+  const white = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFFFFFFF' } };
+  ws.addRow(SP_VAL_HDR);
+  rows.forEach(r => ws.addRow([r.no, r.inv, r.item, r.topic, r.pdf, r.clc, r.rm, r.st]));
+  const W = SP_VAL_HDR.map(x => String(x).length);
+  ws.eachRow((row, ri) => { for(let c = 1; c <= SP_VAL_HDR.length; c++){
+    const cell = row.getCell(c);
+    cell.border = border; cell.fill = white;
+    cell.alignment = { vertical:'top', horizontal:'left', wrapText:true };
+    cell.font = { name:'Calibri', size:11, bold: ri === 1, color:{ argb: (ri > 1 && c === 8) ? 'FFFF0000' : 'FF000000' } };
+    if(c > 1) cell.numFmt = '@';
+    String(cell.value == null ? '' : cell.value).split('\n').forEach(l => { W[c - 1] = Math.max(W[c - 1], l.length); });
+  } });
+  W.forEach((w, i) => { ws.getColumn(i + 1).width = Math.min(Math.max(w + 2, 6), 80); });
+  return wb.xlsx.writeBuffer();
+}
+async function spValReport(issues, outRows){
+  const V = spRd.val, T = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  const invs = new Set((outRows || []).map(r => T(r.billing)));
+  const sc = spRd.scope; if(sc && sc.invs) [...sc.invs].forEach(x => invs.add(T(x)));
+  const mine = r => !sc || r.inv === '—' || String(r.inv).split(',').map(T).some(x => invs.has(x));   /* ชุดเดียว = ทุกแถว · ชุดเอกสาร = Invoice ของชุดนี้ */
+  const rows = (V && V.seq === spRd.seq ? V.rows : []).filter(mine).map(r => Object.assign({}, r));
+  /* รายการฟ้องที่เกิดตอนสร้างไฟล์ (ไม่ได้อยู่ในตาราง) → ต่อท้าย + แสดงในตารางบนหน้าจอด้วย */
+  const key = r => [r.inv, r.item, r.topic, r.st].join('\u0001'), have = new Set(rows.map(key));
+  const extra = [];
+  (issues || []).forEach(e => { if(!e.row) return; const r = { inv: T(e.row.inv) || '—', item: T(e.row.item) || '—', topic: e.row.topic, pdf: T(e.row.pdf) || '—', clc: T(e.row.clc) || '—', rm: T(e.row.rm) || '—', st: 'ผิด — ' + e.row.st };
+    if(!have.has(key(r))){ have.add(key(r)); extra.push(r); } });
+  if(extra.length && V && V.seq === spRd.seq){
+    const ks = new Set(V.rows.map(key)); extra.forEach(r => { if(!ks.has(key(r))){ ks.add(key(r)); V.rows.push(Object.assign({}, r)); } });
+    V.rows.forEach((r, i) => { r.no = i + 1; }); spRenderVal();
+  }
+  const all = rows.concat(extra); all.forEach((r, i) => { r.no = i + 1; });
+  if(!all.length) return { n:0, buf:null, note:'' };
+  const out = all.filter(r => /ไม่ได้ Export/.test(r.st));
+  return { n: all.length, buf: await spValBuf(all),
+    note: out.length ? '\n⚠ รายการที่ไม่ได้ Export ' + out.length + ' รายการ: ' + out.slice(0, 6).map(r => (r.inv !== '—' ? 'Invoice ' + r.inv + ' ' : '') + (r.item !== '—' ? 'Item ' + r.item : r.pdf)).join(' · ') + (out.length > 6 ? ' …' : '') + ' (ดูรายงาน VALIDATION ERROR.xlsx)' : '' };
 }
 async function spExportValidation(){
   const V = spRd.val, btn = document.getElementById('sp-btn-download');
@@ -16839,6 +16899,7 @@ function spRetryPdf(i){
   const m = spMeta(f); if(m.st !== 'err' && m.st !== 'doc') return;
   /* [487] Retry = อ่าน PDF ไฟล์นี้ใหม่จริง: ตรวจ AI ใหม่ → ส่ง PDF ใหม่ · ไม่ต้อง Upload ใหม่ · CLC / RM ที่อ่านสำเร็จแล้วคงเดิม */
   m.st = 'wait'; m.msg = ''; m.retry = true; m.aiDown = false; m.sec = 0;
+  spInvalidate();                                     /* [491] ล้างผล Mapping / Validation เดิม — อ่านเสร็จแล้วประมวลผล + ตรวจใหม่ (ไฟล์อื่นที่สำเร็จแล้วไม่อ่านซ้ำ) */
   spRenderPdfList(); spAiRun();
 }
 function spStText(f, kind){
@@ -16885,10 +16946,12 @@ function spAfterRead(){
   const busy = spRd.running || spRd.intake > 0 || !!spRd.scope || need.some(f => ['wait','run','opus'].indexOf(spMeta(f).st) >= 0);
   if(busy){ spSetStatus('กำลังอ่านไฟล์… ปุ่ม EXPORT จะเปิดเมื่ออ่านครบทุกไฟล์และ Mapping ผ่านการตรวจสอบ'); return; }
   const bad = need.filter(f => spMeta(f).st === 'err');
-  if(bad.length && spRd.valSeq !== spRd.seq){ spRd.valSeq = spRd.seq; spValidate(spRd.seq, []); }
-  if(bad.length){ spSetStatus('อ่านไม่สำเร็จ ' + bad.length + ' ไฟล์ — กด ↻ Retry ที่ไฟล์นั้น หรือลบแล้วแนบใหม่ (EXPORT ปิดอยู่)\n' + bad.map(f => '• ' + f.name + ' — ' + (spMeta(f).msg || 'ไม่ทราบสาเหตุ')).join('\n'), true); return; }
+  const canPart = P.some(spFileOk) && spFileOk(spState.inv) && spFileOk(spState.rm);   /* [491] */
+  if(bad.length && !canPart && spRd.valSeq !== spRd.seq){ spRd.valSeq = spRd.seq; spValidate(spRd.seq, []); }
+  if(bad.length && !canPart){ spSetStatus('อ่านไม่สำเร็จ ' + bad.length + ' ไฟล์ — กด ↻ Retry ที่ไฟล์นั้น หรือลบแล้วแนบใหม่ (EXPORT ปิดอยู่)\n' + bad.map(f => '• ' + f.name + ' — ' + (spMeta(f).msg || 'ไม่ทราบสาเหตุ')).join('\n'), true); return; }
   const miss = []; if(!P.length) miss.push('PDF Invoice'); if(!spState.inv) miss.push('INVOICE CLC'); if(!spState.rm) miss.push('RM');
   if(miss.length){ spSetStatus(need.length ? 'รอไฟล์สำหรับ Mapping — ยังขาด: ' + miss.join(', ') : 'รอไฟล์ — ต้องมี PDF + INVOICE CLC + RM'); return; }
+  if(bad.length) spSetStatus('อ่านไม่สำเร็จ ' + bad.length + ' ไฟล์ — ประมวลผลจากไฟล์ที่อ่านสำเร็จ · ไฟล์ที่ตกหล่นแสดงในตาราง VALIDATION (กด ↻ Retry ที่ไฟล์นั้นได้)\n' + bad.map(f => '• ' + f.name + ' — ' + (spMeta(f).msg || 'ไม่ทราบสาเหตุ')).join('\n'), true);
   if(!spState.result && !spRd.tried) spAutoMap();
 }
 async function spAutoMap(){
@@ -16909,22 +16972,25 @@ async function spAutoMap(){
       for(const g of G){
         if(seq !== spRd.seq) break;
         if(g.issues.length){ g.ok = false; g.err = g.issues.join('\n'); continue; }
-        try{ const c = await spWithScope(g, () => spComputeMapping()); g.ok = true; g.rows = c.result.length; g.err = ''; }
+        g.mapIssues = [];
+        try{ SP_ISS = []; const c = await spWithScope(g, () => spComputeMapping()); g.ok = true; g.rows = c.result.length; g.err = ''; g.mapIssues = c.issues; }
         catch(e){ g.ok = false; g.err = (e && e.message) ? e.message : String(e); }
+        finally{ SP_ISS = null; }
         g.xc = spState.crossCheck ? { fatal: spState.crossCheck.fatalCount, counts: spState.crossCheck.counts } : null;
       }
       if(seq === spRd.seq){
         const a = spActiveGroup() || G.find(g => g.ok) || G[0]; spRd.active = a.key;
         await spWithScope(a, () => spAnalyze());     /* แสดงตัวอย่าง / ผลตรวจของชุดที่เลือก ด้วยตัวแสดงผลเดิม */
         spGroupStatus();
-        mapErr = G.filter(g => !g.ok).map(g => ({ label: g.label, msg: g.err || 'Mapping ไม่ผ่าน', issue: !!(g.issues && g.issues.length) }));
+        mapErr = G.filter(g => !g.ok).map(g => ({ label: g.label, msg: g.err || 'Mapping ไม่ผ่าน', issue: !!(g.issues && g.issues.length) }))
+          .concat([].concat(...G.filter(g => g.ok).map(g => g.mapIssues || [])));
       }
     } else {
       await spAnalyze();
       if(!spState.result && seq === spRd.seq){
         const t = (document.getElementById('sp-status') || {}).textContent || '';
         mapErr = [{ label: '', msg: t.replace(/^เกิดข้อผิดพลาด: /, '') || 'Mapping ไม่ผ่าน', issue: false }];
-      }
+      } else if(seq === spRd.seq) mapErr = (spState.mapIssues || []).slice();
     }
     if(seq === spRd.seq) await spValidate(seq, mapErr);
   }
@@ -17082,6 +17148,17 @@ function spUnkSet(i, k){
 
 /* [486] spReadPdfs — เดิมอ่านข้อความ PDF ด้วย pdf.js + Regex · ปัจจุบัน "รวมผลที่ AI อ่านไว้แล้วของแต่ละไฟล์" เท่านั้น
    ไม่เรียก AI ที่นี่ (spComputeMapping / spDownload / spExportCheck จึงไม่เสียค่า API ซ้ำ) · Validation ส่วนท้ายคงเดิมทุกบรรทัด */
+/* [491] รายการฟ้องระหว่างสร้าง Mapping + KN — แยก "การรายงาน" ออกจาก "การอนุญาตสร้างไฟล์"
+   SP_ISS = null  → พฤติกรรมเดิม (throw หยุด) · ใช้กับ EXPORT ตรวจสอบ DWAK
+   SP_ISS = []    → เก็บรายการฟ้องไว้ในรายงาน แล้วสร้างไฟล์จากข้อมูลที่สร้างได้จริง (ไม่ปรับยอด · ไม่เปลี่ยนแหล่งข้อมูล · ไม่แต่งค่า)
+   รายการ: { msg, covered, row:{ inv, item, topic, pdf, clc, rm, st } }  covered = ตาราง VALIDATION ฟ้องเรื่องเดียวกันแล้ว */
+let SP_ISS = null;
+function spIss(msg, row, covered){
+  if(!SP_ISS) throw new Error(msg);
+  if(!row && !covered){ const l = String(msg).split('\n').map(x => x.trim()).filter(Boolean);   /* ไม่มีในตาราง VALIDATION → ต้องมีแถวในรายงาน */
+    row = { inv:'', item:'', topic:'MAPPING', pdf:'', clc:'', rm:'', st: l.slice(0, 6).join(' / ') + (l.length > 6 ? ' / … รวม ' + l.length + ' บรรทัด' : '') }; }
+  SP_ISS.push({ msg, row: row || null, covered: !!covered });
+}
 async function spReadPdfs(files){
   /* [489] เอกสารประกอบ (AI ยืนยันไม่ใช่ Tax Invoice) ไม่ใช้ใน Mapping · มีชุดเอกสาร = ใช้เฉพาะ PDF ของชุดนั้น */
   files = (files || []).filter(f => !(f && f._sp && f._sp.st === 'doc'));
@@ -17092,8 +17169,12 @@ async function spReadPdfs(files){
   let pageOffset = 0;
   for(const f of files){
     const m = f && f._sp;
-    if(!m || m.st !== 'ok' || !Array.isArray(m.list))
-      throw new Error('PDF ยังอ่านด้วย AI ไม่สำเร็จ: ' + (f && f.name) + ((m && m.msg) ? ' — ' + m.msg : ''));
+    if(!m || m.st !== 'ok' || !Array.isArray(m.list)){
+      /* [491] ไฟล์ที่อ่านไม่สำเร็จ: ไม่ใช้ Excel แทน · Export จากไฟล์ที่อ่านได้ · ระบุชื่อไฟล์ในรายงาน */
+      spIss('PDF ยังอ่านด้วย AI ไม่สำเร็จ: ' + (f && f.name) + ((m && m.msg) ? ' — ' + m.msg : ''),
+        { inv:'', item:'', topic:'EXPORT', pdf:(f && f.name) || '', clc:'', rm:'', st:'ไม่ได้ Export รายการของไฟล์นี้ — AI อ่าน PDF ไม่สำเร็จ' + ((m && m.msg) ? ' (' + m.msg + ')' : '') }, true);   /* ตาราง VALIDATION แสดงไฟล์นี้แล้ว */
+      continue;
+    }
     const items = m.list.map(it => Object.assign({}, it, { invDate: new Date(it.invDate.getTime()), _unparsedItemLines: [] }));
     let maxLocal = 0;
     for(const it of items){
@@ -17105,7 +17186,7 @@ async function spReadPdfs(files){
     pageOffset += (items.length ? (m.pages || maxLocal) : 0);
     all.push(...items);
   }
-  if(!all.length) throw new Error('ไม่พบรายการสินค้าในไฟล์ PDF');
+  if(!all.length) throw new Error('ไม่พบรายการสินค้าในไฟล์ PDF' + (SP_ISS && SP_ISS.length ? ' ที่อ่านสำเร็จ (PDF อ่านไม่สำเร็จ ' + SP_ISS.length + ' ไฟล์)' : ''));
   /* §B — ที่นี่ตรวจเฉพาะ "โครงสร้าง Item ผิดจนระบุ Invoice/Item ไม่ได้" (FATAL ตาม §F)
      ส่วนค่าที่ว่าง จะถูกจำแนกเป็น PDF_PARSE_ERROR (PDF มีบรรทัดแต่อ่านไม่ออก → FATAL)
      หรือ FALLBACK_CLC (PDF ไม่มีบรรทัดนั้นจริง → ใช้ CLC ได้) ใน spApplyPdfSource */
@@ -17116,15 +17197,30 @@ async function spReadPdfs(files){
       errs.push(tag + ' : โครงสร้าง Item ผิด — ระบุ Invoice / Item / Material ไม่ได้');
 
   }
-  if(errs.length) throw new Error('PDF Validation ไม่ผ่าน (' + errs.length + ' รายการ)\n- ' + errs.slice(0,12).join('\n- '));
-  // กันซ้ำ Invoice+Item ข้ามไฟล์
-  const seen = new Map();
+  if(errs.length && !SP_ISS) throw new Error('PDF Validation ไม่ผ่าน (' + errs.length + ' รายการ)\n- ' + errs.slice(0,12).join('\n- '));
+  /* [491] รายการที่โครงสร้างผิด / ซ้ำ → ไม่นำไปสร้างแถว และระบุในรายงานทุกรายการ (ห้ามตัดเงียบ) */
+  const keep = [];
   for(const it of all){
-    const k = it.invoice + '|' + it.itemNo;
-    if(seen.has(k)) throw new Error('พบรายการซ้ำ Invoice ' + it.invoice + ' Item ' + it.itemNo + ' (ไฟล์ ' + seen.get(k) + ' และ ' + it.file + ')');
-    seen.set(k, it.file);
+    if(!it.invoice || !it.itemNo || !it.material){
+      spIss('PDF Validation ไม่ผ่าน', { inv: it.invoice || '', item: it.itemNo || '', topic:'EXPORT', pdf: (it.file || '') + ' · ' + (it.material || '(ไม่มี Material)'), clc:'', rm:'',
+        st:'ไม่ได้ Export — โครงสร้าง Item ใน PDF ไม่ครบ (ระบุ Invoice / Item / Material ไม่ได้)' });
+      continue;
+    }
+    keep.push(it);
   }
-  return all;
+  // กันซ้ำ Invoice+Item ข้ามไฟล์
+  const seen = new Map(), out = [];
+  for(const it of keep){
+    const k = it.invoice + '|' + it.itemNo;
+    if(seen.has(k)){
+      spIss('พบรายการซ้ำ Invoice ' + it.invoice + ' Item ' + it.itemNo + ' (ไฟล์ ' + seen.get(k) + ' และ ' + it.file + ')',
+        { inv: it.invoice, item: it.itemNo, topic:'EXPORT', pdf: it.file + ' · ' + it.material, clc:'', rm:'', st:'ไม่ได้ Export รายการซ้ำ — ใช้รายการแรกจากไฟล์ ' + seen.get(k) });
+      continue;
+    }
+    seen.set(k, it.file); out.push(it);
+  }
+  if(!out.length) throw new Error('ไม่พบรายการสินค้าในไฟล์ PDF ที่สร้างไฟล์ได้');
+  return out;
 }
 
 /* ── UI: รายการไฟล์ PDF ── */
@@ -17280,7 +17376,9 @@ function spApplyPdfSource(invRows, pdfItems){
           + ' · Qty ' + row.qty + ' · Total ' + row.amt
           + ' → PDF มีบรรทัดที่อ่านไม่ได้ ' + unparsed.length + ' บรรทัด เช่น "'
           + unparsed.slice(0,2).join('" , "') + '" (ห้ามสรุปว่าไม่มี Item · ห้าม fallback CLC)');
+        row._spDrop = 'PDF มีบรรทัดที่ AI อ่านไม่ได้ ' + unparsed.length + ' บรรทัด (PDF_PARSE_ERROR)';
       } else {
+        row._spDrop = 'ไม่มีรายการนี้ใน PDF Invoice (ITEM_NOT_IN_PDF)';
         itemNotInPdf.push('ITEM_NOT_IN_PDF · ตรวจ PDF ครบแล้วไม่มี Item นี้จริง · Invoice ' + inv
           + ' · Item ' + (seq==null?'-':seq) + ' · Product Code ' + (row.prodcode||row.material)
           + ' · Qty ' + row.qty + ' · Total ' + row.amt);
@@ -17306,6 +17404,7 @@ function spApplyPdfSource(invRows, pdfItems){
         + ' · Qty ' + row.qty + ' · Total ' + row.amt + ' · Item ' + (seq==null?'-':seq)
         + ' → เข้าเกณฑ์เท่ากัน ' + top.length + ' รายการใน PDF (Item '
         + top.map(i => pdfItems[i].itemNo).join(', ') + ') — ระบุไม่ได้แน่นอน');
+      row._spDrop = 'จับคู่กับ PDF ไม่ได้แน่นอน — เข้าเกณฑ์เท่ากัน ' + top.length + ' รายการ (PDF Item ' + top.map(i => pdfItems[i].itemNo).join(', ') + ')';
       return;
     }
     /* §1 — Candidate เหลือ 1 รายการแน่นอน → จับคู่เสมอ แม้ Qty/Total/Item Sequence ไม่ตรง
@@ -17356,6 +17455,7 @@ function spApplyPdfSource(invRows, pdfItems){
                                      spXcResolve(it.poNo,       row.pono,     eqTxt,  false)
     };
     row._fieldSource = {}; row._fieldStatus = {}; row._xc = XC;
+    row._spInvItem = String(it.itemNo);                                   /* [491] ใช้ระบุรายการในรายงาน */
     SP_XC_FIELDS.forEach(fn => {
       const x = XC[fn], req = !!SP_XC_REQUIRED[fn];
       row._fieldSource[fn] = x.source;                 // PDF | CLC | NONE
@@ -17418,7 +17518,16 @@ function spApplyPdfSource(invRows, pdfItems){
     errs.push('PDF item ที่ไม่ถูกใช้ (' + leftover.length + ' รายการ): ' + leftover.slice(0,10).join(' | '));
 
   const allItemErrs = errs.concat(itemParseErr).concat(itemNotInPdf);
-  if(allItemErrs.length){
+  if(allItemErrs.length && SP_ISS){
+    /* [491] ไม่หยุด Export: แถวที่จับคู่ไม่ได้ไม่ถูกสร้าง (ห้ามใช้ CLC แทน PDF) · ระบุ Invoice / Item ครบทุกรายการ */
+    SP_ISS.push({ msg:'จับคู่ PDF ↔ INVOICE CLC ไม่สำเร็จ (' + allItemErrs.length + ' ปัญหา)', row:null, covered:true });
+    invRows.forEach(row => { if(row._spDrop) SP_ISS.push({ msg: row._spDrop, covered:false, row:{ inv: nInv(row.billing), item: String(row.item == null ? '' : row.item), topic:'EXPORT', pdf:'',
+      clc: String(row.material || row.prodcode || '') + ' · QTY ' + row.qty, rm:'', st:'ไม่ได้ Export แถว INVOICE CLC นี้ — ' + row._spDrop } }); });
+    used.forEach((u, i) => { if(!u){ const it = pdfItems[i]; SP_ISS.push({ msg:'PDF item ที่ไม่ถูกใช้', covered:false, row:{ inv: String(it.invoice), item: String(it.itemNo), topic:'EXPORT',
+      pdf: String(it.material) + ' · QTY ' + it.qty + ' · ' + (it.file || ''), clc:'', rm:'',
+      st:'ไม่ได้ Export รายการ PDF นี้ — จับคู่ INVOICE CLC ไม่ได้ (TH Description / HS / Net Weight ต้องมาจาก CLC · ห้ามเดา)' } }); } });
+  }
+  if(allItemErrs.length && !SP_ISS){
     spState.crossCheck = { rows: [], counts: { MATCH:0, MISMATCH:0, FALLBACK_CLC:0, MISSING:0, PDF_PARSE_ERROR:0 },
       fatalCount: allItemErrs.length, exportStatus: 'BLOCKED',
       itemNotInPdf: itemNotInPdf.slice(), itemParseError: itemParseErr.slice(),
@@ -17458,7 +17567,17 @@ function spApplyPdfSource(invRows, pdfItems){
 
   /* §F — FATAL เท่านั้นที่ block Export
        MISMATCH / FALLBACK_CLC = WARNING → Export ได้เสมอ */
-  if(fatal.length){
+  if(fatal.length && SP_ISS){
+    /* [491] ค่าจำเป็นที่หาไม่ได้ → เว้นว่าง (ห้ามใส่ 0 / ห้ามเดา) + ระบุสาเหตุ · QTY หาไม่ได้ = สร้างแถวไม่ได้ (ระบุรายการ) */
+    fatal.forEach(x => {
+      const qtyNull = x.field === 'Quantity';
+      if(qtyNull) invRows.forEach(r => { if(r._spInvItem === String(x.item) && nInv(r.billing) === String(x.invoice)) r._spDrop = 'QTY ใน PDF อ่านไม่ได้'; });
+      SP_ISS.push({ msg: x.status + ' · ' + x.field, covered:false, row:{ inv: String(x.invoice), item: String(x.item), topic: qtyNull ? 'EXPORT' : x.field,
+        pdf: x.pdfValue == null ? 'อ่านไม่ได้' : String(x.pdfValue), clc: x.clcValue == null ? '' : String(x.clcValue), rm:'',
+        st: qtyNull ? 'ไม่ได้ Export รายการนี้ — QTY ใน PDF อ่านไม่ได้ (ห้ามแทนด้วย 0)' : 'Export แล้ว แต่เว้นว่าง ' + x.field + ' — ' + x.status + ' (ห้ามเดา)' } });
+    });
+  }
+  if(fatal.length && !SP_ISS){
     const lines = fatal.slice(0,12).map(x =>
       x.status + ' · ' + x.field + ' · Invoice ' + x.invoice + ' · Item ' + x.item + ' · ' + x.product);
     throw new Error('หยุด Export — ข้อมูลจำเป็นไม่ครบ (' + fatal.length + ' รายการ)\n- ' + lines.join('\n- '));
@@ -17469,11 +17588,15 @@ async function spComputeMapping(){
   if(!spState.pdf || !spState.pdf.length) throw new Error('ต้องอัปโหลด PDF Invoice อย่างน้อย 1 ไฟล์');
   if(!spState.inv) throw new Error('ต้องอัปโหลด INVOICE CLC');
   if(!spState.rm) throw new Error('ต้องอัปโหลด RM (CLC เป็น MASTER · RM เป็น Quantity Lot)');
-    const invRows = await spReadInvoice(spState.inv);
+    let invRows = await spReadInvoice(spState.inv);
     if(!invRows.length) throw new Error('ไม่พบข้อมูลใน INVOICE CLC');
     // ══ SCH PDF: 11 คอลัมน์ต้องมาจาก PDF · CLC เหลือแค่ TH/HS/NW/Brand ══
     spState.pdfItems = await spReadPdfs(spState.pdf);
     spApplyPdfSource(invRows, spState.pdfItems);
+    if(SP_ISS){                                       /* [491] สร้างเฉพาะแถวที่จับคู่ PDF ได้จริง (แถวที่ไม่ได้สร้าง ระบุในรายงานแล้ว) */
+      invRows = invRows.filter(r => r._matched && !r._spDrop);
+      if(!invRows.length) throw new Error('สร้างไฟล์ไม่ได้ — ไม่มีรายการใดที่จับคู่ PDF Invoice ↔ INVOICE CLC ได้ (ดูรายการในตาราง VALIDATION)');
+    }
     const rmRows  = await spReadRm(spState.rm);
     if(!rmRows.length) throw new Error('ไม่พบข้อมูลใน RM');
     console.log('[FZ] INV rows:', invRows.length, ' RM rows:', rmRows.length);
@@ -17504,7 +17627,8 @@ async function spComputeMapping(){
          ห้ามให้ priceunit ของ CLC มาเปลี่ยนค่า Unit Price ที่มาจาก PDF */
       const hasPdfUp  = (typeof src._pdfUnitPrice === 'number' && isFinite(src._pdfUnitPrice));
       const priceUnit = hasPdfUp ? 1 : ((src.priceunit > 0) ? src.priceunit : 1);
-      const unitRaw   = hasPdfUp ? src._pdfUnitPrice : ((src.qty > 0) ? (src.amt / src.qty) : null);
+      const amtNull   = (src.amt == null || src.amt === '');      /* [491] AMOUNT หาไม่ได้ → เว้นว่าง (ห้ามคำนวณ/ใส่ 0) */
+      const unitRaw   = amtNull ? null : (hasPdfUp ? src._pdfUnitPrice : ((src.qty > 0) ? (src.amt / src.qty) : null));
       const displayedUnitPrice = hasPdfUp ? src._pdfUnitPrice : ((unitRaw != null) ? (unitRaw * priceUnit) : null);
       return {
         src, rid: i,
@@ -17559,7 +17683,7 @@ async function spComputeMapping(){
         const cq = cS.get(k) || 0, rq = rS.get(k) || 0;
         if(Math.abs(cq - rq) > 1e-9) errs.push('Product Code ' + (lbl.get(k) || k) + ': CLC QTY = ' + cq + ', RM QTY = ' + rq + ', Difference = ' + (rq - cq));
       }
-      if(errs.length) throw new Error('ยอดไม่ตรงระหว่าง CLC กับ RM — หยุด Export\n' + errs.join('\n'));
+      if(errs.length) spIss('ยอดไม่ตรงระหว่าง CLC กับ RM — หยุด Export\n' + errs.join('\n'), null, true);
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -17623,14 +17747,14 @@ async function spComputeMapping(){
 
       /* ERROR — Product Code ตรง แต่ไม่มี Delivery ตรง */
       if(!pool.length && (rmByPc.get(c.pc) || []).length)
-        throw new Error('RM_DELIVERY_NOT_FOUND — หยุด Export\n' +
+        spIss('RM_DELIVERY_NOT_FOUND — หยุด Export\n' +
           'Invoice : '      + c.inv + '\n' +
           'PDF Item : '     + pdfItemLabel + '\n' +
           'Product Code : ' + (c.src.prodcode || c.src.material) + '\n' +
           'PDF Delivery : ' + pdfDelivery + '\n' +
           'PDF Quantity : ' + c.qty + '\n' +
           'RM Delivery ที่มีของ Product นี้ : ' +
-            [...new Set((rmByPc.get(c.pc) || []).map(x => x.dlv))].join(', '));
+            [...new Set((rmByPc.get(c.pc) || []).map(x => x.dlv))].join(', '), null, true);
 
       const alloc = [];
       let allocatedTotal = 0;
@@ -17664,8 +17788,8 @@ async function spComputeMapping(){
         }
       }
       /* ERROR — Product + Delivery ตรง แต่ Quantity รวมไม่พอ (ห้ามเดา / ห้ามใช้ Delivery หรือ Product อื่น) */
-      if(Math.abs(requiredQty) > 1e-9)
-        throw new Error('RM_INSUFFICIENT_QTY — หยุด Export\n' +
+      if(Math.abs(requiredQty) > 1e-9){
+        spIss('RM_INSUFFICIENT_QTY — หยุด Export\n' +
           'Invoice : '               + c.inv + '\n' +
           'PDF Item : '              + pdfItemLabel + '\n' +
           'Product Code : '          + (c.src.prodcode || c.src.material) + '\n' +
@@ -17673,7 +17797,15 @@ async function spComputeMapping(){
           'PDF Quantity : '          + c.qty + '\n' +
           'Available RM Quantity : ' + availableQty + '\n' +
           'Allocated Quantity : '    + allocatedTotal + '\n' +
-          'Missing Quantity : '      + r6(requiredQty));
+          'Missing Quantity : '      + r6(requiredQty), null, true);
+        /* [491] ยอดที่ขาด: สร้างแถวด้วย QTY จาก PDF แต่เว้นว่างเลขที่ใบขนอ้าง / รายการที่ (ไม่ตัด RM คนละ Delivery / Part มาเติม) */
+        SP_ISS.push({ msg:'RM_INSUFFICIENT_QTY', covered:false, row:{ inv: c.inv, item: String(pdfItemLabel), topic:'RM QTY',
+          pdf:'DN ' + pdfDelivery + ' · ' + (c.src.prodcode || c.src.material) + ' · QTY ' + c.qty, clc:'',
+          rm:'ตัดได้ ' + allocatedTotal + ' · ขาด ' + r6(requiredQty) + (pool.length ? '' : ' (ไม่พบ DN + Part นี้ใน RM)'),
+          st:'Export แล้ว แต่เว้นว่างเลขที่ใบขนอ้าง / รายการที่ จำนวน ' + r6(requiredQty) + ' — RM ไม่พอ (ห้ามใช้ RM คนละ Delivery / Part)' } });
+        alloc.push({ rid: -1 - c.rid, rmSourceIndex: Number.MAX_SAFE_INTEGER, ent:'', it:'', raw:'', dlv: c.dlv, qty: r6(requiredQty), _missing: true });
+        allocatedTotal = r6(allocatedTotal + requiredQty); requiredQty = 0;
+      }
       c.alloc = alloc;
       c.lots  = alloc;
     }
@@ -17691,7 +17823,7 @@ async function spComputeMapping(){
         if(Math.abs(r6(uq + x.remaining) - r6(x.qty0)) > 1e-9)
           errs.push('rmSourceIndex ' + x.rmSourceIndex + ' ยอดไม่สมดุล: used ' + uq + ' + remaining ' + x.remaining + ' ≠ ' + x.qty0);
       }
-      if(errs.length) throw new Error('RM ALLOCATION INVALID — หยุด Export\n' + errs.slice(0, 12).join('\n') +
+      if(errs.length) spIss('RM ALLOCATION INVALID — หยุด Export\n' + errs.slice(0, 12).join('\n') +
         (errs.length > 12 ? '\n… รวม ' + errs.length + ' รายการ' : ''));
     }
 
@@ -17746,17 +17878,17 @@ async function spComputeMapping(){
           'Delivery : '     + c.dlv + '\n' +
           'PDF Quantity : ' + c.qty + '\n';
         if(Math.abs(preMergeQty - c.qty) > 1e-9)
-          throw new Error('ALLOCATED_QTY_MISMATCH — หยุด Export\n' + where + 'Allocated Quantity (ก่อน Merge) : ' + preMergeQty);
+          spIss('ALLOCATED_QTY_MISMATCH — หยุด Export\n' + where + 'Allocated Quantity (ก่อน Merge) : ' + preMergeQty);
         const postMergeQty = r6(parts.reduce((v, p) => v + p.qty, 0));
         const worst = parts.reduce((a, b) => (a && a.qty >= b.qty) ? a : b, null) || {};
         if(postMergeQty - c.qty > 1e-9)
-          throw new Error('MERGED_QTY_EXCEEDS_PDF_QTY — หยุด Export\n' + where +
+          spIss('MERGED_QTY_EXCEEDS_PDF_QTY — หยุด Export\n' + where +
             'Merged Quantity : ' + postMergeQty + '\nImport Entry : ' + (worst.ent || '') + '\nItem : ' + (worst.it || ''));
         if(c.qty - postMergeQty > 1e-9)
-          throw new Error('MERGED_QTY_BELOW_PDF_QTY — หยุด Export\n' + where +
+          spIss('MERGED_QTY_BELOW_PDF_QTY — หยุด Export\n' + where +
             'Merged Quantity : ' + postMergeQty + '\nImport Entry : ' + (worst.ent || '') + '\nItem : ' + (worst.it || ''));
         if(new Set(parts.map(p => p.mergeKey)).size !== parts.length)     // CHECK-06
-          throw new Error('MERGE_KEY_DUPLICATED — หยุด Export\n' + where + 'Final Row : ' + parts.length);
+          spIss('MERGE_KEY_DUPLICATED — หยุด Export\n' + where + 'Final Row : ' + parts.length);
       }
       // §1/§6/§7: Unit Price = CLC Total Price ÷ CLC Quantity (ก่อนแตกรายการ · ไม่ปัดตอนคูณ)
       //   ถ้า CLC มี Price Unit (ราคาต่อ 100/1,000 หน่วย) → แสดง Unit Price × Price Unit
@@ -17775,13 +17907,13 @@ async function spComputeMapping(){
       {
         const sq = parts.reduce((v, p) => v + (p.qty || 0), 0);
         if(Math.abs(sq - c.qty) > 1e-9)
-          throw new Error('Quantity ไม่ตรงกับ CLC — หยุด Export\n' +
+          spIss('Quantity ไม่ตรงกับ CLC — หยุด Export\n' +
             'Invoice ' + c.inv + ' · No. ' + c.no + ' · Product Code ' + (c.src.prodcode || c.src.material) +
             ': CLC Quantity = ' + c.qty + ', Output Quantity = ' + sq + ', Difference = ' + r6(sq - c.qty));
         if(unitRaw != null){
           const st = r2(parts.reduce((v, p) => v + (typeof p.amt === 'number' ? p.amt : 0), 0));
           if(Math.abs(st - r2(c.src.amt)) > 0.011)
-            throw new Error('Total Price ไม่ตรงกับ CLC — หยุด Export\n' +
+            spIss('Total Price ไม่ตรงกับ CLC — หยุด Export\n' +
               'Invoice ' + c.inv + ' · No. ' + c.no + ' · Product Code ' + (c.src.prodcode || c.src.material) +
               ': CLC Total Price = ' + r2(c.src.amt) + ', Output Total Price = ' + st + ', Difference = ' + r2(st - c.src.amt));
         }
@@ -17835,7 +17967,7 @@ async function spComputeMapping(){
           }
         }
       }
-      if(errs.length) throw new Error('SPLIT VALIDATION FAILED — หยุด Export\n' + errs.slice(0, 12).join('\n') +
+      if(errs.length) spIss('SPLIT VALIDATION FAILED — หยุด Export\n' + errs.slice(0, 12).join('\n') +
         (errs.length > 12 ? '\n… รวม ' + errs.length + ' รายการ' : ''));
     }
 
@@ -17883,6 +18015,7 @@ async function spComputeMapping(){
   {
     const rmById = new Map(rmList.map(x => [x.rid, x]));
     for(const c of clcSeq) for(const x of (c.alloc || [])){
+      if(x._missing) continue;                       /* [491] ยอดที่ไม่มี RM — ไม่ใช่แถว RM จริง */
       const src = rmById.get(x.rid);
       rmAudit.push({
         rmRowId: x.rid, rmSourceIndex: x.rmSourceIndex,
@@ -17922,7 +18055,9 @@ async function spComputeMapping(){
         wIssues.push(where + ' | Net Weight ' + nw + (nu ? ' ' + nu : '')
                    + ' มากกว่า Gross Weight ' + gw + (gu ? ' ' + gu : ''));
     }
-    if(wIssues.length)
+    if(wIssues.length && SP_ISS) wIssues.forEach(t => SP_ISS.push({ msg:'NET_WEIGHT_EXCEEDS_GROSS_WEIGHT', covered:false,
+      row:{ inv:'', item:'', topic:'NW', pdf:'', clc: t, rm:'', st:'Net Weight มากกว่า Gross Weight (ตรวจอย่างเดียว · ไม่แก้ค่า)' } }));
+    else if(wIssues.length)
       throw new Error('NET_WEIGHT_EXCEEDS_GROSS_WEIGHT — หยุด Export\n' +
         '✗ Net Weight มากกว่า Gross Weight (พบ ' + wIssues.length + ' รายการ)\n' +
         wIssues.slice(0, 20).map((t, i) => (i + 1) + '. ' + t).join('\n') +
@@ -17930,7 +18065,7 @@ async function spComputeMapping(){
   }
 
   return { result, clcAudit, rmAudit, mergeAudit, mergedKeyCount, mergedRowsSaved,
-           matched, unmatched, rmCount: rmRows.length, invCount: invRows.length };
+           matched, unmatched, rmCount: rmRows.length, invCount: invRows.length, issues: SP_ISS ? SP_ISS.slice() : [] };
 }
 
 
@@ -18052,20 +18187,24 @@ async function spAnalyze(){
   if(btn) btn.disabled = true;
   spSetStatus('กำลังประมวลผล…');
   document.getElementById('sp-preview-panel').style.display='none';
+  spState.mapIssues = [];
   try{
+    SP_ISS = [];                                      /* [491] เก็บรายการฟ้อง · ไม่หยุด Mapping */
     const c = await spComputeMapping();
-    spState.result = c.result;
+    spState.result = c.result; spState.mapIssues = c.issues;
     spRenderPreview(c.result);
     document.getElementById('sp-preview-panel').style.display='';
     document.getElementById('sp-rm-check').textContent =
       'CLC ' + c.invCount + ' รายการ (NO.) · RM ' + c.rmCount + ' rows → mapping ' + c.result.length + ' rows · จับคู่ RM ได้ ' + c.matched + ', ไม่พบ RM ' + c.unmatched;
     spRenderCrossCheck();
-    spSetStatus('✓ ประมวลผลสำเร็จ ' + c.result.length + ' rows (INVOICE CLC 1 แถว = 1 NO. · แยกแถวตามเลขที่ใบขนอ้าง)' + spXcSummary());
+    spSetStatus('✓ ประมวลผลสำเร็จ ' + c.result.length + ' rows (INVOICE CLC 1 แถว = 1 NO. · แยกแถวตามเลขที่ใบขนอ้าง)' + spXcSummary()
+      + (c.issues.length ? '\n⚠ พบรายการฟ้องระหว่างสร้าง Mapping ' + c.issues.length + ' เรื่อง — ดูตาราง VALIDATION (EXPORT ได้ · แนบรายงาน VALIDATION ERROR.xlsx)' : ''));
   }catch(e){
     console.error(e);
     spRenderCrossCheck();
     spSetStatus('เกิดข้อผิดพลาด: '+e.message, true);
   }finally{
+    SP_ISS = null;
     if(btn) btn.disabled=false;
     spCheckReady();
   }
@@ -18873,6 +19012,7 @@ async function spDownload(){
   if(btn && btn.dataset.busy==='1') return;
   const origLabel = btn ? btn.textContent : '';
   if(btn){ btn.dataset.busy='1'; btn.disabled=true; btn.textContent='กำลังสร้างไฟล์...'; }
+  SP_ISS = [];                                        /* [491] เก็บรายการฟ้อง · สร้างไฟล์จากข้อมูลที่สร้างได้จริง */
   try{
     const miss=[]; if(!spState.inv) miss.push('INVOICE CLC'); if(!spState.rm) miss.push('RM');
     if(miss.length) throw new Error('อัปโหลดไม่ครบ — ขาดไฟล์: '+miss.join(', '));
@@ -18954,15 +19094,16 @@ async function spDownload(){
         if(Math.abs(R2(g.a) - R2(o.a)) > 0.011) errs.push('Invoice ' + k + ' : Final(PDF-first) Total ' + R2(g.a) + ' ≠ Output Total ' + R2(o.a));
         if(Math.abs(R3(g.w) - R3(o.w)) > 0.0015) errs.push('Invoice ' + k + ' : Final Net Weight ' + R3(g.w) + ' ≠ Output Net Weight ' + R3(o.w));
       }
-      if(errs.length) throw new Error('CANONICAL ROWS VALIDATION FAILED — หยุด Export\n' + errs.slice(0, 15).join('\n') +
-        (errs.length > 15 ? '\n… รวม ' + errs.length + ' รายการ' : ''));
+      if(errs.length) errs.forEach((t, i) => spIss('CANONICAL ROWS VALIDATION FAILED — หยุด Export\n' + t,
+        { inv:'', item:'', topic:'MAPPING', pdf:'', clc:'', rm:'', st:'ตรวจไฟล์ก่อน Export ไม่ผ่าน: ' + t }));
     }
     const allRows = canonicalRows;
     spState.result = canonicalRows;
 
     // ── อ่านค่า Incoterms จาก INVOICE CLC (คงตรรกะเดิม) ──
     const incoList = await spReadIncoterm(spState.inv);
-    if(incoList.length === 0) throw new Error('ไม่พบข้อมูล Incoterms ในไฟล์ INVOICE CLC กรุณาตรวจสอบไฟล์');
+    if(incoList.length === 0) spIss('ไม่พบข้อมูล Incoterms ในไฟล์ INVOICE CLC กรุณาตรวจสอบไฟล์',
+      { inv:'', item:'', topic:'INCOTERM', pdf:'', clc:'ไม่พบ', rm:'', st:'Export แล้ว แต่เว้นว่าง Incoterms — ไม่พบใน INVOICE CLC (ห้ามเดา)' });
     /* [FZ AKO 2 · INCOTERM] ยึด CLC 100% · ผูกแยกตาม Billing Document แต่ละเลข
        คนละ INVOICE มีคนละ Incoterm ได้ = ปกติ ห้าม Error */
     const spIncoByInv = await spReadIncotermByInvoice(spState.inv);
@@ -18990,8 +19131,9 @@ async function spDownload(){
       /* [FZ AKO 2] มี Incoterms ของ INVOICE นี้ใน CLC → ใช้ค่านั้นตรง ๆ
          ไม่มี → คงการตรวจเดิม (ไฟล์มีหลายค่า = Error) */
       const invInco = spIncoByInv.get(invNo);
-      if(!invInco && incoList.length > 1) throw new Error('พบค่า Incoterms ไม่ตรงกันหลายค่า: ' + incoList.join(', ') + ' — กรุณาตรวจสอบไฟล์ INVOICE CLC');
-      const incoterm = invInco || incoList[0];
+      if(!invInco && incoList.length > 1) spIss('พบค่า Incoterms ไม่ตรงกันหลายค่า: ' + incoList.join(', ') + ' — กรุณาตรวจสอบไฟล์ INVOICE CLC',
+        { inv: invNo, item:'', topic:'INCOTERM', pdf:'', clc: incoList.join(', '), rm:'', st:'Export แล้ว แต่เว้นว่าง Incoterms — มีหลายค่า ระบุไม่ได้ (ห้ามเดา)' });
+      const incoterm = invInco || (incoList.length === 1 ? incoList[0] : '');
       const mapBuf = spBuildMappingBuf(allRows);
       const knBuf = await spBuildKNWorkbook(allRows, incoterm, spIncoByInv);
       const sQty=allRows.reduce((s,r)=>s+_n(r.qty),0), sAmt=allRows.reduce((s,r)=>s+_n(r.amt),0), sNet=allRows.reduce((s,r)=>s+_n(r.netwt),0);
@@ -18999,12 +19141,16 @@ async function spDownload(){
       const zip = new JSZip();
       zip.file(invNo + '.xlsx', mapBuf);          // ไฟล์ Mapping Excel เดิม
       zip.file(invNo + ' KN.xlsx', knBuf);        // ไฟล์ MAPPING KN
+      const rep491 = await spValReport(c.issues.concat(SP_ISS.slice(c.issues.length)), allRows);   /* [491] รายงานแนบ (ไม่แทน Mapping + KN) */
+      if(rep491.n) zip.file('VALIDATION ERROR.xlsx', rep491.buf);
       const blob = await zip.generateAsync({ type:'blob' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = invNo + '.zip';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      if(rep491.n) spSetStatus('✓ Export สำเร็จ — มีข้อผิดพลาด ' + rep491.n + ' รายการ: ' + invNo + '.zip (Mapping + MAPPING KN · ' + allRows.length + ' รายการ + VALIDATION ERROR.xlsx)' + rep491.note);
+      else
       spSetStatus('\u2713 \u0e2a\u0e23\u0e49\u0e32\u0e07 ZIP \u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08: ' + invNo + '.zip (Mapping + MAPPING KN \u00b7 ' + allRows.length + ' \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23)');
     } else {
       // ═══ หลาย INVOICE — รวมเป็น 2 ไฟล์ (Excel ปกติ 1 + KN 1) · worksheet เดียว/ประเภท · เรียง INVOICE น้อย→มาก ═══
@@ -19028,7 +19174,8 @@ async function spDownload(){
          ★ incotermFor ยังคงอยู่ (ไม่ลบ/ไม่แก้) แต่ไม่ถูกเรียกในสาขานี้แล้ว */
       const missInco = sortedInv.filter(v => !spIncoByInv.get(v));
       if(missInco.length && incoList.length !== 1)
-        throw new Error('ไม่พบ Incoterms ของ INVOICE ' + missInco.join(', ') + ' ในไฟล์ INVOICE CLC');
+        spIss('ไม่พบ Incoterms ของ INVOICE ' + missInco.join(', ') + ' ในไฟล์ INVOICE CLC',
+          { inv: missInco.join(', '), item:'', topic:'INCOTERM', pdf:'', clc:'ไม่พบ', rm:'', st:'Export แล้ว แต่เว้นว่าง Incoterms ของ Invoice นี้ — ไม่พบใน INVOICE CLC (ห้ามเดา)' });
       const incoterm = (incoList.length === 1) ? incoList[0] : (spIncoByInv.get(sortedInv[0]) || '');
       const mapBuf = spBuildMappingBuf(sorted);                 // ★ 1 Worksheet · 1 หัวตาราง · 1 ยอดรวมท้าย (รวมทุก INVOICE)
       const knBuf  = await spBuildKNWorkbook(sorted, incoterm, spIncoByInv); // ★ 1 Worksheet KN · 1 หัวตาราง · 1 ยอดรวมท้าย
@@ -19037,6 +19184,8 @@ async function spDownload(){
       const zip = new JSZip();
       zip.file(range + '.xlsx', mapBuf);           // Excel ปกติ (รวมทุก INVOICE ใน sheet เดียว)
       zip.file(range + ' KN.xlsx', knBuf);         // Excel KN (รวมทุก INVOICE ใน sheet เดียว)
+      const rep491 = await spValReport(c.issues.concat(SP_ISS.slice(c.issues.length)), sorted);   /* [491] รายงานแนบ (ไม่แทน Mapping + KN) */
+      if(rep491.n) zip.file('VALIDATION ERROR.xlsx', rep491.buf);
       const blob = await zip.generateAsync({ type:'blob' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -19044,12 +19193,15 @@ async function spDownload(){
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       spRenderCrossCheck();
+      if(rep491.n) spSetStatus('✓ Export สำเร็จ — มีข้อผิดพลาด ' + rep491.n + ' รายการ: ' + range + '.zip (' + range + '.xlsx + ' + range + ' KN.xlsx + VALIDATION ERROR.xlsx · รวม ' + sortedInv.length + ' INVOICE · ' + sorted.length + ' รายการ)' + rep491.note);
+      else
       spSetStatus('✓ สร้าง 2 ไฟล์สำเร็จ: ' + range + '.xlsx + ' + range + ' KN.xlsx (รวม ' + sortedInv.length + ' INVOICE: ' + sortedInv.join(', ') + ' · ' + sorted.length + ' รายการ)' + spXcSummary());
     }
   }catch(e){
     console.error(e);
     spSetStatus('สร้างไฟล์ไม่สำเร็จ: ' + (e.message||e), true);
   }finally{
+    SP_ISS = null;
     if(btn){ btn.dataset.busy=''; btn.disabled=false; btn.textContent = origLabel || '\u2b07 Export Excel'; }
     spCheckReady();
   }
@@ -28972,7 +29124,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local490';
+const DEPLOY_VERSION = 'local491';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
