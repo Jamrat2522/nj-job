@@ -6439,7 +6439,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local084</div>
+<div id="njDeployVer">Deploy github local086</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -11596,6 +11596,20 @@ table.dc-qut{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
 table.dc-qut th{position:sticky;top:0;z-index:1;background:#bae3f6 !important;color:#0c4a6e !important;font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid #cbd5e1;white-space:nowrap}
 table.dc-qut td{padding:5px 8px;border-bottom:1px solid #eef2f7;white-space:nowrap;color:#0f172a !important;background:#fff !important}table.dc-qut tbody tr:hover td{background:#f1f5f9 !important}table.dc-qut td.num{text-align:right}table.dc-qut td.h{color:#475569 !important;font-size:12px}
 table.dc-qut td i{color:#94a3b8;font-style:normal}table.dc-qut tr.ch td{background:#fef9c3 !important}table.dc-qut tr.ch td.t{font-weight:800;color:#15803d !important}
+/* local085: FORM PDF · สถานะรายไฟล์ (หน้าทั้งหมด / อ่านแล้ว / ล้มเหลว / FORM / รายการ / สถานะ) */
+.dc-fs{margin-top:14px;background:#fff;border:1px solid #d0d7de;border-radius:12px;padding:10px 12px;color:#0f172a;color-scheme:light}
+.dc-fs-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.dc-fs-t{font-weight:800;font-size:15px;color:#7c2d12}
+.dc-fs-n{font-size:12.5px;font-weight:700;color:#9a3412;background:#ffedd5;border-radius:999px;padding:3px 11px}
+.dc-fs-w{max-height:320px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+table.dc-fst{width:100%;border-collapse:collapse;font-size:13px;background:#fff;table-layout:fixed}
+table.dc-fst th{position:sticky;top:0;z-index:1;background:#fed7aa !important;color:#7c2d12 !important;font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid #cbd5e1;white-space:nowrap}
+table.dc-fst th:nth-child(1){width:34%}table.dc-fst th:nth-child(n+2):nth-child(-n+6){width:7.5%}
+table.dc-fst td{padding:5px 8px;border-bottom:1px solid #eef2f7;color:#0f172a !important;background:#fff !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.dc-fst td.num{text-align:right}table.dc-fst td.st{white-space:normal;font-weight:700}
+table.dc-fst tr.ok td.st{color:#15803d !important}table.dc-fst tr.bad td{background:#fef2f2 !important}table.dc-fst tr.bad td.st{color:#b91c1c !important}
+table.dc-fst tr.oth td.st,table.dc-fst tr.skip td{color:#64748b !important}table.dc-fst tr.run td.st{color:#1d4ed8 !important}
+table.dc-fst i.vis{font-style:normal;font-size:11.5px;font-weight:700;color:#6d28d9;background:#ede9fe;border-radius:999px;padding:1px 8px;margin-left:4px}
+table.dc-fst td.nm i.cp{display:block;font-style:normal;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script id="deca-core">
 /* ===== REPORT ALL — Project Decathlon (local018 · local031: StatMaster อ่านจาก SHEET StatMaster ภายใน CIPL — ไม่มีช่อง Upload แยก) · CORE =====
@@ -11634,8 +11648,15 @@ const DECA_CORE = (() => {
   // ── 1) NETBAY CSV (XLSX: Sheet "CSV" · ไฟล์ .csv: เนื้อไฟล์ทั้งหมด) ──
   function readNetbay(XLSX, bytes, name){
     const isCsv = /\.csv$/i.test(name || '');
-    const wb = isCsv ? XLSX.read(bytes, { type:'array', raw:true, codepage:65001 }) : XLSX.read(bytes, { type:'array', cellDates:false, sheets:['CSV'] });
-    const sn = isCsv ? wb.SheetNames[0] : wb.SheetNames.find(n => n === 'CSV') || wb.SheetNames.find(n => str(n).toUpperCase() === 'CSV');
+    let wb = isCsv ? XLSX.read(bytes, { type:'array', raw:true, codepage:65001 }) : XLSX.read(bytes, { type:'array', cellDates:false, sheets:['CSV'] });
+    let sn = isCsv ? wb.SheetNames[0] : wb.SheetNames.find(n => n === 'CSV') || wb.SheetNames.find(n => str(n).toUpperCase() === 'CSV');
+    // local085: ROOT CAUSE Shipment 1087 — ไฟล์ NETBAY มีเฉพาะ Sheet1 (หัวคอลัมน์ NETBAY CSV ครบ) → เดิม throw "ไม่พบ Sheet CSV" ก่อนส่ง FORM ให้ AI
+    //   ไม่มี Sheet "CSV" → ใช้ Sheet ที่แถวแรกมีหัวคอลัมน์ NETBAY ครบ (INVOICE NO / Item No. / PO No. / PRODUCT CODE) ได้ Sheet เดียวเท่านั้น · หลาย Sheet / ไม่มี = แจ้งชื่อ Sheet (ไม่เลือกเอง) · EXPORT เขียนกลับ Sheet เดิม (ไม่เปลี่ยนชื่อ)
+    if(!isCsv && (!sn || !wb.Sheets[sn] || !wb.Sheets[sn]['!ref'])){ wb = XLSX.read(bytes, { type:'array', cellDates:false });
+      const okHead = n => { const ws = wb.Sheets[n]; if(!ws || !ws['!ref']) return false; const r0 = sheetGrid(XLSX, ws).rows[0] || [], hk = r0.map(c => hkey(cv(c))); return NB_REQUIRED.every(k => hk.some(h => NB[k].includes(h))); };
+      const cand = wb.SheetNames.filter(okHead);
+      if(cand.length !== 1) throw new Error(`ไม่พบ Sheet "CSV" ในไฟล์ NETBAY${cand.length > 1 ? ` และพบหัวคอลัมน์ NETBAY หลาย Sheet (${cand.join(', ')}) — ระบุไม่ได้` : ` (Sheet ที่มี: ${wb.SheetNames.join(', ') || '-'} · ไม่มี Sheet ที่หัวคอลัมน์ NETBAY ครบ)`}`);
+      sn = cand[0]; }
     if(!sn || !wb.Sheets[sn] || !wb.Sheets[sn]['!ref']) throw new Error('ไม่พบ Sheet "CSV" ในไฟล์ NETBAY');
     const ws = wb.Sheets[sn], g = sheetGrid(XLSX, ws);
     if(g.rows.length < 1) throw new Error('ไฟล์ NETBAY ไม่มีข้อมูล');
@@ -11800,6 +11821,12 @@ const DECA_CORE = (() => {
     out.pages.sort((a, b) => a.pg - b.pg);
     return out;
   }
+  // local085: ตรวจผลรวมทุก Batch ครอบคลุมหน้าต้นฉบับ 1..n ครั้งละหนึ่งหน้า (ห้ามแสดงสำเร็จเมื่อยังมีหน้าตกหล่น) · คืนเลขหน้าที่ไม่มีผลจำแนก
+  function pagesMissing(result, n){ const got = new Set(((result && result.pages) || []).map(x => x && x.pg).filter(Number.isInteger)); const out = []; for(let i = 1; i <= n; i++) if(!got.has(i)) out.push(i); return out; }
+  // local085: ข้อความในไฟล์ PDF (Text Layer) ผิดเพี้ยน — วัดสัดส่วนอักขระสัญลักษณ์ / ควบคุม / Latin-1 ต่ออักขระทั้งหมดของหน้า (ไม่ใช่การสกัดข้อมูล FORM: ใช้ตัดสินว่าจะส่งเฉพาะภาพให้ AI หรือไม่)
+  //   หน้าที่มีอักขระ ≥ 30 ตัวและสัดส่วน > 0.4 = ผิดเพี้ยน · หน้าไม่มีข้อความ (ภาพสแกน) ไม่นับว่าผิดเพี้ยน (AI อ่านภาพของหน้าอยู่แล้ว)
+  const JUNK = /[!-\/:-@\[-`{-~\u0000-\u001f\u007f-\u00ff\ufffd]/;
+  function textJunk(s){ const ns = [...String(s == null ? '' : s).replace(/\s/g, '')]; if(ns.length < 30) return { n:ns.length, junk:0, bad:false }; const j = ns.filter(c => JUNK.test(c)).length / ns.length; return { n:ns.length, junk:j, bad:j > 0.4 }; }
   // forms: [{ fid, name, result }] · คืน { assign: Map(แถว → ค่า AD–AJ), risk: Map(fid → เหตุผล), issues, certs }
   // ── local018: OPUS DOUBLE CHECK — FORM HEADER (Reference No. · Certification Date · Issued Country · Invoice No.) — ตัดสินผล ──
   //    ไม่เดา · ไม่ใช้เสียงข้างมาก · ไม่แก้ตัวอักษรที่คล้ายกันเอง · ไม่ใช้ชื่อไฟล์ / MAPPING ตัวอย่าง
@@ -12429,7 +12456,7 @@ const DECA_CORE = (() => {
     for(let r = 1; r < nb.rows.length; r++){ const c = nb.rows[r][ci]; if(c && !blank(c.v)) return str(c.v).replace(/[\\/:*?"<>|\r\n\t]+/g, '_'); } return ''; }
   function exportName(nb, ok, srcName){ const inv = firstInvoice(nb), base = inv || String(srcName || 'NETBAY').replace(/\.(xlsx|xlsm|xls|csv)$/i, '').replace(/[\\/:*?"<>|]+/g, '_');
     return base + (ok ? '' : '_UNVERIFIED') + (/\.xlsm$/i.test(srcName || '') ? '.xlsm' : '.xlsx'); }
-  return { VER, invKey, invT, firstInvoice, exportName, an, numEq, hs6Of, unitOk, str, blank, cv, CIPL_SHEETS, EDITABLE, normCrit, poKeys, hdrDecide, hdrOf, hdrFull, compareReads, applyMerge, refDiff, errorRows, addErrorSheet, patchXlsx, changedCells, formMatch, mergeParts, dmy, readNetbay, readCipl, readStatSheet, readStatFile, hs8, statFromSaved, statRowsForSave, process, buildWorkbook, z3, poKey, digits, num, colName };
+  return { VER, invKey, invT, firstInvoice, exportName, an, numEq, hs6Of, unitOk, str, blank, cv, CIPL_SHEETS, EDITABLE, normCrit, poKeys, hdrDecide, hdrOf, hdrFull, compareReads, applyMerge, refDiff, errorRows, addErrorSheet, patchXlsx, changedCells, formMatch, mergeParts, pagesMissing, textJunk, dmy, readNetbay, readCipl, readStatSheet, readStatFile, hs8, statFromSaved, statRowsForSave, process, buildWorkbook, z3, poKey, digits, num, colName };
 })();
 if(typeof module !== 'undefined') module.exports = DECA_CORE;
 </script>
@@ -12706,7 +12733,8 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
 (() => {
   const C = DECA_CORE, $ = id => document.getElementById(id);
   const FN_NAME = 'nj-invoice-ai-decathlon', TOK_KEY = 'report_decathlon_ai_token_v1';
-  const MAX_BYTES = 8 * 1024 * 1024, MAX_PAGES = 100, CONCURRENCY = 4;   // MAX_BYTES = ขนาด PDF ต่อคำขอที่ Edge Function รุ่นเดิมรับได้ (8 MiB) · รุ่นใหม่แจ้งขนาดจริงผ่าน probe (max_bytes)
+  const MAX_BYTES = 8 * 1024 * 1024, SRV_PAGES = 100, BIG_BATCH = 20, CONCURRENCY = 4;   // local085: ไม่ตัดไฟล์ที่เกิน 100 หน้าทิ้ง — SRV_PAGES = จำนวนหน้าต่อคำขอที่ Edge Function รับ · ไฟล์ใหญ่กว่านั้นแบ่ง Batch ละ BIG_BATCH หน้า
+    // MAX_BYTES = ขนาด PDF ต่อคำขอที่ Edge Function รุ่นเดิมรับได้ (8 MiB) · รุ่นใหม่แจ้งขนาดจริงผ่าน probe (max_bytes)
   let srvMax = 0; const maxB = () => (srvMax >= MAX_BYTES ? srvMax : MAX_BYTES);
   // local032: เอกสารที่ไม่ใช่ FORM ซึ่งระบุได้ชัดจากชื่อไฟล์ (SWB / B/L · Freight Invoice · Insurance · TISI) → ไม่ส่ง AI อ่านเป็น FORM E · ไฟล์อื่นทุกไฟล์ให้ AI จำแนกประเภทจากเนื้อเอกสาร (ชื่อไฟล์ไม่ถูกใช้เป็น Reference No.)
   const NOTFORM = [[/(^|[^a-z])swb([^a-z]|$)/i, 'SWB'], [/bill[\s_-]*of[\s_-]*lading/i, 'B/L'], [/freight[\s_-]*invoice/i, 'Freight Invoice'], [/insurance/i, 'Insurance'], [/(^|[^a-z])tisi([^a-z]|$)/i, 'TISI']];
@@ -12728,12 +12756,17 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const XL = /\.(xlsx|xlsm|xls)$/i, PDF = /\.pdf$/i, junk = n => /__MACOSX\//.test(n) || /^(~\$|\._)/.test(n.split('/').pop());
   async function sha256(u8){ const d = await crypto.subtle.digest('SHA-256', u8); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
   async function pageCount(u8){ const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise; const n = doc.numPages; try{ doc.destroy(); } catch(e){} return n; }
+  // local085: จำนวนหน้า + หน้าที่ Text Layer ผิดเพี้ยน (DECA_CORE.textJunk) — ใช้ตัดสินว่าจะส่ง "ภาพของหน้า" อย่างเดียวให้ AI (ไม่ใช้ข้อความในไฟล์เป็นข้อมูล) · หน้าไม่มีข้อความ (สแกน) = ปกติ
+  async function pdfInfo(u8){ const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise, n = doc.numPages, junk = [];
+    try{ for(let p = 1; p <= n; p++){ let t = ''; try{ t = (await (await doc.getPage(p)).getTextContent()).items.map(x => x.str || '').join(''); } catch(e){ t = ''; } if(C.textJunk(t).bad) junk.push(p); } }
+    finally{ try{ doc.destroy(); } catch(e){} } return { pages:n, junk }; }
   const isPdf = u8 => u8 && u8.length > 4 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
   // ZIP → ไฟล์ภายในทุกโฟลเดอร์ย่อย (รวม ZIP ซ้อน 1 ชั้น)
-  function unzipAll(buf, want, from, depth){ const out = []; const z = fflate.unzipSync(buf);
-    for(const n of Object.keys(z)){ if(junk(n) || n.endsWith('/')) continue; const base = n.split('/').pop();
-      if(want.test(base)) out.push({ name:base, path:n, from, buf:z[n] });
-      else if(/\.zip$/i.test(base) && (depth || 0) < 2){ try{ out.push(...unzipAll(z[n], want, from, (depth || 0) + 1)); } catch(e){} } }
+  // local086: ZIP ซ้อนหลายชั้น (เช่น Shipment.zip › 5.Scanned form.zip › 0626492245.zip) จนพบไฟล์ — สูงสุด 5 ชั้น · path = เส้นทางเต็มจาก ZIP ต้นทาง
+  function unzipAll(buf, want, from, depth, pre){ const out = []; const z = fflate.unzipSync(buf);
+    for(const n of Object.keys(z)){ if(junk(n) || n.endsWith('/')) continue; const base = n.split('/').pop(), full = (pre ? pre + ' › ' : '') + n;
+      if(want.test(base)) out.push({ name:base, path:full, from, buf:z[n] });
+      else if(/\.zip$/i.test(base) && (depth || 0) < 5){ try{ out.push(...unzipAll(z[n], want, from, (depth || 0) + 1, full)); } catch(e){} } }
     return out; }
 
   window.decaAdd = async function(k, list){
@@ -12760,12 +12793,12 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         if(k === 'form' && rec.buf){
           if(!isPdf(rec.buf)){ rec.buf = null; rec.error = 'เนื้อไฟล์ไม่ใช่ PDF'; }
           else { rec.sha = await sha256(rec.buf);                       // ไฟล์ซ้ำตรวจจากเนื้อไฟล์จริง (SHA-256) — ชื่อต่างแต่เนื้อเดียวกัน = ซ้ำ ไม่อ่านซ้ำ
-            if(D.files.form.some(x => x.sha === rec.sha)){ dup++; continue; } }
+            const same = D.files.form.find(x => x.sha === rec.sha); if(same){ dup++; (same.copies = same.copies || []).push({ name:r.name, path:r.path || r.name, from:r.from || '' }); continue; } }   // local086: สำเนาซ้ำ (SHA-256 เดียวกัน) = อ่านครั้งเดียว · เก็บเส้นทางทุกสำเนา
         } else if(r.buf && b.multi && D.files[k].some(x => x.name === r.name && x.buf && x.buf.length === r.buf.length)){ dup++; continue; }
         if(k !== 'form' && rec.buf) rec.sha = await sha256(rec.buf);   // local022: ใช้ตรวจว่าเป็นข้อมูลชุดเดิม
         if(k === 'stat' && rec.buf){ try{ const sf = C.readStatFile(XLSX, rec.buf, rec.name); rec.rows = sf.rows.length; rec.sheet = sf.sheet; } catch(e){ rec.error = (e && e.message) || 'อ่านไฟล์ไม่ได้'; } }
         D.files[k].push(rec);
-        if(k === 'form' && rec.buf){ try{ rec.pages = await pageCount(rec.buf); if(rec.pages > MAX_PAGES) rec.error = `เกิน ${MAX_PAGES} หน้า`; } catch(e){ rec.error = 'เปิด PDF ไม่ได้'; } }
+        if(k === 'form' && rec.buf){ try{ const pi = await pdfInfo(rec.buf); rec.junk = pi.junk; rec.pages = pi.pages; } catch(e){ rec.error = 'เปิด PDF ไม่ได้'; } }   // local085: ไม่ตัดไฟล์เกิน 100 หน้าทิ้ง (แบ่ง Batch) · ตรวจ Text Layer ผิดเพี้ยน
       }
     }
     } finally { if(g === D.gen) D.prep = Math.max(0, D.prep - 1); }
@@ -12862,40 +12895,77 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   async function readTry(model, name, bytes, sha, nPages){ let r = await readOnce(model, name, bytes, sha, nPages);
     if(!r.ok && ![-1, 401, 402, 413, 503].includes(r.status)) r = await readOnce(model, name, bytes, sha, nPages);   // ลองซ้ำ 1 ครั้ง
     return r; }
-  async function readBatches(f, model, lim, maxPg){
-    if(!window.PDFLib) return { ok:false, msg:`ไฟล์ใหญ่ ${(f.buf.length / 1048576).toFixed(2)} MiB เกินขนาดต่อคำขอ และโหลดตัวแบ่งหน้า PDF ไม่ได้` };
-    const src = await PDFLib.PDFDocument.load(f.buf, { ignoreEncryption:true, updateMetadata:false }), parts = [];
+  // local085: สถานะรายไฟล์ (หน้าทั้งหมด / อ่านแล้ว / ล้มเหลว + เลขหน้า + สาเหตุ / จำนวนรายการ) — แสดงระหว่างอ่านและหลังอ่าน
+  const newSt = f => ({ name:f.name, path:f.path || f.name, copies:f.copies || [], pages:f.pages, done:new Set(), failed:new Map(), items:0, certs:0, state:'wait', why:'', model:'', vision:!!(f.junk && f.junk.length), junk:(f.junk || []).slice() });
+  const fst = f => { if(!D.fst) D.fst = new Map(); let st = D.fst.get(f.id); if(!st){ st = newSt(f); D.fst.set(f.id, st); } return st; };
+  const pgList = a => { const n = [...a].sort((x, y) => x - y); return n.length > 12 ? n.slice(0, 12).join(', ') + ` … (${n.length} หน้า)` : n.join(', '); };
+  const STOP = [-1, 401, 402, 503];   // ยกเลิก / สิทธิ์ / งบ / ระบบไม่พร้อม = หยุดทั้งไฟล์ (ไม่ลองหน้าอื่นต่อ)
+  // local085: ข้อความในไฟล์ผิดเพี้ยน (Text Layer เป็นอักขระเพี้ยน) → สร้าง PDF ที่มีเฉพาะ "ภาพของหน้า" (pdf.js วาดหน้าต้นฉบับ → JPEG → pdf-lib หน้าละ 1 ภาพ ขนาดหน้าเดิม ลำดับหน้าเดิม)
+  //   AI จึงอ่านจากภาพเท่านั้น ไม่เห็นอักขระผิดเพี้ยน · ไม่ใช่ OCR (ไม่มีการถอดข้อความในหน้าเว็บ) · ไฟล์สแกนที่ไม่มีข้อความ / ข้อความปกติ = ส่งต้นฉบับเหมือนเดิม
+  const VIS_PX = 2000, VIS_MAX = 1400000;
+  async function visionPdf(f){ if(f.vis) return f.vis;
+    if(!window.PDFLib) throw new Error('โหลดตัวสร้าง PDF ไม่ได้');
+    const doc = await pdfjsLib.getDocument({ data:f.buf.slice(0) }).promise, out = await PDFLib.PDFDocument.create({ updateMetadata:false });
+    try{ for(let n = 1; n <= doc.numPages; n++){ const page = await doc.getPage(n), v1 = page.getViewport({ scale:1 }), s = Math.min(4, VIS_PX / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale:s }), cv = document.createElement('canvas');
+        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext:ctx, viewport:vp }).promise;
+        let b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); if(b && b.size > VIS_MAX) b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); cv.width = cv.height = 0; if(!b) throw new Error(`วาดหน้า ${n} ไม่ได้`);
+        const img = await out.embedJpg(new Uint8Array(await b.arrayBuffer())), pg = out.addPage([v1.width, v1.height]); pg.drawImage(img, { x:0, y:0, width:v1.width, height:v1.height }); } }
+    finally{ try{ doc.destroy(); } catch(e){} }
+    const buf = new Uint8Array(await out.save()); if(await pageCount(buf) !== f.pages) throw new Error('จำนวนหน้าของภาพไม่เท่าต้นฉบับ');
+    f.vis = { buf, sha:await sha256(buf) }; return f.vis; }
+  async function readBatches(f, buf, model, lim, maxPg, st){
+    if(!window.PDFLib) return { ok:false, msg:`ไฟล์ใหญ่ ${(buf.length / 1048576).toFixed(2)} MiB เกินขนาดต่อคำขอ และโหลดตัวแบ่งหน้า PDF ไม่ได้` };
+    const src = await PDFLib.PDFDocument.load(buf, { ignoreEncryption:true, updateMetadata:false }), parts = [];
     const cut = async list => { const d = await PDFLib.PDFDocument.create({ updateMetadata:false }); const ps = await d.copyPages(src, list); ps.forEach(p => d.addPage(p)); return new Uint8Array(await d.save()); };
     const range = (a, b) => Array.from({ length:b - a + 1 }, (_, i) => a + i);
+    // ส่ง 1 ชุดหน้า (pre = หน้า Header ของใบรับรองที่ยังต่อเนื่อง) · สำเร็จ = เก็บผลพร้อมเลขหน้าต้นฉบับ (map) + นับหน้าที่อ่านแล้ว
+    const send = async (pre, own) => { const list = pre.concat(own); let bytes = await cut(list), l2 = list;
+      if(bytes.length > lim && pre.length){ l2 = own; bytes = await cut(own); }   // แนบหน้า Header แล้วเกิน → ส่งเฉพาะหน้าของชุดนี้ (ไม่ข้ามหน้า)
+      if(bytes.length > lim) return { ok:false, msg:`หน้า ${own.map(n => n + 1).join(', ')} ใหญ่ ${(bytes.length / 1048576).toFixed(2)} MiB เกินขนาดต่อคำขอ (${(lim / 1048576).toFixed(0)} MiB) — ส่ง AI ไม่ได้`, status:413 };
+      const r = await readTry(model, f.name, bytes, await sha256(bytes), l2.length); if(!r.ok) return r;
+      const m = l2.map(n => n + 1), got = new Set((r.result.pages || []).map(x => x && x.pg)); if(m.some((_, k) => !got.has(k + 1))) return { ok:false, msg:'ผลจำแนกหน้าไม่ครบ', code:'incomplete' };
+      parts.push({ result:r.result, nPages:l2.length, map:m }); own.forEach(n => { st.done.add(n + 1); st.failed.delete(n + 1); }); renderFst();
+      const pg = r.result.pages || [], last = pg.find(x => x.pg === l2.length); let h = null;
+      if(last && ['certificate', 'continuation'].includes(last.kind) && anR(last.reference_no)){ const hh = pg.find(x => x.kind === 'certificate' && anR(x.reference_no) === anR(last.reference_no)); if(hh && Number.isInteger(l2[hh.pg - 1])) h = l2[hh.pg - 1]; }
+      return { ok:true, hdr:h }; };
     let a = 0, hdr = null;
-    // local038: แต่ละ Batch = จำนวนหน้าต่อเนื่องมากที่สุดที่ไม่เกินขนาดต่อคำขอ (ค้นแบบ Binary Search) — ใบรับรองไม่ถูกตัดกลางโดยไม่จำเป็น · ลดการส่งหน้า Header ซ้ำ
-    //   (เดิมลดครึ่งทีละรอบ: PDF 7 หน้า → 1–4 + Header+5–7 แม้ 1–6 ส่งได้ในคำขอเดียว · AI เห็นหน้า "1 OF 5" กับ "5 OF 5" ใน Batch เดียวแล้วแจ้งว่าอ่านไม่ครบ)
-    while(a < f.pages){ let b, list, bytes; const pre = hdr != null && hdr < a ? [hdr] : [], mk = async e => { const l = pre.concat(range(a, e)); return { l, y:await cut(l) }; };
-      const capE = maxPg > 0 ? Math.min(f.pages - 1, a + maxPg - 1) : f.pages - 1;   // local072: จำกัดจำนวนหน้าต่อ Batch (อ่านทั้งไฟล์แล้ว AI จำแนกหน้าไม่ครบ)
-      let t = await mk(capE);
-      if(t.y.length > lim){ let lo = a, hi = capE - 1, best = null;
-        while(lo <= hi){ const mid = (lo + hi) >> 1, x = await mk(mid); if(x.y.length <= lim){ best = { e:mid, ...x }; lo = mid + 1; } else hi = mid - 1; }
-        t = best || await mk(a); b = best ? best.e : a; } else b = capE;
-      list = t.l; bytes = t.y;
-      if(bytes.length > lim && list.length > 1){ list = [a]; bytes = await cut(list); }   // แนบหน้า Header แล้วเกิน → ส่งหน้านั้นหน้าเดียว (ไม่ข้ามหน้า)
-      if(bytes.length > lim) return { ok:false, msg:`หน้า ${a + 1} ใหญ่ ${(bytes.length / 1048576).toFixed(2)} MiB เกินขนาดต่อคำขอ (${(lim / 1048576).toFixed(0)} MiB) — ส่ง AI ไม่ได้` };
-      const r = await readTry(model, f.name, bytes, await sha256(bytes), list.length); if(!r.ok) return r;
-      parts.push({ result:r.result, nPages:list.length, map:list.map(n => n + 1) });
-      // ใบรับรองที่ยังไม่จบ ณ หน้าสุดท้ายของ Batch → แนบหน้า Header ของใบนั้นใน Batch ถัดไป
-      const pg = (r.result.pages || []), last = pg.find(x => x.pg === list.length); hdr = null;
-      if(last && ['certificate', 'continuation'].includes(last.kind) && anR(last.reference_no)){ const h = pg.find(x => x.kind === 'certificate' && anR(x.reference_no) === anR(last.reference_no)); if(h && Number.isInteger(list[h.pg - 1])) hdr = list[h.pg - 1]; }
+    // local038: แต่ละ Batch = จำนวนหน้าต่อเนื่องมากที่สุดที่ไม่เกินขนาดต่อคำขอ (Binary Search) · local072: จำกัดจำนวนหน้าต่อ Batch · local085: ไม่เกิน SRV_PAGES หน้า
+    while(a < f.pages){ const pre = hdr != null && hdr < a ? [hdr] : [], mk = async e => { const l = pre.concat(range(a, e)); return { e, y:await cut(l) }; };
+      const capE = Math.min(f.pages - 1, a + (maxPg > 0 ? maxPg : SRV_PAGES - pre.length) - 1);
+      let t = await mk(capE), b = capE;
+      if(t.y.length > lim){ let lo = a, hi = capE - 1, best = null; while(lo <= hi){ const mid = (lo + hi) >> 1, x = await mk(mid); if(x.y.length <= lim){ best = x; lo = mid + 1; } else hi = mid - 1; } b = best ? best.e : a; }
+      const own = range(a, b); let r = await send(pre, own);
+      // local085: ชุดหน้าล้มเหลว → ลองใหม่เฉพาะหน้าของชุดนั้นทีละหน้า (ไม่อ่านหน้าที่สำเร็จแล้วซ้ำ) · หน้าที่ยังล้มเหลว = บันทึกเลขหน้า + สาเหตุ แล้วอ่านหน้าถัดไปต่อเพื่อรายงานครบ
+      if(!r.ok && STOP.includes(r.status)){ own.forEach(n => st.failed.set(n + 1, r.msg)); return { ok:false, msg:r.msg, status:r.status }; }
+      if(!r.ok && own.length > 1){ let h2 = hdr; for(const n of own){ const p2 = h2 != null && h2 < n ? [h2] : [], x = await send(p2, [n]);
+          if(x.ok){ if(x.hdr != null) h2 = x.hdr; } else { st.failed.set(n + 1, x.msg || 'อ่านไม่สำเร็จ'); renderFst(); if(STOP.includes(x.status)) return { ok:false, msg:x.msg, status:x.status }; } }
+        hdr = h2; }
+      else if(!r.ok){ st.failed.set(a + 1, r.msg || 'อ่านไม่สำเร็จ'); renderFst(); }
+      else hdr = r.hdr;
       a = b + 1; }
-    return { ok:true, result:C.mergeParts(parts), batches:parts.length };
+    if(st.failed.size){ const why = [...new Set(st.failed.values())]; return { ok:false, msg:`หน้า ${pgList(st.failed.keys())} จาก ${f.pages} หน้า อ่านไม่สำเร็จ (${why.slice(0, 3).join(' · ')})`, code:'pages' }; }
+    const merged = C.mergeParts(parts), miss = C.pagesMissing(merged, f.pages);
+    if(miss.length){ miss.forEach(n => st.failed.set(n, 'ไม่มีผลจำแนกหน้า')); return { ok:false, msg:`หน้า ${pgList(miss)} ไม่มีผลจำแนกหลังรวมทุกชุด — ไม่นำผลบางส่วนมาใช้`, code:'pages' }; }
+    return { ok:true, result:merged, batches:parts.length };
   }
-  // local072: ROOT CAUSE FORM E ไม่เข้าบางรายการ — PDF หลายหน้าที่ AI จำแนกหน้าไม่ครบ (Server ตอบ incomplete: "ไม่ได้จำแนกหน้า 2 · 3 · 4") ทั้ง Sonnet และ Opus
-  //   (ลองซ้ำด้วยไฟล์เดิมก็ได้ผลเดิม) → ทั้งไฟล์ไม่ถูกใช้ → AD–AG ของทุก ITEM ใน FORM นั้นว่าง
-  //   แก้: อ่านทั้งไฟล์ไม่ครบ → อ่านใหม่ทีละหน้า (แนบหน้า Header ของใบรับรองที่ต่อเนื่อง) ด้วยรุ่น AI เดิม แล้วรวมผลตาม Reference No. (mergeParts) · ทุก Batch ต้องอ่านครบจึงใช้ (ไม่ใช้ผลบางส่วน)
-  async function readFile(f, model){
+  // local072: อ่านทั้งไฟล์ไม่ครบ → อ่านใหม่ทีละหน้า (แนบหน้า Header ของใบรับรองที่ต่อเนื่อง) ด้วยรุ่น AI เดิม แล้วรวมผลตาม Reference No. (mergeParts) · ทุกหน้าต้องอ่านครบจึงใช้ (ไม่ใช้ผลบางส่วน)
+  // local085: ข้อความในไฟล์ผิดเพี้ยน → ส่งภาพของหน้า (visionPdf) · ไฟล์เกิน 100 หน้า = แบ่ง Batch (ไม่ตัดทิ้ง) · ตรวจหน้าที่ส่ง = หน้าที่ได้ผล (1..n ครบ) · สถานะรายไฟล์
+  async function readFile(f, model, quiet){   // quiet = Opus อ่านซ้ำไฟล์ที่ Sonnet อ่านสำเร็จแล้ว (ไม่ทับสถานะรายไฟล์)
+    const st = quiet ? newSt(f) : fst(f); if(st.state === 'fail') st.prev = { model:st.model, pages:[...st.failed.keys()], why:st.why };   // local085: เก็บผลครั้งก่อนที่ไม่สำเร็จ (แสดงเลขหน้า + สาเหตุ แม้ Opus อ่านสำเร็จภายหลัง)
+    st.model = model; st.done = new Set(); st.failed = new Map(); st.state = 'run'; st.why = ''; st.items = 0; st.certs = 0; renderFst();
+    const fin = r => { if(r.ok){ const miss = C.pagesMissing(r.result, f.pages);
+        if(miss.length){ miss.forEach(n => st.failed.set(n, 'ไม่มีผลจำแนกหน้า')); r = { ok:false, msg:`หน้า ${pgList(miss)} ไม่มีผลจำแนก — ไม่นำผลบางส่วนมาใช้`, code:'pages' }; }
+        else { for(let n = 1; n <= f.pages; n++) st.done.add(n); st.failed.clear(); const cs = r.result.certificates || []; st.certs = cs.length; st.items = cs.reduce((x, c) => x + ((c && c.items) || []).length, 0); st.state = 'ok'; } }
+      if(!r.ok){ st.state = 'fail'; st.why = r.msg || 'อ่านไม่สำเร็จ'; if(!st.failed.size) for(let n = 1; n <= f.pages; n++) if(!st.done.has(n)) st.failed.set(n, st.why); }
+      renderFst(); return r; };
+    let buf = f.buf, sha = f.sha;
+    if(f.junk && f.junk.length){ try{ const v = await visionPdf(f); buf = v.buf; sha = v.sha; st.vision = true; } catch(e){ return fin({ ok:false, msg:`ข้อความในไฟล์ผิดเพี้ยน (หน้า ${pgList(f.junk)}) และแปลงหน้าเป็นภาพไม่สำเร็จ: ${emsg(e)}` }); } }
     let r = null;
-    if(f.buf.length <= maxB()){ r = await readTry(model, f.name, f.buf, f.sha, f.pages); if(r.ok) return { ok:true, result:r.result }; if(r.status !== 413 && !(f.pages > 1 && ['incomplete', 'truncated', 'no_result'].includes(r.code))) return r; }
-    const per = !!(r && r.status !== 413 && f.pages > 1), b = await readBatches(f, model, MAX_BYTES, per ? 1 : 0);
-    if(b.ok){ f.batches = b.batches; if(per) f.perPage = true; return b; }
-    return per ? { ...b, msg:`อ่านทั้งไฟล์ไม่ครบ (${r.msg}) · อ่านทีละหน้าไม่สำเร็จ (${b.msg})` } : b;
+    if(f.pages <= SRV_PAGES && buf.length <= maxB()){ r = await readTry(model, f.name, buf, sha, f.pages); if(r.ok) return fin({ ok:true, result:r.result });
+      if(r.status !== 413 && !(f.pages > 1 && ['incomplete', 'truncated', 'no_result'].includes(r.code))) return fin(r); }
+    const per = !!(r && r.status !== 413 && f.pages > 1), b = await readBatches(f, buf, model, MAX_BYTES, per ? 1 : f.pages > SRV_PAGES ? BIG_BATCH : 0, st);
+    if(b.ok){ f.batches = b.batches; if(per) f.perPage = true; return fin(b); }
+    return fin(per ? { ...b, msg:`อ่านทั้งไฟล์ไม่ครบ (${r.msg}) · อ่านทีละหน้า: ${b.msg}` } : b);
   }
   /* ── local018: OPUS DOUBLE CHECK — FORM HEADER (Reference No. · Certification Date · Issued Country · Invoice No.) ──
      Opus 5.5 อ่าน 4 หัวข้อในคำขอเดียวต่อใบรับรอง อย่างอิสระ (ไม่ส่งผล Sonnet) จากภาพหน้าใบรับรอง: ครึ่งบน + ครึ่งล่าง + มุมขวาบนขยาย + หน้าต่อเนื่อง
@@ -12965,6 +13035,22 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   }
   async function pool(tasks, n){ let i = 0; const run = async () => { while(i < tasks.length){ const t = tasks[i++]; await t(); } }; await Promise.all(Array.from({ length:Math.min(n, tasks.length) }, run)); }
   const setProg = t => { D.prog = t; const el = $('dcProg'); if(el) el.textContent = t; };
+  // local085: ตารางสถานะ FORM PDF รายไฟล์ — หน้าทั้งหมด / อ่านแล้ว / ล้มเหลว (เลขหน้า + สาเหตุ) / ใบรับรอง / รายการ · "สำเร็จ" เฉพาะเมื่ออ่านครบทุกหน้าและไม่มีหน้าล้มเหลว
+  const stFail = (f, msg) => { const st = D.fst && D.fst.get(f.id); if(st && st.state !== 'ok'){ st.state = 'fail'; st.why = msg || 'อ่านไม่สำเร็จ'; renderFst(); } };
+  function stText(st){ const fl = st.failed && st.failed.size ? `หน้า ${pgList(st.failed.keys())}` : '';
+    if(st.state === 'wait') return ['รออ่าน', ''];
+    if(st.state === 'run') return [`กำลังอ่าน (${st.model === 'opus' ? 'Opus' : 'Sonnet'})`, 'run'];
+    const pv = st.prev ? ` · ครั้งก่อน ${st.prev.model === 'opus' ? 'Opus' : 'Sonnet'} ไม่สำเร็จ${st.prev.pages.length && st.prev.pages.length < st.pages ? ' หน้า ' + pgList(st.prev.pages) : ''} (${st.prev.why}) → อ่านใหม่ด้วย ${st.model === 'opus' ? 'Opus' : 'Sonnet'}` : '';
+    if(st.state === 'ok' && st.done.size === st.pages && !st.failed.size) return st.certs ? ['สำเร็จ' + pv, 'ok'] : ['ไม่ใช่ FORM — AI จำแนกจากเนื้อหาเอกสาร (ไม่มีหน้าใบรับรอง)' + pv, 'oth'];
+    return [`ไม่สำเร็จ${fl ? ' · ' + fl : ''} — ${st.why || 'อ่านไม่สำเร็จ'}`, 'bad']; }
+  function renderFst(){ const el = $('dcFormSt'); if(!el) return; const M = D.fst;
+    if(!M || !M.size){ el.style.display = 'none'; el.innerHTML = ''; return; }
+    const L = [...M.values()], sk = D.skipped || [], sum = k => L.reduce((a, s) => a + (typeof k === 'function' ? k(s) : s[k] || 0), 0);
+    const nOk = L.filter(s => stText(s)[1] === 'ok').length, nBad = L.filter(s => stText(s)[1] === 'bad').length;
+    el.style.display = ''; el.innerHTML = `<div class="dc-fs-h"><span class="dc-fs-t">FORM PDF · สถานะรายไฟล์</span><span class="dc-fs-n" id="dcFsN">${L.length} ไฟล์ · ${sum('pages')} หน้า · อ่านแล้ว ${sum(s => s.done.size)} หน้า · ล้มเหลว ${sum(s => s.failed.size)} หน้า · FORM ${sum('certs')} ใบ · ${sum('items')} รายการ${nBad ? ` · ไม่สำเร็จ ${nBad} ไฟล์` : ''}${sk.length ? ` · ไม่ส่ง AI ${sk.length} ไฟล์` : ''}${sum(s => (s.copies || []).length) ? ` · สำเนาซ้ำ ${sum(s => (s.copies || []).length)} ไฟล์ (ไม่อ่านซ้ำ)` : ''}</span></div>
+      <div class="dc-fs-w"><table class="dc-fst" id="dcFsT"><thead><tr><th>ไฟล์</th><th>หน้าทั้งหมด</th><th>อ่านแล้ว</th><th>ล้มเหลว</th><th>FORM</th><th>รายการ</th><th>สถานะ</th></tr></thead><tbody>${L.map(s => { const [t, c] = stText(s);
+        const cp = (s.copies || []).length ? ` · สำเนาซ้ำ ${s.copies.length} (SHA-256 เดียวกัน อ่านครั้งเดียว)` : '', tp = [s.path].concat((s.copies || []).map(x => x.path)).join('\n');
+        return `<tr class="${c}"><td class="nm" title="${esc(tp)}">${esc(s.name)}${cp ? `<i class="cp">${esc(cp)}</i>` : ''}</td><td class="num">${s.pages}</td><td class="num">${s.done.size}</td><td class="num">${s.failed.size}</td><td class="num">${s.state === 'ok' ? s.certs : '-'}</td><td class="num">${s.state === 'ok' ? s.items : '-'}</td><td class="st" title="${esc(t + (s.vision ? ' · อ่านจากภาพของหน้า (ข้อความในไฟล์ผิดเพี้ยน หน้า ' + pgList(s.junk) + ')' : ''))}">${esc(t)}${s.vision ? ' <i class="vis">อ่านจากภาพ</i>' : ''}</td></tr>`; }).join('')}${sk.map(x => `<tr class="skip"><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="st">ไม่ใช่ FORM (ชื่อไฟล์: ${esc(x.type)}) — ไม่ส่ง AI</td></tr>`).join('')}</tbody></table></div>`; }
 
   // หลักฐานย้อนหลัง (ไม่แสดงบนหน้าจอ): เก็บ 10 ครั้งล่าสุดใน Browser นี้ · เรียกดู/ดาวน์โหลดด้วย decaEvidence() ที่ Console
   const EV_KEY = 'deca_evidence_v1';
@@ -13032,15 +13118,16 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         else if(!pr || !pr.j || pr.j.success !== true || pr.j.ready !== true){ const m = 'ระบบ AI ไม่พร้อม — ยังไม่ได้ส่ง FORM ให้ AI (' + ((pr && pr.j && pr.j.msg) || (pr ? `HTTP ${pr.status}` : 'Probe ไม่ผ่าน')) + ')'; formErr.push(m); say('AI AUTO READ เริ่มงานไม่ได้: ' + m, 'err'); }
         else {
           if(Number(pr.j.max_bytes) > 0) srvMax = Number(pr.j.max_bytes);   // ขนาด PDF ต่อคำขอที่ Edge Function รับได้จริง
+          D.fst = new Map(); fs.forEach(f => fst(f)); renderFst();   // local085: สถานะรายไฟล์ของงานชุดนี้
           let done = 0; setProg(`AI อ่าน FORM 0/${fs.length} ไฟล์`);
           const got = live.got;
           const failS = [], viaOpus = new Set();
-          await pool(fs.map(f => async () => { let r; try{ r = await readFile(f, 'sonnet'); } catch(e){ r = { ok:false, msg:(e && e.message) || 'อ่าน PDF ไม่สำเร็จ' }; }
+          await pool(fs.map(f => async () => { let r; try{ r = await readFile(f, 'sonnet'); } catch(e){ r = { ok:false, msg:(e && e.message) || 'อ่าน PDF ไม่สำเร็จ' }; stFail(f, r.msg); }
             if(r.ok){ got.set(f.id, r.result); f.error = ''; } else failS.push({ f, msg:r.msg, status:r.status }); done++; setProg(`AI อ่าน FORM ${done}/${fs.length} ไฟล์`); }), CONCURRENCY);
           // Sonnet อ่านไม่ครบ (ลองซ้ำแล้ว) → Opus อ่านเฉพาะไฟล์ที่ผิด · Opus ยังไม่ครบ = UNVERIFIED (ไม่ใช้ผลบางส่วน)
           const retry = failS.filter(x => ![401, 402, 503].includes(x.status)); let k0 = 0;
           if(retry.length){ setProg(`Opus อ่านไฟล์ที่ Sonnet อ่านไม่ครบ 0/${retry.length}`);
-            await pool(retry.map(x => async () => { let r; try{ r = await readFile(x.f, 'opus'); } catch(e){ r = { ok:false, msg:(e && e.message) || 'อ่าน PDF ไม่สำเร็จ' }; }
+            await pool(retry.map(x => async () => { let r; try{ r = await readFile(x.f, 'opus'); } catch(e){ r = { ok:false, msg:(e && e.message) || 'อ่าน PDF ไม่สำเร็จ' }; stFail(x.f, r.msg); }
               if(r.ok){ got.set(x.f.id, r.result); viaOpus.add(x.f.id); } else formErr.push(`${x.f.name}: Sonnet ${x.msg} · Opus ${r.msg}`); k0++; setProg(`Opus อ่านไฟล์ที่ Sonnet อ่านไม่ครบ ${k0}/${retry.length}`); }), CONCURRENCY); }
           for(const x of failS) if(!retry.includes(x)) formErr.push(`${x.f.name}: ${x.msg}`);
           if(!alive()) return null;
@@ -13051,7 +13138,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
           const FM = C.process(C.readNetbay(X, nbF.buf, nbF.name), cipls, { formRes, statFile:live.statFile }).formMatch;   // ตรวจบนสำเนา NETBAY ใหม่ — ไม่ใช้ผลเก่าข้ามชุด
           const risky = fs.filter(f => { const ent = formRes.find(x => x.fid === f.id); return ent && ((FM && FM.risk.has(f.id)) || (ent.hdrLog || []).some(x => x.status !== 'ok')); });
           if(risky.length){ let k = 0; setProg(`Opus อ่าน PDF ทั้งไฟล์ 0/${risky.length} ไฟล์`);
-            await pool(risky.map(f => async () => { let r; try{ r = await readFile(f, 'opus'); } catch(e){ r = { ok:false, msg:(e && e.message) || 'ตรวจซ้ำไม่สำเร็จ' }; }
+            await pool(risky.map(f => async () => { let r; try{ r = await readFile(f, 'opus', true); } catch(e){ r = { ok:false, msg:(e && e.message) || 'ตรวจซ้ำไม่สำเร็จ' }; }
               const ent = formRes.find(x => x.fid === f.id);
               if(r.ok && ent){ ent.opusFull = r.result; ent.opus = true;
                 // Header ที่ Opus ตรวจไม่สำเร็จ / ไม่พบค่า → เทียบกับผล Opus อ่านทั้งไฟล์
@@ -13071,6 +13158,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         if(!(formRes && formRes.length) && live.got.size) formRes = fs.filter(f => live.got.has(f.id)).map(f => ({ fid:f.id, name:f.name, result:live.got.get(f.id), sonnet:live.got.get(f.id), hdrChk:new Map() })); }
       if(!alive()) return null;                                         // local036: ล้างไฟล์แนบระหว่าง AI อ่าน → เพิกเฉยผลของงานเดิม (ไม่จับคู่ / ไม่เชื่อม MASTER / ไม่แสดง)
       for(const f of fs) if(formRes && !formRes.some(x => x.fid === f.id) && !formErr.some(t => t.startsWith(f.name + ':'))) formErr.push(`${f.name}: AI อ่านไม่สำเร็จ`);
+      if(D.fst) for(const ent of (formRes || [])){ const st = D.fst.get(ent.fid), cs = (ent.result && ent.result.certificates) || []; if(st && st.state === 'ok'){ st.certs = cs.length; st.items = cs.reduce((x, c) => x + ((c && c.items) || []).length, 0); st.opus = !!ent.opus; } }   // local085: จำนวนรายการตามผลที่ใช้จริง
       // ตรวจจำนวน: ไฟล์ที่ Upload · ส่ง AI · หน้า · FORM · รายการ · Header ที่ยืนยันแล้ว
       D.counts = { upload:F.form.length, ready:fs.length, sent:fs.length, pages:fs.reduce((a, f) => a + (f.pages || 0), 0), readOk:(formRes || []).length,
         forms:(formRes || []).reduce((a, f) => a + ((f.result && f.result.certificates) || []).length, 0), items:(formRes || []).reduce((a, f) => a + ((f.result && f.result.certificates) || []).reduce((b, c) => b + (c.items || []).length, 0), 0),
@@ -13194,7 +13282,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     clearTimeout(tSched); D.gen++;
     const old = D.ac; if(old && D.busy && !old.signal.aborted){ old.abort(); D.stopP = new Promise(r => old._release = () => { D.stopP = null; if(D.ac === old) D.ac = null; r(); }); }   // ปล่อยเมื่องานเดิมหยุดจริง (finally ของงานเดิม)
     else if(!D.stopP) D.ac = null;
-    D.files = { netbay:[], cipl:[], form:[], stat:[] }; D.busy = false; D.mode = ''; D.again = false; D.prep = 0; D.last = null; D.live = null; D.prog = ''; D.counts = null;
+    D.files = { netbay:[], cipl:[], form:[], stat:[] }; D.busy = false; D.mode = ''; D.again = false; D.prep = 0; D.last = null; D.live = null; D.prog = ''; D.counts = null; D.fst = null; D.skipped = [];   // local085: ล้างสถานะรายไฟล์
     D.skipped = []; D.kf = ''; D.snapBusy = false; D.exported = null; D.sent = []; AIC.clear();
     try{ const tc = document.getElementById('toast'); if(tc) tc.innerHTML = ''; } catch(e){}   // ข้อความแจ้งผลของงานเดิมไม่ค้างบนจอ
     if(onView()) decaRenderView();                                    // สร้างช่อง Upload ใหม่ (ค่า File Input เดิมหาย · เลือกไฟล์เดิมซ้ำได้)
@@ -13260,6 +13348,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
           <div class="dc-qu-w2"><table class="dc-qut" id="dcQUT"><thead><tr><th>Item</th><th>INVOICE</th><th>TARIFF CODE</th><th>STAT</th><th>Qty (S)</th><th>Qty Unit เดิม</th><th>STAT UNIT (MASTER)</th><th>Qty Unit (T)</th><th>ที่มา</th></tr></thead>
           <tbody>${V.map(r => `<tr class="${r.ch ? 'ch' : ''}" data-i="${r.i}"><td>${esc(r.item)}</td><td>${esc(r.inv)}</td><td>${esc(r.hs)}</td><td>${esc(r.stat)}</td><td class="num">${esc(r.qty)}</td><td>${esc(r.from) || '<i>ว่าง</i>'}</td><td>${esc(r.unit) || '-'}</td><td class="t">${esc(r.to) || '<i>ว่าง</i>'}</td><td class="h">${esc(r.how)}</td></tr>`).join('')}</tbody></table></div>`;
         const cb = $('dcQUOnly'); if(cb) cb.onchange = () => { D.quOnly = cb.checked; render(); }; } }
+    renderFst();   // local085
     const pg = $('dcProg'); if(pg){ pg.textContent = D.busy ? D.prog : ''; pg.style.display = D.busy && D.prog ? '' : 'none'; }
     const sep = $('dcSep'); if(sep) sep.style.display = D.busy && D.prog ? '' : 'none';
   }
@@ -13274,6 +13363,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         <span class="ic">${b.ic}</span><span class="nm">${b.nm}</span><span class="cnt" id="dcCnt_${b.k}"></span><span class="hint" id="dcHint_${b.k}">ลากไฟล์มาวาง หรือคลิกเพื่อเลือก</span>
         <div class="dc-files" id="dcList_${b.k}"></div></label>`).join('')}</div>
       <div class="dc-actions"><button type="button" class="dc-btn dc-ai" id="dcRead" onclick="decaRead()">🤖 AI AUTO READ</button><button type="button" class="dc-btn dc-export" id="dcExport" onclick="decaExport()"><span>📥</span> EXPORT EXCEL</button><button type="button" class="dc-btn dc-clear" id="dcClear" onclick="decaClear()">🗑️ ล้างไฟล์แนบ</button><span class="dc-sep" id="dcSep" style="display:none"></span><span class="dc-prog" id="dcProg" style="display:none"></span></div>
+      <div class="dc-fs" id="dcFormSt" style="display:none"></div>
       <div class="dc-qu" id="dcQU" style="display:none"></div>
       <div class="dc-errbox" id="dcErr" style="display:none"></div>
     </div></div>`;
