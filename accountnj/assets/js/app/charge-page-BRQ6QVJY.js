@@ -2830,7 +2830,7 @@ function MV886(t, cx, key) {
       let rs = await tt("ยกเลิกการรวม INVOICE " + (inv.invoice_no || "") + " (" + D.job_count + " JOB) — ทุก JOB กลับเป็น “รอรวมวางบิล” (ต้องระบุเหตุผล)"); if (!rs) return;
       try { await RPC499("njacc_mrg886_dissolve", { p: { invoice_id: inv.id, reason: rs } }); y("ยกเลิกการรวมแล้ว — " + D.job_count + " JOB กลับเป็น “รอรวมวางบิล”", "ok"); EV888(); cx.refresh && cx.refresh(); } catch (e) { m(e); } }
   });
-  body.addEventListener("click", (ev) => { let b = ev.target.closest && ev.target.closest("[data-e972]"); if (!b || !D) return; ED972(body, D, b.dataset.e972, () => draw()); });   /* V.972 */
+  body.addEventListener("click", (ev) => { let b = ev.target.closest && ev.target.closest("[data-e972]"); if (!b || !D) return; ED972(body, D, b.dataset.e972, () => { draw(); cx && cx.refresh && cx.refresh(); }); });   /* V.972 · V.973 : อัปเดตตารางรายการให้ตรงกับหน้ารายละเอียด */
   RPC499("njacc_mrg886_get", { p: key }).then((d) => { if (!body.isConnected) return; if (!d) { body.innerHTML = '<div class="err886">ไม่พบข้อมูล INVOICE รวมนี้ (อาจถูกยกเลิกการรวมแล้ว)</div>'; return; } D = d; draw(); })
     .catch((e) => { body.isConnected && (body.innerHTML = `<div class="err886">${NR886(e) ? "ฐานข้อมูลยังไม่พร้อมสำหรับ INVOICE รวม (ต้องรัน RUN-887 ก่อน)" : "โหลดไม่สำเร็จ — " + n(String(e && e.message || e))}</div>`); });
 }
@@ -3093,6 +3093,22 @@ function TG888(t, on, cx) {   /* true = แท็บรวม INVOICE ทำง�
        เลข INVOICE, วันที่, ยอดเงิน, VAT, Grand Total และสถานะ POST
    ═══════════════════════════════════════════════════════════════════════════ */
 var N972 = null;
+function ST972T() {   /* V.973 : สีของแท็บใหม่ + ปุ่มแก้ไข — ต้องฉีดตั้งแต่ตอนวาดแถบแท็บ
+   สาเหตุเดิม : แถบแท็บใช้ตัวแปรสี --bg533/--b533/--fg533 ผูกกับ data-accq ของแต่ละแท็บ
+   (#acc499-tabs .rep-tab{background:var(--bg533)!important;color:var(--fg533)!important})
+   แท็บ mrg972 ยังไม่มีชุดตัวแปรนี้ ตัวอักษรและตัวเลขจึงไม่มีสี = เห็นเป็นแท็บเปล่า */
+  if (document.getElementById("st972t")) return;
+  let s = document.createElement("style"); s.id = "st972t";
+  s.textContent = '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"]{--bg533:#E0E7FF;--b533:#A5B4FC;--fg533:#3730A3;--on533:#4F46E5;background:#E0E7FF!important;border-color:#A5B4FC!important;color:#3730A3!important}'
+    + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"].active{background:#4F46E5!important;border-color:#4F46E5!important;color:#fff!important}'
+    + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"] .cj-n{background:#fff!important;border-color:#A5B4FC!important;color:#3730A3!important}'
+    + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"].active .cj-n{background:#fff!important;border-color:#fff!important;color:#4F46E5!important}'
+    /* ปุ่ม ✏️ แก้ไข ข้างหัวข้อในหน้าต่างรายละเอียด — ให้เห็นชัดทุกเส้นทางที่เปิดหน้าต่างนี้ */
+    + '.eb972{display:inline-flex!important;align-items:center;gap:4px;height:24px;min-height:0!important;padding:0 10px!important;margin-left:8px;border-radius:999px!important;border:1px solid #2563EB!important;background:#EFF6FF!important;color:#1D4ED8!important;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;vertical-align:middle}'
+    + '.eb972:hover{background:#DBEAFE!important}'
+    + '.rev972{display:inline-block;padding:1px 7px;border-radius:999px;background:#fef9c3;color:#854d0e;font-size:11px;font-weight:700;margin-left:6px;vertical-align:middle}';
+  document.head.appendChild(s);
+}
 function ST972() {
   if (document.getElementById("mg972-css")) return;
   let s = document.createElement("style"); s.id = "mg972-css";
@@ -3115,7 +3131,8 @@ function ST972() {
 }
 function TX972(k, o, e) {   /* ปุ่มแท็บใหม่ — เฉพาะ ACCOUNTING → SERVICE */
   if (o !== "accounting" || e !== "SERVICE") return "";
-  return `<button type="button" class="rep-tab tab972${k === "mrg972" ? " active" : ""}" data-accq="mrg972" title="INVOICE รวมที่ POST แล้วจริง และยังไม่ยกเลิกการรวม — นับเป็นใบ ไม่นับ JOB ซ้ำ">\u{1F9FE} รวม INVOICE POST แล้ว<span class="cj-n" id="acc499-n-mrg972">${N972 == null ? "" : Number(N972).toLocaleString("th-TH")}</span></button>`;
+  ST972T();   /* V.973 : ฉีดสีของแท็บก่อนคืน HTML */
+  return `<button type="button" class="rep-tab tab972${k === "mrg972" ? " active" : ""}" data-accq="mrg972" title="INVOICE รวมที่ POST แล้วจริง และยังไม่ยกเลิกการรวม — นับเป็นใบ ไม่นับ JOB ซ้ำ">\u{1F9FE} รวม INVOICE POST แล้ว<span class="cj-n" id="acc499-n-mrg972">${N972 == null ? "\u2026" : Number(N972).toLocaleString("th-TH")}</span></button>`;
 }
 function CN972(t, group) {   /* จำนวนจริงบนแท็บ (จากฐานข้อมูล · ไม่ Hardcode) */
   RPC499("njacc_mrg972_list", { p: { company_group: group, page: 1, size: 1 } })
@@ -3238,6 +3255,7 @@ async function XL972(btn, cx, S) {   /* EXPORT EXCEL ตามตัวกรอ
   } catch (e) { m(e); } finally { btn.disabled = !1; btn.textContent = t0; }
 }
 function EB972(d, field) {   /* ป้าย REV. + ปุ่มแก้ไข ข้างหัวข้อในหน้าต่างรายละเอียด */
+  ST972T();   /* V.973 : ให้ปุ่มมีสีและขนาดที่เห็นชัด ไม่ว่าจะเปิดหน้าต่างนี้มาจากแท็บไหน */
   let ov = field === "company" ? d.ovr_company_name : d.ovr_customer_name, rev = Number(d.ovr_rev || 0);
   let src = field === "company" ? d.company_name_src : d.customer_name_src;
   return (ov ? ` <span class="rev972" title="ชื่อเดิม : ${n(src || "-")}">แก้ไขแล้ว · REV. ${rev}</span>` : "")
