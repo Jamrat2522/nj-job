@@ -1,4 +1,4 @@
-import{m as Q}from"./chunk-SGWIBJH6.js";import{e as X}from"./chunk-NQOCXXA2.js";import{a as TT}from"./chunk-OFOOXWUM.js";import{a as MO,b as MC,d as CF}from"./chunk-LNP7HEMP.js";import{a as BZ}from"./chunk-EVZDPOX3.js";import{e as ONE}from"./chunk-OPGKUGLK.js";
+import{m as Q,c as U963,d as K963,l as SB963}from"./chunk-SGWIBJH6.js";   /* V.963 : URL / anon key / client สำหรับเรียก Edge Function เดิม */import{e as X}from"./chunk-NQOCXXA2.js";import{a as TT}from"./chunk-OFOOXWUM.js";import{a as MO,b as MC,d as CF}from"./chunk-LNP7HEMP.js";import{a as BZ}from"./chunk-EVZDPOX3.js";import{e as ONE}from"./chunk-OPGKUGLK.js";
 /* V.497-498 \u00B7 \u0E08\u0E31\u0E14\u0E01\u0E32\u0E23\u0E41\u0E1C\u0E19\u0E01 (\u0E40\u0E1F\u0E2A 1 + \u0E40\u0E1F\u0E2A 2 : \u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A\u0E43\u0E0A\u0E49 "\u0E14\u0E39" + \u0E02\u0E2D\u0E1A\u0E40\u0E02\u0E15\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25 JOB \u00B7 \u0E2B\u0E31\u0E27\u0E2B\u0E19\u0E49\u0E32 2 \u0E42\u0E2B\u0E21\u0E14) : \u0E41\u0E1C\u0E19\u0E01 \u00B7 \u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01/\u0E22\u0E49\u0E32\u0E22\u0E41\u0E1C\u0E19\u0E01 \u00B7 ADMIN \u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25 \u00B7 \u0E2B\u0E31\u0E27\u0E2B\u0E19\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01 + \u0E40\u0E21\u0E19\u0E39\u0E17\u0E35\u0E48\u0E21\u0E2D\u0E07\u0E40\u0E2B\u0E47\u0E19 \u00B7 \u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E41\u0E1C\u0E19\u0E01/\u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E04\u0E19 (\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01-\u0E41\u0E2A\u0E14\u0E07\u0E1C\u0E25 \u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A\u0E43\u0E0A\u0E49) \u00B7 \u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34
    \u0E43\u0E0A\u0E49\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49\u0E40\u0E14\u0E34\u0E21 (njacc_profiles.id) \u00B7 \u0E44\u0E21\u0E48\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49 \u00B7 \u0E44\u0E21\u0E48\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19 Role / LOGIN / Password \u00B7 \u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E15\u0E23\u0E27\u0E08\u0E0B\u0E49\u0E33\u0E1D\u0E31\u0E48\u0E07 Server \u0E17\u0E38\u0E01 RPC */
 var MODS=["DOCUMENT","ACCOUNTING","FINANCE","JOB_CONTROL","REPORT","QUOTATION","SYSTEM"];
@@ -260,13 +260,155 @@ async function render(root,args){css();args=args||{};var S={ov:null,users:[],q:"
     var a=e.target.closest("[data-mv]"),b=e.target.closest("[data-rm]");if(a)moveDlg(D.members.filter(function(m){return m.id===a.dataset.mv})[0]);if(b)remove(D.members.filter(function(m){return m.id===b.dataset.rm})[0])};
    R()}
   /* V.532 \u0E2B\u0E19\u0E49\u0E32\u0E15\u0E48\u0E32\u0E07 \uFF0B \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01 : \u0E40\u0E25\u0E37\u0E2D\u0E01\u0E2B\u0E25\u0E32\u0E22\u0E04\u0E19 (Checkbox) \u00B7 \u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E43\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E48\u0E32\u0E07 \u00B7 \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E41\u0E25\u0E49\u0E27\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E48\u0E32\u0E07\u0E44\u0E21\u0E48\u0E1B\u0E34\u0E14\u0E40\u0E2D\u0E07 \u00B7 njacc_dept_add_members \u0E40\u0E14\u0E34\u0E21 */
+/* ═══ V.963 · SYSTEM → ผู้ใช้งาน → เพิ่มสมาชิก : ปุ่ม "สร้างผู้ใช้ใหม่" ในหน้าต่างเดิม
+   สาเหตุเดิม : หน้าต่าง "เพิ่มสมาชิก" เลือกได้เฉพาะโปรไฟล์ที่มีอยู่แล้ว ไม่มีทางสร้างพนักงานใหม่
+   (ไม่ใช่เรื่องสิทธิ์ — njacc_dept_users() คืนผู้ใช้ทุกคนให้ SUPER_ADMIN และ njacc_dept_add_members รองรับย้ายแผนกอยู่แล้ว)
+   รอบนี้ต่อ UI เข้ากับกลไกสร้างบัญชีเดิมทั้งหมด ไม่สร้างกลไกใหม่ ไม่แตะ Login / Auth / สิทธิ์ / ฐานข้อมูล :
+     สร้างบัญชี = Edge Function njacc-admin-user (Service Role Key อยู่ฝั่งเซิร์ฟเวอร์ · มี rollback ในตัวเมื่อล้มเหลว)
+     ชื่อเล่น + แผนก = njacc_user_set_profile_extra เดิม · รหัสผ่านเริ่มต้น = action SET_PASSWORD เดิม (ไม่เก็บ Plain Text)
+   ระบบนี้ล็อกอินด้วย LOGIN/Username (auth_identity ที่ระบบสร้างเอง) ไม่ได้ใช้อีเมลจริง จึงไม่มีช่อง Email ═══ */
+var RL963 = [["USER", "USER"], ["ACCOUNT", "ACCOUNT"], ["ADMIN", "ADMIN"]];   /* ไม่มี SUPER_ADMIN ให้เลือก */
+var EM963 = {
+  FORBIDDEN: "เฉพาะ SUPER_ADMIN เท่านั้นที่สร้างผู้ใช้ได้",
+  UNAUTHORIZED: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่",
+  LOGIN_EXISTS: "LOGIN / Username นี้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น",
+  EMPLOYEE_CODE_EXISTS: "รหัสพนักงานนี้ถูกใช้แล้ว",
+  DUPLICATE_REQUEST: "คำขอนี้ถูกส่งไปแล้ว — กรุณาลองใหม่อีกครั้ง",
+  BAD_REQUEST_ID: "คำขอไม่ถูกต้อง กรุณาลองใหม่",
+  BAD_ROLE: "บทบาทผู้ใช้งานไม่ถูกต้อง",
+  MISSING_FIELDS: "กรอกชื่อ-นามสกุล และ LOGIN / Username ให้ครบ",
+  NO_PROFILE: "ไม่พบโปรไฟล์ผู้ดูแลที่เรียกใช้งาน",
+  AUTH_IDENTITY_CONFLICT: "บัญชีเข้าใช้งานนี้ถูกใช้กับผู้ใช้รายอื่นแล้ว — ให้ผู้ดูแลตรวจสอบก่อน",
+  AUTH_IDENTITY_AMBIGUOUS: "พบบัญชีเข้าใช้งานซ้ำในระบบ — ให้ผู้ดูแลตรวจสอบก่อน",
+  LINK_FAILED: "เชื่อมบัญชีไม่สำเร็จ ระบบยกเลิกรายการให้แล้ว — ลองใหม่ได้",
+  LINK_FAILED_CLEANUP_PENDING: "เชื่อมบัญชีไม่สำเร็จ และยังล้างข้อมูลไม่ครบ — แจ้งผู้ดูแลระบบ",
+  CREATE_AUTH_USER_FAILED: "สร้างบัญชีเข้าใช้งานไม่สำเร็จ — ลองใหม่ได้",
+  AUTH_SERVICE_UNAVAILABLE: "ระบบบัญชีไม่ตอบสนอง — ลองใหม่อีกครั้ง",
+  CREATE_PROFILE_FAILED: "สร้างผู้ใช้ไม่สำเร็จ กรุณาลองใหม่",
+  SERVER_NOT_CONFIGURED: "Edge Function ยังตั้งค่าไม่ครบ — แจ้งผู้ดูแลระบบ",
+  PASSWORD_REJECTED: "Supabase ไม่รับรหัสผ่านนี้ (สั้นเกินไปหรือไม่ปลอดภัยพอ)",
+  PASSWORD_REQUIRED: "กรุณากรอกรหัสผ่านเริ่มต้น",
+  TARGET_NOT_PROVISIONED: "บัญชีเข้าใช้งานยังไม่พร้อม — ลองตั้งรหัสผ่านอีกครั้ง"
+};
+function RQ963() {
+  try { if (crypto && crypto.randomUUID) return "dp963-" + crypto.randomUUID().replace(/-/g, "").slice(0, 24); } catch (e) {}
+  return "dp963-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+async function EF963(body) {
+  /* เรียก Edge Function เดิมด้วย JWT ของผู้ใช้ปัจจุบัน — ไม่มี Service Role Key ฝั่งหน้าเว็บ */
+  var ses = null;
+  try { ses = (await SB963().auth.getSession()).data; } catch (e) { ses = null; }
+  var tk = ses && ses.session && ses.session.access_token;
+  if (!tk) throw new Error(EM963.UNAUTHORIZED);
+  var res;
+  try {
+    res = await fetch(U963 + "/functions/v1/njacc-admin-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: K963, Authorization: "Bearer " + tk },
+      body: JSON.stringify(body)
+    });
+  } catch (e) { throw new Error("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ระบบไม่ได้สร้างผู้ใช้"); }
+  var out = null; try { out = await res.json(); } catch (e) { out = null; }
+  if (res.status === 404) throw new Error("ยังไม่ได้ติดตั้ง Edge Function njacc-admin-user");
+  return { ok: res.ok, body: out };
+}
+async function NC963(p) {
+  var r = await EF963({ full_name: p.full_name, department: p.department, login_name: p.login_name,
+                        internal_username: null, role: p.role, active: p.active, request_id: RQ963() });
+  var b = r.body || {};
+  if (!r.ok || !(b.status === "CREATED" || b.status === "ALREADY_CREATED")) {
+    throw new Error(EM963[b.error] || EM963.CREATE_PROFILE_FAILED);
+  }
+  return b;
+}
+async function PW963(profileId, pw) {
+  var r = await EF963({ action: "SET_PASSWORD", profile_id: profileId, new_password: pw });
+  var b = r.body || {};
+  if (!r.ok || b.status !== "PASSWORD_UPDATED") {
+    throw new Error((EM963[b.error] || "ตั้งรหัสผ่านไม่สำเร็จ") + (b.message ? " — " + b.message : ""));
+  }
+  return b;
+}
+function ST963() {
+  try {
+    if (document.getElementById("st963-css")) return;
+    var e = document.createElement("style"); e.id = "st963-css";
+    e.textContent = ".dp-frm963{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}"
+      + ".dp-frm963 label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:#475569;min-width:0}"
+      + ".dp-frm963 .inp{width:100%;box-sizing:border-box}"
+      + ".dp-frm963 .inp:disabled{background:#F1F5F9;color:#64748B}"
+      + ".dp-frm963 label>span{display:block;line-height:1.3}.rq963{color:#DC2626;font-style:normal}"
+      + "@media(max-width:640px){.dp-frm963{grid-template-columns:1fr}}";
+    document.head.appendChild(e);
+  } catch (x) {}
+}
+function FM963(b, f, d, did, refresh, relist) {
+  ST963();
+  /* ฟอร์มสร้างพนักงานใหม่ — แสดงในหน้าต่าง "เพิ่มสมาชิก" เดิม · แผนกล็อกเป็นแผนกที่กำลังเปิดอยู่ */
+  var ob = b.innerHTML, of = f.innerHTML;
+  var E = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  b.innerHTML = '<div id="nu-msg"></div>'
+    + '<div class="dp-note" style="margin:0 0 10px">สร้างบัญชีพนักงานใหม่ แล้วเพิ่มเข้าแผนก <b>' + E(d.name) + '</b> ให้อัตโนมัติ<br>'
+    + '<span class="dp-mute">ระบบนี้เข้าสู่ระบบด้วย LOGIN / Username (ไม่ใช้อีเมล) · รหัสผ่านถูกส่งให้ระบบบัญชีโดยตรง ไม่ถูกเก็บไว้ในฐานข้อมูล</span></div>'
+    + '<div class="dp-frm963">'
+    + '<label><span>ชื่อ-นามสกุล <i class="rq963">*</i></span><input class="inp" id="nu-name" autocomplete="off" maxlength="120"></label>'
+    + '<label><span>ชื่อเล่น</span><input class="inp" id="nu-nick" autocomplete="off" maxlength="60"></label>'
+    + '<label><span>LOGIN / Username <i class="rq963">*</i></span><input class="inp" id="nu-login" autocomplete="off" maxlength="60"></label>'
+    + '<label><span>แผนก</span><input class="inp" id="nu-dept" value="' + E(d.name) + '" disabled></label>'
+    + '<label><span>รหัสผ่านเริ่มต้น <i class="rq963">*</i></span><input class="inp" id="nu-pw" type="password" autocomplete="new-password"></label>'
+    + '<label><span>ยืนยันรหัสผ่าน <i class="rq963">*</i></span><input class="inp" id="nu-pw2" type="password" autocomplete="new-password"></label>'
+    + '<label><span>บทบาทผู้ใช้งาน</span><select class="inp" id="nu-role">' + RL963.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select></label>"
+    + '<label><span>สถานะ</span><select class="inp" id="nu-active"><option value="true">ACTIVE</option><option value="false">INACTIVE</option></select></label>'
+    + "</div>";
+  f.innerHTML = '<div class="mf-left"><button type="button" class="btn btn-o" id="nu-back">← กลับไปเลือกรายชื่อเดิม</button></div>'
+    + '<div class="mf-right"><button type="button" class="btn btn-o" data-close>ปิด</button>'
+    + '<button type="button" class="btn dp-bp" id="nu-save">✔ สร้างผู้ใช้และเพิ่มเข้าแผนก</button></div>';
+  var note = function (k, h) { b.querySelector("#nu-msg").innerHTML = '<div class="dp-note ' + k + '" style="margin:0 0 10px">' + h + "</div>"; };
+  var back = function () { b.innerHTML = ob; f.innerHTML = of; relist(!0); };
+  f.querySelector("#nu-back").onclick = back;
+  f.querySelector("#nu-save").onclick = async function (ev) {
+    var nm = b.querySelector("#nu-name").value.trim(), lg = b.querySelector("#nu-login").value.trim();
+    var nk = b.querySelector("#nu-nick").value.trim();
+    var p1 = b.querySelector("#nu-pw").value, p2 = b.querySelector("#nu-pw2").value;
+    var rl = b.querySelector("#nu-role").value, ac = b.querySelector("#nu-active").value === "true";
+    if (!nm || !lg) { note("d", "กรอกชื่อ-นามสกุล และ LOGIN / Username ให้ครบ"); return; }
+    if (!p1 || !p2) { note("d", "กรอกรหัสผ่านเริ่มต้นและยืนยันรหัสผ่าน (ถ้าไม่ตั้ง พนักงานจะยังเข้าสู่ระบบไม่ได้)"); return; }
+    if (p1 !== p2) { note("d", "รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน"); return; }
+    if (RL963.every(function (x) { return x[0] !== rl; })) { note("d", "บทบาทผู้ใช้งานไม่ถูกต้อง"); return; }
+    BZ(ev.target, !0);
+    var step = "สร้างบัญชี";
+    try {
+      var r = await NC963({ full_name: nm, department: d.name, login_name: lg, role: rl, active: ac });
+      if (r.status === "ALREADY_CREATED") { BZ(ev.target, !1); note("w", "ผู้ใช้นี้ถูกสร้างไว้แล้วจากคำขอเดียวกัน — ไม่ได้สร้างซ้ำ"); await refresh(); return; }
+      step = "ค้นหาโปรไฟล์ที่เพิ่งสร้าง";
+      var lst = await rpc("njacc_admin_list_users");
+      var np = (lst || []).filter(function (x) { return x && x.login_name === lg; })[0];
+      if (!np) throw new Error("สร้างบัญชีแล้ว แต่ยังไม่พบโปรไฟล์ — กดรีเฟรชแล้วตรวจสอบอีกครั้ง");
+      step = "บันทึกชื่อเล่นและแผนก";
+      await rpc("njacc_user_set_profile_extra", { p: { id: np.id, nickname: nk, department_id: did } });
+      step = "ตั้งรหัสผ่านเริ่มต้น";
+      await PW963(np.id, p1);
+      b.querySelector("#nu-pw").value = ""; b.querySelector("#nu-pw2").value = "";
+      BZ(ev.target, !1);
+      TT("สร้างผู้ใช้ " + nm + " และเพิ่มเข้าแผนก " + d.name + " แล้ว", "ok");
+      await refresh();
+      back();
+      b.querySelector("#ad-msg").innerHTML = '<div class="dp-note g">✅ สร้างผู้ใช้ <b>' + E(nm) + "</b> (LOGIN : " + E(lg) + ") และเพิ่มเข้าแผนก " + E(d.name)
+        + " แล้ว · " + new Date().toLocaleTimeString("th-TH") + "</div>";
+    } catch (e) {
+      BZ(ev.target, !1);
+      note("d", "[" + E(step) + "] " + E(e && e.message ? e.message : "สร้างผู้ใช้ไม่สำเร็จ"));
+    }
+  };
+}
   function addDlg532(){var d=S.det.dept,did=d.id,sel=new Set(),lq="",onlyAct=!0,armed=!1;
    var b=document.createElement("div");b.className="dp497 dp532 dp-ad532";
    b.innerHTML='<div id="ad-msg"></div><div class="dp-sx532"><input class="inp" id="ad-q" type="search" autocomplete="off" placeholder="\u{1F50D} \u0E04\u0E49\u0E19\u0E2B\u0E32\u0E0A\u0E37\u0E48\u0E2D / \u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E25\u0E48\u0E19 / LOGIN / Internal Username / \u0E41\u0E1C\u0E19\u0E01"><label class="jm-cb"><input type="checkbox" id="ad-act" checked><span>\u0E40\u0E09\u0E1E\u0E32\u0E30 ACTIVE</span></label><label class="jm-cb"><input type="checkbox" id="ad-all"><span>\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14\u0E17\u0E35\u0E48\u0E41\u0E2A\u0E14\u0E07</span></label><span class="dp-cnt" id="ad-c"></span></div><div class="dp-list dp-al532" id="ad-l"></div><div id="ad-cf"></div>';
    var f=document.createElement("div");f.style.display="contents";
-   f.innerHTML='<div class="mf-left"><span class="dp-mute">\u0E04\u0E19\u0E17\u0E35\u0E48\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01\u0E2D\u0E22\u0E39\u0E48\u0E41\u0E25\u0E49\u0E27\u0E08\u0E30\u0E16\u0E39\u0E01\u0E22\u0E49\u0E32\u0E22\u0E21\u0E32\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49 (\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01\u0E2B\u0E25\u0E31\u0E01\u0E44\u0E14\u0E49 1 \u0E41\u0E1C\u0E19\u0E01)</span></div><div class="mf-right"><button type="button" class="btn btn-o" data-close>\u0E1B\u0E34\u0E14</button><button type="button" class="btn dp-bp" id="ad-go" disabled>\u279C \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E40\u0E02\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01 (<b id="ad-n">0</b>)</button></div>';
+   f.innerHTML='<div class="mf-left">'+(sup()?'<button type="button" class="btn btn-o" id="ad-new">\uFF0B \u0E2A\u0E23\u0E49\u0E32\u0E07\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49\u0E43\u0E2B\u0E21\u0E48</button> ':'')+'<span class="dp-mute">\u0E04\u0E19\u0E17\u0E35\u0E48\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01\u0E2D\u0E22\u0E39\u0E48\u0E41\u0E25\u0E49\u0E27\u0E08\u0E30\u0E16\u0E39\u0E01\u0E22\u0E49\u0E32\u0E22\u0E21\u0E32\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49 (\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01\u0E2B\u0E25\u0E31\u0E01\u0E44\u0E14\u0E49 1 \u0E41\u0E1C\u0E19\u0E01)</span></div><div class="mf-right"><button type="button" class="btn btn-o" data-close>\u0E1B\u0E34\u0E14</button><button type="button" class="btn dp-bp" id="ad-go" disabled>\u279C \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E40\u0E02\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01 (<b id="ad-n">0</b>)</button></div>';
    MO({title:"\uFF0B \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E40\u0E02\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01 "+d.name,body:b,footer:f,large:!0});
    var go=f.querySelector("#ad-go");
+   var nb963=f.querySelector("#ad-new");if(nb963)nb963.onclick=function(){FM963(b,f,d,did,refresh,function(){L()})};   /* V.963 */
    function mids(){return new Set(((S.det&&S.det.dept&&S.det.dept.id===did?S.det.members:[])||[]).map(function(m){return m.id}))}
    function cand(){var q=B(lq),M=mids();return S.users.filter(function(u){if(M.has(u.id))return!1;if(onlyAct&&!u.active)return!1;if(!q)return!0;return[u.full_name,u.nickname,u.login_name,u.internal_username,u.department_name,u.department].some(function(x){return B(x).indexOf(q)>=0})})}
    function disarm(){armed=!1;b.querySelector("#ad-cf").innerHTML="";go.innerHTML='\u279C \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E40\u0E02\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01 (<b id="ad-n">'+sel.size+'</b>)'}

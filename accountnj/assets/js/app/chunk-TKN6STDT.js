@@ -200,7 +200,7 @@ var re={general:GN647,maersk:Yt};function be(s){let p=s.getBoundingClientRect(),
           <div class="bpd-cust-pop" id="bpd-comp-pop" hidden></div>
         </div>
         <span class="bpd-cust-cnt" id="bpd-comp-cnt"></span>
-        <label class="bpd-cust-lb" for="bpd-uq">USER</label><div class="bpd-cust-box"><input class="inp" id="bpd-uq" list="bpd-ul" autocomplete="off" placeholder="\u{1F50E} \u0E04\u0E49\u0E19\u0E2B\u0E32 / \u0E40\u0E25\u0E37\u0E2D\u0E01 USER" title="\u0E04\u0E49\u0E19\u0E2B\u0E32\u0E0A\u0E37\u0E48\u0E2D / \u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E25\u0E48\u0E19 USER \u0E1C\u0E39\u0E49\u0E40\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19 \u00B7 \u0E40\u0E27\u0E49\u0E19\u0E27\u0E48\u0E32\u0E07 = \u0E17\u0E38\u0E01 USER"><datalist id="bpd-ul"></datalist></div>
+        <label class="bpd-cust-lb" for="bpd-uq">USER</label><div class="bpd-cust-box"><input class="inp" id="bpd-uq" list="bpd-ul" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="bpd-upop964" placeholder="\u{1F50E} \u0E04\u0E49\u0E19\u0E2B\u0E32 / \u0E40\u0E25\u0E37\u0E2D\u0E01 USER" title="\u0E04\u0E49\u0E19\u0E2B\u0E32\u0E0A\u0E37\u0E48\u0E2D / \u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E25\u0E48\u0E19 USER \u0E1C\u0E39\u0E49\u0E40\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19 \u00B7 \u0E40\u0E27\u0E49\u0E19\u0E27\u0E48\u0E32\u0E07 = \u0E17\u0E38\u0E01 USER"><button type="button" class="bpd-cust-caret" id="bpd-utg964" aria-label="\u0E40\u0E1B\u0E34\u0E14\u0E23\u0E32\u0E22\u0E0A\u0E37\u0E48\u0E2D USER \u0E1C\u0E39\u0E49 POST INVOICE">\u25BC</button><div class="bpd-cust-pop bpd-upop964" id="bpd-upop964" hidden></div><datalist id="bpd-ul"></datalist></div>
         
         
         
@@ -526,11 +526,15 @@ function UL514(H, args) {
   H.__users514 = [];
   /* V.638 : รายชื่อ = แผนก ACCOUNTING (สมาชิก + หัวหน้า + ADMIN ที่ดูแลแผนก) · ยังไม่รัน RUN-638 = ใช้แหล่งเดิม */
   H.__src638 = "old";
-  RPC507("njacc_acc_dept_user_list", { p: {} }).then((r) => Array.isArray(r) ? (H.__src638 = "acc", { filter_options: { users: r } }) : Promise.reject(r)).catch(() => RPC507("njacc_charge_page_bundle", { p: Object.assign(args(), { page: 1, size: 1, with_kpi: !1, with_options: !0 }) })).then((r) => {
+  /* V.964 (RUN-964) : รายชื่อ = ผู้ POST INVOICE จริง (njacc_invoices.posted_by · POSTED + มีเลขจริง)
+     ยังไม่รัน RUN-964 = ถอยไปใช้รายชื่อแผนก ACCOUNTING เดิม แล้วรายชื่อผู้เปิดงานเดิมตามลำดับ */
+  RPC507("njacc_bpd964_posters", { p: {} }).then((r) => Array.isArray(r) ? (H.__src638 = "acc", H.__p964 = !0, { filter_options: { users: r } }) : Promise.reject(r))
+    .catch(() => RPC507("njacc_acc_dept_user_list", { p: {} }).then((r) => Array.isArray(r) ? (H.__src638 = "acc", { filter_options: { users: r } }) : Promise.reject(r))).catch(() => RPC507("njacc_charge_page_bundle", { p: Object.assign(args(), { page: 1, size: 1, with_kpi: !1, with_options: !0 }) })).then((r) => {
     let u = (r && r.filter_options && r.filter_options.users) || [], seen = new Set();
     u = u.filter((x) => x && x.id && !seen.has(x.id) && seen.add(x.id));
     H.__users514 = u;
     dl.innerHTML = u.map((x) => `<option value="${n(x.name || "")}">${n(x.nickname || UN514(x.name))}</option>`).join("");
+    UP964(H, !1);   /* V.964 */
   }).catch(() => {});
 }
 function US514(H) {
@@ -543,9 +547,73 @@ function US514(H) {
   return m ? m.id : "00000000-0000-0000-0000-000000000000";
 }
 function UR514(H) { let el = H.querySelector("#bpd-uq"); el && (el.value = ""); }
+/* ═══ V.964 (RUN-964) · BILLING PDF ตัวกรอง USER : ปุ่มวงกลมเลือกทีละคน
+   รายชื่อ = ผู้ POST INVOICE จริงจาก njacc_bpd964_posters (posted_by · POSTED · มีเลข INVOICE จริง)
+   เลือกได้ครั้งละ 1 คน · ค่าเริ่มต้น "ทั้งหมด" · คงช่องค้นหาเดิม · การกรองใช้ acc_user = i.posted_by ของเดิม
+   ไม่แตะ BILLING PDF / POST BILLING / EXCEL SOA และไม่แก้ข้อมูล INVOICE ใด ═══ */
+function SU964() {
+  try {
+    if (document.getElementById("bpd964-css")) return;
+    let st = document.createElement("style"); st.id = "bpd964-css";
+    st.textContent = ".bpd-upop964{max-height:320px;overflow:auto;min-width:260px;padding:4px}"
+      + ".bpd-u964{display:flex;align-items:flex-start;gap:9px;padding:7px 10px;border-radius:7px;cursor:pointer;line-height:1.3}"
+      + ".bpd-u964:hover{background:#F1F5F9}.bpd-u964 input{margin:2px 0 0;width:15px;height:15px;flex:0 0 auto;cursor:pointer}"
+      + ".bpd-u964 b{font-weight:600;font-size:12.5px;color:#0F172A}.bpd-u964 small{display:block;color:#64748B;font-size:11.5px}"
+      + ".bpd-u964.on{background:#EFF6FF}.bpd-u964.on b{color:#1D4ED8}"
+      + ".bpd-u964-em{padding:10px;color:#94A3B8;font-size:12px}";
+    document.head.appendChild(st);
+  } catch (e) {}
+}
+function UK964(x) { return [x && x.name, x && x.nickname, UN514(x && x.name)].filter(Boolean).map((y) => String(y).toLowerCase()); }
+function UP964(H, useQ) {
+  /* วาดรายการวงกลม · useQ = กรองตามคำค้นที่พิมพ์ (กดปุ่ม \u25BC = แสดงรายชื่อเต็มเสมอ จึงเลือกคนใหม่ได้ทันที) */
+  SU964();
+  let pop = H.querySelector("#bpd-upop964"), el = H.querySelector("#bpd-uq");
+  if (!pop) return;
+  let u = H.__users514 || [], q = useQ && el ? el.value.trim().toLowerCase() : "";
+  let cur = US514(H), sel = cur && cur !== "00000000-0000-0000-0000-000000000000" ? String(cur) : "";
+  let hit = q ? u.filter((x) => UK964(x).some((k) => k.indexOf(q) >= 0)) : u;
+  let row = (id, nm, sub, on) => '<label class="bpd-u964' + (on ? " on" : "") + '">'
+    + '<input type="radio" name="bpd-u964" value="' + n(id) + '"' + (on ? " checked" : "") + ">"
+    + "<span><b>" + n(nm) + "</b>" + (sub ? "<small>" + n(sub) + "</small>" : "") + "</span></label>";
+  pop.innerHTML = row("", "ทั้งหมด", "ไม่กรองตาม USER", !sel)
+    + (hit.length ? hit.map((x) => row(x.id, x.name || "-",
+        (x.nickname ? x.nickname : UN514(x.name) || "") + (x.n_total != null ? " · POST แล้ว " + Number(x.n_total).toLocaleString("th-TH") + " ใบ" : ""),
+        sel && String(x.id) === sel)).join("")
+      : '<div class="bpd-u964-em">ไม่พบ USER ตามคำค้น</div>');
+}
+function UO964(H, open) {
+  let pop = H.querySelector("#bpd-upop964"), el = H.querySelector("#bpd-uq");
+  if (!pop) return;
+  if (open) UP964(H, !1);
+  pop.hidden = !open;
+  el && el.setAttribute("aria-expanded", open ? "true" : "false");
+}
 function UB514(H, run) {
   let el = H.querySelector("#bpd-uq");
   el && (el.addEventListener("change", () => run()), el.addEventListener("keydown", (e) => { e.key === "Enter" && (e.preventDefault(), run()); }));
+  /* V.964 : ปุ่มวงกลมเลือก USER ทีละคน (ช่องค้นหาเดิมยังใช้ได้เหมือนเดิม) */
+  try {
+    let tg = H.querySelector("#bpd-utg964"), pop = H.querySelector("#bpd-upop964");
+    if (tg && pop && el) {
+      tg.addEventListener("click", (e) => { e.preventDefault(); UO964(H, pop.hidden); });
+      el.addEventListener("input", () => { UP964(H, !0); pop.hidden = !1; el.setAttribute("aria-expanded", "true"); });
+      el.addEventListener("focus", () => UO964(H, !0));
+      pop.addEventListener("change", (e) => {
+        let r = e.target && e.target.closest ? e.target.closest('input[type="radio"][name="bpd-u964"]') : null;
+        if (!r) return;
+        let x = (H.__users514 || []).filter((y) => String(y.id) === r.value)[0];
+        el.value = r.value && x ? String(x.name || "") : "";
+        UO964(H, !1); run();
+      });
+      document.addEventListener("click", (e) => {
+        if (!pop.isConnected) return;
+        if (pop.hidden) return;
+        if (e.target === tg || pop.contains(e.target) || e.target === el) return;
+        UO964(H, !1);
+      }, !0);
+    }
+  } catch (e) {}
 }
 /* \u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E33\u0E04\u0E49\u0E19\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E07\u0E32\u0E19 -> \u0E14\u0E36\u0E07\u0E04\u0E23\u0E1A\u0E17\u0E38\u0E01\u0E2B\u0E19\u0E49\u0E32 (\u0E44\u0E21\u0E48\u0E08\u0E33\u0E01\u0E31\u0E14 100 \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E41\u0E23\u0E01) \u00B7 \u0E15\u0E31\u0E14\u0E0B\u0E49\u0E33\u0E15\u0E32\u0E21 id */
 async function AP514(fn, args) {
