@@ -643,7 +643,7 @@ function UPOS713(inp) {
    BN886 : แถบแจ้งในหน้าต่าง INVOICE ของ JOB ที่อยู่ในใบรวม · JOB ย่อย = ซ่อนปุ่ม บันทึก / POST / รอรวม (ออก INVOICE แยกไม่ได้ — ฐานข้อมูลกันไว้อีกชั้น) ═══ */
 async function MQ886(n, job) {
   try { if (!n || !job) return; let g = await RPC886("njacc_mrg886_get", { p: { job_id: job } });
-    g && g.active && g.invoice && String(g.invoice.id) === String(n.id) && (n.mrg886 = { customer_job_no: g.customer_job_no || "", job_count: g.job_count, lead_job_no: g.lead_job_no || "" }); } catch (e) {}
+    g && g.active && g.invoice && String(g.invoice.id) === String(n.id) && (n.mrg886 = { customer_job_no: g.customer_job_no || "", job_count: g.job_count, lead_job_no: g.lead_job_no || "", ovr_company_name: g.ovr_company_name || "", ovr_customer_name: g.ovr_customer_name || "", ovr_rev: Number(g.ovr_rev || 0) })/* V.972 (RUN-972) : ชื่อกำกับของใบรวม (ถ้ามี) + เลข Revision สำหรับใบพิมพ์ */; } catch (e) {}
 }
 function BN886(g, job) {
   RPC886("njacc_mrg886_get", { p: { job_id: job } }).then((d) => {
