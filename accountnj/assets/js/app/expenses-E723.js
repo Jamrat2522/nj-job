@@ -1,4 +1,4 @@
-import{m as RPC}from"./chunk-SGWIBJH6.js";import{a as TOAST}from"./chunk-OFOOXWUM.js";import{a as LX}from"./chunk-LAFWE2EM.js";import{files723 as XF}from"./xp-X717.js";
+import{m as RPC}from"./chunk-SGWIBJH6.js";import{l as SUP971}from"./chunk-2B2FLIKC.js";   /* V.971 : ตรวจ SUPER_ADMIN สำหรับปุ่มลบ */import{a as TOAST}from"./chunk-OFOOXWUM.js";import{a as LX}from"./chunk-LAFWE2EM.js";import{files723 as XF}from"./xp-X717.js";
 /* V.905 (RUN-905) : สถานะวางบิล = จับคู่ "ยอดเงิน" ของรายการค่าใช้จ่ายกับยอดของรายการเดียวภายใน INVOICE NJ ของ JOB เดียวกัน (1 : 1 · ทศนิยม 2 ตำแหน่ง · ห้ามรวมยอด · ห้ามจับคู่ซ้ำ)
    วางบิลแล้ว = จับคู่ได้ · วางบิลแล้วไม่ตรง = มี INVOICE NJ แต่ไม่มีรายการใดยอดตรง · ยังไม่วางบิล = ยังไม่มี INVOICE NJ (ช่องว่าง) · อัปเดตตามข้อมูลล่าสุดทุกครั้งที่เปิด / รีเฟรช */
 /* ═══ V.723 · CASH ADVANCE → EXPENSES : รายงานค่าใช้จ่ายนอกราคาขายจาก DOCUMENT → SERVICE (หัวข้อ 5)
@@ -27,7 +27,7 @@ function kb(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed
 function toast(m, t) { try { TOAST(m, t || "ok"); } catch (e) {} }
 function errMsg(e) {
   var m = String(e && (e.message || e.code) || e || "");
-  if (/NJACC_EXP723_FORBIDDEN/.test(m)) return "EXPENSES : ไม่มีสิทธิ์เข้าเมนูนี้ (เฉพาะ SUPER_ADMIN)";
+  if (/NJACC_EXP723_FORBIDDEN/.test(m)) return "EXPENSES : ไม่มีสิทธิ์เข้าเมนูนี้ (SUPER_ADMIN หรือแผนก FINANCE)";   /* V.971 */
   if (/NJACC_EXP723_NOT_FOUND/.test(m)) return "ไม่พบรายการ — โหลดข้อมูลใหม่";
   if (/NJACC_XP717_READONLY/.test(m)) return "JOB ปิดงาน / ยกเลิก / มี INVOICE POST แล้ว — แนบ / ลบไฟล์ไม่ได้";   /* V.729 */
   if (/NJACC_EXP729_NOT_FOUND/.test(m)) return "ไม่พบไฟล์ (อาจถูกลบแล้ว) — โหลดข้อมูลใหม่";
@@ -144,7 +144,7 @@ function rowHTML(x, i) {
     td802(x.company) + td802(x.customer) + (S.tab === "CC" ? td934(x.hbl) : '<td class="nw">' + esc(x.hbl || "-") + "</td>") +   /* V.934 */
     '<td><span class="ex7-el">' + esc(x.description) + '</span></td><td class="r">' + fm(x.pay_amount) + '</td><td class="r">' + fm(x.collect_amount) + '</td><td class="c">' + badge(x) + '</td><td class="nw c">' + esc(invNo(x) || "") + "</td>" +
     '<td><div class="ex7-act">' +   /* V.727 : List View แสดงเฉพาะปุ่มลบ — ดูไฟล์ / โหลดไฟล์ อยู่ในหน้าต่างรายละเอียด EXPENSES */
-    '<button type="button" class="ex7-ab x" data-a="x" title="ลบออกจาก EXPENSES">' + IC.del + "ลบ</button></div></td></tr>";
+    (SUP971() ? '<button type="button" class="ex7-ab x" data-a="x" title="ลบออกจาก EXPENSES">' + IC.del + "ลบ</button>" : '<span class="t-xs t-3">—</span>') + "</div></td></tr>";   /* V.971 : ลบ = SUPER_ADMIN เท่านั้น */
 }
 function bodyHTML() {
   var H = ["#", "JOB No.", "Company", "Customer", "House B/L", "รายละเอียด", "ยอดเงิน", "เก็บลูกค้าได้", "สถานะวางบิล", "INVOICE NJ", "จัดการ"];
@@ -263,7 +263,7 @@ function detail(x) {   /* V.729 : หน้าต่างรายละเอ�
   var fl = fs.length ? '<ul class="ex9-dl">' + fs.map(function (f, i) { var e = ext9(f.name), c = e === "PDF" ? "" : /DOCX?/.test(e) ? " w" : /XLSX?/.test(e) ? " x" : " i";
       return '<li class="ex9-df"><span class="ex9-fi' + c + '">' + esc(e) + '</span><span class="ex9-fm"><b>' + esc(f.name) + "</b><small>" + esc(kb(f.size)) + (f.uploaded_by ? " · แนบโดย " + esc(f.uploaded_by) : "") + (f.uploaded_at ? " · " + esc(dtm9(f.uploaded_at)) : "") + "</small></span>" +
         '<span class="ex9-fa"><button type="button" class="ex9-fb" data-fv="' + i + '">' + IC.eye + 'ดูไฟล์</button><button type="button" class="ex9-fb" data-fd="' + i + '">' + IC.dl + "ดาวน์โหลด</button>" +
-        (ed ? '<button type="button" class="ex9-fb r" data-fx="' + i + '" aria-label="ลบไฟล์ ' + esc(f.name) + '">' + I9.bin + "ลบ</button>" : "") + "</span></li>"; }).join("") + "</ul>"
+        (ed && SUP971() ? '<button type="button" class="ex9-fb r" data-fx="' + i + '" aria-label="ลบไฟล์ ' + esc(f.name) + '">' + I9.bin + "ลบ</button>" : "")   /* V.971 */ + "</span></li>"; }).join("") + "</ul>"
     : '<div class="ex9-no">ไม่มีไฟล์แนบ</div>';
   var o = document.createElement("div"); o.className = "ex7-ov"; o.setAttribute("data-ex7dt", "");
   o.innerHTML = '<div class="ex9-md" role="dialog" aria-modal="true" aria-label="รายละเอียด EXPENSES"><div class="ex9-h"><span class="ex9-hi">' + I9.doc + '</span><b>รายละเอียด EXPENSES</b><button type="button" class="ex9-x" data-x aria-label="ปิด">' + I9.x + "</button></div>" +
