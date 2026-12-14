@@ -128,7 +128,10 @@ var RG595 = [
   ["FINANCE", [["paid", "3.1", "\u0E23\u0E32\u0E22\u0E07\u0E32\u0E19\u0E23\u0E31\u0E1A\u0E0A\u0E33\u0E23\u0E30\u0E41\u0E25\u0E49\u0E27"], ["outstanding", "3.2", "\u0E23\u0E32\u0E22\u0E07\u0E32\u0E19\u0E04\u0E07\u0E04\u0E49\u0E32\u0E07"], ["overdue", "3.3", "\u0E23\u0E32\u0E22\u0E07\u0E32\u0E19\u0E40\u0E01\u0E34\u0E19\u0E01\u0E33\u0E2B\u0E19\u0E14"], ["paid-status", "3.4", "\u0E23\u0E32\u0E22\u0E07\u0E32\u0E19\u0E0A\u0E33\u0E23\u0E30\u0E04\u0E23\u0E1A / \u0E1A\u0E32\u0E07\u0E2A\u0E48\u0E27\u0E19"]]]
 ];
 var RK595 = [].concat.apply([], RG595.map(function (g) { return g[1].map(function (x) { return x[0]; }); }));
-function rSel595(u, has) { var a = u && Array.isArray(u.report_items) ? u.report_items : null; return a ? RK595.filter(function (k) { return a.indexOf(k) >= 0; }) : has ? RK595.slice() : []; }
+function rSel595(u, has) { var a = u && Array.isArray(u.report_items) ? u.report_items : null;
+  /* V.966 : report_items = [] พร้อมโมดูล REPORT = เห็นทุกรายงาน (ติ๊กเมนู = เห็นทุกอย่างในเมนูนั้น) */
+  if (a && !a.length && has) return RK595.slice();
+  return a ? RK595.filter(function (k) { return a.indexOf(k) >= 0; }) : has ? RK595.slice() : []; }
 function rHtml595(sel) { return '<div class="u595-rp" role="group" aria-label="\u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E22\u0E48\u0E2D\u0E22 REPORT">' + RG595.map(function (g) {
     return '<div class="u595-g"><label class="u595-gh"><input type="checkbox" class="u577-cb" data-rg595="' + g[0] + '"><span>' + g[0] + ' <em>\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14</em></span></label>'
       + g[1].map(function (x) { return '<label class="u595-it"><input type="checkbox" class="u577-cb" data-ri595="' + x[0] + '"' + (sel.has(x[0]) ? " checked" : "") + '><span><b>' + x[1] + "</b> " + d(x[2]) + "</span></label>"; }).join("") + "</div>"; }).join("") + "</div>"; }
@@ -146,7 +149,13 @@ function mLabel595(m, rs) { return m === "REPORT" && rs && rs.length < RK595.len
 /* ════ V.705 : สิทธิ์การใช้งานแบบ Tree Checkbox — รายการจาก Central Menu Configuration (MENU705 · ชุดเดียวกับ Sidebar / Route Guard)
    เมนูหลัก = allowed_modules (เลือก / ยกเลิกเมนูย่อยทั้งหมด · เลือกบางส่วน = Indeterminate) · เมนูย่อย = menu_items (NULL เดิม = เห็นครบ) · REPORT ย่อย = report_items เดิม (V.595)
    CASH ADVANCE = สิทธิ์เข้าเมนูอิสระ (ดูอย่างเดียว) · อนุมัติ / จ่าย = Role SUPER_ADMIN เท่านั้น · JOB_CONTROL เดิมคงไว้ตามเดิม (mList595) ════ */
-function iSel705(u, ms) { var a = u && Array.isArray(u.menu_items) ? u.menu_items : null; if (a) return MK705.filter(function (k) { return a.indexOf(k) >= 0; });
+function iSel705(u, ms) { var a = u && Array.isArray(u.menu_items) ? u.menu_items : null; if (a) { var s966 = MK705.filter(function (k) { return a.indexOf(k) >= 0; });
+  /* V.966 : มีสิทธิ์โมดูลแต่ไม่มีเมนูย่อยของโมดูลนั้นเลย = เห็นเมนูย่อยทั้งหมดของโมดูลนั้น
+     (ติ๊กเมนูหลัก = ได้เมนูย่อยครบ · กันโมดูลหลุดเงียบ ๆ ตอนบันทึกครั้งถัดไป) */
+  MENU705.forEach(function (g) { if (!g.items.length || !ms.has(g.mod)) return;
+    if (g.items.some(function (x) { return !x[2] && s966.indexOf(x[0]) >= 0; })) return;
+    g.items.forEach(function (x) { x[2] || s966.indexOf(x[0]) >= 0 || s966.push(x[0]); }); });
+  return MK705.filter(function (k) { return s966.indexOf(k) >= 0; }); }
   var o = []; MENU705.forEach(function (g) { ms.has(g.mod) && g.items.forEach(function (x) { x[2] || o.push(x[0]); }); }); return o; }   /* V.821 : menu_items NULL = เดิม — เมนูย่อยสิทธิ์แยก (Amend) ไม่ได้รับอัตโนมัติ */
 function css705() { if (document.getElementById("u705-css")) return; var s = document.createElement("style"); s.id = "u705-css";
   s.textContent = ".u705{min-width:300px}.u705 .u705-sr{padding:10px 4px 6px;margin-top:-6px;position:sticky;top:-6px;background:#fff;z-index:1}.u705 .u705-sr input{width:100%;height:34px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit}"
@@ -168,9 +177,17 @@ function tSync705(el, MS, RS, IS) {
     if (c) { c.checked = n === g.items.length; c.indeterminate = n > 0 && n < g.items.length; }
     t && (t.textContent = n + "/" + g.items.length);
     g.items.forEach(function (x) { var cb = el.querySelector('[data-i705="' + x[0] + '"]'); cb && (cb.checked = IS.has(x[0])); }); });
-  rSync595(el, RS); }
+  rSync595(el, RS);
+  /* V.966 : Checkbox REPORT = สถานะโมดูลจริง (เดิมคิดจากจำนวนรายงาน ทำให้แสดงว่าไม่ติ๊กทั้งที่มีสิทธิ์) */
+  var rc966 = el.querySelector('input[data-m705="REPORT"]');
+  if (rc966) { rc966.checked = MS.has("REPORT"); rc966.indeterminate = MS.has("REPORT") && RS.size > 0 && RS.size < RK595.length; } }
 function tChange705(c, MS, RS, IS) { if (!c) return false;
-  if (rChange595(c, RS)) { RS.size ? MS.add("REPORT") : MS.delete("REPORT"); return true; }
+  if (rChange595(c, RS)) {
+    /* V.966 : เฉพาะ Checkbox REPORT เท่านั้นที่คุมโมดูล · ติ๊กรายงานรายตัวไม่ถอดโมดูล REPORT
+       (เดิม : เหลือ 0 รายงาน = ถอดโมดูล REPORT เงียบ ๆ พร้อมล้างสิทธิ์รายงานทั้งหมด) */
+    if (c.value === "REPORT") { c.checked ? MS.add("REPORT") : MS.delete("REPORT"); }
+    else if (RS.size) MS.add("REPORT");
+    return true; }
   if (c.dataset.i705) { c.checked ? IS.add(c.dataset.i705) : IS.delete(c.dataset.i705); return true; }
   if (c.dataset.m705) { var g = MENU705.filter(function (x) { return x.mod === c.dataset.m705; })[0]; if (!g) return false;
     if (g.items.length) g.items.forEach(function (x) { c.checked ? (x[2] || IS.add(x[0])) : IS.delete(x[0]); });   /* V.821 : ติ๊กเมนูหลัก ไม่เปิดเมนูย่อยสิทธิ์แยก (Amend) อัตโนมัติ */
@@ -180,6 +197,146 @@ function tSearch705(el, q0) { var any = false; el.querySelectorAll("[data-g705]"
     g.querySelectorAll("label.u705-it").forEach(function (l) { l.hidden = !!q0 && l.dataset.nm.indexOf(q0) < 0 && g.querySelector("label.u705-gh").textContent.toLowerCase().indexOf(q0) < 0; }); });
   var em = el.querySelector("[data-t705e]"); em && (em.hidden = any); }
 function iLabel705(m, IS) { var g = MENU705.filter(function (x) { return x.mod === m; })[0]; if (!g || !g.items.length) return null; var n = g.items.filter(function (x) { return IS.has(x[0]); }).length; return n < g.items.length ? ML577[m] + " " + n + "/" + g.items.length : null; }
+/* ═══ V.968 · SYSTEM → ผู้ใช้งาน → เพิ่มสมาชิก : ปุ่ม "สร้างผู้ใช้ใหม่"
+   สาเหตุจริง : ปุ่มของ V.963 ถูกใส่ไว้ในหน้า "จัดการแผนก" (departments) ซึ่งเส้นทางถูกปิดอยู่ (perm:()=>!1)
+     หน้าที่ใช้งานจริงคือ SYSTEM → ผู้ใช้งาน ซึ่งมีกล่อง "เพิ่มสมาชิก" ของตัวเองและบังคับ "เลือกผู้ใช้อย่างน้อย 1 คน"
+   รอบนี้ย้ายฟอร์มเดิมมาไว้ในกล่องที่ใช้งานจริง · กลไกสร้างบัญชีเหมือนเดิมทุกขั้นตอน ไม่สร้างกลไกใหม่
+     สร้างบัญชี = Edge Function njacc-admin-user (Service Role Key อยู่ฝั่งเซิร์ฟเวอร์ · มี rollback ในตัว)
+     ชื่อเล่น + แผนก = njacc_user_set_profile_extra · รหัสผ่าน = action SET_PASSWORD (ไม่เก็บ Plain Text)
+   ล็อกอินด้วย LOGIN / Username ไม่ใช้อีเมล จึงไม่มีช่อง Email ═══ */
+var RL968 = [["USER", "USER"], ["ACCOUNT", "ACCOUNT"], ["ADMIN", "ADMIN"]];   /* ไม่มี SUPER_ADMIN ให้เลือก */
+var EM968 = {
+  FORBIDDEN: "เฉพาะ SUPER_ADMIN เท่านั้นที่สร้างผู้ใช้ได้",
+  UNAUTHORIZED: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่",
+  LOGIN_EXISTS: "LOGIN / Username นี้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น",
+  EMPLOYEE_CODE_EXISTS: "รหัสพนักงานนี้ถูกใช้แล้ว",
+  DUPLICATE_REQUEST: "คำขอนี้ถูกส่งไปแล้ว — กรุณาลองใหม่อีกครั้ง",
+  BAD_REQUEST_ID: "คำขอไม่ถูกต้อง กรุณาลองใหม่",
+  BAD_ROLE: "บทบาทผู้ใช้งานไม่ถูกต้อง",
+  MISSING_FIELDS: "กรอกชื่อ-นามสกุล และ LOGIN / Username ให้ครบ",
+  NO_PROFILE: "ไม่พบโปรไฟล์ผู้ดูแลที่เรียกใช้งาน",
+  AUTH_IDENTITY_CONFLICT: "บัญชีเข้าใช้งานนี้ถูกใช้กับผู้ใช้รายอื่นแล้ว — ให้ผู้ดูแลตรวจสอบก่อน",
+  AUTH_IDENTITY_AMBIGUOUS: "พบบัญชีเข้าใช้งานซ้ำในระบบ — ให้ผู้ดูแลตรวจสอบก่อน",
+  LINK_FAILED: "เชื่อมบัญชีไม่สำเร็จ ระบบยกเลิกรายการให้แล้ว — ลองใหม่ได้",
+  LINK_FAILED_CLEANUP_PENDING: "เชื่อมบัญชีไม่สำเร็จ และยังล้างข้อมูลไม่ครบ — แจ้งผู้ดูแลระบบ",
+  CREATE_AUTH_USER_FAILED: "สร้างบัญชีเข้าใช้งานไม่สำเร็จ — ลองใหม่ได้",
+  AUTH_SERVICE_UNAVAILABLE: "ระบบบัญชีไม่ตอบสนอง — ลองใหม่อีกครั้ง",
+  CREATE_PROFILE_FAILED: "สร้างผู้ใช้ไม่สำเร็จ กรุณาลองใหม่",
+  SERVER_NOT_CONFIGURED: "Edge Function ยังตั้งค่าไม่ครบ — แจ้งผู้ดูแลระบบ",
+  PASSWORD_REJECTED: "Supabase ไม่รับรหัสผ่านนี้ (สั้นเกินไปหรือไม่ปลอดภัยพอ)",
+  PASSWORD_REQUIRED: "กรุณากรอกรหัสผ่านเริ่มต้น"
+};
+function RQ968() {
+  try { if (crypto && crypto.randomUUID) return "u968-" + crypto.randomUUID().replace(/-/g, "").slice(0, 24); } catch (e) {}
+  return "u968-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+async function EF968(body) {
+  /* เรียก Edge Function เดิมด้วย JWT ของผู้ใช้ปัจจุบัน — ไม่มี Service Role Key ฝั่งหน้าเว็บ */
+  var ses = null;
+  try { ses = (await L().auth.getSession()).data; } catch (e) { ses = null; }
+  var tk = ses && ses.session && ses.session.access_token;
+  if (!tk) throw new Error(EM968.UNAUTHORIZED);
+  var res;
+  try {
+    res = await fetch(C + "/functions/v1/njacc-admin-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: O, Authorization: "Bearer " + tk },
+      body: JSON.stringify(body)
+    });
+  } catch (e) { throw new Error("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่"); }
+  var bd = null;
+  try { bd = await res.json(); } catch (e) { bd = null; }
+  return { ok: res.ok, status: res.status, body: bd || {} };
+}
+async function NC968(p) {
+  var r = await EF968({ full_name: p.full_name, department: p.department, login_name: p.login_name,
+                        internal_username: null, role: p.role, active: p.active, request_id: RQ968() });
+  var b = r.body || {};
+  if (!r.ok || !(b.status === "CREATED" || b.status === "ALREADY_CREATED")) {
+    throw new Error(EM968[b.error] || EM968.CREATE_PROFILE_FAILED);
+  }
+  return b;
+}
+async function PW968(profileId, pw) {
+  var r = await EF968({ action: "SET_PASSWORD", profile_id: profileId, new_password: pw });
+  var b = r.body || {};
+  if (!r.ok || b.status !== "PASSWORD_UPDATED") {
+    throw new Error((EM968[b.error] || "ตั้งรหัสผ่านไม่สำเร็จ") + (b.message ? " — " + b.message : ""));
+  }
+  return b;
+}
+function ST968() {
+  if (document.getElementById("st968-css")) return;
+  var e = document.createElement("style"); e.id = "st968-css";
+  e.textContent = ".u968-frm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}"
+    + ".u968-frm label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#334155}"
+    + ".u968-frm .inp{width:100%}.u968-frm .rq{color:#DC2626;font-style:normal}"
+    + ".u968-note{border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.55;border:1px solid #E2E8F0;background:#F8FAFC;color:#334155}"
+    + ".u968-note.d{border-color:#FCA5A5;background:#FEF2F2;color:#991B1B}"
+    + ".u968-note.w{border-color:#FCD34D;background:#FFFBEB;color:#92400E}"
+    + ".u968-note.g{border-color:#86EFAC;background:#F0FDF4;color:#166534}"
+    + ".u968-mute{color:#64748B;font-weight:500}"
+    + "@media (max-width:640px){.u968-frm{grid-template-columns:minmax(0,1fr)}}";
+  document.head.appendChild(e);
+}
+function FM968(b, ft968, deptName, did, refresh, relist) {
+  ST968();
+  var ob = b.innerHTML, of = ft968.innerHTML;
+  var E = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  b.innerHTML = '<div id="nu968-msg"></div>'
+    + '<div class="u968-note" style="margin:0 0 10px">สร้างบัญชีพนักงานใหม่ แล้วเพิ่มเข้าแผนก <b>' + E(deptName) + '</b> ให้อัตโนมัติ<br>'
+    + '<span class="u968-mute">ระบบนี้เข้าสู่ระบบด้วย LOGIN / Username (ไม่ใช้อีเมล) · รหัสผ่านถูกส่งให้ระบบบัญชีโดยตรง ไม่ถูกเก็บไว้ในฐานข้อมูล</span></div>'
+    + '<div class="u968-frm">'
+    + '<label><span>ชื่อ-นามสกุล <i class="rq">*</i></span><input class="inp" id="nu968-name" autocomplete="off" maxlength="120"></label>'
+    + '<label><span>ชื่อเล่น</span><input class="inp" id="nu968-nick" autocomplete="off" maxlength="60"></label>'
+    + '<label><span>LOGIN / Username <i class="rq">*</i></span><input class="inp" id="nu968-login" autocomplete="off" maxlength="60"></label>'
+    + '<label><span>แผนก</span><input class="inp" id="nu968-dept" value="' + E(deptName) + '" disabled></label>'
+    + '<label><span>รหัสผ่านเริ่มต้น <i class="rq">*</i></span><input class="inp" id="nu968-pw" type="password" autocomplete="new-password"></label>'
+    + '<label><span>ยืนยันรหัสผ่าน <i class="rq">*</i></span><input class="inp" id="nu968-pw2" type="password" autocomplete="new-password"></label>'
+    + '<label><span>บทบาทผู้ใช้งาน</span><select class="inp" id="nu968-role">' + RL968.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select></label>"
+    + '<label><span>สถานะ</span><select class="inp" id="nu968-active"><option value="true">ACTIVE</option><option value="false">INACTIVE</option></select></label>'
+    + "</div>";
+  ft968.innerHTML = '<button type="button" class="btn btn-o" id="nu968-back" style="margin-right:auto">← กลับไปเลือกรายชื่อเดิม</button>'
+    + '<button type="button" class="btn btn-o" data-close>ปิด</button>'
+    + '<button type="button" class="btn btn-p" id="nu968-save">✔ สร้างผู้ใช้และเพิ่มเข้าแผนก</button>';
+  var note = function (k, h) { b.querySelector("#nu968-msg").innerHTML = '<div class="u968-note ' + k + '" style="margin:0 0 10px">' + h + "</div>"; };
+  var back = function () { b.innerHTML = ob; ft968.innerHTML = of; relist(!0); };
+  ft968.querySelector("#nu968-back").onclick = back;
+  setTimeout(function () { var x = b.querySelector("#nu968-name"); x && x.focus(); }, 30);
+  ft968.querySelector("#nu968-save").onclick = async function (ev) {
+    var nm = b.querySelector("#nu968-name").value.trim(), lg = b.querySelector("#nu968-login").value.trim();
+    var nk = b.querySelector("#nu968-nick").value.trim();
+    var p1 = b.querySelector("#nu968-pw").value, p2 = b.querySelector("#nu968-pw2").value;
+    var rl = b.querySelector("#nu968-role").value, ac = b.querySelector("#nu968-active").value === "true";
+    if (!nm || !lg) { note("d", "กรอกชื่อ-นามสกุล และ LOGIN / Username ให้ครบ"); return; }
+    if (!p1 || !p2) { note("d", "กรอกรหัสผ่านเริ่มต้นและยืนยันรหัสผ่าน"); return; }
+    if (p1 !== p2) { note("d", "รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน"); return; }
+    if (RL968.every(function (x) { return x[0] !== rl; })) { note("d", "บทบาทผู้ใช้งานไม่ถูกต้อง"); return; }
+    N(ev.target, !0);
+    var step = "สร้างบัญชี";
+    try {
+      var r = await NC968({ full_name: nm, department: deptName, login_name: lg, role: rl, active: ac });
+      if (r.status === "ALREADY_CREATED") { N(ev.target, !1); note("w", "ผู้ใช้นี้ถูกสร้างไว้แล้วจากคำขอเดียวกัน — ไม่ได้สร้างซ้ำ"); await refresh(); return; }
+      step = "ค้นหาโปรไฟล์ที่เพิ่งสร้าง";
+      var lst = await $("njacc_admin_list_users");
+      var np = (lst || []).filter(function (x) { return x && x.login_name === lg; })[0];
+      if (!np) throw new Error("สร้างบัญชีแล้ว แต่ยังไม่พบโปรไฟล์ — กดรีเฟรชแล้วตรวจสอบอีกครั้ง");
+      step = "บันทึกชื่อเล่นและแผนก";
+      await $("njacc_user_set_profile_extra", { p: { id: np.id, nickname: nk, department_id: did } });
+      step = "ตั้งรหัสผ่านเริ่มต้น";
+      await PW968(np.id, p1);
+      b.querySelector("#nu968-pw").value = ""; b.querySelector("#nu968-pw2").value = "";
+      N(ev.target, !1);
+      f("สร้างผู้ใช้ " + nm + " และเพิ่มเข้าแผนก " + deptName + " แล้ว", "ok");
+      await refresh();
+      back();
+    } catch (e) {
+      N(ev.target, !1);
+      note("d", "[" + E(step) + "] " + E(e && e.message ? e.message : "สร้างผู้ใช้ไม่สำเร็จ"));
+    }
+  };
+}
+
 var EM577 = [["NJACC_DEPT_ADMIN_ROLE", "\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E14\u0E39\u0E41\u0E25\u0E01\u0E33\u0E2B\u0E19\u0E14\u0E44\u0E14\u0E49\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49 Role ADMIN"], ["NJACC_ROLE_DEPT_MISMATCH", "Role \u0E01\u0E31\u0E1A\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E14\u0E39\u0E41\u0E25\u0E44\u0E21\u0E48\u0E15\u0E23\u0E07\u0E01\u0E31\u0E19 \u2014 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E01\u0E32\u0E23\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14"], ["NJACC_BAD_ROLE", "Role \u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07"], ["NJACC_DEPT_NOT_FOUND", "\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E40\u0E25\u0E37\u0E2D\u0E01"], ["NJACC_FORBIDDEN", "\u0E44\u0E21\u0E48\u0E21\u0E35\u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E19\u0E35\u0E49 (\u0E40\u0E09\u0E1E\u0E32\u0E30 SUPER_ADMIN)"], ["NJACC_DEPT_ADMIN_ROLE", "ADMIN \u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25\u0E41\u0E1C\u0E19\u0E01\u0E15\u0E49\u0E2D\u0E07\u0E40\u0E1B\u0E47\u0E19\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49 Role ADMIN \u0E2B\u0E23\u0E37\u0E2D SUPER_ADMIN"],
   ["NJACC_DEPT_HEAD_NOT_MEMBER", "\u0E2B\u0E31\u0E27\u0E2B\u0E19\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01\u0E15\u0E49\u0E2D\u0E07\u0E40\u0E1B\u0E47\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E02\u0E2D\u0E07\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49"], ["NJACC_DEPT_INACTIVE", "\u0E41\u0E1C\u0E19\u0E01\u0E1B\u0E25\u0E32\u0E22\u0E17\u0E32\u0E07\u0E1B\u0E34\u0E14\u0E43\u0E0A\u0E49\u0E07\u0E32\u0E19\u0E2D\u0E22\u0E39\u0E48 \u2014 \u0E22\u0E49\u0E32\u0E22\u0E40\u0E02\u0E49\u0E32\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49"], ["NJACC_DEPT_NOT_FOUND", "\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49"],
   ["NJACC_DEPT_FORBIDDEN", "\u0E44\u0E21\u0E48\u0E21\u0E35\u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E08\u0E31\u0E14\u0E01\u0E32\u0E23\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49"], ["NJACC_DEPT_CODE_EXISTS", "\u0E23\u0E2B\u0E31\u0E2A\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49\u0E21\u0E35\u0E2D\u0E22\u0E39\u0E48\u0E41\u0E25\u0E49\u0E27 (\u0E23\u0E27\u0E21\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E25\u0E1A\u0E44\u0E27\u0E49)"], ["NJACC_DEPT_NAME_EXISTS", "\u0E0A\u0E37\u0E48\u0E2D\u0E41\u0E1C\u0E19\u0E01\u0E19\u0E35\u0E49\u0E21\u0E35\u0E2D\u0E22\u0E39\u0E48\u0E41\u0E25\u0E49\u0E27 (\u0E23\u0E27\u0E21\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E25\u0E1A\u0E44\u0E27\u0E49)"],
@@ -528,7 +685,10 @@ async function U577(root) {
   function addMembers() { var b = document.createElement("div"); b.className = "u577m";
     var dsel = '<select class="sel" id="u577-at"><option value="">\u2014 \u0E40\u0E25\u0E37\u0E2D\u0E01\u0E41\u0E1C\u0E19\u0E01 \u2014</option>' + D().filter(function (x) { return x.active; }).map(function (x) { return '<option value="' + x.id + '"' + (x.id === S.tab ? " selected" : "") + ">" + d(x.name) + "</option>"; }).join("") + "</select>";
     b.innerHTML = '<div class="g2"><div class="fld"><label>\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E40\u0E02\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01 <span class="req">*</span></label>' + dsel + '</div><div class="fld"><label>\u0E04\u0E49\u0E19\u0E2B\u0E32\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49</label><input class="inp" id="u577-aq" type="search" autocomplete="off" placeholder="\u0E0A\u0E37\u0E48\u0E2D-\u0E19\u0E32\u0E21\u0E2A\u0E01\u0E38\u0E25 / \u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E25\u0E48\u0E19 / LOGIN"></div></div><div class="u577pick" id="u577-al"></div><p class="t-xs t-3 mt-1">\u0E41\u0E2A\u0E14\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01 (\u0E44\u0E21\u0E48\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E1A\u0E31\u0E0D\u0E0A\u0E35\u0E43\u0E2B\u0E21\u0E48 \u00B7 Role \u0E44\u0E21\u0E48\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19) \u00B7 \u0E22\u0E49\u0E32\u0E22\u0E04\u0E19\u0E08\u0E32\u0E01\u0E41\u0E1C\u0E19\u0E01\u0E2D\u0E37\u0E48\u0E19\u0E43\u0E2B\u0E49\u0E43\u0E0A\u0E49\u0E0A\u0E48\u0E2D\u0E07 \u201C\u0E41\u0E1C\u0E19\u0E01\u201D \u0E43\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07</p>';
-    var ft = document.createElement("div"); ft.innerHTML = '<button class="btn btn-o" data-close>\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01</button><button class="btn btn-p" id="u577-asv">\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01</button>';
+    /* V.968 : แยก 2 ปุ่มชัดเจน — "เพิ่มสมาชิก" ใช้กับบัญชีเดิม (ต้องเลือกอย่างน้อย 1 คน — คงเดิม)
+       "สร้างผู้ใช้ใหม่" = เปิดฟอร์มได้ทันที ไม่ต้องเลือกผู้ใช้เดิมแม้คนเดียว
+       ใช้ฟอร์มเดิมของ V.963 (Edge Function njacc-admin-user) ไม่สร้างกลไกใหม่ */
+    var ft = document.createElement("div"); ft.innerHTML = (SUP() ? '<button type="button" class="btn btn-o" id="u577-new968" style="margin-right:auto">\uFF0B \u0E2A\u0E23\u0E49\u0E32\u0E07\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49\u0E43\u0E2B\u0E21\u0E48</button>' : "") + '<button class="btn btn-o" data-close>\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01</button><button class="btn btn-p" id="u577-asv">\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01</button>';
     I({ title: "\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01", body: b, footer: ft, large: !0 });
     var pick = new Set(), draw = function () { var to = b.querySelector("#u577-at").value, q0 = B(b.querySelector("#u577-aq").value);
       var pool = S.users.filter(function (u) { return !u.department_id && u.active; });   /* V.594 : \u0E40\u0E09\u0E1E\u0E32\u0E30\u0E1C\u0E39\u0E49\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01 (department_id \u0E27\u0E48\u0E32\u0E07) \u00B7 ACTIVE \u00B7 \u0E44\u0E21\u0E48\u0E22\u0E49\u0E32\u0E22\u0E04\u0E19\u0E08\u0E32\u0E01\u0E41\u0E1C\u0E19\u0E01\u0E2D\u0E37\u0E48\u0E19 */
@@ -536,6 +696,12 @@ async function U577(root) {
       b.querySelector("#u577-al").innerHTML = us.length ? us.map(function (u) { var cd = dById(u.department_id); return '<label><input type="checkbox" class="u577-cb" value="' + u.id + '"' + (pick.has(u.id) ? " checked" : "") + "><span><b>" + d(u.full_name || "-") + "</b>" + (u.nickname ? ' <span class="u577-nick">(' + d(u.nickname) + ")</span>" : "") + ' \u00B7 <span class="u577-login">' + d(u.login_name || "") + '</span></span><span class="s">' + (cd ? "\u0E2D\u0E22\u0E39\u0E48\u0E41\u0E1C\u0E19\u0E01 " + d(cd.name) : "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E41\u0E1C\u0E19\u0E01") + (u.active ? "" : " \u00B7 DISABLED") + "</span></label>"; }).join("") : '<div class="u577-empty">' + (pool.length ? "\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49\u0E15\u0E32\u0E21\u0E04\u0E33\u0E04\u0E49\u0E19\u0E2B\u0E32" : "\u0E44\u0E21\u0E48\u0E21\u0E35\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E01\u0E33\u0E2B\u0E19\u0E14\u0E41\u0E1C\u0E19\u0E01") + "</div>"; };
     b.querySelector("#u577-al").addEventListener("change", function (e) { var c = e.target; c && c.value && (c.checked ? pick.add(c.value) : pick.delete(c.value)); });
     b.querySelector("#u577-aq").addEventListener("input", draw); b.querySelector("#u577-at").addEventListener("change", function () { pick.clear(); draw(); }); draw();
+    var nb968 = ft.querySelector("#u577-new968");
+    if (nb968) nb968.onclick = async function () {   /* V.968 : ไม่ใช้ Validation "เลือกผู้ใช้อย่างน้อย 1 คน" กับเส้นทางนี้ */
+      var to968 = b.querySelector("#u577-at").value, dx968 = to968 ? dById(to968) : null;
+      if (!dx968) { f("\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E08\u0E30\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E1E\u0E19\u0E31\u0E01\u0E07\u0E32\u0E19\u0E43\u0E2B\u0E21\u0E48\u0E01\u0E48\u0E2D\u0E19", "err"); return; }
+      try { FM968(b, ft, dx968.name, dx968.id, async function () { await reload(); }, function () { y(); addMembers(); }); }
+      catch (x968) { fail577(x968); } };
     ft.querySelector("#u577-asv").onclick = async function (ev) { var to = b.querySelector("#u577-at").value, ids = Array.from(pick);
       if (!to) { f("\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E08\u0E30\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01", "err"); return; } if (!ids.length) { f("\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E1C\u0E39\u0E49\u0E43\u0E0A\u0E49\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E04\u0E19", "err"); return; }
       var w = []; ids.forEach(function (id) { var u = uById(id); u && moveImpact(u, to).forEach(function (x) { w.push(d(nmT(u)) + " : " + x); }); });
