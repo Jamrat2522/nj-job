@@ -3068,7 +3068,7 @@ function MKD936(D, E) {   /* แท็บ MAERSK / MAERSK POST แล้ว : �
 function TX888(k, c668, o888, e888) {   /* ปุ่มแท็บที่ 4 (สีส้ม) ต่อจาก "POST แล้ว" — เฉพาะ ACCOUNTING → SERVICE */
   if (o888 !== "accounting" || e888 !== "SERVICE") return "";
   let r = c668 && CC888(c668), x = r == null ? null : Number(r);
-  return `<button type="button" class="rep-tab tab888${k === "mrg886" ? " active" : ""}" data-accq="mrg886" title="เฉพาะ JOB ที่บันทึก “รอรวมวางบิล” และยังไม่ POST — ใช้ตารางและเครื่องมือชุดเดียวกับแท็บอื่น">🧾 รวม INVOICE${x != null ? `<span class="cj-n" id="acc499-n-mrg886">${x.toLocaleString("th-TH")}</span>` : '<span class="cj-n" id="acc499-n-mrg886"></span>'}</button>`;
+  return `<button type="button" class="rep-tab tab888${k === "mrg886" ? " active" : ""}" data-accq="mrg886" title="เฉพาะ JOB ที่บันทึก “รอรวมวางบิล” และยังไม่ POST — ใช้ตารางและเครื่องมือชุดเดียวกับแท็บอื่น">รวม INV.${x != null ? `<span class="cj-n" id="acc499-n-mrg886">${x.toLocaleString("th-TH")}</span>` : '<span class="cj-n" id="acc499-n-mrg886"></span>'}</button>`;
 }
 function SH888(t, on) {   /* ซ่อน / คืนส่วนของหน้ารายการปกติ (ไม่ลบ ไม่แตะข้อมูล) */
   ["#ch-filter", "#ch-bulk", "#ch-pgn", "#ch-kpi", ".ch-tools", ".tbl-wrap"].forEach((q) => { let e = t.querySelector(q); e && (e.style.display = on ? "none" : ""); });
@@ -3103,6 +3103,8 @@ function ST972T() {   /* V.973 : สีของแท็บใหม่ + ป�
     + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"].active{background:#4F46E5!important;border-color:#4F46E5!important;color:#fff!important}'
     + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"] .cj-n{background:#fff!important;border-color:#A5B4FC!important;color:#3730A3!important}'
     + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"].active .cj-n{background:#fff!important;border-color:#fff!important;color:#4F46E5!important}'
+    /* V.976 : ชื่อสั้นลง — ปุ่มพอดีข้อความ บรรทัดเดียว เลขอยู่ขวาเหมือนเดิม */
+    + '#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg886"],#acc499-tabs.acc499-tabs .rep-tab[data-accq="mrg972"]{padding:0 12px!important;white-space:nowrap!important;flex:0 0 auto!important;width:auto!important;min-width:0!important}'
     /* ปุ่ม ✏️ แก้ไข ข้างหัวข้อในหน้าต่างรายละเอียด — ให้เห็นชัดทุกเส้นทางที่เปิดหน้าต่างนี้ */
     + '.eb972{display:inline-flex!important;align-items:center;gap:4px;height:24px;min-height:0!important;padding:0 10px!important;margin-left:8px;border-radius:999px!important;border:1px solid #2563EB!important;background:#EFF6FF!important;color:#1D4ED8!important;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;vertical-align:middle}'
     + '.eb972:hover{background:#DBEAFE!important}'
@@ -3132,7 +3134,7 @@ function ST972() {
 function TX972(k, o, e) {   /* ปุ่มแท็บใหม่ — เฉพาะ ACCOUNTING → SERVICE */
   if (o !== "accounting" || e !== "SERVICE") return "";
   ST972T();   /* V.973 : ฉีดสีของแท็บก่อนคืน HTML */
-  return `<button type="button" class="rep-tab tab972${k === "mrg972" ? " active" : ""}" data-accq="mrg972" title="INVOICE รวมที่ POST แล้วจริง และยังไม่ยกเลิกการรวม — นับเป็นใบ ไม่นับ JOB ซ้ำ">\u{1F9FE} รวม INVOICE POST แล้ว<span class="cj-n" id="acc499-n-mrg972">${N972 == null ? "\u2026" : Number(N972).toLocaleString("th-TH")}</span></button>`;
+  return `<button type="button" class="rep-tab tab972${k === "mrg972" ? " active" : ""}" data-accq="mrg972" title="INVOICE รวมที่ POST แล้วจริง และยังไม่ยกเลิกการรวม — นับเป็นใบ ไม่นับ JOB ซ้ำ">รวม INV. POST<span class="cj-n" id="acc499-n-mrg972">${N972 == null ? "\u2026" : Number(N972).toLocaleString("th-TH")}</span></button>`;
 }
 function CN972(t, group) {   /* จำนวนจริงบนแท็บ (จากฐานข้อมูล · ไม่ Hardcode) */
   RPC499("njacc_mrg972_list", { p: { company_group: group, page: 1, size: 1 } })

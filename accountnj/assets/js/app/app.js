@@ -31,7 +31,7 @@ import{a as H,b as Q,c as W}from"./chunk-2WNIAFEA.js";import{k as Z}from"./chunk
         <button class="btn-icon tb-menu" id="tb-menu">\u2630</button>
         <span class="tb-title" id="tb-title"></span>
         
-        <span class="tb-ver" title="Build \u0E17\u0E35\u0E48\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E2D\u0E22\u0E39\u0E48\u0E08\u0E23\u0E34\u0E07">VERSION : v${p(typeof window<"u"&&window.__BUILD?window.__BUILD:C)}</span><span class="sp"></span>
+        <span class="tb-ver" title="Build \u0E17\u0E35\u0E48\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E2D\u0E22\u0E39\u0E48\u0E08\u0E23\u0E34\u0E07">${LV976(typeof window<"u"&&window.__BUILD?window.__BUILD:C)}</span><span class="sp"></span>
         <!-- \u0E0A\u0E48\u0E2D\u0E07\u0E1B\u0E38\u0E48\u0E21\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E2B\u0E19\u0E49\u0E32 (Page Action Slot) \u2014 \u0E27\u0E48\u0E32\u0E07\u0E40\u0E1B\u0E25\u0E48\u0E32\u0E42\u0E14\u0E22\u0E04\u0E48\u0E32\u0E40\u0E23\u0E34\u0E48\u0E21\u0E15\u0E49\u0E19
              \u0E2B\u0E19\u0E49\u0E32\u0E43\u0E14\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E1B\u0E38\u0E48\u0E21\u0E21\u0E38\u0E21\u0E02\u0E27\u0E32\u0E1A\u0E19\u0E08\u0E36\u0E07\u0E40\u0E15\u0E34\u0E21\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32\u0E40\u0E02\u0E49\u0E32\u0E21\u0E32\u0E40\u0E2D\u0E07 (charges/charge-page.js)
              router.js \u0E25\u0E49\u0E32\u0E07\u0E04\u0E48\u0E32\u0E43\u0E2B\u0E49\u0E17\u0E38\u0E01\u0E04\u0E23\u0E31\u0E49\u0E07\u0E17\u0E35\u0E48\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E2B\u0E19\u0E49\u0E32 -> \u0E44\u0E21\u0E48\u0E21\u0E35\u0E1B\u0E38\u0E48\u0E21\u0E04\u0E49\u0E32\u0E07\u0E02\u0E49\u0E32\u0E21\u0E2B\u0E19\u0E49\u0E32
@@ -130,3 +130,12 @@ function BP569(){try{if(window.__NJ_MOBILE)return;/* V.703 : มือถือ 
 var RM569=null,RK569=()=>"nj.pf569."+String(E.profile&&E.profile.id||"");function RL569(){if(RM569&&RM569.k===RK569())return RM569;let m={};try{m=JSON.parse(localStorage.getItem(RK569())||"{}")||{}}catch{m={}}return RM569={k:RK569(),m}}
 function RV569(p,l){try{if(!E.profile||!E.profile.id)return;let r=RL569();l&&l.length?r.m[p]=l.slice(0,6):delete r.m[p];let s=JSON.stringify(r.m);s.length<2e4&&localStorage.setItem(r.k,s)}catch{}}
 function RG569(p){try{return E.profile&&E.profile.id?RL569().m[p]||null:null}catch{return null}}
+
+/* V.976 : ป้ายเวอร์ชันบนหัวทุกหน้า — แสดงย่อเป็น L<เลข> (เช่น L976) จาก window.__BUILD
+   เปลี่ยนเฉพาะข้อความที่แสดง ไม่แตะค่าเวอร์ชันจริง (__BUILD / APP_VERSION / deploy_version) */
+function LV976(b) {
+  var v = String(b == null ? "" : b), m = /local0*(\d+)/i.exec(v);
+  if (m) return "L" + m[1];
+  m = /(\d+)(?!.*\d)/.exec(v);
+  return m ? "L" + m[1] : (v.replace(/^v/i, "") || "L-");
+}
