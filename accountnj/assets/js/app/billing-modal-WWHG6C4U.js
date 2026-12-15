@@ -457,7 +457,24 @@ function ST947() { try { if (document.getElementById("st947")) return; var s = d
     + ".fld.dup947-w input{border-color:#F59E0B!important;background:#FFFBEB}"
     + "#tl947{margin:0 18px 10px;border:1px solid #BFDBFE;border-radius:10px;background:#F8FAFC;padding:10px 14px;max-height:200px;overflow:auto;flex:none;font-size:13.5px}#tl947[hidden]{display:none!important}"
     + ".tl947-h{font-weight:800;color:#1E3A8A;margin-bottom:6px}.tl947-r{border-left:3px solid #F59E0B;padding:4px 0 4px 10px;margin:6px 0}.tl947-t{font-weight:700;color:#334155}.tl947-t span{font-weight:400;color:#64748B}"
-    + ".tl947-s{color:#92400E}.tl947-d{color:#475569;word-break:break-word}";
+    + ".tl947-s{color:#92400E}.tl947-d{color:#475569;word-break:break-word}"
+      /* ═══ V.985 (local985) : กล่อง "ตรวจพบข้อมูลซ้ำ" — เล็กลง กระชับ ไม่บดบังหน้าต่างออกวางบิลและปุ่มด้านล่าง
+         สูงสุด 320px · เลื่อนเฉพาะรายการข้อมูลซ้ำ · ช่องเหตุผลอยู่กับที่และขยายเองได้
+         ไม่แตะ Logic การตรวจซ้ำทั้ง 4 หัวข้อ · ไม่แตะเงื่อนไขบังคับกรอกเหตุผลก่อน POST ═══ */
+      + "#dup940.w947{max-height:320px;padding:10px 12px;overflow:hidden;display:flex;flex-direction:column}"
+      + "#dup940.w947 .dup947-top{flex:1 1 auto;min-height:0;overflow:auto}"
+      + "#dup940.w947 .dup947-rs{flex:0 0 auto;margin-top:8px;padding-top:8px}"
+      + "#dup940.w947 .dup940-h{font-size:14.5px;gap:6px}"
+      + "#dup940.w947 .dup940-m{font-size:12.5px;margin:2px 0 6px;line-height:1.35}"
+      + "#dup940.w947 .dup940-t{font-size:13px}"
+      + "#dup940.w947 .dup940-t th{padding:5px 8px;top:0}"
+      + "#dup940.w947 .dup940-t td{padding:4px 8px}"
+      + "#dup940.w947 .dup940-s{padding:0 8px;font-size:12px}"
+      + "#dup940.w947 .dup940-j span{margin:0 8px 1px 0}"
+      + "#dup940.w947 .dup947-l{font-size:13px;margin-bottom:3px}"
+      + "#dup940.w947 .dup947-ta{height:46px;min-height:46px;max-height:120px;font-size:13px;padding:6px 8px;resize:vertical}"
+      + "#dup940.w947 .dup947-n{font-size:12px;margin-top:3px}"
+      + "@media (max-height:760px){#dup940.w947{max-height:280px}#dup940.w947 .dup947-ta{height:40px;min-height:40px}}";
   document.head.appendChild(s); } catch (e) {} }
 var MS940 = "ตรวจพบข้อมูลซ้ำกับ JOB อื่น สามารถบันทึกข้อมูลได้ แต่ไม่สามารถ POST ได้ กรุณาตรวจสอบและแก้ไขข้อมูลก่อน POST";
 function ST940b() { try { if (document.getElementById("st940b")) return; var s = document.createElement("style"); s.id = "st940b";

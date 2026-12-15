@@ -514,14 +514,14 @@ async function exportXls(btn) {
     }
     var bm = null; try { bm = await bill719(all); } catch (e7) { bm = null; }   /* V.719 : ชุดเดียวกับหน้ารายงาน */
     await LX(EXURL720); var EX = window.ExcelJS; if (!EX) throw new Error("โหลดไลบรารี Excel ไม่สำเร็จ");   /* V.720 : ExcelJS (มีในระบบแล้ว) เพื่อใส่เส้น */
-    var rej = tab === "REJECTED", pend = tab === "PENDING", ap960 = tab === "APPROVED";   /* V.960 */
-    var H = ["#", TABS[tab][1], "JOB No.", "Company", "Customer", "House B/L", "ผู้ส่งคำขอ"].concat(rej ? ["ยอดรวมเก็บลูกค้า", "Grand Total", "เก็บลูกค้าแล้ว", "ผู้ไม่อนุมัติ", "เหตุผล", "สถานะ JOB"] : ["ยอดอนุมัติ", "ยอดรวมเก็บลูกค้า", "Grand Total", "เก็บลูกค้าแล้ว", "สถานะจ่ายเงิน", "INVOICE ADV"]).concat(ap960 ? ["หมายเหตุ", "สถานะปิดงาน"] : []).concat(["สถานะรับชุดงาน", "ผู้รับชุดงาน", "วันที่รับชุดงาน"]);   /* V.960 · V.965 */
-    var W = (rej ? [6, 17, 18, 34, 28, 18, 18, 16, 16, 18, 16, 36, 16] : [6, 17, 18, 34, 28, 18, 18, 14, 16, 16, 18, 18, 22]).concat(ap960 ? [42, 14] : []).concat([16, 18, 18]);   /* V.960 · V.965 */   /* V.784 : + Grand Total */
+    var rej = tab === "REJECTED", pend = tab === "PENDING", ap960 = tab === "APPROVED", cl986 = tab === "DEPOSIT";   /* V.986 */   /* V.960 */
+    var H = ["#", TABS[tab][1], "JOB No.", "Company", "Customer", "House B/L", "ผู้ส่งคำขอ"].concat(rej ? ["ยอดรวมเก็บลูกค้า", "Grand Total", "เก็บลูกค้าแล้ว", "ผู้ไม่อนุมัติ", "เหตุผล", "สถานะ JOB"] : ["ยอดอนุมัติ", "ยอดรวมเก็บลูกค้า", "Grand Total", "เก็บลูกค้าแล้ว", "สถานะจ่ายเงิน", "INVOICE ADV"]).concat(ap960 ? ["หมายเหตุ", "สถานะปิดงาน"] : cl986 ? ["สถานะปิดงาน", "ผู้ปิดงาน", "วันที่ปิดงาน"] : [])   /* V.986 */.concat(["สถานะรับชุดงาน", "ผู้รับชุดงาน", "วันที่รับชุดงาน"]);   /* V.960 · V.965 */
+    var W = (rej ? [6, 17, 18, 34, 28, 18, 18, 16, 16, 18, 16, 36, 16] : [6, 17, 18, 34, 28, 18, 18, 14, 16, 16, 18, 18, 22]).concat(ap960 ? [42, 14] : cl986 ? [14, 18, 18] : [])   /* V.986 */.concat([16, 18, 18]);   /* V.960 · V.965 */   /* V.784 : + Grand Total */
     var nc = rej ? [8, 9] : [8, 9, 10];   /* คอลัมน์จำนวนเงิน (1-based) */
     var M = function (x, i) {
       var head = [i + 1, dtm(rej ? x.rejected_at : pend ? x.requested_at : x.approved_at), x.job_no || "", x.company || "", x.customer || "", x.hbl || "", x.requested_by || ""];   /* Company / Customer = ชื่อเต็ม */
       if (rej) return head.concat([colNum719(bm, x), gtNum784(bm, x), billText719(bm, x), x.rejected_by || "", x.reject_reason || "", x.job_canceled ? "ยกเลิก JOB แล้ว" : x.job_status || ""]);
-      return head.concat([pend ? "-" : Number(x.total_real) || 0, colNum719(bm, x), gtNum784(bm, x), billText719(bm, x), pend ? "รออนุมัติ" : payText(x), !pend && Number(x.inv_count) > 0 ? (x.inv_nos || []).join(", ") : "—"]).concat(ap960 ? [String(x.note960 || ""), x.closed_at960 ? "ปิดงานแล้ว" + (x.closed_by960 ? " (" + x.closed_by960 + ")" : "") : ""] : [])
+      return head.concat([pend ? "-" : Number(x.total_real) || 0, colNum719(bm, x), gtNum784(bm, x), billText719(bm, x), pend ? "รออนุมัติ" : payText(x), !pend && Number(x.inv_count) > 0 ? (x.inv_nos || []).join(", ") : "—"]).concat(ap960 ? [String(x.note960 || ""), x.closed_at960 ? "ปิดงานแล้ว" + (x.closed_by960 ? " (" + x.closed_by960 + ")" : "") : ""] : cl986 ? [x.closed_at960 ? "ปิดงานแล้ว" : "", x.closed_at960 ? String(x.closed_by960 || "") : "", x.closed_at960 ? dtm(x.closed_at960) : ""] : [])   /* V.986 */
         .concat([x.recv_at965 ? "รับชุดงานแล้ว" : "", x.recv_by965 || "", x.recv_at965 ? dtm(x.recv_at965) : ""]);   /* V.960 · V.965 */
     };
     var nm = tab === "PENDING" ? "รออนุมัติ" : tab === "REJECTED" ? "ไม่อนุมัติ" : tab === "DEPOSIT" ? "มัดจำตู้" : "อนุมัติแล้ว";
@@ -876,7 +876,10 @@ function NC960(x) {
 }
 function CB960(x) {
   /* ปุ่มปิดงาน / เปิดงานอีกครั้ง + ป้ายสถานะปิดงาน (เฉพาะแท็บอนุมัติแล้ว) */
-  if (!S || S.tab !== "APPROVED" || !x || !x.req_id) return "";
+  if (!S || !x || !x.req_id) return "";
+  var dep986 = S.tab === "DEPOSIT";   /* V.986 (RUN-986) : แท็บมัดจำตู้ */
+  if (S.tab !== "APPROVED" && !dep986) return "";
+  if (dep986 && !S.sup) return "";    /* V.986 : ปิดงานมัดจำตู้ = SUPER_ADMIN เท่านั้น (Backend ตรวจซ้ำอีกชั้น) */
   ST960();
   if (x.closed_at960) {
     return '<span class="ca7-cl960" title="ปิดงานเมื่อ ' + esc(dtm(x.closed_at960)) + (x.closed_by960 ? " โดย " + esc(x.closed_by960) : "") + '">ปิดงานแล้ว</span>'
@@ -939,7 +942,8 @@ function SY960(fo) {
     var m = ap && String((bl && bl.value) || "") === "match";
     var d = fo.querySelector("[data-d960]"), c = fo.querySelector("[data-c960]");
     if (d) { d.hidden = !m; var i = d.querySelector("input"); if (!m && i && i.value) { i.value = ""; if (S.f) S.f.bil_date960 = ""; } }
-    if (c) { c.hidden = !ap; var ck = c.querySelector("input"); if (!ap && ck && ck.checked) { ck.checked = !1; if (S.f) S.f.sc960 = ""; } }
+    var sc986 = ap || S.tab === "DEPOSIT";   /* V.986 : แท็บมัดจำตู้ใช้ Checkbox "แสดงงานปิดแล้ว" เรียกดูย้อนหลังได้ */
+    if (c) { c.hidden = !sc986; var ck = c.querySelector("input"); if (!sc986 && ck && ck.checked) { ck.checked = !1; if (S.f) S.f.sc960 = ""; } }
   } catch (e) {}
 }
 function BQ960() {
