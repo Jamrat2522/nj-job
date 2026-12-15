@@ -221,7 +221,12 @@ function actHTML(x) {   /* V.705 : ปุ่มดำเนินการตา
   if (!S.sup || x.job_canceled && x.status !== "PAID") return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + "</div>";
   if (x.status === "PENDING") return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + '<button type="button" class="ca7-b g" data-qapv="' + j + '">✓ อนุมัติ</button><button type="button" class="ca7-b d" data-qrej="' + j + '">✕ ไม่อนุมัติ</button></div>';
   if (x.status === "APPROVED") return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + '<button type="button" class="ca7-b" data-qpay="' + j + '">📎 แนบสลิป</button><button type="button" class="ca7-b g" data-qpay="' + j + '">✓ ยืนยันจ่าย</button></div>';
-  if (x.status === "PAID") return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + '<button type="button" class="ca7-b" data-qsv="' + j + '">👁 ดูสลิป</button><button type="button" class="ca7-b" data-qsd="' + j + '">⬇ ดาวน์โหลด</button></div>';
+  if (x.status === "PAID") {
+    /* V.974 : ซ่อนปุ่ม ดูสลิป / ดาวน์โหลด ในคอลัมน์จัดการ เฉพาะแท็บ อนุมัติแล้ว และ มัดจำตู้ และเฉพาะบนคอมพิวเตอร์
+       (ซ่อนด้วย CSS @media min-width:901px เท่านั้น — บนมือถือยังแสดงเหมือนเดิม · ปุ่มและคำสั่งเดิมไม่ถูกตัดออก) */
+    var hd974 = (S.tab === "APPROVED" || S.tab === "DEPOSIT") ? " hd974" : "";
+    return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + '<button type="button" class="ca7-b' + hd974 + '" data-qsv="' + j + '">👁 ดูสลิป</button><button type="button" class="ca7-b' + hd974 + '" data-qsd="' + j + '">⬇ ดาวน์โหลด</button></div>';
+  }
   return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + "</div>";
 }
 function rowHTML(x, i) {
@@ -954,7 +959,8 @@ function RJ807() { return S && S.sup ? '<button type="button" class="ca7-b rj807
 (function () { try { if (typeof document === "undefined" || document.getElementById("ca807-css")) return; var s = document.createElement("style"); s.id = "ca807-css";
   s.textContent = ".ca7-tab.dp807{background:#e8eefb}.ca7-tab.dp807 span{color:#2563eb}.ca7-tab.dp807.on{border-color:#3b82f6;background:#dbe5fb}" +
     "@media (min-width:901px){.ca7-tab.dp807 .ic{color:#2563eb}.ca7-tab.dp807.on{color:#3b82f6}}" +
-    ".ca7-b.rj807{height:30px;padding:0 10px;font-size:12px;font-weight:600;color:#b91c1c;border-color:#fecaca;background:#fff}.ca7-b.rj807 svg{width:13px;height:13px}.ca7-b.rj807.on{background:#fef2f2;border-color:#ef4444}";
+    ".ca7-b.rj807{height:30px;padding:0 10px;font-size:12px;font-weight:600;color:#b91c1c;border-color:#fecaca;background:#fff}.ca7-b.rj807 svg{width:13px;height:13px}.ca7-b.rj807.on{background:#fef2f2;border-color:#ef4444}" +
+    "@media (min-width:901px){.ca7-act .ca7-b.hd974{display:none !important}}";   /* V.974 : คอมพิวเตอร์ซ่อน ดูสลิป / ดาวน์โหลด ในแท็บ อนุมัติแล้ว · มัดจำตู้ · มือถือแสดงตามเดิม */
   document.head.appendChild(s); } catch (e) {} })();
 
 /* ═══ V.808 · CASH ADVANCE มัดจำตู้ = DOCUMENT — ADVANCE ปิดงาน (CLOSE) สำเร็จ + Customer NJ (Customer ID) + ค่ามัดจำตู้ (njacc_dep808 · RUN-808 · ตรวจที่ Database)
