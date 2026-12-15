@@ -641,7 +641,7 @@ body.legacy-active .content-area { display: none !important; }
 <!-- ═══ DEPLOY VERSION (ศูนย์กลาง · จุดเดียวทั้งไฟล์) — ทุก Release แก้เฉพาะค่า NJL_DEPLOY_VERSION บรรทัดเดียว ═══ -->
 <div id="njl-deploy-version" style="position:fixed;top:3px;right:6px;z-index:10050;pointer-events:none;font:700 10px/1.2 'Courier New',monospace;color:#3fb950;background:rgba(13,17,23,.78);border:1px solid rgba(63,185,80,.55);border-radius:4px;padding:2px 6px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
-var NJL_DEPLOY_VERSION = 'local151';
+var NJL_DEPLOY_VERSION = 'local154';
 (function(){
   var CUR = NJL_DEPLOY_VERSION, el = document.getElementById('njl-deploy-version');
   function show(txt, warn){
@@ -1610,9 +1610,9 @@ var NJL_DEPLOY_VERSION = 'local151';
       <div>
         <div class="page-title">Electrolux P DOM</div>
         <div class="page-sub">อัพโหลด 4 ไฟล์ → กด MAPPING → VALIDATION → Export (ตั้งชื่อไฟล์ด้วยเลข INVOICE แรก)</div>
-            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local151</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
+            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local154</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
       </div>
-      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local151</div>
+      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local154</div>
     </div>
 
     <div id="epdom-err" style="display:none;border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:14px;line-height:1.6"></div>
@@ -10106,6 +10106,90 @@ function _eleReadFileCompactAsync(file, aliasGroups){
   });
 }
 
+/* ═══ local153: SALE ที่มีแถวซ้ำ — ตรวจตอน Export เฉพาะรายการของ CT ที่กำลัง Export ═══
+ * ใช้เมื่อ Logic ZBI/ZBIC เดิมหยุด Export เท่านั้น (เช่น Quantity SALE เกิน CT จากการนับซ้ำ)
+ * ขอบเขต: เฉพาะแถวของ Invoice ที่มีรายการอยู่บน Key ของ CT (Product + Delivery) · แถวอื่นไม่แตะ
+ * ซ้ำ = Invoice Number + Billing item + Product + Delivery เดียวกัน และค่าต่อไปนี้ตรงกันทุกค่า:
+ *   Quantity · Billing Type · Cancelled · Sales Document · Invoice Date · Net Value
+ *   (+ Sales Document Item / Reference item ถ้ามีคอลัมน์) — ต่างกันแม้ค่าเดียว = ไม่ตัด
+ * เลือกแถวที่ค่าตรงรูปแบบคอลัมน์ (สกุลเงิน 3 ตัวอักษร · HS Code · Country 2 ตัวอักษร · Net Value เป็นตัวเลข)
+ *   คะแนนเท่ากัน → แถวแรก · ไม่แก้ค่าในแถวใด ๆ · คืน Array ใหม่ (ข้อมูลที่ Upload ไว้ไม่เปลี่ยน)
+ * ไม่มีคอลัมน์ Billing item / ไม่พบแถวซ้ำ → คืน null (Logic เดิมทุกประการ) */
+const _ELE_SALE_DEDUP_COLS = {
+  billingItem:  ['Billing item'],
+  salesDocItem: ['Sales Document Item'],
+  refItem:      ['Item number of the reference item'],
+  currency:     ['SD Document Currency'],
+  hsCode:       ['HS Code']
+};
+function _eleSaleDedupGroups(){
+  return Object.keys(_ELE_SALE_DEDUP_COLS).map(function(k){ return { exact:true, names:_ELE_SALE_DEDUP_COLS[k] }; });
+}
+function _eleDedupSaleForCt(saleData, ctData){
+  if(!saleData || !saleData.rows || saleData.rows.length < 2 || !ctData || !ctData.rows) return null;
+  const G = _eleGetCol, C = _eleCols, X = _ELE_SALE_DEDUP_COLS, rows = saleData.rows;
+  const keys = Object.keys(rows[0] || {});
+  const keyOf = function(names){ const n = _eleNormKey(names[0]); return keys.find(function(k){ return _eleNormKey(k) === n; }); };
+  const kBi = keyOf(X.billingItem);
+  if(!kBi) return null;
+  const kSdi = keyOf(X.salesDocItem), kRi = keyOf(X.refItem), kCur = keyOf(X.currency), kHs = keyOf(X.hsCode);
+  const S = function(r, k){ return k ? String(r[k] == null ? '' : r[k]).trim() : ''; };
+  const inv = function(r){ return String(G(r, C.sale.invoiceNo) || '').trim(); };
+  const pd  = function(r){ return _eleNormCode(G(r, C.sale.itemCode)) + '|' + _eleNormDelivery(G(r, C.sale.deliveryRef)); };
+  const ctKeys = new Set();
+  ctData.rows.forEach(function(r){
+    const p = _eleNormCode(G(r, C.ct.item)), d = _eleNormDelivery(G(r, C.ct.deliveryNo));
+    if(p && d) ctKeys.add(p + '|' + d);
+  });
+  const ctInv = new Set();
+  rows.forEach(function(r){ if(ctKeys.has(pd(r))){ const iv = inv(r); if(iv) ctInv.add(iv); } });
+  if(!ctInv.size) return null;
+  const groups = new Map();
+  rows.forEach(function(r, i){
+    const iv = inv(r); if(!ctInv.has(iv)) return;          // นอกขอบเขตงานนี้ → ไม่แตะ
+    const bi = S(r, kBi); if(!bi) return;
+    const k = iv + '|' + bi + '|' + pd(r);
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  });
+  const nv = function(r){ const n = parseFloat(String(G(r, C.sale.netValue)).replace(/,/g,'')); return isFinite(n) ? n.toFixed(2) : String(G(r, C.sale.netValue)).trim(); };
+  const sig = function(r){
+    return [_eleToNum(G(r, C.sale.quantity)), _eleClean(G(r, C.sale.billingType)), _eleClean(G(r, C.sale.billingCancelled)),
+            String(G(r, C.sale.salesDocument) || '').trim(), String(G(r, C.sale.invoiceDate) || '').trim(), nv(r),
+            S(r, kSdi), S(r, kRi)].join('|');
+  };
+  const score = function(r){
+    let sc = 0;
+    if(/^[A-Z]{3}$/.test(S(r, kCur))) sc += 2;
+    if(/^\d{4}\.?\d{2}/.test(S(r, kHs))) sc += 1;
+    if(/^[A-Z]{2}$/.test(String(G(r, C.sale.country) || '').trim())) sc += 1;
+    if(isFinite(parseFloat(String(G(r, C.sale.netValue)).replace(/,/g,'')))) sc += 1;
+    return sc;
+  };
+  const drop = new Set(), placeAt = new Map(), kept = [], diff = [];
+  groups.forEach(function(idx, k){
+    if(idx.length < 2) return;
+    const s0 = sig(rows[idx[0]]);
+    if(idx.some(function(i){ return sig(rows[i]) !== s0; })){ diff.push(k); return; }   // ข้อมูลสำคัญต่างกัน → ไม่ตัด
+    let best = idx[0], bestSc = score(rows[idx[0]]);
+    idx.forEach(function(i){ const sc = score(rows[i]); if(sc > bestSc){ best = i; bestSc = sc; } });
+    idx.forEach(function(i){ drop.add(i); });
+    placeAt.set(idx[0], best);
+    kept.push({ key:k, rows:idx.length, keptExcelOrder:best, swapped: bestSc > score(rows[idx[0]]) });
+  });
+  if(diff.length) console.warn('[ELE] SALE key ซ้ำแต่ข้อมูลสำคัญต่างกัน (ไม่ตัด)', diff);
+  if(!drop.size) return null;
+  const out = [];
+  rows.forEach(function(r, i){
+    if(placeAt.has(i)) out.push(rows[placeAt.get(i)]);
+    else if(!drop.has(i)) out.push(r);
+  });
+  const removed = rows.length - out.length, swapped = kept.filter(function(x){ return x.swapped; }).length;
+  console.log('[ELE] SALE duplicate rows (CT scope, in-memory)', { invoices:Array.from(ctInv), removed:removed, groups:kept, keptDiff:diff });
+  return { sale: Object.assign({}, saleData, { rows: out }), removed: removed, groups: kept.length, swapped: swapped,
+           keptDiff: diff.length, diffKeys: diff, invoices: Array.from(ctInv) };
+}
+
 // ── Load many files into SALE / CT / PL ──
 // SALE and CT use compact reader (only needed columns) → faster for large files
 async function _eleLoadMulti(kind, fileList){
@@ -10131,7 +10215,7 @@ async function _eleLoadMulti(kind, fileList){
           _eleCols.sale.country, _eleCols.sale.billingCancelled,
           _eleCols.sale.quantity, _eleCols.sale.netValue,
           _eleCols.sale.billingType, _eleCols.sale.salesDocument
-        ]);
+        ].concat(_eleSaleDedupGroups()));   // local153: อ่านคอลัมน์ประกอบเท่านั้น (exact · ไม่มี = ไม่ตรวจ) — ไม่ตัดแถวตอน Upload
       } else if(kind === 'ct'){
         // CT: compact — exclude lineItem (causes partial-match issue with ITEM col)
         parsed = await _eleReadFileCompact(f, [
@@ -11183,6 +11267,67 @@ function _eleFilterSaleByCtInvoice(saleData, ctData){
   return Object.assign({}, saleData, { rows: rows, _ctInvFiltered: dropped });
 }
 
+/* local152: สาเหตุรายบรรทัดเมื่อหยุด Export — เทียบ Quantity CT กับ SALE (ไม่ Cancelled) ต่อ Product + Delivery
+   ใช้แสดงผลเท่านั้น ไม่เปลี่ยนการตัดสินใจของ Logic ZBI/ZBIC */
+function _eleCtSaleQtyDiag(saleData, ctData){
+  if(!saleData || !saleData.rows || !ctData || !ctData.rows) return '';
+  const G = _eleGetCol, C = _eleCols, ct = new Map(), sale = new Map();
+  ctData.rows.forEach(function(r){
+    const p = _eleNormCode(G(r, C.ct.item)), d = _eleNormDelivery(G(r, C.ct.deliveryNo)); if(!p || !d) return;
+    const k = p + '|' + d; ct.set(k, (ct.get(k) || 0) + _eleToNum(G(r, C.ct.quantity)));
+  });
+  saleData.rows.forEach(function(r){
+    if(_eleClean(G(r, C.sale.billingCancelled)) === 'X') return;
+    const k = _eleNormCode(G(r, C.sale.itemCode)) + '|' + _eleNormDelivery(G(r, C.sale.deliveryRef));
+    if(!ct.has(k)) return;
+    const e = sale.get(k) || { q:0, inv:[] }; e.q += _eleToNum(G(r, C.sale.quantity));
+    const iv = String(G(r, C.sale.invoiceNo) || '').trim(); if(iv && e.inv.indexOf(iv) < 0) e.inv.push(iv);
+    sale.set(k, e);
+  });
+  const bad = [];
+  ct.forEach(function(q, k){
+    const e = sale.get(k);
+    if(!e) bad.push(k + ' ไม่พบใน SALE');
+    else if(Math.abs(e.q - q) > 1e-9) bad.push(k + ' CT ' + q + ' ≠ SALE ' + _eleRound3(e.q) + ' (Invoice ' + e.inv.join(', ') + ')');
+  });
+  return bad.length ? 'ยอดไม่ตรงราย Product|Delivery: ' + bad.slice(0, 8).join(' · ') + (bad.length > 8 ? ' …' : '') : '';
+}
+
+/* local154: รายการผิดทั้งหมดของ CT (ไม่ตัดด้วย …) — ใช้แสดงผลเท่านั้น ไม่เปลี่ยนการตัดสินใจของ Logic เดิม
+   คืน { lines:[ข้อความรายบรรทัด], exactMissing:[Product|Delivery ที่ไม่มีแถว SALE แบบไม่ใช่ ZBI/ZBIC] } */
+function _eleCtSaleErrList(saleData, ctData){
+  const out = { lines: [], exactMissing: [] };
+  if(!saleData || !saleData.rows || !ctData || !ctData.rows) return out;
+  const G = _eleGetCol, C = _eleCols, ct = new Map(), order = [];
+  ctData.rows.forEach(function(r, i){
+    const p = _eleNormCode(G(r, C.ct.item)), d = _eleNormDelivery(G(r, C.ct.deliveryNo)); if(!p) return;
+    const k = p + '|' + d;
+    if(!ct.has(k)){ ct.set(k, { p:p, d:d, q:0, no:[] }); order.push(k); }
+    const e = ct.get(k); e.q += _eleToNum(G(r, C.ct.quantity)); e.no.push(i + 1);
+  });
+  const sale = new Map(), exactHas = new Set();
+  saleData.rows.forEach(function(r){
+    if(_eleClean(G(r, C.sale.billingCancelled)) === 'X') return;
+    const k = _eleNormCode(G(r, C.sale.itemCode)) + '|' + _eleNormDelivery(G(r, C.sale.deliveryRef));
+    if(!ct.has(k)) return;
+    const e = sale.get(k) || { q:0, inv:[] }; e.q += _eleToNum(G(r, C.sale.quantity));
+    const iv = String(G(r, C.sale.invoiceNo) || '').trim(); if(iv && e.inv.indexOf(iv) < 0) e.inv.push(iv);
+    sale.set(k, e);
+    const bt = _eleClean(G(r, C.sale.billingType));
+    if(bt !== 'ZBI' && bt !== 'ZBIC' && iv) exactHas.add(k);
+  });
+  order.forEach(function(k){
+    const c = ct.get(k), e = sale.get(k), qs = e ? _eleRound3(e.q) : 0, df = _eleRound3(qs - c.q);
+    if(!exactHas.has(k)) out.exactMissing.push('Product: ' + c.p + ' | Delivery: ' + (c.d || 'ไม่พบข้อมูล'));
+    if(e && Math.abs(df) <= 1e-9) return;
+    const type = !e ? 'ไม่พบ SALE ที่ตรงกับ Product + Delivery' : (df > 0 ? 'Quantity SALE เกินยอด CT' : 'Quantity SALE น้อยกว่า CT');
+    out.lines.push('ลำดับ CT ' + c.no.join(',') + ' | Invoice: ' + (e && e.inv.length ? e.inv.join(', ') : 'ไม่พบข้อมูล') +
+      ' | Product: ' + c.p + ' | Delivery: ' + (c.d || 'ไม่พบข้อมูล') +
+      ' | Qty CT ' + _eleRound3(c.q) + ' / SALE ' + qs + ' / ส่วนต่าง ' + (df > 0 ? '+' : '') + df + ' | ' + type);
+  });
+  return out;
+}
+
 function _elePrepareNewSaleForLegacyFlow(saleData, ctData){
   if(!saleData || !saleData.rows || !ctData || !ctData.rows) return saleData;
   const G = _eleGetCol, C = _eleCols;
@@ -11639,22 +11784,22 @@ function _eleNwStatus(NW){
   el.style.background = 'rgba(248,81,73,.08)'; el.style.border = '1px solid rgba(248,81,73,.45)'; el.style.color = '#f85149';
   const td = 'padding:4px 8px;border-bottom:1px solid rgba(248,81,73,.25);white-space:nowrap';
   const head = ['Invoice Number','Product Code','Delivery','Qty','NW จาก PL','NW จาก MAPPING','ส่วนต่าง','หมายเหตุ'].map(function(h){ return '<th style="'+td+';text-align:left">'+h+'</th>'; }).join('');
-  const body = NW.issues.slice(0, 200).map(function(x){
+  const body = NW.issues.map(function(x){   // local154: แสดงครบทุกรายการ
     return '<tr><td style="'+td+'">'+esc(x.invoice||'-')+'</td><td style="'+td+'">'+esc(x.product)+'</td><td style="'+td+'">'+esc(x.delivery||'-')+'</td><td style="'+td+';text-align:right">'+esc(x.qty)+'</td>'+
            '<td style="'+td+';text-align:right">'+f3(x.nwPL)+'</td><td style="'+td+';text-align:right">'+f3(x.nwMap)+'</td><td style="'+td+';text-align:right">'+f3(x.diff)+'</td>'+
            '<td style="'+td+';white-space:normal">'+esc(x.note)+'</td></tr>';
   }).join('');
   el.innerHTML = '<div style="font-weight:700;font-size:12px">🔴 ERROR — NW MAPPING ไม่ตรงกับ Packing List</div>'+
     '<div style="margin-top:4px;font-family:var(--mono)">'+sum+'</div>'+
-    '<div style="margin-top:4px">ระงับ EXPORT EXCEL จนกว่าจะแก้ไขข้อมูลให้ถูกต้อง ('+NW.issues.length+' รายการ)</div>'+
+    '<div style="margin-top:4px">พบข้อผิดพลาด — สามารถ Export ได้ ('+NW.issues.length+' รายการ)</div>'+
     '<div style="overflow:auto;margin-top:8px"><table style="border-collapse:collapse;font-family:var(--mono);font-size:11px"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
 
 async function eleExport(){
   const s = _eleState;
   const errEl = document.getElementById('ele-err');
-  const showErr = function(msg){ if(errEl){ errEl.style.display='block'; errEl.textContent = msg; errEl.style.color=''; errEl.style.background=''; errEl.style.borderColor=''; } toast(msg,'error'); };
-  const showWarn = function(msg){ if(errEl){ errEl.style.display='block'; errEl.textContent = msg; errEl.style.color='#8a5300'; errEl.style.background='#fff7e6'; errEl.style.borderColor='#f0a500'; } };
+  const showErr = function(msg){ if(errEl){ errEl.style.display='block'; errEl.style.whiteSpace='pre-line'; errEl.textContent = msg; errEl.style.color=''; errEl.style.background=''; errEl.style.borderColor=''; } toast(String(msg).split('\n')[0],'error'); };
+  const showWarn = function(msg){ if(errEl){ errEl.style.display='block'; errEl.style.whiteSpace='pre-line'; errEl.textContent = msg; errEl.style.color='#8a5300'; errEl.style.background='#fff7e6'; errEl.style.borderColor='#f0a500'; } };
   if(errEl) errEl.style.display = 'none';
   _eleNwStatus(null);
   if(!s.master){ showErr('ยังไม่มี MASTER — อัพโหลดและกด Save ก่อน'); return; }
@@ -11670,13 +11815,27 @@ async function eleExport(){
   try {
     const sortByName = function(a,b){ return String(a.fileName).localeCompare(String(b.fileName)); };
     const saleArr=[...s.sale].sort(sortByName), ctArr=[...s.ct].sort(sortByName), plArr=[...s.pl].sort(sortByName);
-    const N = ctArr.length, jobs = []; let allRows = []; const prepErrors = [];
+    const N = ctArr.length, jobs = []; let allRows = []; const prepErrors = []; const dedupNotes = []; const errBlocks = [];   // local154
     for(let i=0;i<N;i++){
       const saleData = _eleFilterSaleByCtInvoice(saleArr.length === 1 ? saleArr[0] : saleArr[i], ctArr[i]); // local149
-      const preparedSale = _elePrepareNewSaleForLegacyFlow(saleData, ctArr[i]); // SALE ใหม่แบบรวม → เลือก ZBI จริง; SALE แยก → คืนค่าเดิม
+      let preparedSale = _elePrepareNewSaleForLegacyFlow(saleData, ctArr[i]); // SALE ใหม่แบบรวม → เลือก ZBI จริง; SALE แยก → คืนค่าเดิม
+      /* local153: Logic เดิมหยุด → ตรวจ SALE ซ้ำเฉพาะรายการของ CT นี้ (ในหน่วยความจำ) แล้วลองใหม่
+         ใช้ผลใหม่เฉพาะเมื่อ Logic เดิมผ่านโดยไม่มี Error เท่านั้น · ไม่ผ่าน = แสดง Error เดิมทุกประการ */
+      let _dd = null;
+      if(preparedSale && preparedSale._prepError && (!preparedSale.rows || preparedSale.rows.length === 0)){
+        _dd = _eleDedupSaleForCt(saleData, ctArr[i]);
+        if(_dd){
+          const _p2 = _elePrepareNewSaleForLegacyFlow(_dd.sale, ctArr[i]);
+          if(_p2 && !_p2._prepError && _p2.rows && _p2.rows.length){
+            preparedSale = _p2;
+            dedupNotes.push({ ct: ctArr[i].fileName, removed: _dd.removed, groups: _dd.groups, swapped: _dd.swapped, keptDiff: _dd.keptDiff, invoices: _dd.invoices });
+          } else console.warn('[ELE] ตัดแถวซ้ำแล้วยังไม่ผ่าน — ใช้ผลเดิม', _p2 && _p2._prepError);
+        }
+      }
       if(preparedSale && preparedSale._prepError){
         prepErrors.push({ ct: ctArr[i].fileName, err: preparedSale._prepError, detail: preparedSale._prepDetail || '' });
-        // spec #10: ห้ามส่ง rows ว่างเข้า _eleBuildMapping() → หยุดพร้อมบอกต้นเหตุจริง
+        // local154: ไม่หยุด Export — แจ้งข้อผิดพลาดครบทุกรายการ แล้ว Mapping ด้วยแถว SALE จริงตาม Logic จับคู่เดิม
+        //   (ไม่สร้าง/ไม่แก้ข้อมูล · รายการที่จับคู่ไม่ได้คงค่าว่างตามข้อมูลจริง)
         if(!preparedSale.rows || preparedSale.rows.length === 0){
           const _pmHard = {
             'no-exact-subset'   :'ไม่พบ SALE ที่ตรงกับ CT (Exact Product+Delivery ไม่ครบ และหาชุด ZBI ที่รวมยอดตรงไม่ได้)',
@@ -11685,11 +11844,23 @@ async function eleExport(){
             'no-related'        :'ไม่พบ SALE ที่ตรงกับ Product + Delivery'
           };
           console.error('[ELE] prepError', preparedSale._prepError, preparedSale._prepDetail || '');
-          showErr('⛔ หยุด Export ('+ctArr[i].fileName+'): '+(_pmHard[preparedSale._prepError]||preparedSale._prepError)
-                  + (preparedSale._prepDetail ? ' — '+preparedSale._prepDetail : ''));
-          s.lastMapStat = '<span style="color:#f85149;font-weight:700">ไม่สำเร็จ</span> · '+ctArr[i].fileName+' — '+(_pmHard[preparedSale._prepError]||preparedSale._prepError);
-          _eleRenderLoadStatus();
-          return;
+          const _saleUsed = _dd ? _dd.sale : saleData;
+          const _el = _eleCtSaleErrList(_saleUsed, ctArr[i]);
+          const _det = String(preparedSale._prepDetail || '');
+          const _blk = ['⚠️ พบข้อผิดพลาด ('+ctArr[i].fileName+') — สามารถ Export ได้',
+                        '- '+(_pmHard[preparedSale._prepError]||preparedSale._prepError)];
+          if(_el.lines.length){ _blk.push('- รายการที่ผิด '+_el.lines.length+' รายการ'+(_dd ? ' (ตรวจหลังตัดแถวซ้ำที่ข้อมูลตรงกันทุกค่า '+_dd.removed+' แถว ในหน่วยความจำ)' : '')+':'); _el.lines.forEach(function(x){ _blk.push('- '+x); }); }
+          if(_dd && _dd.keptDiff){ _blk.push('- Key ซ้ำแต่ข้อมูลสำคัญต่างกัน (ไม่ตัด) '+_dd.keptDiff+' กลุ่ม:'); _dd.diffKeys.forEach(function(k){ _blk.push('- Invoice|Billing item|Product|Delivery: '+k); }); }
+          if(_det.indexOf('ไม่พบ SALE ที่ตรงกับ Product+Delivery') >= 0 && _el.exactMissing.length){
+            _blk.push('- ไม่พบ SALE ที่ตรงกับ Product + Delivery (Exact Flow — ไม่นับแถว ZBI/ZBIC)');
+            _el.exactMissing.forEach(function(x){ _blk.push('- '+x); });
+          }
+          if(_det.indexOf('Quantity SALE ไม่เท่ากับ CT') >= 0) _blk.push('- Quantity SALE ไม่เท่ากับ CT (Exact Flow)');
+          if(_det.indexOf('ZBI/ZBIC') >= 0) _blk.push('- พบ ZBI/ZBIC รูปแบบเก่า → ใช้ Logic เดิมตามเงื่อนไขที่ถูกต้อง');
+          if(_det.indexOf('ไม่มีแถว SALE ที่ผ่านเงื่อนไข') >= 0) _blk.push('- ไม่มีแถว SALE ที่ผ่านเงื่อนไข (ไม่ Cancelled · มี Item code · Delivery ref · Invoice Number)');
+          errBlocks.push(_blk.join('\n'));
+          prepErrors[prepErrors.length - 1].hard = true;   // แจ้งในกรอบข้อผิดพลาดแล้ว ไม่ซ้ำในคำเตือน
+          preparedSale = _saleUsed;   // แถว SALE จริง → Logic จับคู่เดิมใน _eleBuildMapping
         }
       }
       const result = _eleBuildMapping(preparedSale, ctArr[i], plArr[i], s.master);
@@ -11699,13 +11870,11 @@ async function eleExport(){
     s.ctSorted = true;
 
     const V = _eleAggValidate(jobs);
-    // local139: NW MAPPING ต้องตรง Packing List — ไม่ตรง = ระงับ EXPORT EXCEL
+    // local139: NW MAPPING ต้องตรง Packing List — local154: ไม่ตรง = แจ้งข้อผิดพลาด แต่ไม่ระงับ EXPORT EXCEL
     const NW = _eleNwAggregate(jobs);
     window._eleLastNwCheck = NW;
-    if(NW.checked && !NW.ok){
-      _eleNwStatus(NW);
-      showErr('⛔ ระงับ EXPORT EXCEL: NW MAPPING ไม่ตรงกับ Packing List ('+NW.issues.length+' รายการ) — ดูรายละเอียดด้านล่าง');
-      return;
+    if(NW.checked && !NW.ok){   // local154: แจ้งข้อผิดพลาด แต่ Export ได้ (รายละเอียดครบในตาราง NW ด้านล่าง)
+      errBlocks.push('⚠️ พบข้อผิดพลาด: NW MAPPING ไม่ตรงกับ Packing List ('+NW.issues.length+' รายการ) — สามารถ Export ได้ — ดูรายละเอียดด้านล่าง');
     }
     s.lastMapStat = 'CT '+V.ctRows+' แถว · จับคู่ SALE สำเร็จ '+(V.ctRows - V.unalloc.length)+' / ไม่สำเร็จ '+V.unalloc.length+
       ' · PL ตรง '+(V.ctRows - V.qmPk.length)+' / ไม่ตรง '+V.qmPk.length+' · MASTER พบ '+(V.ctRows - V.masterMissList.length)+' / ไม่พบ '+V.masterMissList.length;   // local149
@@ -11724,9 +11893,15 @@ async function eleExport(){
                       'remaining-negative':'Direct ZBI เกินยอด CT (เลือก Invoice ผิด)',
                       'no-related':'ไม่พบ ZBI Invoice ที่สัมพันธ์กับ Product+Delivery ของ CT' };
       prepErrors.forEach(function(pe){
+        if(pe.hard) return;   // local154
         warnings.push('เตรียม SALE รวมไม่สำเร็จ ('+pe.ct+'): '+(_pmsg[pe.err]||pe.err)); console.warn('[ELE] prepError', pe);
       });
     }
+    dedupNotes.forEach(function(x){   // local153: แจ้งเตือนเท่านั้น (ไม่หยุด Export)
+      warnings.push('ตัดแถว SALE ซ้ำ '+x.removed+' แถว ('+x.groups+' รายการ · Invoice '+x.invoices.join(', ')+') เฉพาะงาน '+x.ct+
+        ' — ใช้ในหน่วยความจำเท่านั้น ไฟล์ SALE ไม่เปลี่ยน'+(x.swapped ? ' · ใช้แถวที่ค่าตรงหัวตาราง '+x.swapped+' รายการ' : '')+
+        (x.keptDiff ? ' · Key ซ้ำแต่ข้อมูลต่างกัน '+x.keptDiff+' กลุ่ม ไม่ตัด' : ''));
+    });
     if(V.qmSale.length > 0){
       const d=V.qmSale.slice(0,5).map(function(x){return x.item+' (CT '+x.ctQty+'≠SALE '+x.saleQty+')';}).join('  •  ');
       warnings.push('Quantity CT↔SALE ไม่ตรง '+V.qmSale.length+' product — '+d); console.warn('[ELE] qty CT↔SALE',V.qmSale);
@@ -11767,7 +11942,13 @@ async function eleExport(){
     const wb = _eleMakeWorkbook(mergedCells);          // Worksheet เดียว 'Electrolux' (template เดิม)
     XLSX.writeFile(wb, 'MAPPING_ELECTROLUX.xlsx', {cellStyles:true}); // เขียนไม่ได้จริง → throw → catch (spec #8)
 
-    if(warnings.length > 0){
+    if(errBlocks.length > 0){   // local154: Export แล้ว แต่คงการแจ้งข้อผิดพลาดไว้ (กรอบ/สี/ตำแหน่งเดิม)
+      showErr(errBlocks.join('\n\n') + (warnings.length > 0 ? '\n\n⚠ คำเตือนอื่น '+warnings.length+' รายการ กรุณาตรวจสอบข้อมูลใน Excel' : ''));
+      console.warn('[ELE] errors ('+errBlocks.length+'):\n'+errBlocks.join('\n\n'));
+      if(warnings.length > 0) console.warn('[ELE] warnings ('+warnings.length+'):\n- '+warnings.join('\n- '));
+      s.lastMapStat = '<span style="color:#f85149;font-weight:700">พบข้อผิดพลาด — Export ได้</span> · ' + s.lastMapStat;
+      _eleRenderLoadStatus();
+    } else if(warnings.length > 0){
       showWarn('⚠ พบข้อมูลบางรายการไม่ตรง แต่ระบบ Export ไฟล์ให้แล้ว • คำเตือน '+warnings.length+' รายการ กรุณาตรวจสอบข้อมูลใน Excel');
       console.warn('[ELE] warnings ('+warnings.length+'):\n- '+warnings.join('\n- '));
       toast('✅ Export MAPPING_ELECTROLUX.xlsx สำเร็จ • พบคำเตือน '+warnings.length+' รายการ กรุณาตรวจสอบข้อมูล', 'success');
@@ -11775,7 +11956,7 @@ async function eleExport(){
       toast('✅ Export MAPPING_ELECTROLUX.xlsx สำเร็จ • '+summary, 'success');
     }
 
-    s.lastResult = { jobs, files, warnings };
+    s.lastResult = { jobs, files, warnings, errors: errBlocks.slice() };
     _eleRenderPreview(jobs);
     if(NW.checked) _eleNwStatus(NW);
   } catch(err){ console.error(err); showErr('Export ผิดพลาด: '+err.message); }
