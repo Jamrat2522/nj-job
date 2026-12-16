@@ -15197,6 +15197,331 @@ function _benRmRefBuildB(aoa, hdr){
           cols:{deliv:cD, part:cP, qty:cQ, ctry:cC, ref:cR}};
 }
 
+// ════════════════════════════════════════════════════════════════════════════════════════════
+//  ADDITIVE (local324) — Mapping Excel BEN : AI อ่าน INVOICE PDF (Edge Function nj-invoice-ai-ben) + PDF-FIRST Mapping
+//  • AI ทำงานเมื่อผู้ใช้กดปุ่ม 🤖 AI AUTO READ เท่านั้น (แยกจากปุ่ม EXPORT) · ไม่กด = EXPORT ด้วย Logic เดิมทุกบรรทัด และแสดง UNVERIFIED
+//  • กดแล้วอ่านสำเร็จ (AI VERIFIED) → INVOICE PDF เป็น Master ของรายการ (PDF-FIRST) · กดแล้วอ่านไม่ครบ → ไม่ EXPORT (ไม่แอบใช้วิธีเดิมแทน)
+//  • ไม่ใช้ Function / Cache / Token ของ PROJECT DECATHLON · ยืนยันตัวตนด้วยบัญชีของ form SCH เอง (app_users)
+//  • ไม่มี API Key ในหน้าเว็บ · ไม่เก็บ PDF / Base64 / Token ลง Storage (เก็บเฉพาะ Job ID ต่อ SHA-256 เพื่อกลับมารองานเดิมหลัง Refresh)
+// ════════════════════════════════════════════════════════════════════════════════════════════
+const BEN_AI_FN = 'nj-invoice-ai-ben';
+const _benAi = { token:'', tokenExp:0, probe:null, probeAt:0, connErr:'', files:new Map(), map:null };
+function _benAiKey(f){ return [f.name, f.size, (f.lastModified||0)].join('|'); }
+function _benAiEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+async function _benAiPost(body){
+  let res;
+  try{ res = await fetch(SB_URL + '/functions/v1/' + BEN_AI_FN, { method:'POST',
+        headers:{ 'Content-Type':'application/json', 'apikey':SB_KEY, 'Authorization':'Bearer ' + SB_KEY }, body: JSON.stringify(body) }); }
+  catch(e){ return { status:0, j:{ success:false, error:'network', msg:'ไม่สามารถเชื่อมต่อระบบ AI ได้ (เครือข่าย)' } }; }
+  let j = null; try{ j = await res.json(); }catch(e){ j = null; }
+  if(!j) j = { success:false, error:'bad_response', msg:'ระบบ AI ตอบกลับไม่ถูกต้อง (' + res.status + ')' };
+  return { status:res.status, j:j };
+}
+// เข้าสู่ระบบ AI ด้วยบัญชี form SCH ที่ล็อกอินอยู่ (Server ตรวจกับ app_users) → Token อยู่ในหน่วยความจำเท่านั้น
+async function _benAiLogin(force){
+  if(!force && _benAi.token && _benAi.tokenExp - Date.now() > 60000) return true;
+  let me = null; try{ me = JSON.parse(localStorage.getItem('_me') || 'null'); }catch(e){ me = null; }
+  if(!me || !me.username || !me.password){ _benAi.connErr = 'ไม่พบข้อมูลการเข้าสู่ระบบของ form SCH กรุณาเข้าสู่ระบบใหม่'; return false; }
+  let r = await _benAiPost({ action:'login', username:String(me.username), password:String(me.password) });
+  if(r.j && r.j.error === 'bad_login' && String(me.username).toLowerCase() !== String(me.username))   // ชื่อผู้ใช้ในระบบสมาชิกเก็บเป็นตัวพิมพ์เล็ก
+    r = await _benAiPost({ action:'login', username:String(me.username).toLowerCase(), password:String(me.password) });
+  if(r.j && r.j.success && r.j.token){ _benAi.token = r.j.token; _benAi.tokenExp = Date.parse(r.j.expires_at) || (Date.now() + 3600e3); _benAi.connErr = ''; return true; }
+  _benAi.token = ''; _benAi.tokenExp = 0;
+  _benAi.connErr = (r.j && r.j.error === 'bad_login') ? 'บัญชีนี้ยังไม่มีสิทธิ์ใช้ AI (ต้องเป็นบัญชีที่ลงทะเบียนและอนุมัติแล้วในระบบสมาชิก form SCH)' : ((r.j && r.j.msg) || 'ไม่สามารถเชื่อมต่อระบบ AI ได้');
+  return false;
+}
+// เรียก Function พร้อม Token · Token หมดอายุ → เข้าสู่ระบบใหม่ 1 ครั้ง
+async function _benAiCall(body){
+  if(!(await _benAiLogin(false))) return { status:401, j:{ success:false, error:'unauthorized', msg:_benAi.connErr } };
+  let r = await _benAiPost(Object.assign({ token:_benAi.token }, body));
+  if(r.status === 401 && r.j && r.j.error === 'unauthorized'){
+    if(!(await _benAiLogin(true))) return { status:401, j:{ success:false, error:'unauthorized', msg:_benAi.connErr } };
+    r = await _benAiPost(Object.assign({ token:_benAi.token }, body));
+  }
+  return r;
+}
+async function _benAiProbe(){
+  if(_benAi.probe && Date.now() - _benAi.probeAt < 5 * 60000) return _benAi.probe;
+  const r = await _benAiCall({ action:'probe' });
+  if(r.j && r.j.success){ _benAi.probe = r.j; _benAi.probeAt = Date.now(); _benAi.connErr = r.j.ready ? '' : 'ระบบ AI ยังไม่พร้อม (ตรวจ API Key / Model / งบประมาณ AI ที่ Server)'; return r.j; }
+  _benAi.probe = null; _benAi.connErr = (r.j && r.j.msg) || 'ไม่สามารถเชื่อมต่อระบบ AI ได้'; return null;
+}
+async function _benAiSha256(buf){ const d = await crypto.subtle.digest('SHA-256', buf); return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2,'0')).join(''); }
+function _benAiB64(buf){ const u = new Uint8Array(buf); let s = ''; for(let i=0;i<u.length;i+=0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i+0x8000)); return btoa(s); }
+// ข้อมูลของไฟล์จากเนื้อ PDF จริง: จำนวนหน้า · SHA-256 · จำนวนบรรทัดหัวรายการในชั้นข้อความ (ใช้ตรวจทานจำนวน Item ของ AI เท่านั้น ไม่ใช่ข้อมูลของ AI)
+async function _benAiDetect(file, rec){
+  const _pdfjs = (typeof getPdfJs === 'function') ? getPdfJs() : null;
+  if(!_pdfjs) throw new Error('pdf.js ยังไม่โหลด');
+  const buf = await file.arrayBuffer();
+  rec.hash = await _benAiSha256(buf.slice(0));
+  const doc = await _pdfjs.getDocument({ data: buf.slice(0) }).promise;
+  rec.pages = doc.numPages;
+  let ns = '', hdr = 0;
+  for(let p=1; p<=doc.numPages; p++){
+    const page = await doc.getPage(p); const tc = await page.getTextContent();
+    const t = tc.items.map(it => it.str || '').join(' ');
+    ns += t.replace(/\s+/g, '');
+    const m = t.match(/(?:^|\s)0{2}\d{4}\s+\d{9}-\d{4}-\d{2}(?=\s|$)/g); if(m) hdr += m.length;
+    page.cleanup();
+  }
+  rec.textItems = hdr;
+  rec.fmt = 'pdf';
+  return rec;
+}
+// ความเสี่ยงที่โค้ดตรวจพบจากผล AI (ไม่แก้ค่าที่ AI อ่าน): ยอดรวมไม่ตรงยอดพิมพ์ · ค่าว่าง · Qty × ราคา ≠ มูลค่า · AI แจ้งหมายเหตุ
+function _benAiRisks(result, rec){
+  const out = [];
+  if(!result || result.complete !== true) out.push('AI แจ้งว่าอ่านไม่ครบ');
+  const pg = new Set((Array.isArray(result && result.pages) ? result.pages : []).map(x => x && x.pg)).size;
+  if(pg !== rec.pages) out.push('อ่านได้ ' + pg + '/' + rec.pages + ' หน้า');
+  const invs = Array.isArray(result && result.invoices) ? result.invoices : [];
+  if(!invs.length) out.push('ไม่พบ INVOICE ในไฟล์');
+  let n = 0; invs.forEach(v => { n += (Array.isArray(v.items) ? v.items.length : 0); });
+  (Array.isArray(result && result.server_checks) ? result.server_checks : []).forEach(c => {
+    const d = String(c.document_no || '?');
+    if(c.total_ok !== true) out.push(d + ': ยอดรวมรายการ ' + c.sum_item_value + ' ไม่ตรงยอดที่พิมพ์ ' + (c.printed_total == null ? '(อ่านไม่ได้)' : c.printed_total));
+    if(c.missing_quantity) out.push(d + ': อ่าน Quantity ไม่ได้ ' + c.missing_quantity + ' รายการ');
+    if(c.missing_item_value) out.push(d + ': อ่านมูลค่าไม่ได้ ' + c.missing_item_value + ' รายการ');
+    if((c.arithmetic_mismatch || []).length) out.push(d + ': Qty × ราคา ไม่เท่ามูลค่า (Item ' + c.arithmetic_mismatch.join(', ') + ')');
+    if((c.items_with_note || []).length) out.push(d + ': AI ไม่มั่นใจ Item ' + c.items_with_note.join(', '));
+  });
+  if(!Array.isArray(result && result.server_checks) || result.server_checks.length !== invs.length) out.push('ไม่มีผลตรวจยอดจาก Server');
+  if(rec.textItems > 0 && n !== rec.textItems) out.push('AI อ่านได้ ' + n + ' รายการ แต่ในไฟล์มีหัวรายการ ' + rec.textItems + ' รายการ');
+  return { list: out, items: n, pagesRead: pg };
+}
+// ส่งไฟล์ให้ AI 1 รุ่น: Cache → ผลทันที · 202 → Polling ทุก 2.5 วินาทีจนเสร็จ · เก็บ Job ID ต่อ SHA-256 เพื่อรองานเดิมหลัง Refresh
+async function _benAiReadModel(file, rec, model){
+  const lsKey = 'ben_ai_job|' + rec.hash + '|' + model;
+  const done = (j) => { try{ localStorage.removeItem(lsKey); }catch(e){} return j; };
+  const poll = async (jobId, wait) => {
+    rec.jobId = jobId; try{ localStorage.setItem(lsKey, jobId); }catch(e){}
+    for(;;){
+      await new Promise(r => setTimeout(r, Math.max(500, Number(wait) || 2500)));
+      const r = await _benAiCall({ action:'job_status', job_id: jobId, doc:'invoice', model: model });
+      const j = r.j || {};
+      if(j.pending){ rec.st = (j.status === 'running') ? 'RUNNING' : 'PENDING'; _benAiRender(); continue; }
+      if(r.status === 0 || r.status >= 500){ continue; }   // เครือข่าย/Server ชั่วคราว → รอรอบถัดไป (งานยังทำอยู่ที่ Server)
+      return done(j);
+    }
+  };
+  let saved = ''; try{ saved = localStorage.getItem(lsKey) || ''; }catch(e){ saved = ''; }
+  if(saved){   // มีงานค้างจากก่อน Refresh → ถามสถานะงานเดิมก่อน (ไม่ส่ง PDF ซ้ำ)
+    const r0 = await _benAiCall({ action:'job_status', job_id: saved, doc:'invoice', model: model });
+    if(r0.j && r0.j.pending){ rec.st = (r0.j.status === 'running') ? 'RUNNING' : 'PENDING'; rec.resumed = true; _benAiRender(); return await poll(saved, r0.j.poll_after_ms); }
+    if(r0.j && r0.j.success && r0.j.result){ rec.resumed = true; return done(r0.j); }
+    done(null);
+  }
+  const buf = await file.arrayBuffer();
+  const r = await _benAiCall({ action:'read', doc:'invoice', model: model, name: file.name, mime:'application/pdf', n_pages: rec.pages,
+                               idempotency_key: rec.hash, pdf: _benAiB64(buf) });
+  const j = r.j || {};
+  if(j.pending && j.job_id){ rec.st = (j.status === 'running') ? 'RUNNING' : 'PENDING'; _benAiRender(); return await poll(j.job_id, j.poll_after_ms); }
+  return done(j);
+}
+// อ่าน 1 ไฟล์: Sonnet → ถ้าโค้ดพบความเสี่ยง จึงส่ง Opus ตรวจซ้ำไฟล์เดิม · ยังไม่ผ่าน = AI INCOMPLETE (ไม่ใช้ผลบางส่วน)
+async function _benAiRun(file, rec){
+  rec.st = 'PENDING'; rec.err = ''; rec.result = null; rec.cached = null; rec.jobId = ''; rec.model = ''; rec.items = null; rec.pagesRead = null; _benAiRender();
+  const pr = await _benAiProbe();
+  if(!pr || !pr.ready){ rec.st = 'ERROR'; rec.err = _benAi.connErr || 'ระบบ AI ยังไม่พร้อม'; _benAiRender(); return rec; }
+  let last = null;
+  for(const model of ['sonnet','opus']){
+    const j = await _benAiReadModel(file, rec, model);
+    if(!j || !j.success || !j.result){ rec.st = 'ERROR'; rec.err = (j && j.msg) || 'อ่าน PDF ด้วย AI ไม่สำเร็จ'; if(j && j.job_id) rec.jobId = j.job_id; _benAiRender(); return rec; }
+    const rk = _benAiRisks(j.result, rec);
+    rec.jobId = j.job_id || rec.jobId; rec.model = j.model || ''; rec.cached = !!j.cached; rec.items = rk.items; rec.pagesRead = rk.pagesRead; rec.expires = j.expires_at || '';
+    last = { j:j, rk:rk };
+    if(!rk.list.length){ rec.result = j.result; rec.st = 'SUCCESS'; rec.err = ''; _benAiRender(); return rec; }
+    rec.recheck = true; _benAiRender();
+  }
+  rec.st = 'ERROR'; rec.err = 'AI INCOMPLETE — ' + last.rk.list.slice(0, 4).join(' · '); _benAiRender(); return rec;
+}
+// เริ่มอ่าน (ครั้งเดียวต่อไฟล์ — กดซ้ำ/เรียกซ้ำได้ Promise เดิม ไม่ส่ง AI ซ้ำ)
+function _benAiStart(file){
+  const k = _benAiKey(file); let rec = _benAi.files.get(k);
+  if(!rec){ rec = { name:file.name, fmt:'', st:'', err:'' }; _benAi.files.set(k, rec); }
+  if(rec.promise) return rec.promise;
+  rec.promise = (async () => {
+    try{
+      rec.st = 'PENDING'; _benAiRender();
+      if(!rec.fmt) await _benAiDetect(file, rec);
+      await _benAiRun(file, rec);
+    }catch(e){ rec.st = 'ERROR'; rec.err = 'อ่านไฟล์ไม่สำเร็จ: ' + ((e && e.message) || e); console.warn('[BEN AI]', file.name, e); }
+    _benAiRender(); return rec;
+  })();
+  return rec.promise;
+}
+function _benAiRetry(i){
+  const f = (typeof benMappingPdfFiles !== 'undefined' ? benMappingPdfFiles : [])[i]; if(!f) return;
+  const rec = _benAi.files.get(_benAiKey(f)); if(rec && (rec.st === 'PENDING' || rec.st === 'RUNNING')) return;   // กำลังอ่านอยู่ → ไม่ส่งซ้ำ
+  if(rec){ rec.promise = null; rec.recheck = false; } _benAi.probe = null; _benAi.map = null; _benAiStart(f);
+}
+// ชุดไฟล์ PDF เปลี่ยน (เพิ่ม / ลบ / ล้าง) → ตัดสถานะของไฟล์ที่ไม่อยู่แล้ว · ไม่เรียก AI เอง (รอผู้ใช้กด AI AUTO READ)
+function _benAiOnFilesChanged(){
+  const files = (typeof benMappingPdfFiles !== 'undefined' && benMappingPdfFiles) ? benMappingPdfFiles : [];
+  const keep = new Set(files.map(_benAiKey));
+  Array.from(_benAi.files.keys()).forEach(k => { if(!keep.has(k)) _benAi.files.delete(k); });
+  _benAi.map = null;
+  _benAiRender();
+}
+// กล่องสถานะ AI — แสดงเมื่อมี INVOICE PDF ในช่องอัปโหลดของ BEN · ค่าทุกค่ามาจากผลตอบของ Server จริง (ไม่มี Progress จำลอง)
+function _benAiRender(){
+  const list = document.getElementById('mappingPdfMultiList-ben'); if(!list || !list.parentNode) return;
+  _benAiButton();
+  let box = document.getElementById('benAiPanel');
+  const files = (typeof benMappingPdfFiles !== 'undefined' && benMappingPdfFiles) ? benMappingPdfFiles : [];
+  if(!files.length){ if(box) box.remove(); return; }
+  if(!box){ box = document.createElement('div'); box.id = 'benAiPanel';
+    box.style.cssText = 'margin-top:8px;border:1px solid var(--bd);border-radius:6px;background:var(--s2);padding:8px 10px;font-size:11px;line-height:1.7;color:var(--t2);';
+    list.parentNode.insertBefore(box, list.nextSibling); }
+  const recs = files.map((f, i) => ({ i:i, f:f, r:_benAi.files.get(_benAiKey(f)) || { name:f.name, st:'' } }));
+  const pr = _benAi.probe, ready = !!(pr && pr.ready), any = recs.some(x => x.r.st);
+  const allOk = recs.every(x => x.r.st === 'SUCCESS' && x.r.result);
+  const conn = ready ? '<b style="color:#3fb950;">READY</b>' : (_benAi.connErr ? '<b style="color:#f85149;">ERROR</b> — ' + _benAiEsc(_benAi.connErr) : (any ? '<b>กำลังตรวจ…</b>' : '<b>ยังไม่ได้ตรวจ</b> (กด 🤖 AI AUTO READ)'));
+  const col = { PENDING:'#d29922', RUNNING:'#58a6ff', SUCCESS:'#3fb950', ERROR:'#f85149' };
+  let nInv = 0, nItem = 0, sQ = 0, sV = 0;
+  recs.forEach(x => { if(x.r.st === 'SUCCESS' && x.r.result) (x.r.result.server_checks || []).forEach(c => { nInv++; nItem += Number(c.items) || 0; sQ += Number(c.sum_quantity) || 0; sV += Number(c.sum_item_value) || 0; }); });
+  let h = '<div style="font-weight:700;color:var(--t1);">🤖 AI อ่าน INVOICE PDF (Mapping Excel BEN) — ' +
+          ((_benAi.map && !_benAi.map.legacy) ? '<span style="color:#3fb950;">AI VERIFIED</span>'
+            : ((allOk && !_benAi.map) ? '<span style="color:#58a6ff;">AI READ SUCCESS — ยังไม่ได้ EXPORT</span>' : '<span style="color:#d29922;">UNVERIFIED</span>')) + '</div>' +
+          '<div>AI Connection: ' + conn + (ready && pr.models && pr.models.sonnet ? ' · AI Model: <code>' + _benAiEsc(pr.models.sonnet.id) + '</code>' : '') + '</div>';
+  if(nInv) h += '<div>จำนวน Invoice: <b>' + nInv + '</b> · PDF Item: <b>' + nItem + '</b> · Quantity รวม: <b>' + (Math.round(sQ * 1000) / 1000).toLocaleString('en-US') + '</b> · Value รวม: <b>' + sV.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) + '</b></div>';
+  recs.forEach(x => { const r = x.r, st = r.st || '';
+    h += '<div style="border-top:1px dashed var(--bd);margin-top:4px;padding-top:4px;">' +
+         '<div style="font-family:\'IBM Plex Mono\',monospace;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + _benAiEsc(r.name) + '</div>' +
+         '<div>AI Reading Status: <b style="color:' + (col[st] || 'var(--t2)') + ';">' + (st || 'ยังไม่ได้อ่าน') + '</b>' +
+         (r.model ? ' · Model: <code>' + _benAiEsc(r.model) + '</code>' : '') + (r.recheck && st !== 'SUCCESS' && st !== 'ERROR' ? ' · กำลังตรวจซ้ำด้วย Opus' : '') + '</div>' +
+         (st ? '<div>PDF Pages: <b>' + (r.pagesRead == null ? '-' : r.pagesRead) + '/' + (r.pages || '-') + '</b> · PDF Item: <b>' + (r.items == null ? '-' : r.items) + '</b>' +
+               ' · Cache Hit: <b>' + (r.cached == null ? '-' : (r.cached ? 'YES (ไม่เรียก AI ซ้ำ)' : 'NO (อ่านใหม่จาก AI)')) + '</b>' + (r.resumed ? ' · กลับมารองานเดิม' : '') + '</div>' +
+               '<div>Job ID: <code>' + (r.jobId ? _benAiEsc(r.jobId) : '-') + '</code></div>' : '') +
+         (st === 'ERROR' ? '<div style="color:#f85149;">ข้อผิดพลาด: ' + _benAiEsc(r.err || 'อ่านไม่สำเร็จ') + ' <button onclick="_benAiRetry(' + x.i + ')" style="margin-left:6px;background:none;border:1px solid var(--bd);color:var(--t1);border-radius:4px;padding:1px 8px;font-size:10px;cursor:pointer;font-family:inherit;">ลองอ่านใหม่</button></div>' : '') +
+         '</div>'; });
+  const m = _benAi.map;
+  if(m && m.legacy) h += '<div style="border-top:1px dashed var(--bd);margin-top:4px;padding-top:4px;color:#d29922;">EXPORT ล่าสุด: <b>UNVERIFIED</b> — ' + (m.why ? _benAiEsc(m.why) : 'สร้างด้วยวิธีเดิม (ไม่ได้ใช้ผล AI)') + '</div>';
+  else if(m) h += '<div style="border-top:1px dashed var(--bd);margin-top:4px;padding-top:4px;">EXPORT ล่าสุด (ใช้ผล AI): รายการหลัก <b>' + m.items + '</b> · MATCHED <b style="color:#3fb950;">' + m.matched + '</b> · PARTIAL <b>' + m.partial + '</b> · AMBIGUOUS <b>' + m.ambiguous + '</b> · UNMATCHED <b style="color:' + (m.unmatched ? '#f85149' : 'inherit') + ';">' + m.unmatched + '</b></div>';
+  box.innerHTML = h;
+}
+// ปุ่ม 🤖 AI AUTO READ — แยกจากปุ่ม EXPORT (สร้างครั้งเดียว วางหน้าปุ่ม EXPORT รวมไฟล์ · ไม่แก้ Markup เดิม)
+function _benAiButton(){
+  const ex = document.getElementById('mappingCombinedExportBtn-ben'); if(!ex || !ex.parentNode) return;
+  let b = document.getElementById('benAiAutoReadBtn');
+  if(!b){ b = document.createElement('button'); b.id = 'benAiAutoReadBtn'; b.type = 'button'; b.textContent = '🤖 AI AUTO READ';
+    b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:#8957e5;color:#fff;border:none;padding:12px 22px;border-radius:var(--r);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);';
+    b.onclick = function(){ benAiAutoRead(); }; ex.parentNode.insertBefore(b, ex); }
+  const busy = Array.from(_benAi.files.values()).some(r => r.st === 'PENDING' || r.st === 'RUNNING');
+  b.disabled = busy; b.style.opacity = busy ? '.6' : '1'; b.style.cursor = busy ? 'wait' : 'pointer';
+}
+// กดปุ่ม: ตรวจ Login + probe → ส่ง PDF ต้นฉบับทุกไฟล์ให้ AI (ไฟล์ที่อ่านสำเร็จแล้วและไม่เปลี่ยน ไม่ส่งซ้ำ)
+async function benAiAutoRead(){
+  const files = (typeof benMappingPdfFiles !== 'undefined' && benMappingPdfFiles) ? benMappingPdfFiles : [];
+  if(!files.length){ if(typeof toast === 'function') toast('กรุณาอัปโหลด INVOICE PDF ก่อนกด AI AUTO READ','warning'); return; }
+  if(Array.from(_benAi.files.values()).some(r => r.st === 'PENDING' || r.st === 'RUNNING')) return;   // กำลังอ่าน → ไม่ส่งซ้ำ
+  _benAi.probe = null; _benAi.map = null;
+  files.forEach(f => { const r = _benAi.files.get(_benAiKey(f)); if(r && r.st === 'ERROR'){ r.promise = null; r.recheck = false; } });
+  const out = await Promise.all(files.map(f => _benAiStart(f)));
+  const ok = out.filter(r => r.st === 'SUCCESS').length;
+  if(typeof toast === 'function') toast(ok === out.length ? '🤖 AI อ่าน INVOICE PDF สำเร็จ ' + ok + '/' + out.length + ' ไฟล์ — กด EXPORT รวมไฟล์ได้' : '🤖 AI อ่านสำเร็จ ' + ok + '/' + out.length + ' ไฟล์ — ' + out.filter(r => r.st !== 'SUCCESS').map(r => r.name + ': ' + (r.err || r.st)).join(' · '), ok === out.length ? 'success' : 'error');
+}
+// ผูกกับการวาดรายการไฟล์ PDF เดิม (เรียกทุกครั้งที่ชุดไฟล์เปลี่ยน) — ไม่แก้ฟังก์ชันเดิม
+(function(){ const _o = benRenderMappingPdfMultiList;
+  benRenderMappingPdfMultiList = function(){ const r = _o.apply(this, arguments); try{ _benAiOnFilesChanged(); }catch(e){ console.warn('[BEN AI]', e); } return r; }; 
+  try{ _benAiButton(); }catch(e){} })();   // ปุ่ม AI AUTO READ แสดงตั้งแต่เปิดหน้า Mapping Excel BEN
+
+// ก่อน EXPORT: ผู้ใช้ยังไม่ได้กด AI AUTO READ → คืน null (Logic เดิมทั้งหมด · UNVERIFIED)
+//   กดแล้ว → รอผล AI ของทุกไฟล์ · {stop} = AI ยังไม่ครบ ห้าม EXPORT · {built,on} = ใช้ผล AI เป็นรายการหลัก
+async function _benPfGate(files, built){
+  const list = (files || []).map(f => ({ f:f, r:_benAi.files.get(_benAiKey(f)) }));
+  if(!list.some(x => x.r && x.r.st)){ _benAi.map = list.length ? { legacy:true } : null; _benAiRender(); return null; }
+  const recs = [];
+  for(const x of list) recs.push({ f:x.f, r: (x.r && x.r.promise) ? await x.r.promise : (x.r || { name:x.f.name, st:'', err:'ยังไม่ได้อ่านด้วย AI (กด 🤖 AI AUTO READ อีกครั้ง)' }) });
+  const news = recs;
+  const bad = news.filter(x => x.r.st !== 'SUCCESS' || !x.r.result);
+  if(bad.length) return { stop: 'AI INCOMPLETE — AI ยังอ่าน INVOICE PDF ไม่ครบ จึงยังไม่ EXPORT · ' + bad.map(x => x.r.name + ': ' + (x.r.err || x.r.st || 'ยังไม่ได้อ่าน')).join(' · ') };
+  const newNames = new Set(news.map(x => x.f.name));
+  const old = (built && Array.isArray(built.dataRows)) ? built.dataRows : [];
+  const nwOf = {}; old.forEach(r => { const b = String(r[1] || ''); if(b && nwOf[b] === undefined && r[6] !== '') nwOf[b] = r[6]; });
+  const rows = old.filter(r => !newNames.has(String(r[8] || '')));
+  const billingDates = Object.assign({}, (built && built.billingDates) || {});
+  const dup = [];
+  const seen = new Set(rows.map(r => String(r[1]) + '|' + String(r[7])));
+  news.forEach(x => { (x.r.result.invoices || []).forEach(inv => {
+    const doc = String(inv.document_no || '').trim();
+    if(inv.document_date_text) billingDates[doc] = String(inv.document_date_text);
+    (inv.items || []).forEach(it => {
+      const no = String(parseInt(it.item_no, 10) || '');
+      const k = doc + '|' + no; if(seen.has(k)){ dup.push(k); return; } seen.add(k);
+      const q = Number(it.quantity), v = Number(it.item_value);
+      rows.push([0, doc, String(it.material_designation || ''), String(it.description || ''), Number.isFinite(q) ? q.toFixed(3) : '', Number.isFinite(v) ? v.toFixed(2) : '',
+                 (nwOf[doc] === undefined ? '' : nwOf[doc]), no, x.f.name, it.pg, String(it.country_of_origin || ''), String(it.product_code || ''), String(it.commodity_code || ''), String(it.delivery_no || '')]);
+    });
+  }); });
+  if(dup.length) return { stop: 'AI INCOMPLETE — พบ Billing Document + Item ซ้ำระหว่างไฟล์ PDF (' + dup.slice(0, 5).join(', ') + ') จึงยังไม่ EXPORT' };
+  rows.forEach((r, i) => { r[0] = i + 1; });
+  const header = (built && built.header) ? built.header : [];
+  const first = (built && built.firstBillingDoc) || (rows.length ? rows[0][1] : '');
+  return { on: news.length === recs.length,
+           built: { header: header, rows: [header.slice()].concat(rows), dataRows: rows, itemsFound: rows.length, firstBillingDoc: first, billingDates: billingDates,
+                    parseFailures: (built && built.parseFailures) || [] } };
+}
+// อ่านแถวดิบของไฟล์ RM มีเลขอ้างอิง FORMAT B (กติกาเดียวกับ _benRmRefBuildB — แต่คืน "ทุกแถว" เพื่อผูกเป็นรายการย่อยของ PDF Item)
+function _benPfRefRows(aoa, hdr){
+  const find = list => { for(const n of list){ const c = hdr.indexOf(n); if(c >= 0) return c; } return -1; };
+  const cD = find(BEN_RMREF_B.deliv), cP = find(BEN_RMREF_B.part), cQ = find(BEN_RMREF_B.qty), cC = find(BEN_RMREF_B.ctry), cR = find(BEN_RMREF_B.ref);
+  const idx = new Map(); if(cD < 0 || cP < 0 || cQ < 0 || cR < 0) return { ok:false, idx:idx };
+  for(let r=1; r<aoa.length; r++){
+    const row = aoa[r]; if(!row) continue;
+    const d = _benRmNorm(row[cD]).replace(/^0+/, ''), m = _benRmNorm(row[cP]).toUpperCase();
+    if(d === '' || m === '') continue;
+    const raw = _benRmNorm(row[cR]);
+    const isRef = /^[A-Za-z0-9]+$/.test(raw) && /[0-9]/.test(raw) && raw.length >= 6;
+    const xm = isRef ? /X([0-9]+)$/i.exec(raw) : null, kit = (!isRef && /order\s*kitting/i.test(raw));
+    const rec = { tag: isRef ? raw : (kit ? '#KIT' : '#NOREF'), entry: isRef ? raw.replace(/X[0-9]+$/i, '') : '', itemNo: xm ? xm[1] : '',
+                  deliv: _benRmNorm(row[cD]), part: _benRmNorm(row[cP]), ok: kit, qty: _benMapNum(row[cQ]), ctry: _benRmNorm(cC >= 0 ? row[cC] : ''), line: r + 1 };
+    const k = d + '|' + m; if(idx.has(k)) idx.get(k).push(rec); else idx.set(k, [rec]);
+  }
+  return { ok:true, idx:idx };
+}
+// แจกรายการย่อย (recs) ให้ PDF Item ที่ใช้ Product Code เดียวกัน โดยให้ Σ Qty ของแต่ละ Item เท่ากับ Qty ใน PDF พอดี
+//   คืน n = จำนวน "ผลลัพธ์ที่ต่างกัน" (0 = แจกไม่ได้ · 1 = พิสูจน์ได้ทางเดียว · 2 = มากกว่า 1 ทาง → ห้ามเดา) และ assign ของทางแรก
+function _benPfPartition(needs, recs){
+  const n = needs.length, rem = needs.map(Number), cur = recs.map(() => -1), seen = new Set(); let first = null, nodes = 0, over = false;
+  if(recs.some(x => !(x.qty > 0))) return { n:0, assign:null };
+  const order = recs.map((x, i) => i).sort((a, b) => recs[b].qty - recs[a].qty);
+  const canon = () => { const per = []; for(let i=0;i<n;i++){ const m = new Map(); recs.forEach((x, j) => { if(cur[j] === i) m.set(x.tag, (m.get(x.tag) || 0) + x.qty); });
+    per.push(Array.from(m.entries()).sort((a, b) => a[0] < b[0] ? -1 : 1).map(e => e[0] + '=' + Math.round(e[1] * 1000)).join(',')); } return per.join('§'); };
+  const dfs = (p) => {
+    if(seen.size > 1 || over) return; if(++nodes > 200000){ over = true; return; }
+    if(p === order.length){ if(rem.every(v => Math.abs(v) < 1e-6)){ const c = canon(); if(!seen.has(c)){ seen.add(c); if(!first) first = cur.slice(); } } return; }
+    const j = order[p], q = recs[j].qty;
+    for(let i=0;i<n;i++){ if(rem[i] - q > -1e-6){ rem[i] -= q; cur[j] = i; dfs(p + 1); rem[i] += q; cur[j] = -1; if(seen.size > 1 || over) return; } }
+  };
+  dfs(0);
+  if(over) return { n:2, assign:null };
+  return { n: seen.size, assign: first };
+}
+// รวมรายการย่อยของ Item เดียวเป็น "กลุ่มตามเลขอ้างอิง" (1 กลุ่ม = 1 คู่ Import entry no. + Item no.) · share = สัดส่วน Qty ของกลุ่ม
+function _benPfParts(recs){
+  const g = new Map(); let sum = 0;
+  recs.forEach(x => { const o = g.get(x.tag) || { entry:x.entry, itemNo:x.itemNo, deliv:x.deliv, part:x.part, ok:x.ok, qty:0 }; o.qty += x.qty; sum += x.qty; g.set(x.tag, o); });
+  return Array.from(g.values()).map(o => Object.assign(o, { share: sum > 0 ? o.qty / sum : 1 / g.size }));
+}
+// ไฟล์ ตัดOrder (PDF-FIRST): แถวหลักที่มีทั้งส่วนที่มีเลขอ้างอิงและส่วน Order Kitting → แยกเป็น "ส่วนที่เหลือ" + "ส่วนที่ถูกตัด" ตามสัดส่วน Qty จริงของรายการย่อย
+//   ใช้เฉพาะชุดข้อมูลของไฟล์ที่ 2 / ไฟล์ CUT (ไฟล์ MAPPING หลักยังเป็น 1 แถวต่อ PDF Item)
+function _benPfCutSource(outByCountry){
+  const out = {};
+  Object.keys(outByCountry).forEach(c => { out[c] = [];
+    outByCountry[c].forEach(ro => {
+      const ps = Array.isArray(ro.pfParts) ? ro.pfParts : [], kp = ps.filter(p => !p.ok), ct = ps.filter(p => p.ok);
+      if(!kp.length || !ct.length){ out[c].push(ro); return; }
+      const mk = (list, isCut) => { const sh = list.reduce((a, p) => a + (Number(p.share) || 0), 0), sc = v => (v === '' || v == null) ? '' : benRound3(Number(v) * sh);
+        const q = sc(ro.invQty);
+        return Object.assign({}, ro, { invQty:q, netVal:sc(ro.netVal), qty:sc(ro.qty), nw:sc(ro.nw), gw:sc(ro.gw), fob:sc(ro.fob), invQtyTxt:q,
+          rrEntry: list.map(p => String(p.entry || '')).join(' | '), rrItemNo: list.map(p => String(p.itemNo || '')).join(' | '),
+          rrDeliv: list.map(p => String(p.deliv || '')).join(' | '), rrPart: list.map(p => String(p.part || '')).join(' | '), rrOK: isCut }); };
+      out[c].push(mk(kp, false)); out[c].push(mk(ct, true));
+    }); });
+  return out;
+}
+
 async function benExportMappingCombined(){
   // sync central state from the per-zone globals
   benMappingState.pdfFiles        = (typeof benMappingPdfFiles!=='undefined' && benMappingPdfFiles) ? benMappingPdfFiles : [];
@@ -15236,6 +15561,11 @@ async function benExportMappingCombined(){
       built = await benBuildMappingRowsFromPdfFiles(benMappingState.pdfFiles);
       benMappingPdfCache.sig = _pdfSig; benMappingPdfCache.built = built;
     }
+    // ADDITIVE (local324): ผู้ใช้กด AI AUTO READ แล้ว → ใช้ผลอ่านจาก AI เป็นรายการหลัก · AI ยังไม่ครบ = ไม่ EXPORT · ไม่ได้กด → _pf = null (Logic เดิมทั้งหมด · UNVERIFIED)
+    let _pf = null;
+    { const _g = await _benPfGate(benMappingState.pdfFiles, built);
+      if(_g && _g.stop){ if(typeof toast==='function') toast(_g.stop,'error'); else alert(_g.stop); return; }
+      if(_g){ _pf = _g; built = _g.built; } }
     if(!built || built.itemsFound===0){
       if(typeof toast==='function') toast('อ่านข้อมูลจาก PDF ไม่สำเร็จ กรุณาตรวจสอบไฟล์ PDF','error'); return;
     }
@@ -15524,6 +15854,155 @@ async function benExportMappingCombined(){
     const rmParts  = [];            // per RM data row (aligned with rmStatus): [ {entry,itemNo,share} ] — >1 = แตกบรรทัด
     const qtyDiff  = [];            // ADDITIVE (V.300): Invoiced Qty ↔ Qty. ไม่ตรงกัน (ระดับ RM Item) — แจ้งเท่านั้น ไม่แก้ค่า
 
+    // ════ ADDITIVE (local324) — PDF-FIRST: รายการหลัก = Billing Document + Item ของ INVOICE PDF (ผลอ่านจาก AI) ════
+    //   ใช้เฉพาะเมื่อผู้ใช้กด AI AUTO READ และ AI อ่านครบทุกไฟล์ (AI VERIFIED) และไฟล์ RM มีเลขอ้างอิงเป็น FORMAT B · กรณีอื่นใช้ลูปเดิมด้านล่างทุกบรรทัด
+    //   • 1 PDF Item = 1 แถวหลัก (ไม่แตกแถวตามใบขน / ตามรายการอ้างอิง · ไม่เฉลี่ย Qty/มูลค่า)
+    //   • รายการอ้างอิงหลายบรรทัด = รายการย่อยของ Item เดียว → แสดงเป็นคู่ในคอลัมน์เดิม คั่นด้วย ' | ' (ตำแหน่งตรงกัน)
+    //   • Product Code ซ้ำหลาย Item: แจกรายการย่อยได้ทางเดียวเท่านั้นจึงเติม · มากกว่า 1 ทาง = AMBIGUOUS REFERENCE MATCH (เว้นว่าง)
+    const _pfOn = !!(_pf && _pf.on && _rrFmt==='B');
+    if(_pf && !_pfOn){   // AI อ่านสำเร็จ แต่ Mapping ต้องใช้วิธีเดิม → ห้ามแสดง AI VERIFIED
+      _benAi.map={legacy:true, why:'AI อ่าน PDF สำเร็จ แต่ Mapping ใช้วิธีเดิม เพราะไฟล์ RM มีเลขอ้างอิงไม่ใช่รูปแบบ Outbound Delivery No. + Part No. + Ref #'}; _benAiRender();
+      if(typeof toast==='function') toast('UNVERIFIED — ใช้ผลอ่าน INVOICE PDF จาก AI แต่จับคู่ด้วยวิธีเดิม เพราะไฟล์ RM มีเลขอ้างอิงไม่ใช่รูปแบบ Outbound Delivery No. + Part No. + Ref # (PDF-FIRST รองรับเฉพาะรูปแบบนี้)','warning');
+    }
+    if(_pfOn){
+      const _pfRef = _benPfRefRows(rmRefAoa, rrHdr);
+      const _pfEq = (a,b)=>Math.abs(a-b)<1e-6;
+      // ใบขนขาออก: เก็บ "ทุกบรรทัด" ต่อ Invoice + Product Code (ไม่รวมยอดก่อน) เพื่อผูกบรรทัดกับ Item โดยไม่นับซ้ำ
+      const _pfIe = new Map();
+      { let cb='';
+        for(let r=1;r<ieAoa.length;r++){
+          const row=ieAoa[r]||[]; const bm=/Invoice\s*No\.?\s*:?\s*([0-9]+)/i.exec(String(row[0]==null?'':row[0])); if(bm) cb=bm[1];
+          const prod=String(row[cieProd]==null?'':row[cieProd]).trim(); if(!prod) continue;
+          const o={qty:_benMapNum(row[cieQty]), nw:cieNW>=0?_benMapNum(row[cieNW]):0, gw:cieGW>=0?_benMapNum(row[cieGW]):0, fob:cieFOB>=0?_benMapNum(row[cieFOB]):0};
+          o.tag=[o.qty,o.nw,o.gw,o.fob].join('/');
+          const k=_benMapKeyIE(cb,prod); if(_pfIe.has(k)) _pfIe.get(k).push(o); else _pfIe.set(k,[o]);
+        } }
+      // แถวดิบของ PDF (ผล AI) ต่อ Billing + Item — [11]=Product Code · [12]=Commodity code · [13]=Delivery
+      const _pfPr = new Map(); built.dataRows.forEach(pr=>{ const k=_pkBI(pr[1],pr[7]); if(!_pfPr.has(k)) _pfPr.set(k,pr); });
+      const _pfMk = (rm, pe)=>{ const pr=_pfPr.get(_pkBI(pe.billing,pe.item))||[];
+        return { rm:rm, pe:pe, billing:String(pe.billing), qty:_benMapNum(pe.qty), val:_benMapNum(pe.netVal),
+                 prod:String(pr[11]||(rm?rm.mat:'')||'').trim(), hs:String(pr[12]||''), deliv:String((rm&&rm.deliv)||pr[13]||'').trim() }; };
+      // ผ่านที่ 1: แถว RM ไม่มีเลขอ้างอิง (ลำดับเดิม) → ผูกกับ PDF Item ด้วย Billing Document + Item
+      const _pfRm=[], _pfItems=[], _pfTaken=new Set();
+      for(let r=headerRow+1;r<=rng.e.r;r++){
+        const bRaw=getV(r,cBilling), itemNo=String(getV(r,cItem)).trim();
+        if(String(bRaw).trim()==='' && itemNo===''){ _pfRm.push(null); continue; }
+        const billing=String(bRaw).trim(), pe=_takePdfByItem(billing,itemNo);
+        const rm={ r:r, billing:billing, itemNo:itemNo, mat:String(getV(r,cMaterial)).trim(), deliv:(cRef>=0?String(getV(r,cRef)).trim():''), it:null, dup:false };
+        if(pe && !_pfTaken.has(pe)){ _pfTaken.add(pe); rm.it=_pfMk(rm,pe); _pfItems.push(rm.it); } else if(pe) rm.dup=true;
+        _pfRm.push(rm);
+      }
+      // PDF Item ที่ไม่มีแถวใน RM ไม่มีเลขอ้างอิง → ยังเป็นรายการหลัก (ข้อมูลจาก PDF) และถูกรายงานใน UNMATCHED ②
+      const _pfOnly=[]; allPdfEntries.forEach(e=>{ if(!_pfTaken.has(e)){ const it=_pfMk(null,e); _pfOnly.push(it); _pfItems.push(it); } });
+      // จับกลุ่ม Item ที่ใช้ Key เดียวกัน แล้วแจกรายการอ้างอิง / บรรทัดใบขน
+      const _pfRefG=new Map(), _pfIeG=new Map();
+      _pfItems.forEach(it=>{ const k1=it.deliv.replace(/^0+/,'')+'|'+it.prod.toUpperCase(), k2=_benMapKeyIE(it.billing,it.prod);
+        if(_pfRefG.has(k1)) _pfRefG.get(k1).push(it); else _pfRefG.set(k1,[it]);
+        if(_pfIeG.has(k2)) _pfIeG.get(k2).push(it); else _pfIeG.set(k2,[it]); });
+      _pfRefG.forEach((items,k)=>{
+        const recs=_pfRef.idx.get(k)||[];
+        if(!recs.length){ items.forEach(it=>{ it.ref={st:'none',parts:[]}; }); return; }
+        const tot=recs.reduce((a,x)=>a+x.qty,0), need=items.reduce((a,x)=>a+x.qty,0);
+        if(items.length===1){ items[0].ref={st:_pfEq(tot,need)?'ok':'qtydiff', parts:_benPfParts(recs), tot:tot}; return; }
+        const cand=recs.map(x=>(x.ok?'Order Kitting':(x.entry?x.entry+'/'+x.itemNo:'(ไม่มีเลข)'))+' Qty '+x.qty).join(' | ');
+        const others=items.map(x=>String((x.rm&&x.rm.itemNo)||x.pe.item)+' (Qty '+x.qty+')').join(', ');
+        const P=_pfEq(tot,need) ? _benPfPartition(items.map(x=>x.qty), recs) : {n:0};
+        if(P.n===1) items.forEach((it,i)=>{ it.ref={st:'ok', parts:_benPfParts(recs.filter((x,j)=>P.assign[j]===i))}; });
+        else items.forEach(it=>{ it.ref={st:(P.n===0?'groupdiff':'ambig'), parts:[], cand:cand, others:others, tot:tot, need:need}; });
+      });
+      _pfIeG.forEach((items,k)=>{
+        const lines=_pfIe.get(k)||[];
+        if(!lines.length){ items.forEach(it=>{ it.ie=null; }); return; }
+        const sum=ls=>ls.reduce((a,l)=>({qty:a.qty+l.qty,nw:a.nw+l.nw,gw:a.gw+l.gw,fob:a.fob+l.fob}),{qty:0,nw:0,gw:0,fob:0});
+        const S=sum(lines);
+        if(items.length===1){ items[0].ie=Object.assign(S,{mode:'sum'}); return; }
+        const need=items.reduce((a,x)=>a+x.qty,0);
+        const P=_pfEq(S.qty,need) ? _benPfPartition(items.map(x=>x.qty), lines) : {n:0};
+        if(P.n===1){ items.forEach((it,i)=>{ it.ie=Object.assign(sum(lines.filter((l,j)=>P.assign[j]===i)),{mode:'exact'}); }); return; }
+        items.forEach(it=>{ const sh=need>0 ? it.qty/need : 1/items.length; it.ie={qty:S.qty*sh,nw:S.nw*sh,gw:S.gw*sh,fob:S.fob*sh,mode:'prop'}; });
+      });
+      // ผ่านที่ 2: สร้างแถวหลัก 1 แถวต่อ PDF Item
+      const _pfCnt={items:0,matched:0,partial:0,ambiguous:0,unmatched:0};
+      const _pfBlank=()=>[{entry:'',itemNo:'',share:1}];
+      const _pfEmit=(it)=>{
+        const rm=it.rm, pe=it.pe, billing=it.billing, itemNo=rm?rm.itemNo:String(pe.item), q=it.qty, v=it.val;
+        const rmDescRaw=(rm&&cDesc>=0)?String(getV(rm.r,cDesc)).trim():'', rmMatTrimCol=(rm&&cMatTrim>=0)?String(getV(rm.r,cMatTrim)).trim():'', rmMatName2=(rm&&cMatName2>=0)?String(getV(rm.r,cMatName2)).trim():'';
+        const descOut = rmDescRaw ? _benMapEnsureHashN(rmDescRaw) : (rmMatTrimCol ? _benMapEnsureHashN(rmMatTrimCol) : _benMapEnsureHashN(rm ? _materialTrim(rm.mat) : String(pe.mat||'')));
+        const matTrim = (rmDescRaw ? rmDescRaw.replace(/#.*$/s,'').trim() : '') || rmMatName2 || rmMatTrimCol || (rm ? '' : _benMapBaseMat(pe.mat));
+        const country = rm ? (String(getV(rm.r,cCtry)).trim().toUpperCase() || 'XX') : (String(pe.country||'').toUpperCase() || 'XX');
+        const hsCode = rm ? (cHS>=0 ? getV(rm.r,cHS) : '') : it.hs;
+        const pdfMatTrim=_benMapBaseMat(pe.mat), eng=String(pe.eng||'').replace(/\s+/g,' ').trim(), bdate=_dateFor(billing);
+        const _descCut=descOut.replace(/#.*$/s,'').trim();
+        const notes=[], hard=[];
+        if(rm){
+          pe.used=true;
+          const rq=_benMapNum(getV(rm.r,cQty)), rv=_benMapNum(getV(rm.r,cNetVal));
+          if(!_pfEq(q,rq)) notes.push('Qty ใน PDF '+q+' ≠ RM '+rq);
+          if(Math.abs(v-rv)>0.005) notes.push('Net value ใน PDF '+v+' ≠ RM '+rv);
+          if(it.prod && rm.mat && it.prod.toUpperCase()!==rm.mat.toUpperCase()) notes.push('Product Code ใน PDF '+it.prod+' ≠ Material ใน RM '+rm.mat);
+        }
+        const ie=it.ie||null;
+        if(!ie || !_pfEq(q, benRound3(ie.qty)))
+          qtyDiff.push({billing, item:itemNo, matTrim, invQty:q, qty:ie?benRound3(ie.qty):'',
+                        reason:'❌ รายการที่ '+itemNo+' — Invoiced Qty: '+q+' | Qty.: '+(ie?benRound3(ie.qty):'(ไม่พบในใบขน)')+' — ไม่ตรงกัน'});
+        if(ie && ie.mode==='prop') notes.push('ใบขนขาออก: Product Code '+it.prod+' อยู่หลาย Item และผูกบรรทัดกับ Item ไม่ได้ทางเดียว — NW/GW/FOB แบ่งตามสัดส่วน Qty (ยอดรวมเท่าเดิม ไม่นับซ้ำ)');
+        const rf=it.ref||{st:'none',parts:[]}; let parts=[], amb='';
+        if(rf.st==='ok'){ parts=rf.parts; _rrMatched++; }
+        else if(rf.st==='qtydiff'){ parts=rf.parts; _rrMatched++; notes.push('RM มีเลขอ้างอิง: Σ QTY ของรายการอ้างอิง '+benRound3(rf.tot)+' ≠ Qty ใน PDF '+q); }
+        else if(rf.st==='none'){ _rrNotFound++; hard.push('NO IMPORT REFERENCE — ไม่พบ Outbound Delivery No. '+(it.deliv||'(ว่าง)')+' + Part No. '+(it.prod||'(ว่าง)')+' ในไฟล์ RM มีเลขอ้างอิง'); }
+        else { _rrAmbig++;
+          amb='AMBIGUOUS REFERENCE MATCH — Product Code '+it.prod+' อยู่หลาย Item: '+rf.others+' · '+
+              (rf.st==='ambig' ? 'แจกรายการอ้างอิงให้แต่ละ Item ได้มากกว่า 1 ทาง' : 'Σ QTY ของรายการอ้างอิง '+benRound3(rf.tot)+' ≠ Qty รวมของ Item '+benRound3(rf.need))+
+              ' · Candidate (Import entry no./Item no.): '+rf.cand+' — ไม่เลือกอัตโนมัติ เว้น Import entry no. / Item no.'; }
+        const outParts=(parts.length ? parts : _pfBlank()).map(p=>({entry:p.entry||'', itemNo:p.itemNo||'', share:p.share, deliv:p.deliv||'', part:p.part||'', ok:!!p.ok}));
+        if(rm) rmParts.push(outParts);
+        const _join=f=>outParts.map(p=>String(p[f]||'')).join(' | ');
+        const descAll = eng ? (_descCut + ' / ' + eng.toUpperCase() + '.' + q + ' PCS.') : _descCut;
+        const rowObj = { billing, item:itemNo, bdate, matTrim, pdfMatTrim, eng, invQty:q, netVal:v, country, hsCode:String(hsCode),
+          qty:ie?benRound3(ie.qty):'', nw:ie?benRound3(ie.nw):'', gw:ie?benRound3(ie.gw):'', fob:ie?benRound3(ie.fob):'',
+          descAll, descOut, invQtyTxt:q, rrEntry:_join('entry'), rrItemNo:_join('itemNo'), rrDeliv:_join('deliv'), rrPart:_join('part'),
+          rrOK:(parts.length>0 && outParts.every(p=>p.ok)), pfParts:outParts };
+        (outByCountry[country] = outByCountry[country] || []).push(rowObj);
+        // สถานะของรายการหลัก + รายงานใน UNMATCHED (โครงสร้างชีตเดิม)
+        const reasons=[];
+        if(pdfMatTrim==='') reasons.push('Missing Material (Trim) from PDF Invoice');
+        if(eng==='') reasons.push('Missing Eng Description from PDF Invoice');
+        if(bdate==='') reasons.push('Missing Billing Document Date');
+        if(!ie){ reasons.push('Missing Qty','Missing Net Weight','Missing Gross Weight','Missing FOB THB'); }
+        _pfCnt.items++;
+        let st='MATCHED';
+        if(!rm || !ie || hard.length || reasons.length) st='UNMATCHED'; else if(amb) st='AMBIGUOUS'; else if(notes.length || !_pfEq(q, benRound3(ie.qty))) st='PARTIAL';
+        _pfCnt[st.toLowerCase()]++;
+        if(reasons.length) rmUnmatched.push({billing, item:itemNo, matTrim, reason:reasons.join(', ')});
+        hard.forEach(t=>rmUnmatched.push({billing, item:itemNo, matTrim, reason:t}));
+        if(amb) rmUnmatched.push({billing, item:itemNo, matTrim, reason:amb});
+        if(notes.length) rmUnmatched.push({billing, item:itemNo, matTrim, reason:'PARTIAL — '+notes.join(' · ')});
+      };
+      _pfRm.forEach(rm=>{
+        if(!rm){ rmStatus.push({status:'',src:'',mBill:'',mQty:'',mNet:''}); rmParts.push(_pfBlank()); return; }
+        if(!rm.it){
+          rmStatus.push({status:'No PDF Match',src:'',mBill:'',mQty:'',mNet:''}); rmParts.push(_pfBlank()); _pfCnt.unmatched++;
+          rmUnmatched.push({billing:rm.billing, item:rm.itemNo, matTrim:'', reason: rm.dup ? 'UNMATCHED — RM มี Billing Document + Item ซ้ำกับแถวก่อนหน้า (PDF Item เดียวใช้ได้ 1 แถว) — ไม่นำเข้าเป็นรายการหลัก'
+                                                                                           : 'UNMATCHED — ไม่พบ Billing Document + Item นี้ใน INVOICE PDF — ไม่นำเข้าเป็นรายการหลัก'});
+          return; }
+        const pe=rm.it.pe;
+        rmStatus.push({status:(pe.eng?'MATCHED':'Missing Eng Description'), src:pe.srcFile, mBill:String(pe.billing), mQty:String(pe.qty), mNet:String(pe.netVal)});
+        _pfEmit(rm.it);
+      });
+      _pfOnly.forEach(_pfEmit);
+      // ตรวจกติกา PDF-FIRST ก่อนยอมให้ EXPORT: จำนวนแถวหลัก / Σ Qty / Σ Value ต้องเท่ากับผล AI ของ INVOICE PDF ทุกค่า (ไม่ปรับค่าให้ตรง)
+      { const _all=[].concat(...Object.values(outByCountry));
+        const _sq=_all.reduce((a,x)=>a+_benMapNum(x.invQty),0), _sv=_all.reduce((a,x)=>a+_benMapNum(x.netVal),0);
+        const _eq=built.dataRows.reduce((a,x)=>a+_benMapNum(x[4]),0), _ev=built.dataRows.reduce((a,x)=>a+_benMapNum(x[5]),0);
+        if(_all.length!==built.dataRows.length || Math.abs(_sq-_eq)>1e-6 || Math.abs(_sv-_ev)>0.005){
+          _benAi.map=null; _benAiRender();
+          if(typeof toast==='function') toast('PDF-FIRST ตรวจยอดไม่ผ่าน — รายการหลัก '+_all.length+'/'+built.dataRows.length+' · Qty '+benRound3(_sq)+'/'+benRound3(_eq)+' · Value '+benRound3(_sv)+'/'+benRound3(_ev)+' (Mapping / INVOICE PDF) จึงไม่ EXPORT','error');
+          return; } }
+      _benAi.map=_pfCnt; _benAiRender();
+      if(typeof toast==='function') toast('PDF-FIRST: รายการหลัก '+_pfCnt.items+' รายการตาม INVOICE PDF · MATCHED '+_pfCnt.matched+' · PARTIAL '+_pfCnt.partial+' · AMBIGUOUS '+_pfCnt.ambiguous+' · UNMATCHED '+_pfCnt.unmatched, (_pfCnt.ambiguous||_pfCnt.unmatched)?'warning':'success');
+      console.log('[BEN PDF-FIRST]', JSON.stringify(_pfCnt), '| RM rows', _pfRm.filter(Boolean).length, '| PDF-only items', _pfOnly.length);
+    }
+    if(!_pfOn)
     for(let r=headerRow+1;r<=rng.e.r;r++){
       const bRaw = getV(r,cBilling);
       const itemNo = String(getV(r,cItem)).trim();
@@ -15871,7 +16350,7 @@ async function benExportMappingCombined(){
     const _cutStat={ctryBefore:0, ctryCut:0, ctryAfter:0, rmBefore:0, rmCut:0, rmAfter:0, rmPartial:0};
     const wb2 = XLSX.utils.book_new();
     // -- Clone dataset (deep copy) แล้ว Filter บนสำเนาเท่านั้น --
-    const outByCountry2 = JSON.parse(JSON.stringify(outByCountry));
+    const outByCountry2 = JSON.parse(JSON.stringify(_pfOn ? _benPfCutSource(outByCountry) : outByCountry));   // local324: PDF-FIRST แยกส่วน Order Kitting ของแถวผสมเฉพาะชุดข้อมูลไฟล์ที่ 2
     // ADDITIVE (V.300 · งาน 6): เก็บรายการ MAPPING ที่ถูกตัดออกจาก ORDER (complement ของ filter เดิม · ไม่แตะ Logic ORDER)
     const cutRows = { ctry:{}, rm:[], stat:{ctryCut:0, rmCutRows:0, rmPartial:0} };
     const OUT_HDR2 = OUT_HDR.slice(); OUT_HDR2.push('Outbound Delivery No.','Part No.(Part SCH)');
