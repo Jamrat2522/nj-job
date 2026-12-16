@@ -178,6 +178,20 @@ function sHtml1003(k, IS, sup) { if (!SC1003[k]) return ""; var v = sup ? "ALL" 
   return '<div class="u1003-sc"><span>ขอบเขตข้อมูล</span><select class="sel" data-s1003="' + k + '"' + (sup ? " disabled" : "") + ">" + SO1003.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>"; }
 function sIns1003(h, k, IS, sup) { var i = h.indexOf("</label>"); return i < 0 ? h : h.slice(0, i + 8) + sHtml1003(k, IS, sup) + h.slice(i + 8); }
 function sTag1003(IS) { var m = sMap1003(IS), k = Object.keys(m); return k.length ? ['<span class="u592-tag">ขอบเขต ' + k.map(function (x) { return x.replace("_", " ") + " " + m[x]; }).join(" · ") + "</span>"] : []; }
+/* ═══ V.1005 (RUN-1005) : SYSTEM → ตั้งค่า = กลุ่มย่อย 4 แท็บ (ลูกค้า / รายการบริการ / บริษัท Invoice / แบบฟอร์มปริ้น)
+   ติ๊ก SYSTEM = ทั้ง 6 รายการ · ติ๊ก "ตั้งค่า" = 4 แท็บ · ติ๊กรายแท็บแยกได้ · แสดง n/4 · Indeterminate คลิก = เลือกครบ (ไม่ถอดสิทธิ์) ═══ */
+var SGL1005 = { settings: "ตั้งค่า" };
+function sgKeys1005(k) { var g = MENU705.filter(function (x) { return x.mod === "SYSTEM"; })[0]; return g ? g.items.filter(function (x) { return x[3] === k; }).map(function (x) { return x[0]; }) : []; }
+function sgWrap1005(h, g) {
+  var ks = g.items.filter(function (x) { return x[3]; }), k = ks.length ? ks[0][3] : ""; if (!k) return h;
+  var i0 = h.lastIndexOf('<label class="u705-it"', h.indexOf('data-i705="' + ks[0][0] + '"'));
+  var last = h.indexOf('data-i705="' + ks[ks.length - 1][0] + '"'), i1 = h.indexOf("</label>", last) + 8;
+  if (i0 < 0 || last < 0 || i1 < 8) return h;
+  var hd = '<div class="u1005-sg"><label class="u705-it u1005-sgh" data-nm="' + d(B(g.label + " " + SGL1005[k] + " " + ks.map(function (x) { return x[1]; }).join(" "))) + '"><input type="checkbox" class="u577-cb" data-sg1005="' + k + '"><span>' + d(SGL1005[k] || k) + '</span><span class="u705-n" data-sgn1005="' + k + '"></span></label><div class="u1005-sgc">';
+  return h.slice(0, i0) + hd + h.slice(i0, i1) + "</div></div>" + h.slice(i1);
+}
+function sgSync1005(el, IS) { el.querySelectorAll("[data-sg1005]").forEach(function (c) { var ks = sgKeys1005(c.dataset.sg1005), n = ks.filter(function (x) { return IS.has(x); }).length;
+  c.checked = ks.length > 0 && n === ks.length; c.indeterminate = n > 0 && n < ks.length; var t = el.querySelector('[data-sgn1005="' + c.dataset.sg1005 + '"]'); t && (t.textContent = n + "/" + ks.length); }); }
 function dCnt1002(u) { return dSel1002(u).length ? 1 : 0; }
 function iSel705(u, ms) { var a = u && Array.isArray(u.menu_items) ? u.menu_items : null; if (a) { var s966 = MK705.filter(function (k) { return a.indexOf(k) >= 0; });
   /* V.966 : มีสิทธิ์โมดูลแต่ไม่มีเมนูย่อยของโมดูลนั้นเลย = เห็นเมนูย่อยทั้งหมดของโมดูลนั้น
@@ -191,7 +205,7 @@ function css705() { if (document.getElementById("u705-css")) return; var s = doc
   s.textContent = ".u705{min-width:300px}.u705 .u705-sr{padding:10px 4px 6px;margin-top:-6px;position:sticky;top:-6px;background:#fff;z-index:1}.u705 .u705-sr input{width:100%;height:34px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit}"
     + ".u705 .u705-g{border-bottom:1px solid #F1F5F9;padding:2px 0}.u705 label.u705-gh{font-weight:700}.u705 .u705-c{margin:0 0 4px 22px;padding:2px 0 4px 8px;border-left:2px solid #E2E8F0}"
     + ".u705 label.u705-it{padding:5px 10px;font-weight:500;font-size:13px}.u705 .u705-n{font-size:11.5px;color:#64748B;font-weight:500;margin-left:auto}.u705 .u705-em{padding:10px;color:#64748B;font-size:13px}"
-    + ".u705 .ft{position:sticky;bottom:0;background:#fff}.u705 .u1002-sc{background:#F8FAFC}.u705 .u1002-bt{display:flex;gap:6px;padding:8px 4px 4px}.u705 .u1003-sc{display:flex;align-items:center;gap:8px;padding:2px 4px 6px 30px;font-size:12px;color:#475569}.u705 .u1003-sc .sel{height:28px;padding:2px 8px;font-size:12px;max-width:210px}"; document.head.appendChild(s); document.addEventListener("click", bAct1002, true); }   /* V.1002 */
+    + ".u705 .ft{position:sticky;bottom:0;background:#fff}.u705 .u1002-sc{background:#F8FAFC}.u705 .u1002-bt{display:flex;gap:6px;padding:8px 4px 4px}.u705 .u1005-sgc{padding-left:22px}.u705 .u1005-sgh{font-weight:600}.u705 .u1003-sc{display:flex;align-items:center;gap:8px;padding:2px 4px 6px 30px;font-size:12px;color:#475569}.u705 .u1003-sc .sel{height:28px;padding:2px 8px;font-size:12px;max-width:210px}"; document.head.appendChild(s); document.addEventListener("click", bAct1002, true); }   /* V.1002 */
 function tHtml705(MS, RS, IS, sup) { css705();
   return '<div class="u705"><div class="u705-sr"><input type="search" data-t705q placeholder="ค้นหาชื่อเมนู..." autocomplete="off"></div>' + MENU705.map(function (g) { var pre1002 = g.mod === "SYSTEM" ? dHtml1002(IS, sup) : "";   /* V.1002 : DASHBOARD ตามลำดับ Sidebar */
     var h = '<div class="u705-g" data-g705="' + g.mod + '" data-nm="' + d(B(g.label + " " + (g.rep ? RG595.map(function (x) { return x[0] + " " + x[1].map(function (y) { return y[2]; }).join(" "); }).join(" ") : g.items.map(function (x) { return x[1]; }).join(" ")))) + '">'
@@ -199,6 +213,7 @@ function tHtml705(MS, RS, IS, sup) { css705();
       + (sup && g.mod === "CASH_ADVANCE" ? '<span class="u705-n">SUPER_ADMIN ได้อัตโนมัติ</span>' : g.mod === "CASH_ADVANCE" ? '<span class="u705-n">ดูอย่างเดียว · อนุมัติ / จ่าย = SUPER_ADMIN</span>' : g.items.length ? '<span class="u705-n" data-n705="' + g.mod + '"></span>' : "") + "</label>";
     if (g.rep) h += rHtml595(RS);
     else if (g.items.length) h += '<div class="u705-c">' + g.items.map(function (x) { return '<label class="u705-it" data-nm="' + d(B(g.label + " " + x[1])) + '"><input type="checkbox" class="u577-cb" data-i705="' + x[0] + '" data-p705="' + g.mod + '"' + (IS.has(x[0]) && (x[2] || MS.has(g.mod)) ? " checked" : "") + "><span>" + d(x[1]) + "</span></label>"; }).join("") + "</div>";
+    if (g.items.some(function (x) { return x[3]; })) h = sgWrap1005(h, g);   /* V.1005 : กลุ่มย่อย "ตั้งค่า" (4 แท็บ) */
     return pre1002 + sIns1003(h, g.mod, IS, sup) + "</div>"; }).join("") + vHtml1002(IS, sup) + bHtml1002(sup) + '<div class="u705-em" data-t705e hidden>ไม่พบเมนู</div><div class="ft">ติ๊กเมนูหลัก = เลือก / ยกเลิกเมนูย่อยทั้งหมด · เลือกเมนูย่อยแยกได้' + (sup ? " · SUPER_ADMIN เห็นเมนูย่อยทั้งหมดอัตโนมัติ" : "") + "</div></div>"; }
 function tSync705(el, MS, RS, IS) {
   MENU705.forEach(function (g) { if (g.rep || !g.items.length) { var c0 = el.querySelector('[data-m705="' + g.mod + '"]'); c0 && !g.rep && (c0.checked = MS.has(g.mod) || c0.disabled); return; }
@@ -207,7 +222,7 @@ function tSync705(el, MS, RS, IS) {
     if (c) { var nr1002 = g.items.filter(function (x) { return !x[2] && IS.has(x[0]); }).length, tr1002 = g.items.filter(function (x) { return !x[2]; }).length; c.checked = tr1002 > 0 && nr1002 === tr1002; c.indeterminate = !c.checked && n > 0; }   /* V.1002 : ครบทุกเมนูย่อยปกติ = ติ๊ก (สิทธิ์แยก เช่น Amend ไม่นับ) · บางส่วน = Indeterminate */
     t && (t.textContent = n + "/" + g.items.length);
     g.items.forEach(function (x) { var cb = el.querySelector('[data-i705="' + x[0] + '"]'); cb && (cb.checked = IS.has(x[0])); }); });
-  rSync595(el, RS);
+  rSync595(el, RS); sgSync1005(el, IS);   /* V.1005 */
   /* V.966 : Checkbox REPORT = สถานะโมดูลจริง (เดิมคิดจากจำนวนรายงาน ทำให้แสดงว่าไม่ติ๊กทั้งที่มีสิทธิ์) */
   var rc966 = el.querySelector('input[data-m705="REPORT"]');
   if (rc966) { var pt1002 = MS.has("REPORT") && RS.size > 0 && RS.size < RK595.length; rc966.checked = MS.has("REPORT") && !pt1002; rc966.indeterminate = pt1002; }   /* V.1002 : เลือกบางส่วน = ไม่ติ๊ก + Indeterminate (คลิก = เลือกทั้งหมด ไม่ถอดสิทธิ์) */
@@ -229,6 +244,7 @@ function tChange705(c, MS, RS, IS) { if (!c) return false;
     if (c.value === "REPORT") { c.checked ? MS.add("REPORT") : MS.delete("REPORT"); }
     else if (RS.size) MS.add("REPORT");
     return true; }
+  if (c.dataset.sg1005) { sgKeys1005(c.dataset.sg1005).forEach(function (k) { c.checked ? IS.add(k) : IS.delete(k); }); return true; }   /* V.1005 */
   if (c.dataset.i705) { c.checked ? IS.add(c.dataset.i705) : IS.delete(c.dataset.i705); return true; }
   if (c.dataset.m705) { var g = MENU705.filter(function (x) { return x.mod === c.dataset.m705; })[0]; if (!g) return false;
     if (g.items.length) g.items.forEach(function (x) { c.checked ? (x[2] || IS.add(x[0])) : IS.delete(x[0]); });   /* V.821 : ติ๊กเมนูหลัก ไม่เปิดเมนูย่อยสิทธิ์แยก (Amend) อัตโนมัติ */
