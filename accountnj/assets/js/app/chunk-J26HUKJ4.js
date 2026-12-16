@@ -628,7 +628,8 @@ async function PB867(t) {
       var rs = await XO506({ charge: t.charge, group: t.group, queue: t.queue, scope: t.scope, filters: {} }) || [];
       var ex = [];
       try { ex = await XO506({ charge: t.charge, group: t.group, queue: "acc_done", scope: t.scope, filters: {} }) || []; } catch (e) { ex = []; }
-      idx = PI867(rs.concat(ex));
+      var pp999 = []; try { if (String(t.charge).toUpperCase() === "SERVICE") pp999 = await XO506({ charge: t.charge, group: t.group, queue: "acc_posted", scope: t.scope, filters: {} }) || []; } catch (e) { pp999 = []; }   /* V.999 : INVOICE ที่ POST แล้วทุกแท็บของ ACCOUNTING → SERVICE (เดิมอ่านเฉพาะแท็บที่เปิดอยู่ + ปิดงานแล้ว) */
+      idx = PI867(rs.concat(ex, pp999));
     } catch (e) { idx = new Map(); c("อ่านรายการ INVOICE ไม่สำเร็จ : " + (e && e.message ? e.message : e), "err"); }
     loading = false; draw();
   }
@@ -671,6 +672,7 @@ async function PB867(t) {
       var plan = mdl.filter(function (m) { return m.st === "ok"; });
       if (!plan.length) { c("ไม่มีรายการที่ตรวจสอบผ่าน", "err"); return; }
       var res = await PS867(plan, d, null);
+      if (String(t.charge).toUpperCase() === "SERVICE") res = await PV999(res, d, t);   /* V.999 : อ่านกลับจากฐานข้อมูลจริงก่อนแจ้งผล */
       try { t.refresh && t.refresh(); } catch (e2) {}
       PR867(res, mdl, d);
     } catch (e) { c("บันทึกไม่สำเร็จ : " + (e && e.message ? e.message : e), "err"); }
@@ -678,6 +680,34 @@ async function PB867(t) {
   };
   draw(); load();
   PBB867 = false;
+}
+/* ═══ V.999 · Paste บันทึกข้อมูล : อ่านกลับจากฐานข้อมูลจริงหลังบันทึก (Kevin Job no. = Customer Job No. ของ JOB · วันที่วางบิล = วันที่ INVOICE)
+   ค่าที่อ่านกลับไม่ตรงกับที่สั่งบันทึก = นับเป็น "ไม่สำเร็จ" (ไม่แสดงว่าสำเร็จ) · อ่านกลับไม่ได้ = แจ้งว่ายังไม่ได้ยืนยัน ═══ */
+async function PV999(res, d, t) {
+  if (!res) return res; res.v999 = true;
+  if (!res.ok || !res.ok.length) return res;
+  var rows = null, qs = [t.queue, "acc_done", "acc_posted"], seen = {}, i;
+  try {
+    rows = [];
+    for (i = 0; i < qs.length; i++) {
+      if (!qs[i] || seen[qs[i]]) continue; seen[qs[i]] = 1;
+      var a = null;
+      try { a = await XO506({ charge: t.charge, group: t.group, queue: qs[i], scope: t.scope, filters: {} }); } catch (e) { if (i === 0) throw e; a = []; }
+      rows = rows.concat(a || []);
+    }
+  } catch (e) { rows = null; }
+  if (!rows) { res.unverified = true; return res; }
+  var by = new Map(); rows.forEach(function (w) { if (w && w.id != null) by.set(String(w.id), w); });
+  var ok = [], fail = res.fail.slice();
+  res.ok.forEach(function (x) {
+    var w = by.get(String(x.o.w.id));
+    if (!w) { ok.push(x); res.unverified = true; return; }
+    var got = { kev: PT867(w.customer_job_no), date: String(w.invoice_date || "").slice(0, 10) };
+    if (got.kev !== PT867(x.o.kev) || got.date !== d) {
+      fail.push({ o: x.o, er: "อ่านกลับจากฐานข้อมูลไม่ตรง — Kevin Job no. = " + (got.kev || "-") + " · วันที่วางบิล = " + PD867(got.date) });
+    } else { x.db = got; ok.push(x); }
+  });
+  res.ok = ok; res.fail = fail; return res;
 }
 function PR867(res, mdl, d) {
   var bad = mdl.filter(function (m) { return m.st === "bad"; }), dup = mdl.filter(function (m) { return m.st === "dup"; });
@@ -690,7 +720,7 @@ function PR867(res, mdl, d) {
     "<div style='color:#667085'>ซ้ำ (บันทึกครั้งเดียว) " + dup.length + " แถว</div>" +
     "<div style='color:#667085'>ไม่มีการจบงานหรือเปลี่ยนสถานะใด ๆ</div></div>" +
     (res.fail.length ? "<b style='color:#b42318'>รายการที่ล้มเหลว</b>" + li(res.fail.map(function (x) { return "<li>" + s(x.o.inv) + " · " + s(x.o.w.job_no) + " : " + s(x.er) + "</li>"; })) : "") +
-    (res.ok.length ? "<b>รายการที่บันทึกแล้ว</b>" + li(res.ok.map(function (x) { return "<li>" + s(x.o.inv) + " · " + s(x.o.w.job_no) + " → " + s(x.o.kev) + "</li>"; })) : "") +
+    (res.ok.length ? "<b>รายการที่บันทึกแล้ว</b>" + li(res.ok.map(function (x) { return "<li>" + s(x.o.inv) + " · " + s(x.o.w.job_no) + (res.v999 ? " → Kevin Job no. <b>" + s(x.db ? x.db.kev : x.o.kev) + "</b> · วันที่วางบิล <b>" + s(PD867(x.db ? x.db.date : d)) + "</b>" + (x.db ? ' <span style="color:#067647">✓ อ่านกลับจากฐานข้อมูลแล้ว</span>' : ' <span style="color:#b54708">(ยังไม่ได้ยืนยันจากฐานข้อมูล)</span>') : " → " + s(x.o.kev)) + "</li>"; })) : "") +
     (bad.length ? "<b style='color:#b42318'>แถวที่มีปัญหา</b>" + li(bad.map(function (m) { return "<li>แถว " + m.no + " · " + s(m.inv || "-") + " : " + s(m.why) + "</li>"; })) : "");
   var ft = document.createElement("div"); ft.innerHTML = '<button class="btn btn-p" data-close>ปิด</button>';
   k({ title: "ผลการบันทึกข้อมูล", body: body, footer: ft, large: !0 });

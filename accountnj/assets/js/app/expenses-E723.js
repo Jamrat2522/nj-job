@@ -29,6 +29,9 @@ function errMsg(e) {
   var m = String(e && (e.message || e.code) || e || "");
   if (/NJACC_EXP723_FORBIDDEN/.test(m)) return "EXPENSES : ไม่มีสิทธิ์เข้าเมนูนี้ (SUPER_ADMIN หรือแผนก FINANCE)";   /* V.971 */
   if (/NJACC_EXP723_NOT_FOUND/.test(m)) return "ไม่พบรายการ — โหลดข้อมูลใหม่";
+  var m995 = /NJACC_EXP995_[A-Z_]+:\s*([^\n]+)/.exec(m); if (m995) return m995[1].trim();   /* V.995 : ข้อความจากฐานข้อมูล (ปิดงาน / อนุมัติ) */
+  if (/NJACC_EXP995_/.test(m)) return "ข้อมูลไม่ถูกต้อง — โหลดข้อมูลใหม่";
+  if (/njacc_exp995/i.test(m) && /(PGRST202|Could not find)/i.test(m)) return "ระบบปิดงาน / อนุมัติ EXPENSES ยังไม่พร้อม (ยังไม่ได้รัน RUN-995)";
   if (/NJACC_XP717_READONLY/.test(m)) return "JOB ปิดงาน / ยกเลิก / มี INVOICE POST แล้ว — แนบ / ลบไฟล์ไม่ได้";   /* V.729 */
   if (/NJACC_EXP729_NOT_FOUND/.test(m)) return "ไม่พบไฟล์ (อาจถูกลบแล้ว) — โหลดข้อมูลใหม่";
   if (/njacc_exp729/i.test(m) && /(PGRST202|Could not find)/i.test(m)) return "ระบบลบไฟล์ EXPENSES ยังไม่พร้อม (ยังไม่ได้รัน RUN-729)";
@@ -73,7 +76,7 @@ function css() {
     ".ex7-t tbody tr[data-i]{cursor:pointer}.ex7-t tbody tr[data-i]:hover td,.ex7-t tbody tr[data-i]:focus-within td,.ex7-t tbody tr[data-i]:focus td{background:#eaf3ff}.ex7-t tbody tr[data-i]:focus{outline:2px solid #1d4ed8;outline-offset:-2px}",
     ".ex7-t tfoot td{background:#e8f1fd;font-weight:800}.ex7-t a{color:#1d4ed8;font-weight:700}",
     ".ex7-t td.ex802{white-space:nowrap;overflow:hidden;max-width:128px}"/* V.802 */,".ex7-el{display:block;max-width:240px;overflow-wrap:anywhere}.ex7-em{text-align:center;color:#64748b;padding:18px!important}",
-    ".ex7-bd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:800;white-space:nowrap}.ex7-bd.g{background:#16a34a;color:#fff}.ex7-bd.o{background:#f59e0b;color:#fff}.ex7-bd.r{background:#dc2626;color:#fff}",
+    ".ex7-bd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:800;white-space:nowrap}.ex7-bd.g{background:#16a34a;color:#fff}.ex7-bd.o{background:#f59e0b;color:#fff}.ex7-bd.r{background:#dc2626;color:#fff}.ex7-bd.m{background:#4f46e5;color:#fff}"/* V.994 */, CSS995,
     ".ex7-act{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}.ex7-ab{height:28px;border-radius:6px;padding:0 10px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-family:inherit;white-space:nowrap;border:1px solid}",
     ".ex7-ab.v{color:#1d4ed8;border-color:#93c5fd;background:#fff}.ex7-ab.d{color:#15803d;border-color:#86efac;background:#fff}.ex7-ab.x{color:#fff;border-color:#dc2626;background:#dc2626}.ex7-ab:disabled{opacity:.4;cursor:not-allowed}",
     ".ex7-pg{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;font-size:13px}.ex7-pg select{height:32px;border:1px solid #cbd5e1;border-radius:7px;padding:0 6px;font-family:inherit}",
@@ -95,14 +98,103 @@ function params(lim, off) { var f = S.f; return { company_id: f.company_id || nu
 /* V.905 : สถานะวางบิลจาก ACCOUNTING — SERVICE (MATCH = วางบิลแล้ว · DIFF = วางบิลแล้วไม่ตรง · NONE = ยังไม่วางบิล · CC = เก็บลูกค้าไม่ได้)
    ค่า bill_st มาจาก njacc_exp723_list (RUN-905) · ถ้ายังไม่ได้รัน SQL จะคำนวณจาก billed / inv_nos เดิมให้ผลเดียวกัน */
 function bs905(x) { return x.cannot_collect ? "CC" : x.bill_st || (x.billed ? "MATCH" : x.inv_nos ? "DIFF" : "NONE"); }
-var TX905 = { MATCH: "วางบิลแล้ว", DIFF: "วางบิลแล้วไม่ตรง", NONE: "ยังไม่วางบิล", CC: "เก็บลูกค้าไม่ได้" };
+/* V.994 (RUN-994) : MRG = พบเลขใบรวมที่เชื่อมกับ JOB แต่ยังไม่ยืนยันว่าค่าใช้จ่ายบรรทัดนี้อยู่ในใบ — ไม่นับเป็นวางบิลแล้ว */
+var TX905 = { MATCH: "วางบิลแล้ว", DIFF: "วางบิลแล้วไม่ตรง", NONE: "ยังไม่วางบิล", CC: "เก็บลูกค้าไม่ได้", MRG: "พบใบรวม / ยังไม่ยืนยันรายการ" };
 function badge(x) { var b = bs905(x);
   return b === "CC" ? '<span class="ex7-bd r">✕ ' + TX905.CC + "</span>"
     : b === "MATCH" ? '<span class="ex7-bd g">● ' + TX905.MATCH + "</span>"
     : b === "DIFF" ? '<span class="ex7-bd r">● ' + TX905.DIFF + "</span>"
+    : b === "MRG" ? '<span class="ex7-bd m" title="พบเลข INVOICE NJ ของใบรวมที่เชื่อมกับ JOB นี้ แต่ยังไม่ยืนยันว่าค่าใช้จ่ายรายการนี้รวมอยู่ในใบ — ยังไม่นับเป็นวางบิลแล้ว">● ' + TX905.MRG + "</span>"
     : '<span class="ex7-bd o">● ' + TX905.NONE + "</span>"; }
 /* V.905 : เลข INVOICE NJ จาก ACCOUNTING — SERVICE · วางบิลแล้ว = ใบที่จับคู่ยอดได้ · วางบิลแล้วไม่ตรง = ใบของ JOB นั้น · ยังไม่วางบิล = ช่องว่าง (ห้ามสร้างเลขขึ้นเอง) */
-function invNo(x) { var b = bs905(x); return b === "CC" ? "-" : b === "MATCH" ? (x.match_no || x.inv_nos || "") : b === "DIFF" ? (x.inv_nos || "") : ""; }
+function invNo(x) { var b = bs905(x); return b === "CC" ? (x.appr995 ? TX995.AP : "-")/* V.995 : อนุมัติแล้ว = ข้อความแสดงผลเท่านั้น ไม่ใช่เลข INVOICE */ : b === "MATCH" ? (x.match_no || x.inv_nos || "") : b === "DIFF" || b === "MRG" ? (x.inv_nos || "") : ""; }
+
+/* ═══ V.995 (RUN-995) · EXPENSES : ปุ่ม "ปิดงาน" (ทั้ง 2 แท็บ) + ปุ่ม "อนุมัติ" (แท็บเก็บลูกค้าไม่ได้ · SUPER_ADMIN)
+   วางบิลแล้ว = ปิดได้ทันที · วางบิลแล้วไม่ตรง = บังคับเหตุผล · ยังไม่วางบิล = SUPER_ADMIN + เหตุผล → ลบ JOB ทุกโหมด (Soft Delete)
+   พบใบรวม / เก็บลูกค้าไม่ได้ = ต้องเลือกสถานะวางบิลก่อน · ฐานข้อมูลตรวจสถานะ + เลข INVOICE NJ + สิทธิ์ซ้ำทุกครั้ง (njacc_exp995_close / njacc_exp995_approve)
+   ปุ่มแสดงเมื่อฐานข้อมูลพร้อมแล้วเท่านั้น (แถวมีค่า appr995 จาก RUN-995) ═══ */
+var TX995 = { AP: "อนุมัติแล้ว", BILLED: "วางบิลแล้ว", MISMATCH: "วางบิลแล้วไม่ตรง", PENDING: "ยังไม่วางบิล" };
+var CSS995 = ".ex7-ab.c995{background:#0f766e;color:#fff;border-color:#0f766e}.ex7-ab.a995{background:#16a34a;color:#fff;border-color:#16a34a}.ex7-ab[disabled]{opacity:.55;cursor:default}" +
+  ".ex95-ov{position:fixed;inset:0;z-index:1200;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px}" +
+  ".ex95{width:min(520px,100%);background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.35);font-size:14px;color:#0f172a;overflow:hidden}" +
+  ".ex95-h{padding:14px 18px;font-weight:800;font-size:16px;color:#fff;background:#0f766e}.ex95-h.d{background:#b91c1c}.ex95-h.a{background:#15803d}" +
+  ".ex95-b{padding:16px 18px;display:grid;gap:12px}.ex95-g{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px}" +
+  ".ex95-g span{color:#475569;font-weight:700;font-size:13px}.ex95-g b{font-weight:800;overflow-wrap:anywhere}" +
+  ".ex95 label{display:grid;gap:5px;font-weight:700;font-size:13px}.ex95 label i{color:#dc2626;font-style:normal}.ex95 select,.ex95 textarea{border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font:inherit;width:100%;box-sizing:border-box}.ex95 textarea{min-height:76px;resize:vertical}" +
+  ".ex95-n{font-size:13px;border-radius:8px;padding:9px 11px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}.ex95-n.w{background:#fef2f2;color:#991b1b;border-color:#fecaca;font-weight:700}" +
+  ".ex95-e{color:#b91c1c;font-weight:700;font-size:13px;min-height:18px}.ex95-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0}" +
+  ".ex95-f button{height:36px;padding:0 16px;border-radius:8px;font-weight:800;cursor:pointer;border:1px solid #cbd5e1;background:#fff}.ex95-f button.p{background:#0f766e;border-color:#0f766e;color:#fff}.ex95-f button.p.d{background:#b91c1c;border-color:#b91c1c}.ex95-f button.p.a{background:#15803d;border-color:#15803d}.ex95-f button[disabled]{opacity:.55;cursor:default}";
+function ON995(x) { return !!x && Object.prototype.hasOwnProperty.call(x, "appr995"); }   /* ฐานข้อมูลติดตั้ง RUN-995 แล้ว */
+function CAN995(x) { var b = bs905(x); return ON995(x) && (b !== "NONE" || SUP971()); }   /* ยังไม่วางบิล = ลบ JOB ทุกโหมด → แสดงปุ่มเฉพาะ SUPER_ADMIN */
+function ACT995(x) {
+  var h = "";
+  if (ON995(x) && x.cannot_collect && SUP971() && !x.appr995) h += '<button type="button" class="ex7-ab a995" data-a="ap995" title="อนุมัติรายการเก็บลูกค้าไม่ได้ (SUPER_ADMIN)">อนุมัติ</button>';
+  if (CAN995(x)) h += '<button type="button" class="ex7-ab c995" data-a="c995" title="ปิดงานรายการนี้">ปิดงาน</button>';
+  return h;
+}
+function W995() { var w = 84, r0 = (S.rows || [])[0]; if (!ON995(r0)) return w; w += 76; if (S.tab === "CC" && SUP971()) w += 76; return SUP971() ? w : Math.max(84, w - 84 + 8); }
+function DLG995(o) {   /* หน้าต่างยืนยัน — คืนค่า { status, reason } เมื่อดำเนินการสำเร็จ (o.run เป็นผู้เรียกฐานข้อมูล) · null = ยกเลิก */
+  return new Promise(function (done) {
+    var ov = document.createElement("div"); ov.className = "ex95-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="ex95"><div class="ex95-h' + (o.kind ? " " + o.kind : "") + '" data-h>' + esc(o.title) + '</div><div class="ex95-b">' +
+      '<div class="ex95-g"><span>JOB No.</span><b>' + esc(o.x.job_no || "-") + '</b><span>สถานะวางบิล</span><b>' + badge(o.x) + '</b><span>INVOICE NJ</span><b>' + esc(o.inv || "-") + "</b>" +
+      (o.desc ? "<span>รายการ</span><b>" + esc(o.desc) + "</b>" : "") + "</div>" +
+      (o.pick ? '<label>สถานะวางบิลที่ถูกต้อง <i>*</i><select data-st><option value="">— เลือกสถานะ —</option>' + o.pick.map(function (k) { return '<option value="' + k + '">' + TX995[k] + "</option>"; }).join("") + "</select></label>" : "") +
+      (o.reason !== !1 ? '<label><span>เหตุผล / หมายเหตุ <i data-rq hidden>*</i></span><textarea data-rs maxlength="500" placeholder="ระบุเหตุผล"></textarea></label>' : "") +
+      '<div class="ex95-n" data-n></div><div class="ex95-e" data-e></div></div>' +
+      '<div class="ex95-f"><button type="button" data-no>ยกเลิก</button><button type="button" class="p' + (o.kind ? " " + o.kind : "") + '" data-ok>' + esc(o.ok) + "</button></div></div>";
+    document.body.appendChild(ov);
+    var q = function (z) { return ov.querySelector(z); }, st = q("[data-st]"), rs = q("[data-rs]"), okb = q("[data-ok]"), busy = !1;
+    var cur = function () { return o.pick ? (st.value || "") : o.fixed; };
+    var sync = function () {
+      var c = cur(), need = c === "MISMATCH" || c === "PENDING", del = c === "PENDING";
+      q("[data-rq]") && (q("[data-rq]").hidden = !need);
+      q("[data-n]").className = "ex95-n" + (del ? " w" : ""); q("[data-n]").textContent = o.note(c);
+      q("[data-h]").className = "ex95-h" + (del ? " d" : o.kind ? " " + o.kind : ""); okb.className = "p" + (del ? " d" : o.kind ? " " + o.kind : ""); okb.textContent = del ? "ยืนยันลบ JOB" : o.ok;
+    };
+    var close = function (v) { document.removeEventListener("keydown", key, !0); ov.remove(); done(v); };
+    var key = function (e) { if (e.key === "Escape" && !busy) { e.stopPropagation(); close(null); } };
+    document.addEventListener("keydown", key, !0);
+    st && st.addEventListener("change", function () { q("[data-e]").textContent = ""; sync(); });
+    q("[data-no]").addEventListener("click", function () { busy || close(null); });
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov && !busy) close(null); });
+    okb.addEventListener("click", async function () {
+      if (busy) return;   /* กันกดซ้ำ */
+      var c = cur(), r = rs ? rs.value.replace(/^\s+|\s+$/g, "") : "";
+      if (o.pick && !c) { q("[data-e]").textContent = "กรุณาเลือกสถานะวางบิลที่ถูกต้องก่อน"; return; }
+      if ((c === "MISMATCH" || c === "PENDING") && !r) { q("[data-e]").textContent = "กรุณากรอกเหตุผล"; rs && rs.focus(); return; }
+      busy = !0; okb.disabled = !0; q("[data-no]").disabled = !0; q("[data-e]").textContent = "";
+      try { var res = await o.run(c, r); close(res || {}); }
+      catch (e) { busy = !1; okb.disabled = !1; q("[data-no]").disabled = !1; q("[data-e]").textContent = errMsg(e); }
+    });
+    sync(); (st || rs || okb).focus();
+  });
+}
+async function CLOSE995(x) {
+  var b = bs905(x), fixed = b === "MATCH" ? "BILLED" : b === "DIFF" ? "MISMATCH" : b === "NONE" ? "PENDING" : null;
+  if (!CAN995(x)) return;
+  var res = await DLG995({ x: x, title: "ปิดงาน EXPENSES", ok: "ยืนยันปิดงาน", inv: invNo(x) === TX995.AP ? "-" : invNo(x), desc: x.description, fixed: fixed,
+    pick: fixed ? null : (SUP971() ? ["BILLED", "MISMATCH", "PENDING"] : ["BILLED", "MISMATCH"]),
+    note: function (c) {
+      return c === "BILLED" ? "ต้องมีเลข INVOICE NJ · รายการจะหายจาก EXPENSES เท่านั้น — ข้อมูล JOB ในโหมดอื่นคงเดิม"
+        : c === "MISMATCH" ? "ต้องมีเลข INVOICE NJ และเหตุผล · รายการจะหายจาก EXPENSES เท่านั้น — ไม่ลบ JOB"
+        : c === "PENDING" ? "ยังไม่วางบิล : JOB นี้จะถูกลบออกจากทุกโหมด (Soft Delete · เก็บประวัติไว้ตรวจสอบ) — เฉพาะ SUPER_ADMIN · ต้องไม่มีเลข INVOICE NJ"
+        : "สถานะวางบิลยังไม่ยืนยัน — เลือกสถานะที่ถูกต้องก่อนปิดงาน (ระบบตรวจเลข INVOICE NJ จากฐานข้อมูลอีกครั้ง)"; },
+    run: function (c, r) { return rpc("njacc_exp995_close", { p: { item_id: x.item_id, expect: b, status: fixed ? null : c, reason: r || null } }); } });
+  if (!res || !S) return;
+  var i = S.rows.indexOf(x); if (i >= 0) { S.rows.splice(i, 1); S.total = Math.max(0, (S.total || 0) - 1); paint(); }   /* อัปเดตหน้าจอทันที */
+  toast(res.mode === "JOBDEL" ? "ลบ JOB " + (res.job_no || "") + " ออกจากทุกโหมดแล้ว" : "ปิดงานแล้ว — รายการออกจาก EXPENSES (ข้อมูล JOB คงเดิม)", "ok");
+  load();   /* ยอดรวม / จำนวนแท็บ / หน้า ตามฐานข้อมูลจริง */
+}
+async function APPR995(x, btn) {
+  if (!ON995(x) || !x.cannot_collect || x.appr995 || !SUP971()) return;
+  var res = await DLG995({ x: x, title: "อนุมัติรายการเก็บลูกค้าไม่ได้", ok: "ยืนยันอนุมัติ", kind: "a", inv: "-", desc: x.description, fixed: "APPROVE", reason: !1,
+    note: function () { return "อนุมัติเฉพาะรายการนี้ · รายการยังอยู่ในแท็บเก็บลูกค้าไม่ได้ · ไม่เปลี่ยนสถานะวางบิลและไม่ปิดงานอัตโนมัติ"; },
+    run: function () { return rpc("njacc_exp995_approve", { p: { item_id: x.item_id } }); } });
+  if (!res || !S) return;
+  x.appr995 = res.appr995 || { by: "", at: new Date().toISOString() }; paint();   /* แสดง "อนุมัติแล้ว" ทันที */
+  toast("อนุมัติแล้ว", "ok");
+}
 function shell() {
   var mob = typeof window !== "undefined" && window.__NJ_MOBILE;
   return '<div class="ex7"><div class="ex7-hd"><span class="ex7-ic">' + IC.coin + '</span><div class="ex7-tt"><b>EXPENSES</b><small>รายงานค่าใช้จ่ายนอกราคาขายจาก DOCUMENT → SERVICE</small></div>' +
@@ -142,13 +234,13 @@ function rowHTML(x, i) {
   var nf = (x.files || []).length, no = S.off + i + 1;
   return '<tr data-i="' + i + '" tabindex="0"><td class="c">' + no + '</td><td class="nw"><a href="#/job/' + esc(x.job_id) + '" data-lk>' + esc(x.job_no) + "</a></td>" +
     td802(x.company) + td802(x.customer) + (S.tab === "CC" ? td934(x.hbl) : '<td class="nw">' + esc(x.hbl || "-") + "</td>") +   /* V.934 */
-    '<td><span class="ex7-el">' + esc(x.description) + '</span></td><td class="r">' + fm(x.pay_amount) + '</td><td class="r">' + fm(x.collect_amount) + '</td><td class="c">' + badge(x) + '</td><td class="nw c">' + esc(invNo(x) || "") + "</td>" +
-    '<td><div class="ex7-act">' +   /* V.727 : List View แสดงเฉพาะปุ่มลบ — ดูไฟล์ / โหลดไฟล์ อยู่ในหน้าต่างรายละเอียด EXPENSES */
-    (SUP971() ? '<button type="button" class="ex7-ab x" data-a="x" title="ลบออกจาก EXPENSES">' + IC.del + "ลบ</button>" : '<span class="t-xs t-3">—</span>') + "</div></td></tr>";   /* V.971 : ลบ = SUPER_ADMIN เท่านั้น */
+    '<td><span class="ex7-el">' + esc(x.description) + '</span></td><td class="r">' + fm(x.pay_amount) + '</td><td class="r">' + fm(x.collect_amount) + '</td><td class="c">' + badge(x) + '</td><td class="nw c">' + (x.cannot_collect && x.appr995 ? '<span class="ex7-bd g" data-ap995 title="' + esc("อนุมัติโดย " + (x.appr995.by || "-") + (x.appr995.at ? " · " + dts(x.appr995.at) : "")) + '">✓ ' + TX995.AP + "</span>" : esc(invNo(x) || "")) + "</td>" +
+    '<td><div class="ex7-act">' + ACT995(x) +   /* V.727 : List View แสดงเฉพาะปุ่มลบ — ดูไฟล์ / โหลดไฟล์ อยู่ในหน้าต่างรายละเอียด EXPENSES */
+    (SUP971() ? '<button type="button" class="ex7-ab x" data-a="x" title="ลบออกจาก EXPENSES">' + IC.del + "ลบ</button>" : (ACT995(x) ? "" : '<span class="t-xs t-3">—</span>')) + "</div></td></tr>";   /* V.971 : ลบ = SUPER_ADMIN เท่านั้น */
 }
 function bodyHTML() {
   var H = ["#", "JOB No.", "Company", "Customer", "House B/L", "รายละเอียด", "ยอดเงิน", "เก็บลูกค้าได้", "สถานะวางบิล", "INVOICE NJ", "จัดการ"];
-  var W = [44, 130, 120, 120, S.tab === "CC" ? 120 : 130/* V.934 */, 0, 110, 110, 130, 130, 84];   /* V.802 : Company / Customer = 120px (10 ตัวอักษร + ...) */   /* V.727 : คอลัมน์จัดการ = ปุ่มลบปุ่มเดียว */
+  var W = [44, 130, 120, 120, S.tab === "CC" ? 120 : 130/* V.934 */, 0, 110, 110, 130, 130, W995()];   /* V.802 : Company / Customer = 120px (10 ตัวอักษร + ...) */   /* V.727 : คอลัมน์จัดการ = ปุ่มลบปุ่มเดียว */
   var rows = S.rows.map(rowHTML).join(""), sm = S.sum || {};
   var n = Math.max(1, Math.ceil((S.total || 0) / S.lim)), c = Math.floor(S.off / S.lim) + 1, from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length, pg = [], k;
   for (k = 1; k <= n; k++) if (k === 1 || k === n || Math.abs(k - c) <= 2) pg.push(k); else if (pg[pg.length - 1] !== "…") pg.push("…");
@@ -230,7 +322,7 @@ function css9() {
     ".ex9-si{width:56px;height:56px;border-radius:14px;background:#cfe0fb;color:#1d4ed8;display:inline-flex;align-items:center;justify-content:center;flex:none}.ex9-si svg{width:30px;height:30px}",
     ".ex9-sj{flex:1;min-width:0}.ex9-sj span{display:block;color:#475569;font-size:13px}.ex9-sj b{display:block;font-size:24px;font-weight:800;color:#0f1f4b;overflow-wrap:anywhere}",
     ".ex9-ss{border-left:1px solid #bcd0f2;padding-left:22px;min-width:220px}.ex9-ss>span:not(.ex9-bd){display:block;color:#0f172a;font-weight:700;font-size:13px;margin-bottom:4px}.ex9-ss .ex9-bd{white-space:nowrap}",
-    ".ex9-bd{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:10px;font-weight:800;font-size:15px;color:#fff}.ex9-bd.o{background:#f59e0b}.ex9-bd.g{background:#16a34a}.ex9-bd.r{background:#dc2626}.ex9-bd svg{width:18px;height:18px}",
+    ".ex9-bd{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:10px;font-weight:800;font-size:15px;color:#fff}.ex9-bd.o{background:#f59e0b}.ex9-bd.g{background:#16a34a}.ex9-bd.r{background:#dc2626}.ex9-bd.m{background:#4f46e5;font-size:13px}.ex9-bd svg{width:18px;height:18px}",
     ".ex9-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}",
     ".ex9-c{background:#fff;border:1px solid #cfdcf5;border-radius:12px;padding:6px 16px}",
     ".ex9-r{display:grid;grid-template-columns:36px 150px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #DCE4F5;font-size:14px}.ex9-r:last-child{border-bottom:0}",
@@ -268,7 +360,7 @@ function detail(x) {   /* V.729 : หน้าต่างรายละเอ�
   var o = document.createElement("div"); o.className = "ex7-ov"; o.setAttribute("data-ex7dt", "");
   o.innerHTML = '<div class="ex9-md" role="dialog" aria-modal="true" aria-label="รายละเอียด EXPENSES"><div class="ex9-h"><span class="ex9-hi">' + I9.doc + '</span><b>รายละเอียด EXPENSES</b><button type="button" class="ex9-x" data-x aria-label="ปิด">' + I9.x + "</button></div>" +
     '<div class="ex9-b"><section class="ex9-sum"><span class="ex9-si">' + I9.doc + '</span><div class="ex9-sj"><span>JOB No.</span><b>' + D(x.job_no) + '</b></div><div class="ex9-ss"><span>สถานะ</span>' +
-      (cc ? '<span class="ex9-bd r">' + I9.x + TX905.CC + "</span>" : bs905(x) === "MATCH" ? '<span class="ex9-bd g">' + I9.chk + TX905.MATCH + "</span>" : bs905(x) === "DIFF" ? '<span class="ex9-bd r">' + I9.chk + TX905.DIFF + "</span>" : '<span class="ex9-bd o">' + I9.clk + TX905.NONE + "</span>") + "</div></section>" +
+      (cc ? '<span class="ex9-bd r">' + I9.x + TX905.CC + "</span>" : bs905(x) === "MATCH" ? '<span class="ex9-bd g">' + I9.chk + TX905.MATCH + "</span>" : bs905(x) === "DIFF" ? '<span class="ex9-bd r">' + I9.chk + TX905.DIFF + "</span>" : bs905(x) === "MRG" ? '<span class="ex9-bd m">' + I9.clk + TX905.MRG + "</span>" : '<span class="ex9-bd o">' + I9.clk + TX905.NONE + "</span>") + "</div></section>" +
     '<div class="ex9-g"><section class="ex9-c">' + row(I9.bld, "Company", D(x.company)) + row(I9.usr, "Customer", D(x.customer)) + row(I9.hbl, "House B/L", D(x.hbl)) + row(I9.lay, "รายละเอียด", D(x.description)) +
       row(I9.coin, "ยอดเงิน", '<span class="hl">' + fm(x.pay_amount) + " บาท</span>") + row(I9.hand, "เก็บลูกค้าได้", fm(x.collect_amount) + " บาท") + "</section>" +
     '<section class="ex9-c">' + row(I9.acc, "AMOUNT (ACCOUNTING)", x.match_amount != null ? fm(x.match_amount) + " บาท" : "—") + row(I9.chk, "สถานะวางบิล", badge(x)) + row(I9.tag, "INVOICE NJ", D(invNo(x))) +
@@ -379,7 +471,7 @@ async function render(root, args) {
     if (b.dataset.pg) { var p = Number(b.dataset.pg), n = Math.max(1, Math.ceil((S.total || 0) / S.lim)); p = Math.min(Math.max(1, p), n); S.off = (p - 1) * S.lim; load(); return; }
     var a = b.dataset.a, tr2 = b.closest("tr[data-i]"), x = tr2 && S.rows[Number(tr2.dataset.i)];
     if (!x || b.disabled) return;
-    if (a === "v") viewFile(x); else if (a === "d") dlFile(x); else if (a === "x") hide(x);
+    if (a === "v") viewFile(x); else if (a === "d") dlFile(x); else if (a === "x") hide(x); else if (a === "c995") CLOSE995(x); else if (a === "ap995") APPR995(x, b);
   });
   window.addEventListener("hashchange", function hc() { if (OFF803(me)) { window.removeEventListener("hashchange", hc); return; } closeDetail(); });
   await load();

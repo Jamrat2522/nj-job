@@ -226,6 +226,17 @@ function LY546B(l, w) {
     var f = null;
     if (cInv) { f = document.createElement("div"); f.className = "fld jm546-invfld"; f.innerHTML = "<label>INVOICE NJ</label>"; cInv.classList.add("jm546-invcard"); f.appendChild(cInv); }
     var r5 = SF551.r5(l, "bmd-", f, G.g5);
+    /* V.999 : ACCOUNTING → SERVICE — ช่อง "Kevin Job no." ต่อจาก INVOICE NJ (อ่านอย่างเดียว) = ค่าที่ Paste บันทึกข้อมูล เก็บไว้ที่ Customer Job No. ของ JOB (อ่านจากฐานข้อมูลทุกครั้งที่เปิดหน้าต่าง · ไม่มีค่า = ว่าง) */
+    try {
+      if (f && f.parentNode && !/INVOICE ADV/.test(head.textContent || "") && !l.querySelector("#bm-kevin")) {
+        var k999 = document.createElement("div"); k999.className = "fld jm999-kev";
+        k999.innerHTML = '<label>Kevin Job no.</label><input class="inp" id="bm-kevin" readonly disabled title="Kevin Job no. จาก Paste บันทึกข้อมูล (เก็บที่ Customer Job No. ของ JOB)">';
+        var v999 = ""; try { v999 = typeof d !== "undefined" && d && d.customer_job_no != null ? String(d.customer_job_no) : ""; } catch (e9) { v999 = ""; }
+        if (!v999) { var c999 = l.querySelector("#bmd-cjob"); v999 = c999 ? String(c999.value || "") : ""; }
+        k999.querySelector("#bm-kevin").value = v999.trim();
+        f.parentNode.insertBefore(k999, f.nextSibling);
+      }
+    } catch (e9) {}
     if (cDate && r5) { var f2 = document.createElement("div"); f2.className = "fld jm546-pdate"; f2.innerHTML = "<label>\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 INVOICE (\u0E41\u0E01\u0E49\u0E44\u0E02\u0E2B\u0E25\u0E31\u0E07 POST)</label>"; cDate.classList.add("jm546-datecard"); f2.appendChild(cDate); r5.appendChild(f2); }
     var pv2 = l.querySelector("#bm-due-pv"); pv2 && G.g5.appendChild(pv2);
     /* \u0E02\u0E49\u0E2D 6 : \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23 INVOICE \u0E40\u0E14\u0E34\u0E21 (\u0E2B\u0E31\u0E27\u0E40\u0E14\u0E34\u0E21 jm544-ih \u2192 \u0E2B\u0E31\u0E27\u0E1E\u0E31\u0E1A/\u0E02\u0E22\u0E32\u0E22 + \u0E1B\u0E38\u0E48\u0E21\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23) */
