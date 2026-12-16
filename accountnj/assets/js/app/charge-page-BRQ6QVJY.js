@@ -1014,9 +1014,9 @@ function XD742(t, cols) {   /* DOCUMENT → SERVICE */
   cols.splice(i < 0 ? cols.length : i + 1, 0, { l: L742, r: 1, attr: ' data-col-export="no"', c: XC742 });
   return cols;
 }
-function XH742a() { var a = F.map(Wt), i = F.indexOf("Master B/L No."); a.splice(i + 1, 0, '<th class="r" data-col-export="no">' + L742 + "</th>"); return a.join(""); }   /* ACCOUNTING → SERVICE */
+function XH742a() { var a = F.map(Wt), i = F.indexOf("Master B/L No."); a.splice(i + 1, 0, '<th class="r" data-col-export="no">' + L742 + "</th>", KH1004()/* V.1004 : Kevin Job no. ต่อจาก นอกราคาขาย */); return a.join(""); }   /* ACCOUNTING → SERVICE */
 function XH742b() { return he.replace(le, le + '<th data-col-export="no">' + B742 + "</th>" + XH829()); }   /* V.824 (RUN-829) : + วันที่ปิดงาน ต่อจากวันที่วางบิล */
-function XK742(k, t) { var a = k.slice(), i = F.indexOf("Master B/L No."); a.splice(i + 1, 0, XC742(t)); return a; }
+function XK742(k, t) { var a = k.slice(), i = F.indexOf("Master B/L No."); a.splice(i + 1, 0, XC742(t), KC1004(t)/* V.1004 */); return a; }
 async function F742() {
   var ids = [...Q742]; Q742.clear(); if (!ids.length) return;
   for (var j = 0; j < ids.length; j += 200) {
@@ -1996,7 +1996,7 @@ function FB809c(inv, reason, req) { return RPC499("njacc_fin809_back", { p: { in
    V.920 : ใช้กับ DOCUMENT — ADVANCE ด้วย (ขอบเขตจริงที่ฐานข้อมูลเหมือนกัน — queue "document" · RUN-804) ═══ */
 var MD810 = !1;
 function ME810() { try { return String((x.profile && x.profile.id) || ""); } catch (e) { return ""; } }
-function UF810(f) { try { if (MD810 && f && String(x.profile && x.profile.role) === "USER" && !f.who_u && !f.who_d) { let me = ME810(); me && (f.who_u = me); } } catch (e) {} return f; }
+function UF810(f) { try { if (MD810 && f && String(x.profile && x.profile.role) === "USER" && !f.who_u && !f.who_d && !/^(ALL|DEPT)$/.test(String((x.profile && x.profile.scope1003 && x.profile.scope1003.DOCUMENT) || "")) /* V.1003 : SUPER_ADMIN \u0e15\u0e31\u0e49\u0e07\u0e02\u0e2d\u0e1a\u0e40\u0e02\u0e15 DOCUMENT = ALL / DEPT \u2192 \u0e44\u0e21\u0e48\u0e1a\u0e31\u0e07\u0e04\u0e31\u0e1a "\u0e07\u0e32\u0e19\u0e02\u0e2d\u0e07\u0e09\u0e31\u0e19" */) { let me = ME810(); me && (f.who_u = me); } } catch (e) {} return f; }
 function UD810(d, e, o) {
   try { MD810 = (o || "document") === "document" && (e === "SERVICE" || e === "ADVANCE")/* V.920 : เปิดใช้กับ DOCUMENT — ADVANCE ด้วย */;
     if (MD810 && d && d.filters && (x.rs803 || !d.__u810)) { d.__u810 = 1; UF810(d.filters); } } catch (e7) {}
@@ -3903,12 +3903,17 @@ function GP991(t, o, e) {
    \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 = njacc_dash993 (\u0e0a\u0e38\u0e14 JOB \u0e41\u0e25\u0e30\u0e40\u0e07\u0e37\u0e48\u0e2d\u0e19\u0e44\u0e02\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a\u0e01\u0e23\u0e32\u0e1f\u0e15\u0e49\u0e19\u0e17\u0e32\u0e07 njacc_cht977 \u0e02\u0e2d\u0e07\u0e41\u0e15\u0e48\u0e25\u0e30\u0e42\u0e2b\u0e21\u0e14 \u00b7 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 \u00b7 \u0e44\u0e21\u0e48 Hardcode)
    \u0e01\u0e23\u0e32\u0e1f\u0e27\u0e07\u0e41\u0e2b\u0e27\u0e19\u0e44\u0e21\u0e48\u0e21\u0e35\u0e40\u0e2a\u0e49\u0e19\u0e0a\u0e35\u0e49\u0e0a\u0e37\u0e48\u0e2d \u00b7 \u0e08\u0e33\u0e19\u0e27\u0e19 JOB \u0e2d\u0e22\u0e39\u0e48\u0e01\u0e25\u0e32\u0e07\u0e27\u0e07 \u00b7 \u0e23\u0e32\u0e22\u0e0a\u0e37\u0e48\u0e2d\u0e1c\u0e39\u0e49\u0e01\u0e14 POST \u0e2d\u0e22\u0e39\u0e48\u0e02\u0e49\u0e32\u0e07\u0e01\u0e23\u0e32\u0e1f \u00b7 \u0e04\u0e25\u0e34\u0e01\u0e1c\u0e39\u0e49\u0e01\u0e14 POST \u2192 \u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17 \u2192 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 JOB \u2192 \u0e23\u0e32\u0e22\u0e25\u0e30\u0e40\u0e2d\u0e35\u0e22\u0e14 JOB (\u0e41\u0e1c\u0e07\u0e14\u0e49\u0e32\u0e19\u0e02\u0e27\u0e32 \u0e44\u0e21\u0e48\u0e14\u0e31\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d)
    \u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e44\u0e1f\u0e25\u0e4c\u0e19\u0e35\u0e49\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e43\u0e0a\u0e49\u0e15\u0e31\u0e27\u0e0a\u0e48\u0e27\u0e22\u0e40\u0e14\u0e34\u0e21\u0e23\u0e48\u0e27\u0e21\u0e01\u0e31\u0e19 (RPC / Excel / PDF) \u0e41\u0e25\u0e30\u0e44\u0e21\u0e48\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e08\u0e33\u0e19\u0e27\u0e19\u0e44\u0e1f\u0e25\u0e4c Deploy \u2550\u2550\u2550 */
-var CD993 = [
+var CD993A = [
   { k: "dcs", mode: "document",   charge: "SERVICE", t: "DC \u2014 SERVICE", s: "DOCUMENT",   c: "#2563EB", bg: "#EFF6FF", bd: "#BFDBFE" },
   { k: "dca", mode: "document",   charge: "ADVANCE", t: "DC \u2014 ADVANCE", s: "DOCUMENT",   c: "#0D9488", bg: "#F0FDFA", bd: "#99F6E4" },
   { k: "acs", mode: "accounting", charge: "SERVICE", t: "AC \u2014 SERVICE", s: "ACCOUNTING", c: "#7C3AED", bg: "#F5F3FF", bd: "#DDD6FE" },
   { k: "aca", mode: "accounting", charge: "ADVANCE", t: "AC \u2014 ADVANCE", s: "ACCOUNTING", c: "#EA580C", bg: "#FFF7ED", bd: "#FED7AA" }
 ];
+/* V.1002 (RUN-1002) : \u0e41\u0e2a\u0e14\u0e07\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e01\u0e23\u0e32\u0e1f\u0e17\u0e35\u0e48\u0e44\u0e14\u0e49\u0e23\u0e31\u0e1a\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c (njacc_my_profile.dash1002 = \u0e04\u0e48\u0e32\u0e17\u0e35\u0e48\u0e21\u0e35\u0e1c\u0e25\u0e08\u0e23\u0e34\u0e07 \u00b7 Server \u0e15\u0e23\u0e27\u0e08\u0e0b\u0e49\u0e33\u0e43\u0e19 njacc_dash993_f) */
+var KM1002 = { dcs: "dashboard/dc-service", dca: "dashboard/dc-advance", acs: "dashboard/ac-service", aca: "dashboard/ac-advance" };
+function DF1002() { let p = (typeof AS712 !== "undefined" && AS712 && AS712.profile) || {}, a = Array.isArray(p.dash1002) ? p.dash1002 : null;
+  if (p.role === "SUPER_ADMIN" || !a) return CD993A.slice(); return CD993A.filter((c) => a.indexOf(KM1002[c.k]) >= 0); }
+var CD993 = CD993A.slice();
 var PL993 = ["#2563EB", "#0F766E", "#F59E0B", "#7C3AED", "#DB2777", "#0891B2", "#EA580C", "#4338CA", "#16A34A", "#BE123C", "#0EA5E9", "#A16207", "#9333EA", "#059669", "#64748B", "#E11D48", "#65A30D", "#0369A1"];
 function RD993W(t, a) { return a && a.dash993 ? DR993(t, a) : we(t, a); }
 function PF993W(a) { if (a && a.dash993) return; return RP569(a); }
@@ -3984,7 +3989,7 @@ function DN993(rows, total, o) { /* \u0e01\u0e23\u0e32\u0e1f\u0e27\u0e07\u0e41\u
     + '<text x="110" y="108" text-anchor="middle" font-size="34" font-weight="800" fill="#0F172A" font-family="system-ui,Segoe UI,Tahoma,sans-serif">' + ST977n(tot) + '</text><text x="110" y="130" text-anchor="middle" font-size="12.5" fill="#64748B" font-family="system-ui,Segoe UI,Tahoma,sans-serif">JOB \u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14</text></svg>';
 }
 async function DR993(t) {
-  ST993(); ST977();
+  ST993(); ST977(); CD993 = DF1002();   /* V.1002 */
   let me = (t.dataset.chPage = "dash993:" + Date.now()), alive = () => t.dataset.chPage === me && t.isConnected;
   let S = { f: { from: "", to: "", dept: "", poster: "", company: "", customer: "" }, d: {}, seq: 0, opts: { depts: new Map(), posters: new Map(), companies: new Map(), customers: new Map() }, open: {}, dw: null };
   let P = (cd, extra) => { let p = Object.assign({ mode: cd.mode, charge_type: cd.charge, company_group: "NJ" }, extra || {}), f = S.f; f.from && (p.post_from = f.from); f.to && (p.post_to = f.to); f.dept && (p.dept = f.dept); f.poster && !p.poster && (p.poster = f.poster); f.company && !p.company && (p.company = f.company); f.customer && (p.customer = f.customer); return p; };
@@ -4282,4 +4287,28 @@ function X998P(d, e, o) {   /* FINANCE \u2192 ADVANCE : \u0e23\u0e31\u0e1a\u0e04
     d.filters.q = String(v.q); d.page = 1;
   } catch (er) {}
   return 0;
+}
+/* \u2550\u2550\u2550 V.1004 (RUN-1004) : ACCOUNTING \u2192 SERVICE \u0e04\u0e2d\u0e25\u0e31\u0e21\u0e19\u0e4c "Kevin Job no." \u0e15\u0e48\u0e2d\u0e08\u0e32\u0e01 "\u0e19\u0e2d\u0e01\u0e23\u0e32\u0e04\u0e32\u0e02\u0e32\u0e22" (\u0e17\u0e38\u0e01\u0e41\u0e17\u0e47\u0e1a \u00b7 \u0e17\u0e38\u0e01\u0e01\u0e25\u0e38\u0e48\u0e21\u0e22\u0e48\u0e2d\u0e22)
+   \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 = njacc_jobs.kevin_job_no (\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e08\u0e32\u0e01 Paste \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u00b7 \u0e41\u0e22\u0e01\u0e08\u0e32\u0e01 Customer Job No.) \u0e2d\u0e48\u0e32\u0e19\u0e17\u0e35\u0e25\u0e30\u0e2b\u0e19\u0e49\u0e32\u0e1c\u0e48\u0e32\u0e19 njacc_kev1004 \u00b7 \u0e44\u0e21\u0e48\u0e21\u0e35 = -
+   \u0e2d\u0e48\u0e32\u0e19\u0e43\u0e2b\u0e21\u0e48\u0e17\u0e38\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\u0e17\u0e35\u0e48\u0e15\u0e32\u0e23\u0e32\u0e07\u0e27\u0e32\u0e14 (\u0e2b\u0e25\u0e31\u0e07 Paste \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01 \u0e15\u0e32\u0e23\u0e32\u0e07\u0e23\u0e35\u0e40\u0e1f\u0e23\u0e0a\u0e40\u0e2d\u0e07 \u2192 \u0e04\u0e48\u0e32\u0e43\u0e2b\u0e21\u0e48\u0e41\u0e2a\u0e14\u0e07\u0e17\u0e31\u0e19\u0e17\u0e35) \u00b7 \u0e44\u0e21\u0e48\u0e2a\u0e48\u0e07\u0e2d\u0e2d\u0e01 EXCEL \u00b7 \u0e44\u0e21\u0e48\u0e01\u0e23\u0e30\u0e17\u0e1a SEARCH / FILTER / SORT / PAGINATION / Freeze \u2550\u2550\u2550 */
+var K1004 = new Map(), Q1004 = new Set(), T1004 = 0, L1004 = "Kevin Job no.";
+function KH1004() { return '<th data-col-export="no">' + L1004 + "</th>"; }
+function KV1004(id) { if (!K1004.has(id)) return "\u2026"; var v = K1004.get(id); return v ? n(v) : "-"; }
+function KC1004(e) {
+  var id = e && e.id ? String(e.id) : "", k = ok742(id);
+  k && (Q1004.add(id), clearTimeout(T1004), T1004 = setTimeout(KF1004, 0));
+  return '<td class="nowrap" data-k1004="' + (k ? n(id) : "") + '">' + (k ? KV1004(id) : "-") + "</td>";
+}
+async function KF1004() {
+  var ids = [...Q1004]; Q1004.clear(); if (!ids.length) return;
+  for (var j = 0; j < ids.length; j += 200) {
+    var part = ids.slice(j, j + 200);
+    try {
+      var r = await RPC710("njacc_kev1004", { p_ids: part }); if (!Array.isArray(r)) throw new Error("KEV1004");
+      var mp = new Map(r.map(function (x) { return [String(x.id), x.kevin_job_no]; }));
+      part.forEach(function (id) { var v = mp.has(id) ? mp.get(id) : null; K1004.set(id, v); document.querySelectorAll('[data-k1004="' + id + '"]').forEach(function (td) { td.textContent = v ? v : "-"; td.removeAttribute("title"); }); });
+    } catch (e) {
+      part.forEach(function (id) { document.querySelectorAll('[data-k1004="' + id + '"]').forEach(function (td) { K1004.has(id) || (td.textContent = "-"); td.title = "\u0e2d\u0e48\u0e32\u0e19 Kevin Job no. \u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08"; }); });
+    }
+  }
 }

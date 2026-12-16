@@ -139,8 +139,8 @@ function LV976(b) {
   m = /(\d+)(?!.*\d)/.exec(v);
   return m ? "L" + m[1] : (v.replace(/^v/i, "") || "L-");
 }
-function DS993(){let p=E.profile||{};return p.role==="SUPER_ADMIN"||p.role==="ADMIN"||p.dash993===!0}
+function DS993(){let p=E.profile||{};return p.role==="SUPER_ADMIN"||p.dash993===!0/* V.1002 : Server ตัดสิน (ADMIN / หัวหน้าแผนก = ค่าเดิมผ่าน njacc_dash993_ok · SUPER_ADMIN ปรับรายคนได้) */}
 /* V.1000 : สิทธิ์ล่าสุดโดยไม่ต้องเข้าสู่ระบบใหม่ — เดิมโหลด Profile ครั้งเดียวตอนเปิดหน้า + สร้างแถบเมนูครั้งเดียว (แท็บที่เปิดค้างไม่เห็นเมนูใหม่ เช่น DASHBOARD ของหัวหน้าแผนก) · อ่านอย่างเดียว · ไม่เพิ่มสิทธิ์เอง (ค่ามาจาก njacc_my_profile เท่านั้น) */
-var PT1000=Date.now(),PB1000=!1,PX1000=!1,PK1000=["role","active","allowed_modules","menu_items","report_items","dash993","xs998","fin948","can_delete","can_manage_columns","department_id"];
+var PT1000=Date.now(),PB1000=!1,PX1000=!1,PK1000=["role","active","allowed_modules","menu_items","report_items","dash993","dash1002","scope1003","act1003","xs998","fin948","can_delete","can_manage_columns","department_id"];
 async function PR1000(){try{if(PB1000||!E.profile||!E.profile.id)return;let n=Date.now();if(n-PT1000<6e4)return;PT1000=n;PB1000=!0;let p=await Q();if(p&&p.id&&E.profile&&String(p.id)===String(E.profile.id)){let c=PK1000.some(k=>JSON.stringify(p[k]??null)!==JSON.stringify(E.profile[k]??null));if(c){E.profile=p;try{B=U()}catch{}PX1000=!0}}}catch{}finally{PB1000=!1}}
 function RB1000(){try{if(!PX1000)return;PX1000=!1;let s=document.getElementById("app-shell");s&&s.remove()}catch{}}

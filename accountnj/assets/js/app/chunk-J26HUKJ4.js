@@ -581,18 +581,31 @@ function PM867(src, idx) {
   });
   return mdl;
 }
-async function PS867(plan, date, set) {
+/* ═══ V.1004 (RUN-1004) : SERVICE — Kevin Job no. บันทึกลง njacc_jobs.kevin_job_no (ไม่ทับ Customer Job No. อีก) · ADVANCE คงพฤติกรรมเดิม
+   อ่าน Kevin Job no. เดิมจาก njacc_kev1004 ก่อนแสดง / ก่อนบันทึก (ใช้ย้อนค่าเมื่อวันที่วางบิลไม่สำเร็จ) · อ่านไม่ได้ = ไม่ให้บันทึก (ป้องกันบันทึกแล้วหาย) ═══ */
+async function PK1004(rows) {
+  var ids = [], seen = {}; (rows || []).forEach(function (w) { var id = w && w.id != null ? String(w.id) : ""; if (id && !seen[id]) { seen[id] = 1; ids.push(id); } });
+  var mp = new Map();
+  for (var i = 0; i < ids.length; i += 400) {
+    var r = await RPC753("njacc_kev1004", { p_ids: ids.slice(i, i + 400) });
+    if (!Array.isArray(r)) throw new Error("อ่าน Kevin Job no. ไม่สำเร็จ (ต้องรัน RUN-1004)");
+    r.forEach(function (x) { mp.set(String(x.id), x.kevin_job_no == null ? null : String(x.kevin_job_no)); });
+  }
+  return mp;
+}
+async function PS867(plan, date, set, sv) {
   var ok = [], fail = [], done = 0, k, part, rr;
   for (k = 0; k < plan.length; k += 4) {
     part = plan.slice(k, k + 4);
     rr = await Promise.all(part.map(async function (o) {
-      var old = o.w.customer_job_no == null ? null : String(o.w.customer_job_no);
-      try { await RPC753("njacc_save_job_doc_fields", { p: { id: o.w.id, customer_job_no: o.kev } }); }
-      catch (e) { return { o: o, er: "Customer Job No. : " + (e && e.message ? e.message : e) }; }
+      var fk = sv ? "kevin_job_no" : "customer_job_no", lb = sv ? "Kevin Job no." : "Customer Job No.";   /* V.1004 */
+      var old = o.w[fk] == null ? null : String(o.w[fk]), p0 = { id: o.w.id }, p1 = { id: o.w.id }; p0[fk] = o.kev; p1[fk] = old;
+      try { await RPC753("njacc_save_job_doc_fields", { p: p0 }); }
+      catch (e) { return { o: o, er: lb + " : " + (e && e.message ? e.message : e) }; }
       try { await RPC753("njacc_invoice_set_date", { p: { invoice_id: o.w.invoice_id, invoice_date: date } }); }
       catch (e) {
         var rb = "";
-        try { await RPC753("njacc_save_job_doc_fields", { p: { id: o.w.id, customer_job_no: old } }); rb = " (ย้อน Customer Job No. กลับค่าเดิมแล้ว)"; }
+        try { await RPC753("njacc_save_job_doc_fields", { p: p1 }); rb = " (ย้อน " + lb + " กลับค่าเดิมแล้ว)"; }
         catch (e2) { rb = " (⚠ ย้อนค่าเดิมไม่สำเร็จ : " + (e2 && e2.message ? e2.message : e2) + ")"; }
         return { o: o, er: "วันที่วางบิล : " + (e && e.message ? e.message : e) + rb };
       }
@@ -614,13 +627,13 @@ async function PB867(t) {
     '<div id="pb867-sum" style="margin:6px 0;font-size:12px"></div>' +
     '<div class="tbl-wrap" style="max-height:42vh;overflow:auto"><table class="tbl"><thead><tr>' +
     '<th class="nowrap">Supplier Inv no.</th><th class="nowrap">INVOICE NJ ที่พบ</th><th class="nowrap">เลขที่งาน</th>' +
-    "<th>Customer Job No. เดิม</th><th>Kevin Job no. ใหม่</th><th class=\"nowrap\">วันที่วางบิลเดิม</th><th class=\"nowrap\">วันที่วางบิลใหม่</th><th>ผลตรวจสอบ</th>" +
+    (String(t.charge).toUpperCase() === "SERVICE" ? "<th>Kevin Job no. เดิม</th>" : "<th>Customer Job No. เดิม</th>") + "<th>Kevin Job no. ใหม่</th><th class=\"nowrap\">วันที่วางบิลเดิม</th><th class=\"nowrap\">วันที่วางบิลใหม่</th><th>ผลตรวจสอบ</th>" +
     '</tr></thead><tbody id="pb867-tb"></tbody></table></div>';
   ft.innerHTML = '<button class="btn btn-o" data-close>ยกเลิก</button> <button class="btn btn-p" id="pb867-ok" disabled>บันทึกข้อมูล</button>';
   k({ title: "Paste บันทึกข้อมูล", body: body, footer: ft, large: !0 });
   var TX = body.querySelector("#pb867-tx"), DT = body.querySelector("#pb867-dt"), DX = body.querySelector("#pb867-dtx"),
     TB = body.querySelector("#pb867-tb"), SM = body.querySelector("#pb867-sum"), OK = ft.querySelector("#pb867-ok");
-  var idx = null, mdl = [], loading = false;
+  var idx = null, mdl = [], loading = false, SV1004 = String(t.charge).toUpperCase() === "SERVICE";   /* V.1004 */
   async function load() {
     if (idx || loading) return; loading = true;
     SM.innerHTML = "กำลังอ่านรายการ INVOICE NJ …";
@@ -629,7 +642,9 @@ async function PB867(t) {
       var ex = [];
       try { ex = await XO506({ charge: t.charge, group: t.group, queue: "acc_done", scope: t.scope, filters: {} }) || []; } catch (e) { ex = []; }
       var pp999 = []; try { if (String(t.charge).toUpperCase() === "SERVICE") pp999 = await XO506({ charge: t.charge, group: t.group, queue: "acc_posted", scope: t.scope, filters: {} }) || []; } catch (e) { pp999 = []; }   /* V.999 : INVOICE ที่ POST แล้วทุกแท็บของ ACCOUNTING → SERVICE (เดิมอ่านเฉพาะแท็บที่เปิดอยู่ + ปิดงานแล้ว) */
-      idx = PI867(rs.concat(ex, pp999));
+      var all1004 = rs.concat(ex, pp999);
+      if (SV1004) { var km = await PK1004(all1004); all1004.forEach(function (w) { w && w.id != null && (w.kevin_job_no = km.has(String(w.id)) ? km.get(String(w.id)) : null); }); }   /* V.1004 */
+      idx = PI867(all1004);
     } catch (e) { idx = new Map(); c("อ่านรายการ INVOICE ไม่สำเร็จ : " + (e && e.message ? e.message : e), "err"); }
     loading = false; draw();
   }
@@ -643,7 +658,7 @@ async function PB867(t) {
       ndup = mdl.filter(function (m) { return m.st === "dup"; }).length,
       nbad = mdl.filter(function (m) { return m.st === "bad"; }).length;
     TB.innerHTML = mdl.map(function (m) {
-      var w = m.w, cj = w ? PT867(w.customer_job_no) : "", od = w ? String(w.invoice_date || "").slice(0, 10) : "";
+      var w = m.w, cj = w ? PT867(SV1004 ? w.kevin_job_no : w.customer_job_no) : "", od = w ? String(w.invoice_date || "").slice(0, 10) : "";
       var chg = m.st !== "bad" && m.kev && cj && cj !== m.kev;
       var stx = m.st === "ok" ? '<span style="color:#067647">จับคู่สำเร็จ — จะบันทึก</span>'
         : m.st === "dup" ? '<span style="color:#667085">' + s(m.why) + "</span>"
@@ -671,7 +686,7 @@ async function PB867(t) {
       if (!d) { c("กรุณาเลือกวันที่วางบิล", "err"); return; }
       var plan = mdl.filter(function (m) { return m.st === "ok"; });
       if (!plan.length) { c("ไม่มีรายการที่ตรวจสอบผ่าน", "err"); return; }
-      var res = await PS867(plan, d, null);
+      var res = await PS867(plan, d, null, SV1004);
       if (String(t.charge).toUpperCase() === "SERVICE") res = await PV999(res, d, t);   /* V.999 : อ่านกลับจากฐานข้อมูลจริงก่อนแจ้งผล */
       try { t.refresh && t.refresh(); } catch (e2) {}
       PR867(res, mdl, d);
@@ -697,12 +712,13 @@ async function PV999(res, d, t) {
     }
   } catch (e) { rows = null; }
   if (!rows) { res.unverified = true; return res; }
+  var km1004 = null; try { km1004 = await PK1004(res.ok.map(function (x) { return x.o.w; })); } catch (e) { res.unverified = true; return res; }   /* V.1004 : Kevin Job no. อ่านกลับจาก kevin_job_no */
   var by = new Map(); rows.forEach(function (w) { if (w && w.id != null) by.set(String(w.id), w); });
   var ok = [], fail = res.fail.slice();
   res.ok.forEach(function (x) {
     var w = by.get(String(x.o.w.id));
     if (!w) { ok.push(x); res.unverified = true; return; }
-    var got = { kev: PT867(w.customer_job_no), date: String(w.invoice_date || "").slice(0, 10) };
+    var got = { kev: PT867(km1004.has(String(x.o.w.id)) ? km1004.get(String(x.o.w.id)) : ""), date: String(w.invoice_date || "").slice(0, 10) };
     if (got.kev !== PT867(x.o.kev) || got.date !== d) {
       fail.push({ o: x.o, er: "อ่านกลับจากฐานข้อมูลไม่ตรง — Kevin Job no. = " + (got.kev || "-") + " · วันที่วางบิล = " + PD867(got.date) });
     } else { x.db = got; ok.push(x); }
@@ -714,7 +730,7 @@ function PR867(res, mdl, d) {
   var li = function (a) { return a.length ? "<ul style='margin:4px 0 10px 18px'>" + a.join("") + "</ul>" : ""; };
   var body = document.createElement("div");
   body.innerHTML = '<div style="margin-bottom:10px;font-size:13px">' +
-    '<div><b style="color:#067647">บันทึกสำเร็จ ' + res.ok.length + " รายการ</b> (Customer Job No. + วันที่วางบิล " + s(PD867(d)) + ")</div>" +
+    '<div><b style="color:#067647">บันทึกสำเร็จ ' + res.ok.length + " รายการ</b> (Kevin Job no. + วันที่วางบิล " + s(PD867(d)) + ")</div>" +
     '<div style="color:#b42318">บันทึกไม่สำเร็จ ' + res.fail.length + " รายการ</div>" +
     '<div style="color:#b42318">พบปัญหา (ไม่บันทึก) ' + bad.length + " แถว</div>" +
     "<div style='color:#667085'>ซ้ำ (บันทึกครั้งเดียว) " + dup.length + " แถว</div>" +

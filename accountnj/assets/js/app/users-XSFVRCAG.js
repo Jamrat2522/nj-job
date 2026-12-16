@@ -149,6 +149,36 @@ function mLabel595(m, rs) { return m === "REPORT" && rs && rs.length < RK595.len
 /* ════ V.705 : สิทธิ์การใช้งานแบบ Tree Checkbox — รายการจาก Central Menu Configuration (MENU705 · ชุดเดียวกับ Sidebar / Route Guard)
    เมนูหลัก = allowed_modules (เลือก / ยกเลิกเมนูย่อยทั้งหมด · เลือกบางส่วน = Indeterminate) · เมนูย่อย = menu_items (NULL เดิม = เห็นครบ) · REPORT ย่อย = report_items เดิม (V.595)
    CASH ADVANCE = สิทธิ์เข้าเมนูอิสระ (ดูอย่างเดียว) · อนุมัติ / จ่าย = Role SUPER_ADMIN เท่านั้น · JOB_CONTROL เดิมคงไว้ตามเดิม (mList595) ════ */
+/* ═══ V.1002 (RUN-1002) : สิทธิ์ DASHBOARD 4 กราฟ + ขอบเขตข้อมูล "ดูข้อมูลทั้งหมด" ในหน้ากำหนดสิทธิ์ (ชุดเดียวกับ Tree Checkbox V.705)
+   DASHBOARD : ค่าที่มีผลจริง (dash_eff) แสดงเป็นติ๊ก · ไม่แก้ = ไม่ส่ง (dash_items คงเดิม / NULL = นโยบายเดิม SUPER_ADMIN · ADMIN · หัวหน้าแผนก)
+   ดูข้อมูลทั้งหมด : view_all (แทนรายชื่อ viewall991 เดิม · ย้ายค่าเดิมให้แล้วใน RUN-1002) — เฉพาะการมองเห็น ไม่เพิ่มสิทธิ์ลบ / อนุมัติ / SYSTEM
+   เลือกทั้งหมด / ยกเลิกทั้งหมด = ปุ่มแยก (ไม่รวม SYSTEM ตอนเลือกทั้งหมด · ไม่แตะขอบเขตข้อมูล) ═══ */
+var DG1002 = [["dashboard/dc-service", "DC → SERVICE"], ["dashboard/dc-advance", "DC → ADVANCE"], ["dashboard/ac-service", "AC → SERVICE"], ["dashboard/ac-advance", "AC → ADVANCE"]];
+var DK1002 = DG1002.map(function (x) { return x[0]; }), V1002 = "scope/view-all";
+function dSel1002(u) { if (u && u.role === "SUPER_ADMIN") return DK1002.slice(); var a = u && Array.isArray(u.dash_eff) ? u.dash_eff : []; return DK1002.filter(function (k) { return a.indexOf(k) >= 0; }); }
+function sAdd1002(u, is) { dSel1002(u).forEach(function (k) { is.add(k); }); var ds = u && u.data_scope && typeof u.data_scope === "object" ? u.data_scope : {}; Object.keys(SC1003).forEach(function (k) { /ALL|DEPT|OWN/.test(ds[k] || "") && is.add("scope:" + k + ":" + ds[k]); }); return is; }   /* V.1003 */
+function dHtml1002(IS, sup) { var dis = sup ? " disabled" : "";
+  return '<div class="u705-g" data-g705="DASHBOARD" data-nm="' + d(B("DASHBOARD " + DG1002.map(function (x) { return x[1]; }).join(" "))) + '"><label class="u705-gh"><input type="checkbox" class="u577-cb" data-d1002g="1"' + dis + "><span>DASHBOARD</span>"
+    + (sup ? '<span class="u705-n">SUPER_ADMIN ได้อัตโนมัติ</span>' : '<span class="u705-n" data-n1002></span>') + '</label>' + sHtml1003("DASHBOARD", IS, sup) + '<div class="u705-c">'
+    + DG1002.map(function (x) { return '<label class="u705-it" data-nm="' + d(B("DASHBOARD " + x[1])) + '"><input type="checkbox" class="u577-cb" data-d1002="' + x[0] + '"' + (IS.has(x[0]) || sup ? " checked" : "") + dis + "><span>" + d(x[1]) + "</span></label>"; }).join("") + "</div></div>"; }
+function vHtml1002(IS, sup) { return ""; } function vOld1002(IS, sup) { return '<div class="u705-g u1002-sc" data-g705="SCOPE" data-nm="' + d(B("ขอบเขตข้อมูล ดูข้อมูลทั้งหมด")) + '"><label class="u705-gh"><input type="checkbox" class="u577-cb" data-v1002="1"' + (IS.has(V1002) || sup ? " checked" : "") + (sup ? " disabled" : "") + "><span>ดูข้อมูลทั้งหมด</span><span class=\"u705-n\">" + (sup ? "SUPER_ADMIN ได้อัตโนมัติ" : "ทุกผู้ใช้ / ทุกแผนก · ไม่ติ๊ก = ตามตำแหน่ง") + "</span></label></div>"; }
+function bHtml1002(sup) { return sup ? "" : '<div class="u1002-bt"><button type="button" class="btn btn-o btn-sm" data-a1002="all">เลือกทั้งหมด</button><button type="button" class="btn btn-o btn-sm" data-a1002="none">ยกเลิกทั้งหมด</button></div>'; }
+function bAct1002(ev) { var b = ev.target && ev.target.closest && ev.target.closest("[data-a1002]"); if (!b) return; var box = b.closest(".u705"); if (!box) return; ev.preventDefault(); var on = b.dataset.a1002 === "all";
+  box.querySelectorAll('input[data-m705], input[data-d1002g]').forEach(function (c) { if (c.disabled) return; if (on && c.dataset.m705 === "SYSTEM") return; if (c.checked === on && !c.indeterminate) return;
+    c.indeterminate = false; c.checked = on; c.dispatchEvent(new Event("change", { bubbles: true })); }); }
+/* ═══ V.1003 (RUN-1003) : ขอบเขตข้อมูลรายเมนู (ALL / DEPT / OWN · ว่าง = ตามตำแหน่งเดิม) — แทนช่อง "ดูข้อมูลทั้งหมด" ของ V.1002
+   ติ๊กเมนูหลัก / เมนูย่อย / DASHBOARD = ตั้งขอบเขตเมนูนั้นเป็น ALL ให้อัตโนมัติ (เมื่อยังไม่ได้ตั้ง · เปลี่ยนได้ก่อนบันทึก) · ส่งเฉพาะคีย์ที่ SUPER_ADMIN เปลี่ยน ═══ */
+var SC1003 = { DOCUMENT: 1, ACCOUNTING: 1, FINANCE: 1, CASH_ADVANCE: 1, REPORT: 1, DASHBOARD: 1 };
+var SO1003 = [["", "ตามตำแหน่ง (ค่าเดิม)"], ["ALL", "ข้อมูลทั้งหมด (ALL)"], ["DEPT", "เฉพาะแผนก (DEPT)"], ["OWN", "เฉพาะตนเอง (OWN)"]];
+function sGet1003(IS, k) { var v = ""; IS.forEach(function (x) { if (x.indexOf("scope:" + k + ":") === 0) v = x.slice(7 + k.length); }); return v; }
+function sSet1003(IS, k, v) { Array.from(IS).forEach(function (x) { x.indexOf("scope:" + k + ":") === 0 && IS.delete(x); }); v && IS.add("scope:" + k + ":" + v); }
+function sMap1003(IS) { var m = {}; Object.keys(SC1003).forEach(function (k) { var v = sGet1003(IS, k); v && (m[k] = v); }); return m; }
+function sDiff1003(a, b) { var o = {}, n = 0; Object.keys(SC1003).forEach(function (k) { if ((a[k] || "") !== (b[k] || "")) { o[k] = b[k] || null; n++; } }); return n ? o : null; }
+function sHtml1003(k, IS, sup) { if (!SC1003[k]) return ""; var v = sup ? "ALL" : sGet1003(IS, k);
+  return '<div class="u1003-sc"><span>ขอบเขตข้อมูล</span><select class="sel" data-s1003="' + k + '"' + (sup ? " disabled" : "") + ">" + SO1003.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>"; }
+function sIns1003(h, k, IS, sup) { var i = h.indexOf("</label>"); return i < 0 ? h : h.slice(0, i + 8) + sHtml1003(k, IS, sup) + h.slice(i + 8); }
+function sTag1003(IS) { var m = sMap1003(IS), k = Object.keys(m); return k.length ? ['<span class="u592-tag">ขอบเขต ' + k.map(function (x) { return x.replace("_", " ") + " " + m[x]; }).join(" · ") + "</span>"] : []; }
+function dCnt1002(u) { return dSel1002(u).length ? 1 : 0; }
 function iSel705(u, ms) { var a = u && Array.isArray(u.menu_items) ? u.menu_items : null; if (a) { var s966 = MK705.filter(function (k) { return a.indexOf(k) >= 0; });
   /* V.966 : มีสิทธิ์โมดูลแต่ไม่มีเมนูย่อยของโมดูลนั้นเลย = เห็นเมนูย่อยทั้งหมดของโมดูลนั้น
      (ติ๊กเมนูหลัก = ได้เมนูย่อยครบ · กันโมดูลหลุดเงียบ ๆ ตอนบันทึกครั้งถัดไป) */
@@ -161,27 +191,38 @@ function css705() { if (document.getElementById("u705-css")) return; var s = doc
   s.textContent = ".u705{min-width:300px}.u705 .u705-sr{padding:10px 4px 6px;margin-top:-6px;position:sticky;top:-6px;background:#fff;z-index:1}.u705 .u705-sr input{width:100%;height:34px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:inherit}"
     + ".u705 .u705-g{border-bottom:1px solid #F1F5F9;padding:2px 0}.u705 label.u705-gh{font-weight:700}.u705 .u705-c{margin:0 0 4px 22px;padding:2px 0 4px 8px;border-left:2px solid #E2E8F0}"
     + ".u705 label.u705-it{padding:5px 10px;font-weight:500;font-size:13px}.u705 .u705-n{font-size:11.5px;color:#64748B;font-weight:500;margin-left:auto}.u705 .u705-em{padding:10px;color:#64748B;font-size:13px}"
-    + ".u705 .ft{position:sticky;bottom:0;background:#fff}"; document.head.appendChild(s); }
+    + ".u705 .ft{position:sticky;bottom:0;background:#fff}.u705 .u1002-sc{background:#F8FAFC}.u705 .u1002-bt{display:flex;gap:6px;padding:8px 4px 4px}.u705 .u1003-sc{display:flex;align-items:center;gap:8px;padding:2px 4px 6px 30px;font-size:12px;color:#475569}.u705 .u1003-sc .sel{height:28px;padding:2px 8px;font-size:12px;max-width:210px}"; document.head.appendChild(s); document.addEventListener("click", bAct1002, true); }   /* V.1002 */
 function tHtml705(MS, RS, IS, sup) { css705();
-  return '<div class="u705"><div class="u705-sr"><input type="search" data-t705q placeholder="ค้นหาชื่อเมนู..." autocomplete="off"></div>' + MENU705.map(function (g) {
+  return '<div class="u705"><div class="u705-sr"><input type="search" data-t705q placeholder="ค้นหาชื่อเมนู..." autocomplete="off"></div>' + MENU705.map(function (g) { var pre1002 = g.mod === "SYSTEM" ? dHtml1002(IS, sup) : "";   /* V.1002 : DASHBOARD ตามลำดับ Sidebar */
     var h = '<div class="u705-g" data-g705="' + g.mod + '" data-nm="' + d(B(g.label + " " + (g.rep ? RG595.map(function (x) { return x[0] + " " + x[1].map(function (y) { return y[2]; }).join(" "); }).join(" ") : g.items.map(function (x) { return x[1]; }).join(" ")))) + '">'
       + '<label class="u705-gh"><input type="checkbox" class="u577-cb" value="' + g.mod + '" data-m705="' + g.mod + '"' + (MS.has(g.mod) ? " checked" : "") + (sup && g.mod === "CASH_ADVANCE" ? " disabled" : "") + "><span>" + d(g.label) + "</span>"
       + (sup && g.mod === "CASH_ADVANCE" ? '<span class="u705-n">SUPER_ADMIN ได้อัตโนมัติ</span>' : g.mod === "CASH_ADVANCE" ? '<span class="u705-n">ดูอย่างเดียว · อนุมัติ / จ่าย = SUPER_ADMIN</span>' : g.items.length ? '<span class="u705-n" data-n705="' + g.mod + '"></span>' : "") + "</label>";
     if (g.rep) h += rHtml595(RS);
     else if (g.items.length) h += '<div class="u705-c">' + g.items.map(function (x) { return '<label class="u705-it" data-nm="' + d(B(g.label + " " + x[1])) + '"><input type="checkbox" class="u577-cb" data-i705="' + x[0] + '" data-p705="' + g.mod + '"' + (IS.has(x[0]) && (x[2] || MS.has(g.mod)) ? " checked" : "") + "><span>" + d(x[1]) + "</span></label>"; }).join("") + "</div>";
-    return h + "</div>"; }).join("") + '<div class="u705-em" data-t705e hidden>ไม่พบเมนู</div><div class="ft">ติ๊กเมนูหลัก = เลือก / ยกเลิกเมนูย่อยทั้งหมด · เลือกเมนูย่อยแยกได้' + (sup ? " · SUPER_ADMIN เห็นเมนูย่อยทั้งหมดอัตโนมัติ" : "") + "</div></div>"; }
+    return pre1002 + sIns1003(h, g.mod, IS, sup) + "</div>"; }).join("") + vHtml1002(IS, sup) + bHtml1002(sup) + '<div class="u705-em" data-t705e hidden>ไม่พบเมนู</div><div class="ft">ติ๊กเมนูหลัก = เลือก / ยกเลิกเมนูย่อยทั้งหมด · เลือกเมนูย่อยแยกได้' + (sup ? " · SUPER_ADMIN เห็นเมนูย่อยทั้งหมดอัตโนมัติ" : "") + "</div></div>"; }
 function tSync705(el, MS, RS, IS) {
   MENU705.forEach(function (g) { if (g.rep || !g.items.length) { var c0 = el.querySelector('[data-m705="' + g.mod + '"]'); c0 && !g.rep && (c0.checked = MS.has(g.mod) || c0.disabled); return; }
     var n = g.items.filter(function (x) { return IS.has(x[0]); }).length, c = el.querySelector('[data-m705="' + g.mod + '"]'), t = el.querySelector('[data-n705="' + g.mod + '"]');
     if (g.items.filter(function (x) { return !x[2] && IS.has(x[0]); }).length === 0) MS.delete(g.mod); else MS.add(g.mod);   /* V.821 : สิทธิ์โมดูล (ใบเสนอราคา) มาจากเมนูย่อยปกติเท่านั้น — เปิด Amend อย่างเดียวไม่ให้สิทธิ์ QUOTATION */
-    if (c) { c.checked = n === g.items.length; c.indeterminate = n > 0 && n < g.items.length; }
+    if (c) { var nr1002 = g.items.filter(function (x) { return !x[2] && IS.has(x[0]); }).length, tr1002 = g.items.filter(function (x) { return !x[2]; }).length; c.checked = tr1002 > 0 && nr1002 === tr1002; c.indeterminate = !c.checked && n > 0; }   /* V.1002 : ครบทุกเมนูย่อยปกติ = ติ๊ก (สิทธิ์แยก เช่น Amend ไม่นับ) · บางส่วน = Indeterminate */
     t && (t.textContent = n + "/" + g.items.length);
     g.items.forEach(function (x) { var cb = el.querySelector('[data-i705="' + x[0] + '"]'); cb && (cb.checked = IS.has(x[0])); }); });
   rSync595(el, RS);
   /* V.966 : Checkbox REPORT = สถานะโมดูลจริง (เดิมคิดจากจำนวนรายงาน ทำให้แสดงว่าไม่ติ๊กทั้งที่มีสิทธิ์) */
   var rc966 = el.querySelector('input[data-m705="REPORT"]');
-  if (rc966) { rc966.checked = MS.has("REPORT"); rc966.indeterminate = MS.has("REPORT") && RS.size > 0 && RS.size < RK595.length; } }
+  if (rc966) { var pt1002 = MS.has("REPORT") && RS.size > 0 && RS.size < RK595.length; rc966.checked = MS.has("REPORT") && !pt1002; rc966.indeterminate = pt1002; }   /* V.1002 : เลือกบางส่วน = ไม่ติ๊ก + Indeterminate (คลิก = เลือกทั้งหมด ไม่ถอดสิทธิ์) */
+  var dn1002 = DK1002.filter(function (k) { return IS.has(k); }).length, dg1002 = el.querySelector("[data-d1002g]");
+  if (dg1002) { dg1002.checked = dg1002.disabled || dn1002 === DK1002.length; dg1002.indeterminate = !dg1002.disabled && dn1002 > 0 && dn1002 < DK1002.length; }
+  el.querySelectorAll("[data-d1002]").forEach(function (c) { c.checked = c.disabled || IS.has(c.dataset.d1002); });
+  var dt1002 = el.querySelector("[data-n1002]"); dt1002 && (dt1002.textContent = dn1002 + "/" + DK1002.length);
+  var vc1002 = el.querySelector("[data-v1002]"); vc1002 && (vc1002.checked = vc1002.disabled || IS.has(V1002));
+  el.querySelectorAll("[data-s1003]").forEach(function (x) { x.disabled || (x.value = sGet1003(IS, x.dataset.s1003)); }); }   /* V.1003 */
 function tChange705(c, MS, RS, IS) { if (!c) return false;
+  if (c.dataset.s1003) { sSet1003(IS, c.dataset.s1003, c.value); return true; }   /* V.1003 : ขอบเขตข้อมูล */
+  if (c.checked && c.type === "checkbox" && !c.dataset.v1002) { var g1003 = c.closest && c.closest("[data-g705]"), k1003 = g1003 && g1003.dataset.g705; k1003 && SC1003[k1003] && !sGet1003(IS, k1003) && sSet1003(IS, k1003, "ALL"); }   /* V.1003 : ติ๊กอนุญาต = ALL (ตั้งได้ก่อนบันทึก) */
+  if (c.dataset.d1002g) { DK1002.forEach(function (k) { c.checked ? IS.add(k) : IS.delete(k); }); return true; }   /* V.1002 */
+  if (c.dataset.d1002) { c.checked ? IS.add(c.dataset.d1002) : IS.delete(c.dataset.d1002); return true; }
+  if (c.dataset.v1002) { c.checked ? IS.add(V1002) : IS.delete(V1002); return true; }
   if (rChange595(c, RS)) {
     /* V.966 : เฉพาะ Checkbox REPORT เท่านั้นที่คุมโมดูล · ติ๊กรายงานรายตัวไม่ถอดโมดูล REPORT
        (เดิม : เหลือ 0 รายงาน = ถอดโมดูล REPORT เงียบ ๆ พร้อมล้างสิทธิ์รายงานทั้งหมด) */
@@ -534,7 +575,7 @@ async function U577(root) {
       return '<tr data-id="' + u.id + '"><td class="c"><input type="checkbox" class="u577-cb" data-ck="' + u.id + '"' + (S.sel.has(u.id) ? " checked" : "") + '></td><td class="c">' + (i + 1) + '</td><td><div class="u577-nm"><span class="u577-av">' + d(String(u.full_name || "?").trim().charAt(0).toUpperCase() || "?") + "</span><span>" + d(u.full_name || "-") + "</span>" + (ia599 ? '<span class="u599-badge">ADMIN \u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25</span>' : "") + "</div></td>"
         + '<td class="u577-nick nw">' + d(u.nickname || "-") + '</td><td class="u577-login nw">' + d(u.login_name || "-") + '</td><td><span class="u577-role">' + d(u.role || "-") + "</span></td>"
         + '<td class="nw">' + deptSel(u) + (ext ? '<div class="u577-sub">' + ext604(u) + "</div>" : "") + "</td>"
-        + '<td class="nw"><button type="button" class="u577-mb" data-mods="' + u.id + '"' + (SUP() ? "" : " disabled") + ' title="' + d(m.map(function (x) { return mLabel595(x, rs595); }).join(", ") || "\u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E21\u0E19\u0E39") + '"><span>' + m.length + " \u0E40\u0E21\u0E19\u0E39</span>" + IC577.cav + "</button>" + (u.head_restricted ? '<div class="u577-sub">\u0E08\u0E33\u0E01\u0E31\u0E14\u0E15\u0E32\u0E21\u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07\u0E2B\u0E31\u0E27\u0E2B\u0E19\u0E49\u0E32/\u0E41\u0E1C\u0E19\u0E01</div>' : "") + "</td>"
+        + '<td class="nw"><button type="button" class="u577-mb" data-mods="' + u.id + '"' + (SUP() ? "" : " disabled") + ' title="' + d(m.map(function (x) { return mLabel595(x, rs595); }).concat(dSel1002(u).length ? ["DASHBOARD " + dSel1002(u).length + "/" + DK1002.length] : []).join(", ") || "\u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E21\u0E19\u0E39") + '"><span>' + (m.length + dCnt1002(u)) + " \u0E40\u0E21\u0E19\u0E39</span>" + IC577.cav + "</button>" + (u.head_restricted ? '<div class="u577-sub">\u0E08\u0E33\u0E01\u0E31\u0E14\u0E15\u0E32\u0E21\u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07\u0E2B\u0E31\u0E27\u0E2B\u0E19\u0E49\u0E32/\u0E41\u0E1C\u0E19\u0E01</div>' : "") + "</td>"
         + '<td class="nw">' + posCell(u) + "</td>"
         + '<td class="nw">' + admCell(u) + "</td>"
         + '<td class="nw"><span class="u577-sta ' + (u.active ? "on" : "off") + '">' + (u.active ? "ACTIVE" : "DISABLED") + "</span></td>"
@@ -637,17 +678,18 @@ async function U577(root) {
   var POP = null;
   function closePop() { if (!POP) return; var p = POP; POP = null; p.el.remove(); p.btn.classList.remove("on"); document.removeEventListener("mousedown", p.out, true); document.removeEventListener("keydown", p.key, true); window.removeEventListener("resize", p.out2); root.querySelector(".u577-tw") && root.querySelector(".u577-tw").removeEventListener("scroll", p.out2); p.done(); }
   function openPop(btn, u) { if (POP && POP.btn === btn) { closePop(); return; } closePop();
-    var cur = mods(u), sel = new Set(cur), r0 = rSel595(u, sel.has("REPORT")), rs = new Set(r0), i0 = iSel705(u, sel), is = new Set(i0), el = document.createElement("div"); el.className = "u577-pop u595-pop";
+    var cur = mods(u), sel = new Set(cur), r0 = rSel595(u, sel.has("REPORT")), rs = new Set(r0), i0 = iSel705(u, sel), is = sAdd1002(u, new Set(i0)), d0 = dSel1002(u), s0 = sMap1003(is), el = document.createElement("div"); el.className = "u577-pop u595-pop";
     el.innerHTML = tHtml705(sel, rs, is, u.role === "SUPER_ADMIN");   /* V.705 : Tree Checkbox (Central Menu Configuration) */
     el.querySelector("[data-t705q]").addEventListener("input", function (ev2) { tSearch705(el, B(ev2.target.value)); });
     document.body.appendChild(el); var r = btn.getBoundingClientRect(), top = r.bottom + 6; el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - el.offsetWidth - 8)) + "px";
     if (top + el.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - el.offsetHeight - 6); el.style.top = top + "px";
     btn.classList.add("on"); tSync705(el, sel, rs, is);
-    var vis = function () { return M595.filter(function (m) { return sel.has(m); }).length; };
-    el.addEventListener("change", function (e) { var c = e.target; if (!c || c.type !== "checkbox") return; tChange705(c, sel, rs, is); tSync705(el, sel, rs, is); btn.querySelector("span").textContent = vis() + " เมนู"; });
+    var vis = function () { return M595.filter(function (m) { return sel.has(m); }).length + (DK1002.some(function (k) { return is.has(k); }) ? 1 : 0); };
+    el.addEventListener("change", function (e) { var c = e.target; if (!c || (c.type !== "checkbox" && !(c.dataset && c.dataset.s1003))) return; tChange705(c, sel, rs, is); tSync705(el, sel, rs, is); btn.querySelector("span").textContent = vis() + " เมนู"; });
     var P = { el: el, btn: btn, out: function (e) { if (!el.contains(e.target) && !btn.contains(e.target)) closePop(); }, out2: function () { closePop(); }, key: function (e) { e.key === "Escape" && closePop(); },
-      done: function () { var nx = mList595(sel, cur), r1 = RK595.filter(function (k) { return rs.has(k); }), i1 = MK705.filter(function (k) { return is.has(k); }), mch = !same595(nx, cur), rch = !same595(r1, r0), ich = !same595(i1, i0);
-        if (!mch && !rch && !ich) { btn.querySelector("span").textContent = cur.filter(function (m) { return M595.indexOf(m) >= 0; }).length + " เมนู"; return; } saveMods(u, mch ? nx : null, btn, rch ? r1 : null, ich ? i1 : null); } };
+      done: function () { var nx = mList595(sel, cur), r1 = RK595.filter(function (k) { return rs.has(k); }), i1 = MK705.filter(function (k) { return is.has(k); }), mch = !same595(nx, cur), rch = !same595(r1, r0), ich = !same595(i1, i0), d1 = DK1002.filter(function (k) { return is.has(k); }), sc1 = sDiff1003(s0, sMap1003(is)), ex = {};
+        u.role !== "SUPER_ADMIN" && !same595(d1, d0) && (ex.dash_items = d1); u.role !== "SUPER_ADMIN" && sc1 && (ex.data_scope = sc1);   /* V.1003 */   /* V.1002 : ส่งเฉพาะที่ SUPER_ADMIN เปลี่ยนจริง */
+        if (!mch && !rch && !ich && !Object.keys(ex).length) { btn.querySelector("span").textContent = cur.filter(function (m) { return M595.indexOf(m) >= 0; }).length + dCnt1002(u) + " เมนู"; return; } saveMods(u, mch ? nx : null, btn, rch ? r1 : null, ich ? i1 : null, ex); } };
     POP = P; document.addEventListener("mousedown", P.out, true); document.addEventListener("keydown", P.key, true); window.addEventListener("resize", P.out2); var tw = root.querySelector(".u577-tw"); tw && tw.addEventListener("scroll", P.out2, { passive: true }); }
   function openDP(btn, u) { if (!SUP()) return; if (POP && POP.btn === btn) { closePop(); return; } closePop();
     var cur = admDepts(u).sort(), sel = new Set(cur), el = document.createElement("div"); el.className = "u577-pop";
@@ -663,9 +705,9 @@ async function U577(root) {
     try { await h("u578-dp-" + u.id, function () { return $("njacc_admin_set_user_depts", { p: { profile_id: u.id, department_ids: nx } }); }); f("\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E14\u0E39\u0E41\u0E25\u0E02\u0E2D\u0E07 " + nmT(u) + " \u0E41\u0E25\u0E49\u0E27 (" + nx.length + " \u0E41\u0E1C\u0E19\u0E01)", "ok"); }
     catch (e) { fail577(e); }
     await reload(); }
-  async function saveMods(u, nx, btn, ri, mi) { btn.classList.add("busy");
-    var pp = { id: u.id }; nx && (pp.allowed_modules = V(nx)); ri && (pp.report_items = ri); mi && (pp.menu_items = mi);   /* V.705 : สิทธิ์เมนูย่อย */   /* V.595 : ส่งเฉพาะส่วนที่เปลี่ยน · report_items = สิทธิ์ย่อย REPORT */
-    var nv = (nx || mods(u)).filter(function (m) { return M595.indexOf(m) >= 0; }).length;
+  async function saveMods(u, nx, btn, ri, mi, ex) { btn.classList.add("busy");
+    var pp = { id: u.id }; nx && (pp.allowed_modules = V(nx)); ri && (pp.report_items = ri); mi && (pp.menu_items = mi); ex && Object.assign(pp, ex);   /* V.1002 : DASHBOARD / ดูข้อมูลทั้งหมด — RPC เดียวกัน (บันทึกไม่สำเร็จ = ไม่เปลี่ยนอะไรเลย) */   /* V.705 : สิทธิ์เมนูย่อย */   /* V.595 : ส่งเฉพาะส่วนที่เปลี่ยน · report_items = สิทธิ์ย่อย REPORT */
+    var nv = (nx || mods(u)).filter(function (m) { return M595.indexOf(m) >= 0; }).length + (ex && Array.isArray(ex.dash_items) ? (ex.dash_items.length ? 1 : 0) : dCnt1002(u));
     try { await h("u577-mods-" + u.id, function () { return $("njacc_admin_upsert_user", { p: pp }); }); f("\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E01\u0E32\u0E23\u0E43\u0E0A\u0E49\u0E07\u0E32\u0E19\u0E02\u0E2D\u0E07 " + nmT(u) + " \u0E41\u0E25\u0E49\u0E27 (" + nv + " \u0E40\u0E21\u0E19\u0E39" + (ri ? " \u00B7 REPORT " + ri.length + "/" + RK595.length : "") + ")", "ok"); }
     catch (e) { fail577(e); }
     await reload(); }
@@ -894,8 +936,9 @@ function edit577(t, S, done, X) {
   rs8.addEventListener("change", roleDraw); adDraw(); roleDraw();
   ps.addEventListener("change", function () { posTouched = true; }); e.querySelector("#ue7-dept").addEventListener("change", posDraw); posDraw();
   /* V.592 : \u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E01\u0E32\u0E23\u0E43\u0E0A\u0E49\u0E07\u0E32\u0E19 \u2014 \u0E40\u0E25\u0E37\u0E2D\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E25\u0E32\u0E22\u0E40\u0E21\u0E19\u0E39 (\u0E0A\u0E48\u0E2D\u0E07\u0E40\u0E14\u0E34\u0E21 allowed_modules \u00B7 \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E21\u0E19\u0E39\u0E40\u0E14\u0E34\u0E21 M577) */
-  var MC = X.mods(t), MS = new Set(MC), RC = rSel595(t, MS.has("REPORT")), RS = new Set(RC), IC705 = iSel705(t, MS), IS = new Set(IC705), msb = e.querySelector("#ue7-msb"), msp = e.querySelector("#ue7-msp");
-  var msDraw = function () { var a = M595.filter(function (m) { return MS.has(m); }), rl = RK595.filter(function (k) { return RS.has(k); }); msb.innerHTML = a.length ? a.map(function (m) { return '<span class="u592-tag">' + (iLabel705(m, IS) || mLabel595(m, rl)) + "</span>"; }).join("") : '<span class="u592-k">ไม่มีเมนู</span>'; msb.title = a.length + " เมนู"; IS.has("quotation/amend") && !MS.has("QUOTATION") && (msb.innerHTML = (a.length ? msb.innerHTML : "") + '<span class="u592-tag">QUOTATION · Amend</span>'); };
+  var MC = X.mods(t), MS = new Set(MC), RC = rSel595(t, MS.has("REPORT")), RS = new Set(RC), IC705 = iSel705(t, MS), IS = sAdd1002(t, new Set(IC705)), D1002 = dSel1002(t), W1003 = sMap1003(IS), msb = e.querySelector("#ue7-msb"), msp = e.querySelector("#ue7-msp");
+  var msDraw = function () { var a = M595.filter(function (m) { return MS.has(m); }), rl = RK595.filter(function (k) { return RS.has(k); }); var dn = DK1002.filter(function (k) { return IS.has(k); }).length, tg = a.map(function (m) { return '<span class="u592-tag">' + (iLabel705(m, IS) || mLabel595(m, rl)) + "</span>"; }).concat(dn ? ['<span class="u592-tag">DASHBOARD' + (dn < DK1002.length ? " " + dn + "/" + DK1002.length : "") + "</span>"] : []).concat(sTag1003(IS));   /* V.1002 */
+    msb.innerHTML = tg.length ? tg.join("") : '<span class="u592-k">ไม่มีเมนู</span>'; msb.title = (a.length + (dn ? 1 : 0)) + " เมนู"; IS.has("quotation/amend") && !MS.has("QUOTATION") && (msb.innerHTML = (a.length ? msb.innerHTML : "") + '<span class="u592-tag">QUOTATION · Amend</span>'); };
   msp.innerHTML = tHtml705(MS, RS, IS, t.role === "SUPER_ADMIN");   /* V.705 : Tree Checkbox จาก Central Menu Configuration */
   msp.querySelector("[data-t705q]").addEventListener("input", function (ev2) { tSearch705(msp, B(ev2.target.value)); });
   /* \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E21\u0E19\u0E39\u0E25\u0E2D\u0E22\u0E40\u0E2B\u0E19\u0E37\u0E2D\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E48\u0E32\u0E07 (position:fixed) \u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E02\u0E2D\u0E1A Modal \u0E1A\u0E31\u0E07 \u00B7 \u0E1E\u0E37\u0E49\u0E19\u0E17\u0E35\u0E48\u0E14\u0E49\u0E32\u0E19\u0E25\u0E48\u0E32\u0E07\u0E44\u0E21\u0E48\u0E1E\u0E2D = \u0E40\u0E1B\u0E34\u0E14\u0E02\u0E36\u0E49\u0E19\u0E14\u0E49\u0E32\u0E19\u0E1A\u0E19 */
@@ -904,7 +947,7 @@ function edit577(t, S, done, X) {
   var msClose = function () { if (msp.hidden) return; msp.hidden = true; msb.classList.remove("on"); window.removeEventListener("resize", msPlace); window.removeEventListener("scroll", msPlace, true); };
   msb.onclick = function () { if (!msp.hidden) { msClose(); return; } msp.hidden = false; msb.classList.add("on"); msPlace(); window.addEventListener("resize", msPlace); window.addEventListener("scroll", msPlace, true); };
   tSync705(msp, MS, RS, IS);
-  msp.addEventListener("change", function (ev2) { var c = ev2.target; if (!c || c.type !== "checkbox") return; tChange705(c, MS, RS, IS); tSync705(msp, MS, RS, IS); msDraw(); });
+  msp.addEventListener("change", function (ev2) { var c = ev2.target; if (!c || (c.type !== "checkbox" && !(c.dataset && c.dataset.s1003))) return; tChange705(c, MS, RS, IS); tSync705(msp, MS, RS, IS); msDraw(); });
   MD && MD.addEventListener("mousedown", function (ev2) { if (!msp.hidden && !e.querySelector("#ue7-ms").contains(ev2.target)) msClose(); });
   MD && MD.addEventListener("keydown", function (ev2) { if (ev2.key === "Escape" && !msp.hidden) { ev2.stopPropagation(); msClose(); } }, true);
   MD && new MutationObserver(function (mu, ob) { if (!MD.isConnected) { msClose(); ob.disconnect(); } }).observe(document.body, { childList: true });
@@ -920,7 +963,7 @@ function edit577(t, S, done, X) {
     var pos = ps.value, pold = X.hd(t, dept), pl = ps.disabled || pos === pold ? null : { old: pold, w: X.posW(t, dept, pos) };
     if (pl && pos === "HEAD" && !dept) { f("\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E41\u0E1C\u0E19\u0E01\u0E01\u0E48\u0E2D\u0E19 \u0E08\u0E36\u0E07\u0E08\u0E30\u0E15\u0E31\u0E49\u0E07\u0E40\u0E1B\u0E47\u0E19\u0E2B\u0E31\u0E27\u0E2B\u0E19\u0E49\u0E32\u0E41\u0E1C\u0E19\u0E01\u0E44\u0E14\u0E49", "err"); return; }
     var nRole = rs8.disabled ? R0 : rs8.value, roleCh = nRole !== R0, nAd = nRole === "ADMIN" ? Array.from(AS).sort() : [], adCh = nRole === "ADMIN" && nAd.join() !== A0.join(), revoke = R0 === "ADMIN" && nRole !== "ADMIN" && A0.length > 0, rdCall = roleCh || adCh;
-    var nmods = mList595(MS, MC), mch = !same595(nmods, MC), nri = RK595.filter(function (k) { return RS.has(k); }), rch = !same595(nri, RC), nmi = MK705.filter(function (k) { return IS.has(k); }), ich = !same595(nmi, IC705);
+    var nmods = mList595(MS, MC), mch = !same595(nmods, MC), nri = RK595.filter(function (k) { return RS.has(k); }), rch = !same595(nri, RC), nmi = MK705.filter(function (k) { return IS.has(k); }), ich = !same595(nmi, IC705), nd1002 = DK1002.filter(function (k) { return IS.has(k); }), dch1002 = t.role !== "SUPER_ADMIN" && !same595(nd1002, D1002), sc1003 = t.role !== "SUPER_ADMIN" ? sDiff1003(W1003, sMap1003(IS)) : null;
     var w = [], wb = e.querySelector("#ue7-warn");
     if (roleCh) w.push('<b class="u591-rc">Role \u0E23\u0E30\u0E1A\u0E1A : ' + d(R0) + " \u2192 " + d(nRole) + "</b>" + (nRole === "SUPER_ADMIN" ? " \u2014 \u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E2A\u0E39\u0E07\u0E2A\u0E38\u0E14\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A \u0E40\u0E2B\u0E47\u0E19\u0E17\u0E38\u0E01\u0E41\u0E1C\u0E19\u0E01" : nRole === "ADMIN" ? " \u2014 \u0E08\u0E31\u0E14\u0E01\u0E32\u0E23\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E41\u0E1C\u0E19\u0E01\u0E17\u0E35\u0E48\u0E14\u0E39\u0E41\u0E25" : " \u2014 \u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E23\u0E30\u0E14\u0E31\u0E1A " + d(R0) + " \u0E08\u0E30\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14") + " \u00B7 \u0E2A\u0E34\u0E17\u0E18\u0E34\u0E4C\u0E01\u0E32\u0E23\u0E43\u0E0A\u0E49\u0E07\u0E32\u0E19 (\u0E40\u0E21\u0E19\u0E39) \u0E44\u0E21\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34");
     if (revoke) w.push("\u0E40\u0E1E\u0E34\u0E01\u0E16\u0E2D\u0E19 ADMIN \u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25 " + A0.length + " \u0E41\u0E1C\u0E19\u0E01 : " + d(A0.map(dnm8).join(", ")) + " (\u0E1B\u0E34\u0E14\u0E04\u0E27\u0E32\u0E21\u0E2A\u0E31\u0E21\u0E1E\u0E31\u0E19\u0E18\u0E4C \u0E44\u0E21\u0E48\u0E25\u0E1A\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34)");
@@ -939,7 +982,7 @@ function edit577(t, S, done, X) {
     var m = { id: t.id, full_name: name, internal_username: e.querySelector("#ue7-internal").value.trim() || null, active: e.querySelector("#ue7-active").value === "true" };
     if (mch) m.allowed_modules = V(nmods);
     if (rch) m.report_items = nri;   /* V.595 : สิทธิ์ย่อย REPORT (ส่งเมื่อเปลี่ยนเท่านั้น · Audit ก่อน/หลัง ที่ฐานข้อมูล) */
-    if (ich) m.menu_items = nmi;   /* V.705 : สิทธิ์เมนูย่อย (ส่งเมื่อเปลี่ยนเท่านั้น · ไม่เปลี่ยน = คงค่าเดิม / NULL) */
+    if (ich) m.menu_items = nmi;   if (dch1002) m.dash_items = nd1002;   if (sc1003) m.data_scope = sc1003;   /* V.1002 */   /* V.705 : สิทธิ์เมนูย่อย (ส่งเมื่อเปลี่ยนเท่านั้น · ไม่เปลี่ยน = คงค่าเดิม / NULL) */
     N(ev.target, !0);
     try {
       await h("u577-save-" + t.id, function () { return $("njacc_admin_upsert_user", { p: m }); });
