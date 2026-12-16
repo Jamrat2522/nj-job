@@ -29189,7 +29189,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local492';
+const DEPLOY_VERSION = 'local493';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36192,9 +36192,9 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
-/* ══════════ [492] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+/* ══════════ [493] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
    โยน Excel / B/L / Invoice / Form แยกช่อง (หลายไฟล์) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกไฟล์ → เปรียบเทียบข้อ 1, 2, 3, 6, 7, 9, 10 → ดาวน์โหลดรายงาน
-   AI: Edge Function nj-form-check-ai (Sonnet อ่าน · Opus ตรวจซ้ำเฉพาะจุดมีปัญหา · COST GUARD / Cache / Login เดิม) — หน้าเว็บไม่มี Key / ไม่เลือกรุ่น
+   AI: Edge Function nj-form-check-ai — ระบบ Claude AI กลางชุดเดียวกับ PROJECT DECATHLON (API Key / เครดิต / nj_ai_jobs / Cost Guard เดิม) · Sonnet อ่าน · Opus ตรวจซ้ำเฉพาะจุด — หน้าเว็บไม่มี Key
    AI = คัดลอกค่าที่พิมพ์ · การจับคู่และเปรียบเทียบทำที่หน้าเว็บ (ตรวจย้อนกลับได้) · ไม่แต่งข้อมูล · ตรวจไม่ได้ = "ตรวจสอบไม่ได้" ไม่ใช่ "ถูก"
    โหมดนี้ไม่บันทึกข้อมูลถาวรใด ๆ (ไม่มีตาราง / ไม่มีประวัติ) — ไม่กระทบโหมดอื่น */
 (function(){
@@ -36202,8 +36202,8 @@ window.__pdiStampNo=pdiStampNo;
 const FC_FN = 'nj-form-check-ai', FC_MAXB = 8 * 1024 * 1024, FC_MAXMS = 9 * 60 * 1000, FC_CONC = 3;
 const DOC_EXT = ['pdf', 'jpg', 'jpeg', 'png'], MIME = { pdf:'application/pdf', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png' };
 const SLOTS = { excel:{ label:'Excel', ext:['xlsx', 'xlsm', 'xls', 'csv'] }, bl:{ label:'B/L', ext:DOC_EXT }, invoice:{ label:'Invoice', ext:DOC_EXT }, form:{ label:'Form', ext:DOC_EXT } };
-const OK = 'ถูก', BAD = 'ผิด', MISS = 'ขาดข้อมูล', UNV = 'ตรวจสอบไม่ได้', INFO = 'ข้อมูลอ้างอิง';
-const FC = { files:{ excel:[], bl:[], invoice:[], form:[] }, busy:false, last:null, ai:null };
+const OK = 'PASS', BAD = 'MISMATCH', MISS = 'MISSING', UNV = 'NEED REVIEW', INFO = 'INFO';
+const FC = { files:{ excel:[], bl:[], invoice:[], form:[] }, busy:false, last:null, ai:null, fix:null };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const extOf = n => (String(n).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
@@ -36242,64 +36242,205 @@ function renderResult(){
   const el = $('fc-result'); if(!el) return;
   const R = FC.last; if(!R){ el.style.display = 'none'; el.innerHTML = ''; return; }
   const c = R.counts, bad = R.rows.filter(r => r.st !== OK && r.st !== INFO);
-  let h = '<div class="fc-sum"><b class="' + (R.overall === 'ผ่าน' ? 'ok' : 'bad') + '">ผลรวม: ' + esc(R.overall) + '</b> · ถูก ' + c[OK] + ' · ผิด ' + c[BAD] + ' · ขาดข้อมูล ' + c[MISS] + ' · ตรวจสอบไม่ได้ ' + c[UNV]
+  let h = '<div class="fc-sum"><b class="' + (R.overall === OK ? 'ok' : 'bad') + '">ผลรวม: ' + esc(R.overall) + '</b> · PASS ' + c[OK] + ' · MISMATCH ' + c[BAD] + ' · MISSING ' + c[MISS] + ' · NEED REVIEW ' + c[UNV]
     + ' · Form ' + R.nForm + ' ฉบับ · ' + R.nItem + ' รายการ</div>';
   if(R.aiNote) h += '<div class="fc-note">' + esc(R.aiNote) + '</div>';
   if(bad.length) h += '<div class="fc-wrap"><table class="fc-tbl"><thead><tr>' + ['NO.', 'FORM', 'INVOICE', 'ITEM', 'ข้อ', 'หัวข้อ', 'FORM', 'INVOICE', 'B/L', 'EXCEL', 'สถานะ', 'หมายเหตุ'].map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>'
     + bad.slice(0, 300).map(r => '<tr><td>' + r.no + '</td><td>' + esc(r.form) + '</td><td>' + esc(r.inv) + '</td><td>' + esc(r.item) + '</td><td>' + esc(r.box) + '</td><td>' + esc(r.topic) + '</td><td>' + esc(r.vf) + '</td><td>' + esc(r.vi) + '</td><td>' + esc(r.vb) + '</td><td>' + esc(r.vx)
       + '</td><td class="st s-' + (r.st === BAD ? 'bad' : r.st === MISS ? 'miss' : 'unv') + '">' + esc(r.st) + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</tbody></table></div>'
     + (bad.length > 300 ? '<div class="fc-note">แสดง 300 จาก ' + bad.length + ' รายการ — ดูครบในไฟล์ Excel</div>' : '');
-  else h += '<div class="fc-note ok">ไม่พบรายการผิด / ขาด / ตรวจสอบไม่ได้</div>';
+  else h += '<div class="fc-note ok">ไม่พบรายการ MISMATCH / MISSING / NEED REVIEW</div>';
   el.innerHTML = h; el.style.display = '';
 }
 
-/* ───────── AI (Edge Function) ───────── */
+/* ───────── AI (Edge Function nj-form-check-ai · สัญญา API แบบ PROJECT DECATHLON: probe / read / job_status · idempotency_key · n_pages) ─────────
+   ระบบ AI กลางชุดเดียวกับทุกโหมด (API Key / เครดิต / nj_ai_jobs / Cost Guard อยู่ฝั่ง Server) — หน้าเว็บไม่มี Key · ใช้ Login เดิมของเว็บ (txSiteAuth) */
+const AIC = new Map();                                    /* ผลที่อ่านแล้วในรอบการใช้งานนี้ (กันส่งซ้ำ) */
+const STOP = [401, 402, 403, 503];                        /* สิทธิ์ / วงเงิน / ระบบไม่พร้อม = หยุด ไม่ลองต่อ */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function post(body){
   const a = await txSiteAuth();
-  const ac = new AbortController(), ms = (body && body.file) ? 120000 : 30000, tm = setTimeout(() => ac.abort(), ms);
+  if(!a.jwt && !a.session) return { status:401, j:{ success:false, error:'unauthorized', msg:'ไม่พบ Session การเข้าสู่ระบบ — กรุณาออกจากระบบแล้วเข้าสู่ระบบเว็บไซต์ใหม่' } };
+  const ac = new AbortController(), ms = (body && (body.file || body.images)) ? 120000 : 30000, tm = setTimeout(() => ac.abort(), ms);
   let r;
   try{
     r = await fetch(SUPABASE_URL + '/functions/v1/' + FC_FN, { method:'POST', signal:ac.signal,
       headers:{ 'apikey':SUPABASE_KEY, 'Authorization':'Bearer ' + SUPABASE_KEY, 'Content-Type':'application/json' },
       body: JSON.stringify(Object.assign({ access_token:a.jwt || undefined, session:a.session || undefined }, body)) });
   }catch(e){
-    throw new Error((e && e.name === 'AbortError') ? 'Edge Function ' + FC_FN + ' ไม่ตอบภายใน ' + (ms / 1000) + ' วินาที'
+    return { status:0, j:{ success:false, error:'network', msg:(e && e.name === 'AbortError') ? 'Edge Function ' + FC_FN + ' ไม่ตอบภายใน ' + (ms / 1000) + ' วินาที'
       : (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'อุปกรณ์ไม่ได้เชื่อมต่ออินเทอร์เน็ต'
-      : 'เรียก Edge Function ' + FC_FN + ' ไม่ได้ (' + ((e && e.message) || e) + ') — สาเหตุที่พบบ่อย: Edge Function นี้ยังไม่ได้ Deploy บน Supabase');
+      : 'เรียก Edge Function ' + FC_FN + ' ไม่ได้ (' + ((e && e.message) || e) + ') — สาเหตุที่พบบ่อย: Edge Function นี้ยังไม่ได้ Deploy บน Supabase' } };
   }finally{ clearTimeout(tm); }
   let j = null; try{ j = await r.json(); }catch(e){}
-  if(!j) throw new Error(r.status === 404 ? 'ไม่พบ Edge Function ' + FC_FN + ' (ยังไม่ได้ Deploy)' : r.status === 413 ? 'ไฟล์ใหญ่เกินที่เซิร์ฟเวอร์รับได้ (HTTP 413)' : 'เซิร์ฟเวอร์ตอบข้อมูลไม่ถูกต้อง (HTTP ' + r.status + ')');
-  return j;
+  if(!j) j = { success:false, error:'http', msg:r.status === 404 ? 'ไม่พบ Edge Function ' + FC_FN + ' (ยังไม่ได้ Deploy)' : r.status === 413 ? 'ไฟล์ใหญ่เกินที่เซิร์ฟเวอร์รับได้ (HTTP 413)' : 'เซิร์ฟเวอร์ตอบข้อมูลไม่ถูกต้อง (HTTP ' + r.status + ')' };
+  return { status:r.status, j };
 }
-function b64(buf){ const u = new Uint8Array(buf); let t = ''; const CH = 0x8000; for(let i = 0; i < u.length; i += CH) t += String.fromCharCode.apply(null, u.subarray(i, i + CH)); return btoa(t); }
+function b64(u){ let t = ''; const CH = 0x8000; for(let i = 0; i < u.length; i += CH) t += String.fromCharCode.apply(null, u.subarray(i, i + CH)); return btoa(t); }
+async function sha256(u){ const d = await crypto.subtle.digest('SHA-256', u); return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+const LIST = { form:'forms', invoice:'invoices', bl:'documents' };
+/* ส่งงาน 1 ครั้ง + Polling (ไม่เรียก Claude ซ้ำ) → { ok, result, cached } | { ok:false, msg, status, code } */
+async function job(body, e){
+  let { status, j } = await post(body); const t0 = Date.now();
+  while(j && j.success && j.pending && j.job_id){
+    if(Date.now() - t0 > FC_MAXMS) return { ok:false, msg:'AI ใช้เวลานานเกินกำหนด', code:'timeout' };
+    if(e){ e.sec = Math.round((Date.now() - t0) / 1000); render(); }
+    await sleep(Math.max(30, Number(j.poll_after_ms) || 2000));
+    const r = await post({ action:'job_status', job_id:j.job_id }); if(r.status === 0) continue; status = r.status; j = r.j;
+  }
+  if(j && j.success && j.result) return { ok:true, result:j.result, cached:j.cached === true, model:j.model || '' };
+  return { ok:false, msg:(j && j.msg) || 'ไม่ทราบสาเหตุ', status, code:j && j.error };
+}
+const covers = (res, n) => { const got = new Set(((res && res.pages) || []).map(x => x && x.pg)); for(let i = 1; i <= n; i++) if(!got.has(i)) return false; return true; };
+async function readOnce(type, model, name, mime, bytes, sha, n, e){
+  const ck = type + '|' + model + '|' + sha + '|' + n; if(AIC.has(ck)) return { ok:true, result:JSON.parse(AIC.get(ck)), cached:true };
+  const r = await job({ action:'read', doc_type:type, model, name:String(name).slice(-200), mime, file:b64(bytes), idempotency_key:sha, n_pages:n }, e);
+  if(!r.ok) return r;
+  if(r.result.complete !== true || !Array.isArray(r.result[LIST[type]]) || !covers(r.result, n)) return { ok:false, msg:'ผลอ่านไม่ครบทุกหน้า', code:'incomplete' };
+  AIC.set(ck, JSON.stringify(r.result)); return r;
+}
+async function readTry(type, model, name, mime, bytes, n, e){
+  const sha = await sha256(bytes); let r = await readOnce(type, model, name, mime, bytes, sha, n, e);
+  if(!r.ok && STOP.indexOf(r.status) < 0 && r.status !== 413 && r.code !== 'incomplete' && r.code !== 'truncated') r = await readOnce(type, model, name, mime, bytes, sha, n, e);   /* ลองซ้ำ 1 ครั้งเฉพาะปัญหาชั่วคราว */
+  return r;
+}
+/* จำนวนหน้า + หน้าที่ Text Layer ผิดเพี้ยน (ใช้ตัดสินว่าจะส่ง "ภาพของหน้า" เท่านั้น — ไม่นำข้อความในไฟล์มาเป็นข้อมูล) */
+const JUNK = /[!-\/:-@\[-`{-~\u0000-\u001f\u007f-ÿ�]/;
+async function pdfInfo(u8){
+  const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise, n = doc.numPages, junk = [];
+  try{ for(let p = 1; p <= n; p++){ let t = ''; try{ t = (await (await doc.getPage(p)).getTextContent()).items.map(x => x.str || '').join(''); }catch(_){ t = ''; }
+      const ns = Array.from(t.replace(/\s/g, '')); if(ns.length >= 30 && ns.filter(c => JUNK.test(c)).length / ns.length > 0.4) junk.push(p); } }
+  finally{ try{ doc.destroy(); }catch(_){} }
+  return { pages:n, junk };
+}
+async function pageJpeg(u8, n, maxPx, limit){
+  const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise;
+  try{ const page = await doc.getPage(n), v1 = page.getViewport({ scale:1 }), s = Math.min(4, maxPx / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale:s }), cv = document.createElement('canvas');
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext:ctx, viewport:vp }).promise;
+    let b = null; for(const q of [0.9, 0.8, 0.65]){ b = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if(b && b.size <= limit) break; }
+    cv.width = cv.height = 0; if(!b || b.size > limit) throw new Error('วาดหน้า ' + n + ' เป็นภาพไม่ได้'); return { u8:new Uint8Array(await b.arrayBuffer()), w:v1.width, h:v1.height };
+  }finally{ try{ doc.destroy(); }catch(_){} }
+}
+/* Text Layer เพี้ยน → PDF ที่มีเฉพาะภาพของหน้า (ลำดับหน้า / จำนวนหน้าเดิม) */
+async function visionPdf(u8, pages){
+  if(!window.PDFLib) throw new Error('โหลดตัวสร้าง PDF (pdf-lib) ไม่ได้');
+  const out = await PDFLib.PDFDocument.create({ updateMetadata:false });
+  for(let n = 1; n <= pages; n++){ const im = await pageJpeg(u8, n, 2000, 1400000), img = await out.embedJpg(im.u8), pg = out.addPage([im.w, im.h]); pg.drawImage(img, { x:0, y:0, width:im.w, height:im.h }); }
+  return new Uint8Array(await out.save());
+}
+const refOf = (type, d) => type === 'form' ? nA(d.reference_no) : type === 'invoice' ? nA(d.invoice_no) : nA(d.bl_no || d.booking_no) + (nA(d.bl_no || d.booking_no) ? '|' + nA(d.doc_kind) : '');
+/* รวมผลหลายชุดหน้า: เลขหน้ากลับเป็นหน้าต้นฉบับ · เอกสารเดียวกัน (เลขอ้างอิงเดียวกัน หรือหน้าต่อเนื่องที่ไม่มีเลข) รวมเป็นฉบับเดียว · รายการไม่นับซ้ำ */
+function mergeParts(type, parts){
+  const L = LIST[type], out = { pages:[], complete:true, remarks:'', warnings:[] }; out[L] = []; const by = new Map(), seen = new Set(); let last = null;
+  for(const p of parts){ const r = p.result, pgOf = n => p.map[n - 1];
+    (r.pages || []).forEach(x => { const g = pgOf(x.pg); if(Number.isInteger(g) && !seen.has(g)){ seen.add(g); out.pages.push(Object.assign({}, x, { pg:g })); } });
+    (r[L] || []).forEach((d, di) => { const c = JSON.parse(JSON.stringify(d)); c.pages = (c.pages || []).map(pgOf).filter(Number.isInteger); (c.items || []).forEach(it => { it.page = pgOf(it.page); });
+      const k = refOf(type, c), firstKind = ((r.pages || []).find(x => x.pg === (d.pages || [])[0]) || {}).kind;
+      let cur = k ? by.get(k) : (di === 0 && last && firstKind === 'continuation' ? last : null);
+      if(!cur){ out[L].push(c); if(k) by.set(k, c); last = c; return; }
+      cur.pages = Array.from(new Set(cur.pages.concat(c.pages))).sort((a, b) => a - b);
+      Object.keys(c).forEach(f => { if(f !== 'items' && f !== 'pages' && f !== 'unreadable' && (cur[f] == null || cur[f] === '' || (Array.isArray(cur[f]) && !cur[f].length))) cur[f] = c[f]; });
+      cur.unreadable = Array.from(new Set((cur.unreadable || []).concat(c.unreadable || []))).filter(f => cur[f] == null || cur[f] === '');
+      (c.items || []).forEach(it => { const no = nA(type === 'form' ? it.item_no : it.line_no), old = no ? (cur.items || []).find(z => nA(type === 'form' ? z.item_no : z.line_no) === no) : null;
+        if(!old){ (cur.items = cur.items || []).push(it); return; }
+        Object.keys(it).forEach(f => { if(f !== 'page' && f !== 'unreadable' && (old[f] == null || old[f] === '') && it[f] != null && it[f] !== '') old[f] = it[f]; });   /* รายการที่ข้ามหน้า: เติมช่องที่ยังว่างจากหน้าถัดไป */
+        old.unreadable = Array.from(new Set((old.unreadable || []).concat(it.unreadable || []))).filter(f => old[f] == null || old[f] === ''); });
+      last = cur; });
+    if(r.complete !== true) out.complete = false; (r.warnings || []).forEach(w => out.warnings.push(w)); }
+  out.pages.sort((a, b) => a.pg - b.pg); return out;
+}
+/* อ่านไฟล์ 1 ไฟล์: ทั้งไฟล์ (Sonnet) → ไม่ครบ/ใหญ่ = แบ่งชุดหน้า (pdf-lib คัดลอกหน้าเดิม เก็บเลขหน้าต้นฉบับ) → หน้าที่ยังล้มเหลว = Opus อ่านหน้านั้น → ยังไม่ได้ = รายงานเลขหน้า (ไม่ใช้ผลบางส่วน) */
 async function readDoc(e){
-  e.st = 'run'; e.msg = ''; e.sec = 0; render();
+  e.st = 'run'; e.msg = ''; e.sec = 0; e.res = null; e.meta = { pages:0, done:[], failed:{}, vision:false, batches:0, models:[], cached:true }; render();
+  const M = e.meta, type = e.slot, x = extOf(e.f.name), mime = MIME[x], fail = msg => { e.st = 'err'; e.res = null; e.msg = msg; render(); };
+  const useModel = m => { if(M.models.indexOf(m) < 0) M.models.push(m); };
   try{
-    if(e.f.size > FC_MAXB) throw new Error('ไฟล์ใหญ่เกิน 8 MB — แยกไฟล์ให้เล็กลง');
-    const x = extOf(e.f.name);
-    let j = await post({ doc_type:e.slot, name:String(e.f.name).slice(-200), mime:MIME[x], file:b64(await e.f.arrayBuffer()) });
-    const t0 = Date.now();
-    while(j && j.success && j.pending && j.job_id){
-      if(Date.now() - t0 > FC_MAXMS) throw new Error('AI ใช้เวลานานเกินกำหนด');
-      e.sec = Math.round((Date.now() - t0) / 1000); e.st = j.stage === 'opus' ? 'opus' : 'run'; render();
-      await new Promise(res => setTimeout(res, j.poll_after_ms || 2000));
-      j = await post({ action:'job_status', job_id:j.job_id });
+    let u8 = new Uint8Array(await e.f.arrayBuffer()); e.u8 = u8;
+    if(mime !== 'application/pdf'){
+      M.pages = 1; if(u8.length > FC_MAXB) return fail('ไฟล์รูปใหญ่เกิน 8 MB');
+      useModel('sonnet'); let r = await readTry(type, 'sonnet', e.f.name, mime, u8, 1, e);
+      if(!r.ok && STOP.indexOf(r.status) < 0){ e.st = 'opus'; render(); useModel('opus'); r = await readTry(type, 'opus', e.f.name, mime, u8, 1, e); }
+      if(!r.ok){ M.failed[1] = r.msg; return fail(r.msg); }
+      M.done = [1]; M.cached = r.cached; e.res = r.result; e.st = 'ok'; render(); return;
     }
-    if(!j || !j.success) throw new Error((j && j.msg) || 'ไม่ทราบสาเหตุ');
-    const key = e.slot === 'form' ? 'forms' : e.slot === 'invoice' ? 'invoices' : 'documents';
-    if(!j.result || !Array.isArray(j.result[key])) throw new Error('AI ไม่ได้ส่งผลแบบมีโครงสร้าง');
-    e.res = j.result; e.st = 'ok';
-    e.meta = { model:j.model || '', cached:!!j.cached, readBy:j.result.read_by || '', recheck:j.result.recheck || null, warnings:j.result.warnings || [], pages:j.result.pages_total || '' };
-  }catch(err){ e.st = 'err'; e.res = null; e.msg = (err && err.message) ? err.message : String(err); }
-  render();
+    const info = await pdfInfo(u8); M.pages = info.pages;
+    if(info.junk.length){ u8 = await visionPdf(u8, info.pages); M.vision = true; M.junk = info.junk; }
+    let whole = null;
+    if(info.pages <= 100 && u8.length <= FC_MAXB){ useModel('sonnet'); whole = await readTry(type, 'sonnet', e.f.name, mime, u8, info.pages, e);
+      if(whole.ok){ M.done = Array.from({ length:info.pages }, (_, i) => i + 1); M.cached = whole.cached; e.res = whole.result; e.st = 'ok'; render(); return; }
+      if(STOP.indexOf(whole.status) >= 0 || whole.status === 0 || info.pages === 1 && whole.status !== 413){
+        if(info.pages === 1 && STOP.indexOf(whole.status) < 0 && whole.status !== 0){ e.st = 'opus'; render(); useModel('opus'); const o = await readTry(type, 'opus', e.f.name, mime, u8, 1, e); if(o.ok){ M.done = [1]; M.cached = o.cached; e.res = o.result; e.st = 'ok'; render(); return; } }
+        for(let i = 1; i <= info.pages; i++) M.failed[i] = whole.msg; return fail(whole.msg); } }
+    /* แบ่งชุดหน้า */
+    if(!window.PDFLib) return fail('ต้องแบ่งหน้า PDF แต่โหลดตัวแบ่งหน้า (pdf-lib) ไม่ได้');
+    const src = await PDFLib.PDFDocument.load(u8, { ignoreEncryption:true, updateMetadata:false });
+    const cut = async list => { const d = await PDFLib.PDFDocument.create({ updateMetadata:false }); (await d.copyPages(src, list.map(n => n - 1))).forEach(p => d.addPage(p)); return new Uint8Array(await d.save()); };
+    const parts = [], per = whole ? 1 : 20, range = (a, b) => Array.from({ length:b - a + 1 }, (_, i) => a + i);
+    const send = async (list, model) => { const y = await cut(list); if(y.length > FC_MAXB) return { ok:false, msg:'หน้า ' + list.join(', ') + ' ใหญ่เกิน 8 MB ต่อคำขอ', status:413 };
+      useModel(model); const r = await readTry(type, model, e.f.name, mime, y, list.length, e); if(r.ok){ parts.push({ result:r.result, map:list, first:list[0] }); list.forEach(n => { M.done.push(n); delete M.failed[n]; }); if(!r.cached) M.cached = false; } return r; };
+    for(let a = 1; a <= info.pages; ){
+      let b = Math.min(info.pages, a + per - 1); while(b > a && (await cut(range(a, b))).length > FC_MAXB) b = a + Math.floor((b - a) / 2);
+      const own = range(a, b); let r = await send(own, 'sonnet');
+      if(!r.ok && STOP.indexOf(r.status) >= 0){ for(let i = a; i <= info.pages; i++) M.failed[i] = r.msg; return fail(r.msg); }
+      if(!r.ok) for(const n of own){ let x1 = own.length > 1 ? await send([n], 'sonnet') : r;
+          if(!x1.ok && STOP.indexOf(x1.status) < 0){ e.st = 'opus'; render(); x1 = await send([n], 'opus'); e.st = 'run'; }     /* Opus อ่านเฉพาะหน้าที่ Sonnet อ่านไม่สำเร็จ */
+          if(!x1.ok){ M.failed[n] = x1.msg || 'อ่านไม่สำเร็จ'; if(STOP.indexOf(x1.status) >= 0) return fail(x1.msg); } }
+      a = b + 1; }
+    M.batches = parts.length;
+    const bad = Object.keys(M.failed).map(Number).sort((p, q) => p - q);
+    if(bad.length) return fail('หน้า ' + bad.join(', ') + ' จาก ' + info.pages + ' หน้า อ่านไม่สำเร็จ (' + Array.from(new Set(bad.map(n => M.failed[n]))).slice(0, 2).join(' · ') + ') — ไม่นำผลบางส่วนมาใช้');
+    parts.sort((p, q) => p.first - q.first);
+    const merged = mergeParts(type, parts);
+    if(!covers(merged, info.pages)) return fail('ผลจำแนกหน้าไม่ครบหลังรวมทุกชุด — ไม่นำผลบางส่วนมาใช้');
+    e.res = merged; e.st = 'ok'; render();
+  }catch(err){ fail((err && err.message) ? err.message : String(err)); }
 }
-
+/* ───────── Opus ตรวจซ้ำเฉพาะจุด (doc_type fix): ส่งภาพของหน้า + รายการช่อง → เทียบกับค่าที่ Sonnet อ่าน · ไม่แก้เอกสารต้นฉบับ ───────── */
+const FIX_MAX_CALLS = 40, FIX_PER = 20;
+const FLAB = { exporter_name:'box 1 - exporter name', exporter_address:'box 1 - exporter address and country', consignee_name:'consignee name', consignee_address:'consignee address', departure_date:'box 3 - departure date', vessel:'vessel name (with voyage number when printed with it)',
+  port_of_discharge:'port of discharge', route:'box 3 - the free route text (FROM ... TO ... BY ...)', total_packages_text:'the "TOTAL: ..." packages line after the last item', marks:'box 6 - marks and numbers', packages:'box 7 - number and kind of packages',
+  description:'product description', art_no:'article / product number', hs_code:'H.S. code printed for the item', origin_criteria:'box 8 - origin criteria', quantity:'quantity', gross_weight:'gross weight', fob_value:'FOB value', invoice_no:'invoice number', invoice_date:'invoice date',
+  seller_name:'seller name', seller_address:'seller address', buyer_name:'buyer name', buyer_address:'buyer address', consignor_name:'consignor name', consignor_address:'consignor address', tariff_no:'tariff / HS number of the line', amount:'line total amount', currency:'currency',
+  total_gross_weight:'total gross weight', shipper_name:'shipper name', shipper_address:'shipper address', voyage:'voyage number', port_of_loading:'port of loading', shipped_on_board_date:'shipped on board date', marks_and_numbers:'shipping marks', transport_mode:'mode of transport' };
+async function runFix(targets){
+  const stat = { asked:0, changed:0, confirmed:0, unclear:0, failed:0, skipped:0, calls:0 }, groups = new Map();
+  targets.forEach(t => { const k = t.o.__e.key + '|' + t.page; if(!groups.has(k)) groups.set(k, { e:t.o.__e, page:t.page, kind:t.o.__kind, list:[] }); const g = groups.get(k); if(!g.list.some(z => z.o === t.o && z.k === t.k)) g.list.push(t); });
+  const G = Array.from(groups.values()); let done = 0;
+  const one = async g => {
+    try{
+      let img; const x = extOf(g.e.f.name);
+      if(MIME[x] === 'application/pdf'){ const im = await pageJpeg(g.e.u8, g.page, 2200, 3500000); img = { media_type:'image/jpeg', u8:im.u8 }; }
+      else { if(g.e.u8.length > 3500000) throw new Error('ภาพใหญ่เกินสำหรับการตรวจซ้ำ'); img = { media_type:MIME[x], u8:g.e.u8 }; }
+      for(let i = 0; i < g.list.length; i += FIX_PER){
+        const L = g.list.slice(i, i + FIX_PER), fields = L.map((t, n) => ({ key:'f' + (i + n + 1), label:(FLAB[t.k] || t.k) + (t.o.__ctx ? ' of ' + t.o.__ctx : ''), cand:t.o[t.k] != null && t.o[t.k] !== '' ? [String(t.o[t.k]).slice(0, 300)] : [] }));
+        const tail = new TextEncoder().encode('|' + JSON.stringify({ kind:g.kind, fields })), all = new Uint8Array(img.u8.length + tail.length); all.set(img.u8, 0); all.set(tail, img.u8.length);
+        stat.calls++; stat.asked += L.length;
+        const r = await job({ action:'read', doc_type:'fix', kind:g.kind, name:String(g.e.f.name).slice(-200), images:[{ media_type:img.media_type, data:b64(img.u8) }], fields, idempotency_key:await sha256(all) });
+        if(!r.ok || !Array.isArray(r.result.checks)){ stat.failed += L.length; L.forEach(t => { (t.o.__fix = t.o.__fix || {})[t.k] = { st:'fail', msg:r.msg || 'ตรวจซ้ำไม่สำเร็จ' }; }); if(STOP.indexOf(r.status) >= 0) throw Object.assign(new Error(r.msg), { stop:true }); continue; }
+        L.forEach((t, n) => { const c = r.result.checks.find(z => z.key === fields[n].key), o = t.o, F = (o.__fix = o.__fix || {}), old = o[t.k] == null ? '' : String(o[t.k]);
+          if(!c){ F[t.k] = { st:'fail', msg:'ไม่มีผลตรวจซ้ำ' }; stat.failed++; return; }
+          if(c.found === false || !c.legible || !c.value){ F[t.k] = { st:'unclear', old, msg:c.note || (c.found === false ? 'ไม่พบช่องนี้ในหน้า' : 'อ่านไม่ชัด') }; stat.unclear++;
+            if(!old || (o.unreadable || []).indexOf(t.k) >= 0){ o.unreadable = Array.from(new Set((o.unreadable || []).concat([t.k]))); }
+            else F[t.k].keep = true; return; }
+          if(nA(c.value) === nA(old)){ F[t.k] = { st:'same', old }; stat.confirmed++; return; }
+          F[t.k] = { st:'changed', old, val:String(c.value) }; o[t.k] = String(c.value); o.unreadable = (o.unreadable || []).filter(z => z !== t.k); stat.changed++; });
+      }
+    }catch(err){ g.list.forEach(t => { const F = (t.o.__fix = t.o.__fix || {}); if(!F[t.k]){ F[t.k] = { st:'fail', msg:(err && err.message) || 'ตรวจซ้ำไม่สำเร็จ' }; stat.failed++; } }); if(err && err.stop) throw err; }
+    done++; setStatus('Opus ตรวจซ้ำจุดเสี่ยง ' + done + '/' + Math.min(G.length, FIX_MAX_CALLS) + ' หน้า…');
+  };
+  const q = G.slice(0, FIX_MAX_CALLS); G.slice(FIX_MAX_CALLS).forEach(g => { stat.skipped += g.list.length; g.list.forEach(t => { (t.o.__fix = t.o.__fix || {})[t.k] = { st:'skip', msg:'เกินจำนวนหน้าที่ตรวจซ้ำต่อครั้ง (' + FIX_MAX_CALLS + ' หน้า)' }; }); });
+  let halted = false;
+  await Promise.all(Array.from({ length:Math.min(FC_CONC, q.length) }, async () => { while(q.length && !halted){ try{ await one(q.shift()); }catch(_){ halted = true; } } }));
+  if(halted) q.forEach(g => g.list.forEach(t => { const F = (t.o.__fix = t.o.__fix || {}); if(!F[t.k]){ F[t.k] = { st:'fail', msg:'ระบบ AI หยุดระหว่างตรวจซ้ำ' }; stat.failed++; } }));
+  return stat;
+}
 /* ───────── Excel ของผู้ใช้ (อ่านจากเซลล์โดยตรง ไม่ใช้ AI) ───────── */
 const U = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const nA = s => U(s).replace(/[^A-Z0-9]/g, '');
 const toks = s => U(s).split(/[^A-Z0-9]+/).filter(Boolean);
 const T = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-const artK = s => String(s == null ? '' : s).replace(/\D/g, '').replace(/^0+/, '');
+const artK = s => U(s).replace(/[^A-Z0-9]/g, '');                                   /* รหัสสินค้า: คงตัวอักษรและเลขศูนย์นำหน้าทุกตัว */
+const artZ = s => { const k = artK(s); return /^\d+$/.test(k) ? k.replace(/^0+/, '') : ''; };   /* ใช้เฉพาะบอกว่า "ต่างกันที่ศูนย์นำหน้า" (ไม่ถือว่าตรง) */
 const XCOL = { inv:/^\/*\s*invoice[\s_]*no\.?$/i, date:/^invoice[\s_]*date\.?$/i, item:/^invoice[\s_]*item\.?$/i, art:/^product[\s_]*code$/i, desc:/^(desc1|des\s*eng|description)$/i,
   qty:/^(ship[\s_]*qty|ปริมาณ|quantity|qty)$/i, hs:/^(hs[\s_]*code|พิกัดกรมศุลฯ?|tariff)$/i };
 async function readExcel(e){
@@ -36359,94 +36500,112 @@ function dateK(v){
   if((m = /^(\d{1,2})\s*([A-Z]{3})[A-Z]*\.?\s*,?\s*(\d{4})/.exec(s)) && MON[m[2]]) return p(+m[3], MON[m[2]], +m[1]);   /* 26 November 2026 */
   return '';
 }
-const hs6 = s => { let d = String(s == null ? '' : s).replace(/\D/g, ''); if(d.length >= 12 && /^0000/.test(d)) d = d.slice(4); return d.slice(0, 6); };
+const hs6 = s => { let d = String(s == null ? '' : s).replace(/\D/g, ''); if(d.length >= 12 && /^0000/.test(d)) d = d.slice(4); return d.length >= 6 ? d.slice(0, 6) : ''; };   /* ไม่ครบ 6 หลัก = เทียบไม่ได้ (ไม่ถือว่าตรง) · พิกัดไทย 12 หลักที่เติม 0000 ข้างหน้า ตัดส่วนเติมออกก่อน */
 const pkgN = s => { const t = String(s == null ? '' : s); const m = /\((\d[\d,]*)\)/.exec(t) || /(\d[\d,]*)/.exec(t); return m ? parseInt(m[1].replace(/,/g, ''), 10) : null; };
 const near = (a, b, tol) => a != null && b != null && Math.abs(a - b) <= (tol != null ? tol : 1e-9);
 function addrSim(a, b){ const A = new Set(toks(a)), B = new Set(toks(b)); if(!A.size || !B.size) return 0; const S = A.size <= B.size ? A : B, L = S === A ? B : A; let k = 0; S.forEach(x => { if(L.has(x)) k++; }); return k / S.size; }
 
-/* ───────── เปรียบเทียบ: Form เป็นหลัก ↔ Invoice / B/L / Excel ───────── */
-function compare(){
+/* ───────── เปรียบเทียบ: Form เป็นหลัก ↔ Invoice / B/L / Excel — ทุกข้อคำนวณจากค่าที่อ่านได้จริง ตรวจย้อนกลับได้จากคอลัมน์ค่าและตำแหน่งอ้างอิง ─────────
+   fixOut = [] → เก็บ "จุดเสี่ยง" (อ่านไม่ชัด / เอกสารที่ AI อ่านขัดแย้งกัน) ให้ Opus ตรวจซ้ำ */
+function compare(fixOut){
   const rows = [], src = [];
   const E = FC.files, okOf = k => E[k].filter(e => e.st === 'ok'), failOf = k => E[k].filter(e => e.st === 'err');
-  const fv = (o, k) => { const u = !!(o && Array.isArray(o.unreadable) && o.unreadable.indexOf(k) >= 0); return { v: o && o[k] != null ? T(o[k]) : '', u }; };
+  const fv = (o, k) => { const u = !!(o && ((Array.isArray(o.unreadable) && o.unreadable.indexOf(k) >= 0) || (o.__fix && o.__fix[k] && o.__fix[k].st === 'unclear')));   /* Opus ตรวจซ้ำแล้วอ่านไม่ชัด = ค่านี้ยังยืนยันไม่ได้ (ไม่นำไปตัดสินว่าตรง/ไม่ตรง) */ return { v: o && o[k] != null ? T(o[k]) : '', u, o:o && o.__e ? o : null, k }; };
   const pg = a => (Array.isArray(a) && a.length) ? ' หน้า ' + (a.length > 3 ? a[0] + '–' + a[a.length - 1] : a.join(',')) : '';
+  const tag = (o, e, kind, page, ctx) => { Object.defineProperty(o, '__e', { value:e, enumerable:false, configurable:true }); Object.defineProperty(o, '__kind', { value:kind, enumerable:false, configurable:true });
+    Object.defineProperty(o, '__page', { value:page, enumerable:false, configurable:true, writable:true }); Object.defineProperty(o, '__ctx', { value:ctx, enumerable:false, configurable:true, writable:true });
+    if(!Object.prototype.hasOwnProperty.call(o, '__fix')) Object.defineProperty(o, '__fix', { value:{}, enumerable:false, configurable:true, writable:true }); return o; };
   /* ดัชนีเอกสาร */
   const invs = new Map(), bls = [], xls = new Map();
-  okOf('invoice').forEach(e => (e.res.invoices || []).forEach(d => { const k = nA(d.invoice_no); if(k && !invs.has(k)) invs.set(k, { d, e }); }));
-  okOf('bl').forEach(e => (e.res.documents || []).forEach(d => bls.push({ d, e, cons:(d.consignment_numbers || []).map(nA) })));
+  okOf('invoice').forEach(e => (e.res.invoices || []).forEach(d => { tag(d, e, 'invoice', (d.pages || [])[0] || 1, 'invoice ' + T(d.invoice_no));
+    (d.items || []).forEach(it => tag(it, e, 'invoice', it.page || (d.pages || [])[0] || 1, 'the line with article number ' + T(it.art_no) + ' (line ' + T(it.line_no) + ') of invoice ' + T(d.invoice_no)));
+    const k = nA(d.invoice_no); if(k && !invs.has(k)) invs.set(k, { d, e }); }));
+  okOf('bl').forEach(e => (e.res.documents || []).forEach(d => { tag(d, e, 'bl', (d.pages || [])[0] || 1, T(d.doc_kind) + ' ' + T(d.bl_no || d.booking_no)); bls.push({ d, e, cons:(d.consignment_numbers || []).map(nA), cont:(d.container_nos || []).map(nA) }); }));
   okOf('excel').forEach(e => e.res.recs.forEach(r => { const k = nA(r.inv); if(!xls.has(k)) xls.set(k, []); xls.get(k).push(r); }));
   const stOf = k => failOf(k).length ? 'fail' : 'none';
-  const failMsg = k => failOf(k).map(e => e.f.name + ': ' + e.msg).join(' · ');
   let nForm = 0, nItem = 0;
   const push = (ctx, box, topic, v, st, note, ref) => rows.push({ form:ctx.form, inv:ctx.inv, item:ctx.item || '—', box, topic, vf:v.f || '—', vi:v.i || '—', vb:v.b || '—', vx:v.x || '—', st, note:note || '', ref:ref || ctx.ref || '' });
-  /* ตัดสิน 1 หัวข้อ: f = ค่าใน Form · srcs = [{ k:'i'|'b'|'x', lab, state:'ok'|'none'|'fail', vals:[{ v, u, nf }], cmp }] */
+  const fixNote = (x, who) => { const F = x && x.o && x.o.__fix && x.o.__fix[x.k]; if(!F) return '';
+    return F.st === 'changed' ? 'Opus ตรวจซ้ำ ' + who + ': Sonnet อ่าน "' + F.old + '" → Opus อ่าน "' + F.val + '"' : F.st === 'same' ? 'Opus ตรวจซ้ำ ' + who + ' แล้วยืนยันค่าเดิม' : F.st === 'unclear' ? 'Opus อ่าน ' + who + ' ไม่ชัด (' + F.msg + ')' : who + ': Opus ตรวจซ้ำไม่สำเร็จ (' + F.msg + ')'; };
+  const want = x => { if(fixOut && x && x.o && !x.o.__fix[x.k]) fixOut.push({ o:x.o, k:x.k, page:x.o.__page }); };
+  /* ตัดสิน 1 หัวข้อ — cmp คืน true = ตรง · false = ไม่ตรง · null = เทียบไม่ได้ · { unv:'เหตุผล' } = ต้องตรวจสอบ · string = หมายเหตุ (ถือว่าตรง) */
   function judge(ctx, box, topic, f, srcs, extra){
-    const v = { f:f.show != null ? f.show : f.v }, bad = [], unv = [], miss = [];
-    if(f.u) unv.push('Form อ่านไม่ชัด'); else if(!f.v) miss.push('Form ไม่ระบุ');
+    const v = { f:f.show != null ? f.show : f.v }, bad = [], unv = [], miss = [], notes = (extra || []).slice(); let aiAgree = false, aiBad = false, xlBad = false;
+    if(f.u){ unv.push('Form อ่านไม่ชัด'); want(f); } else if(!f.v) miss.push('Form ไม่ระบุ');
+    const fn = fixNote(f, 'Form'); if(fn) notes.push(fn);
     srcs.forEach(s => {
       if(s.state === 'fail'){ v[s.k] = 'อ่านไม่สำเร็จ'; unv.push(s.lab + ' อ่านไม่สำเร็จ'); return; }
       if(s.state === 'none'){ v[s.k] = 'ไม่มีเอกสาร'; miss.push('ไม่มี ' + s.lab + ' ให้เทียบ'); return; }
       const shown = [];
       s.vals.forEach(x => {
+        const n2 = fixNote(x, s.lab); if(n2) notes.push(n2);
         if(x.nf){ shown.push('ไม่พบ'); if(x.nfMiss) miss.push(s.lab + ' ' + x.nf); else bad.push(s.lab + ' ' + x.nf); return; }
-        if(x.u){ shown.push('อ่านไม่ชัด'); unv.push(s.lab + ' อ่านไม่ชัด'); return; }
+        if(x.u){ shown.push(x.v ? (x.show != null ? x.show : x.v) + ' (อ่านไม่ชัด)' : 'อ่านไม่ชัด'); unv.push(s.lab + ' อ่านไม่ชัด'); want(x); return; }
         if(!x.v){ shown.push('ไม่ระบุ'); miss.push(s.lab + ' ไม่ระบุ'); return; }
         shown.push(x.show != null ? x.show : x.v);
         if(f.u || !f.v) return;
         const r = s.cmp(f.v, x.v, x);
-        if(r === false) bad.push(s.lab + ' ไม่ตรง'); else if(r === null) unv.push(s.lab + ' เทียบไม่ได้'); else if(typeof r === 'string') (extra = extra || []).push(r);
+        if(r === false){ bad.push(s.lab + ' ไม่ตรง'); if(x.o){ aiBad = true; want(x); } else xlBad = true; }
+        else if(r === null) unv.push(s.lab + ' เทียบไม่ได้');
+        else if(r && r.unv) unv.push(s.lab + ': ' + r.unv);
+        else { if(x.o) aiAgree = true; if(typeof r === 'string') notes.push(r); }
       });
-      v[s.k] = [...new Set(shown)].join(' | ');
+      v[s.k] = Array.from(new Set(shown)).join(' | ');
     });
+    if(aiBad || (xlBad && !aiAgree)) want(f);          /* Form ขัดกับเอกสารที่ AI อ่าน หรือขัดกับ Excel โดยไม่มีเอกสารอื่นยืนยันค่า Form → ตรวจซ้ำค่าใน Form */
     const st = bad.length ? BAD : unv.length ? UNV : miss.length ? MISS : OK;
-    push(ctx, box, topic, v, st, [...new Set(bad.concat(unv, miss, extra || []))].join(' · '));
+    push(ctx, box, topic, v, st, Array.from(new Set(bad.concat(unv, miss, notes))).join(' · '));
     return st;
   }
   const eqA = (a, b) => nA(a) === nA(b);
-  const eqAddr = (a, b) => { const s = addrSim(a, b); return s >= 1 ? true : s >= 0.6 ? 'รูปแบบที่อยู่ต่างกันเล็กน้อย (ตรง ' + Math.round(s * 100) + '%)' : false; };
+  const eqAddr = (a, b) => { const A = new Set(toks(a)), B = new Set(toks(b)); if(!A.size || !B.size) return null; let k = 0; A.forEach(x => { if(B.has(x)) k++; });
+    if(k === A.size && k === B.size) return true;
+    const s = k / Math.min(A.size, B.size);
+    return s >= 0.6 ? { unv:'ที่อยู่ไม่เหมือนกันทุกคำ (คำที่ตรงกัน ' + k + ' จาก Form ' + A.size + ' / เอกสาร ' + B.size + ' คำ) — ต้องตรวจด้วยตา' } : false; };
   const contains = (a, b) => { const x = nA(a), y = nA(b); return !!x && !!y && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0); };
+  const eqArt = (a, b) => artK(a) === artK(b) ? true : (artZ(a) && artZ(a) === artZ(b)) ? { unv:'รหัสสินค้าต่างกันที่เลขศูนย์นำหน้า ("' + T(a) + '" / "' + T(b) + '")' } : false;
+  const eqHs = (a, b) => { const x = hs6(a), y = hs6(b); return (!x || !y) ? { unv:'รหัส HS ไม่ครบ 6 หลัก' } : x === y; };
+  const dcmp = (a, b) => { const x = dateK(a), y = dateK(b); return (!x || !y) ? null : x === y; };
+  const KG = s => /\bKGS?\b|\bKGM\b|KILO/.test(U(s).replace(/[().]/g, ' ')) || /\d\s*KGS?\b/.test(U(s));
 
-  /* ไฟล์ Form ที่อ่านไม่สำเร็จ / ไม่มี Form */
   failOf('form').forEach(e => push({ form:e.f.name, inv:'—', ref:'Form: ' + e.f.name }, '—', 'ไฟล์ Form', { f:'อ่านไม่สำเร็จ' }, UNV, e.msg));
   if(!E.form.length) push({ form:'—', inv:'—' }, '—', 'ไฟล์ Form', { f:'ไม่มีไฟล์' }, MISS, 'ไม่ได้แนบ Form — ตรวจ 7 ข้อไม่ได้');
   const seenInv = new Set();
   okOf('form').forEach(e => {
-    const forms = e.res.forms || [];
-    if(!forms.length) push({ form:e.f.name, inv:'—', ref:'Form: ' + e.f.name }, '—', 'ไฟล์ Form', { f:'ไม่พบ Form ในไฟล์' }, MISS, 'AI อ่านครบทุกหน้าแล้ว ไม่พบใบรับรองถิ่นกำเนิด' + ((e.res.other_pages || []).length ? ' (หน้าอื่น ' + e.res.other_pages.length + ' หน้า)' : ''));
+    const forms = e.res.forms || [], other = (e.res.pages || []).filter(p => p.kind === 'other').map(p => p.pg);
+    if(!forms.length) push({ form:e.f.name, inv:'—', ref:'Form: ' + e.f.name }, '—', 'ไฟล์ Form', { f:'ไม่พบ Form ในไฟล์' }, MISS, 'AI จำแนกครบทุกหน้าแล้ว ไม่พบใบรับรองถิ่นกำเนิด' + (other.length ? ' (หน้าเอกสารอื่น: ' + other.join(',') + ')' : ''));
     forms.forEach(F => {
       nForm++;
       const fname = T(F.reference_no) || e.f.name, items = Array.isArray(F.items) ? F.items : [];
-      /* ข้อ 10: เลข Invoice พิมพ์ครั้งเดียวที่รายการแรก → ใช้ต่อเนื่องจนกว่าจะพบเลขใหม่ */
-      let cur = { no:'', date:'', uNo:false, uDate:false }; const groups = [];
-      items.forEach(it => {
-        const a = fv(it, 'invoice_no'), b = fv(it, 'invoice_date');
-        if(a.v || a.u){ cur = { no:a.v, date:b.v, uNo:a.u, uDate:b.u }; groups.push({ h:cur, items:[] }); }
-        else if(!groups.length) groups.push({ h:cur, items:[] });
-        groups[groups.length - 1].items.push(it);
-      });
-      if(!groups.length) groups.push({ h:cur, items:[] });
+      tag(F, e, 'form', (F.pages || [])[0] || 1, 'certificate ' + T(F.reference_no));
+      items.forEach(it => tag(it, e, 'form', it.page || (F.pages || [])[0] || 1, 'item number ' + T(it.item_no) + ' (box 5) of certificate ' + T(F.reference_no)));
+      /* ข้อ 10: เลข Invoice พิมพ์ที่รายการแรกของแต่ละ Invoice → ใช้ต่อเนื่องจนกว่าจะพบเลขใหม่ (ตรวจครบทุกฉบับที่ Form ระบุ) */
+      let cur = null; const groups = [];
+      items.forEach(it => { const a = fv(it, 'invoice_no'); if(a.v || a.u){ cur = { no:a, date:fv(it, 'invoice_date'), items:[] }; groups.push(cur); } else if(!cur){ cur = { no:a, date:fv(it, 'invoice_date'), items:[] }; groups.push(cur); } cur.items.push(it); });
+      if(!groups.length) groups.push({ no:{ v:'' }, date:{ v:'' }, items:[] });
       const refF = 'Form: ' + e.f.name + pg(F.pages);
       groups.forEach((g, gi) => {
-        const key = nA(g.h.no), I = key ? invs.get(key) : null, iSt = I ? 'ok' : stOf('invoice');
-        const B = key ? bls.filter(b => b.cons.indexOf(key) >= 0) : [];
-        const nos = new Set(B.map(b => nA(b.d.bl_no)).filter(Boolean));
-        bls.forEach(b => { if(B.indexOf(b) < 0 && (nos.has(nA(b.d.bl_no)) || nos.has(nA(b.d.booking_no)))) B.push(b); });   /* Arrival Notice / Booking ของ B/L เดียวกัน */
+        const key = nA(g.no.v), I = key ? invs.get(key) : null, iSt = I ? 'ok' : stOf('invoice');
+        /* จับคู่ B/L: เลข Invoice ในรายการสินค้าของ B/L → Container ของ Invoice → เอกสารอื่นของ B/L / Booking เดียวกัน */
+        let B = key ? bls.filter(b => b.cons.indexOf(key) >= 0) : [], basis = B.length ? 'เลข Invoice' : '';
+        if(!B.length && I && nA(I.d.loading_unit_id)){ B = bls.filter(b => b.cont.indexOf(nA(I.d.loading_unit_id)) >= 0); if(B.length) basis = 'Container ' + T(I.d.loading_unit_id); }
+        const nos = new Set(); B.forEach(b => { [b.d.bl_no, b.d.booking_no].forEach(z => { if(nA(z)) nos.add(nA(z)); }); });
+        bls.forEach(b => { if(B.indexOf(b) < 0 && (nos.has(nA(b.d.bl_no)) || nos.has(nA(b.d.booking_no)))) B.push(b); });
         const bSt = B.length ? 'ok' : stOf('bl');
         const X = key ? (xls.get(key) || []) : [], xSt = X.length ? 'ok' : stOf('excel');
         if(key) seenInv.add(key);
-        const ctx = { form:fname, inv:g.h.no || '—', ref:[refF, I ? 'Invoice: ' + I.e.f.name + pg(I.d.pages) : '', B.length ? 'B/L: ' + [...new Set(B.map(b => b.e.f.name + pg(b.d.pages)))].join(' ; ') : '',
-          X.length ? 'Excel: ' + [...new Set(X.map(r => r.file + ' [' + r.sheet + ']'))].join(' ; ') : ''].filter(Boolean).join(' · ') };
-        const iv = k => [I ? fv(I.d, k) : { v:'' }], bv = k => { const m = new Map(); B.forEach(b => { const x = fv(b.d, k); m.set(x.v + '|' + x.u, x); }); const a = [...m.values()], has = a.filter(x => x.v || x.u); return has.length ? has : a; };   /* เอกสารขนส่งหลายฉบับของ B/L เดียวกัน: ฉบับที่ไม่ระบุช่องนี้ไม่นับว่าขาด ถ้ามีฉบับอื่นระบุ */
+        const ctx = { form:fname, inv:g.no.v || '—', ref:[refF, I ? 'Invoice: ' + I.e.f.name + pg(I.d.pages) : '', B.length ? 'B/L (จับคู่ด้วย' + basis + '): ' + Array.from(new Set(B.map(b => b.e.f.name + pg(b.d.pages)))).join(' ; ') : '',
+          X.length ? 'Excel: ' + Array.from(new Set(X.map(r => r.file + ' [' + r.sheet + ']'))).join(' ; ') : ''].filter(Boolean).join(' · ') };
+        const iv = k => [I ? fv(I.d, k) : { v:'' }], bv = k => { const m = new Map(); B.forEach(b => { const x = fv(b.d, k); if(!m.has(x.v + '|' + x.u)) m.set(x.v + '|' + x.u, x); }); const a = Array.from(m.values()), has = a.filter(x => x.v || x.u); return has.length ? has : a; };
         const sI = (vals, cmp) => ({ k:'i', lab:'Invoice', state:iSt, vals, cmp }), sB = (vals, cmp) => ({ k:'b', lab:'B/L', state:bSt, vals, cmp }), sX = (vals, cmp) => ({ k:'x', lab:'Excel', state:xSt, vals, cmp });
         const box10 = () => {
-        judge(ctx, '10', 'Invoice No.', { v:g.h.no, u:g.h.uNo }, [sI(iv('invoice_no'), eqA), sX(X.length ? [{ v:X[0].inv }] : [], eqA)]);
-        const dcmp = (a, b) => { const x = dateK(a), y = dateK(b); return (!x || !y) ? null : x === y; };
-        judge(ctx, '10', 'Invoice Date', { v:g.h.date, u:g.h.uDate }, [sI(iv('invoice_date'), dcmp),
-          sX(X.length ? [...new Map(X.map(r => [dateK(r.date) || T(r.date), { v:r.date instanceof Date ? dateK(r.date) : T(r.date) }])).values()] : [], dcmp)]);
+          judge(ctx, '10', 'Invoice No.', g.no, [sI(iv('invoice_no'), eqA), sX(X.length ? [{ v:X[0].inv }] : [], eqA)]);
+          judge(ctx, '10', 'Invoice Date', g.date, [sI(iv('invoice_date'), dcmp),
+            sX(X.length ? Array.from(new Map(X.map(r => [dateK(r.date) || T(r.date), { v:r.date instanceof Date ? dateK(r.date) : T(r.date) }])).values()) : [], dcmp)]);
         };
         if(gi > 0) box10();
         if(gi === 0){
-          /* ── ข้อ 1 / 2 ── (Invoice: ใช้ Consignor / Consignee ถ้ามี ไม่มีจึงใช้ Seller / Buyer) */
+          /* ── ข้อ 1 / 2 ── (Invoice: ใช้ Consignor / Consignee ถ้าพิมพ์ ไม่มีจึงใช้ Seller / Buyer) */
           const pick = (a, b) => (I && (T(I.d[a]) || (I.d.unreadable || []).indexOf(a) >= 0)) ? a : b;
           judge(ctx, '1', 'Exporter — ชื่อ', fv(F, 'exporter_name'), [sI(iv(pick('consignor_name', 'seller_name')), eqA), sB(bv('shipper_name'), eqA)]);
           judge(ctx, '1', 'Exporter — ที่อยู่', fv(F, 'exporter_address'), [sI(iv(pick('consignor_name', 'seller_name').replace('name', 'address')), eqAddr), sB(bv('shipper_address'), eqAddr)]);
@@ -36454,34 +36613,41 @@ function compare(){
           judge(ctx, '2', 'Consignee — ที่อยู่', fv(F, 'consignee_address'), [sI(iv(pick('consignee_name', 'buyer_name').replace('name', 'address')), eqAddr), sB(bv('consignee_address'), eqAddr)]);
           /* ── ข้อ 3 ── */
           const ves = fv(F, 'vessel'), route = fv(F, 'route'), pod = fv(F, 'port_of_discharge');
+          judge(ctx, '3', 'Departure Date', fv(F, 'departure_date'), [sB(bv('shipped_on_board_date'), dcmp)]);
           judge(ctx, '3', 'Vessel', ves, [sB(bv('vessel'), contains)]);
           judge(ctx, '3', 'Voyage', ves, [sB(bv('voyage'), (a, b) => nA(a).indexOf(nA(b)) >= 0)]);
           const modeF = /\bSEA\b|VESSEL/.test(U(route.v)) ? 'SEA' : /\bAIR\b/.test(U(route.v)) ? 'AIR' : /TRUCK|LAND|ROAD/.test(U(route.v)) ? 'LAND' : /RAIL/.test(U(route.v)) ? 'RAIL' : '';
-          judge(ctx, '3', 'Transport', { v:modeF, u:route.u, show:modeF ? modeF + ' (' + route.v + ')' : route.v }, [sB(bv('transport_mode'), (a, b) => U(b).indexOf(a) >= 0)]);
+          judge(ctx, '3', 'Transport', { v:modeF, u:route.u, o:route.o, k:'route', show:modeF ? modeF + ' (' + route.v + ')' : route.v }, [sB(bv('transport_mode'), (a, b) => U(b).indexOf(a) >= 0)]);
           judge(ctx, '3', 'Route — Port of Loading', route, [sB(bv('port_of_loading'), (a, b) => nA(a).indexOf(nA(b)) >= 0)]);
           judge(ctx, '3', 'Route — Port of Discharge', pod, [sB(bv('port_of_discharge'), contains)]);
-          const dep = fv(F, 'departure_date');
-          if(dep.v || dep.u) push(ctx, '3', 'Departure date (อ้างอิง)', { f:dep.u ? 'อ่านไม่ชัด' : dep.v, b:[...new Set(B.map(b => T(b.d.shipped_on_board_date)).filter(Boolean))].join(' | ') }, INFO, 'แสดงเพื่ออ้างอิง ไม่นำมาตัดสิน');
           /* ── ข้อ 6 ── */
           const mk = items.map(it => fv(it, 'marks')).find(x => x.v || x.u) || { v:'' };
           judge(ctx, '6', 'Marks and Numbers', mk, [sB(bv('marks_and_numbers'), contains)]);
-          box10();                                                      /* ── ข้อ 10 ── */
-          /* ── ข้อ 7: จำนวนหีบห่อรวม (ผลรวมรายการ ↔ บรรทัด TOTAL ของ Form เอง) ── */
+          box10();
+          /* ── ข้อ 7: หีบห่อรวม (ผลรวมรายการ ↔ บรรทัด TOTAL ของ Form เอง) ── */
           const tp = fv(F, 'total_packages_text'), all = items.map(it => pkgN(it.packages)), sum = all.every(x => x != null) ? all.reduce((a, x) => a + x, 0) : null, tot = pkgN(tp.v);
           const pu = items.some(it => (it.unreadable || []).indexOf('packages') >= 0) || tp.u;
+          if(pu){ items.forEach(it => { if((it.unreadable || []).indexOf('packages') >= 0) want(fv(it, 'packages')); }); if(tp.u) want(tp); }
+          else if(sum != null && tot != null && sum !== tot) want(tp);
           push(ctx, '7', 'Packages รวมทั้ง Form', { f:'รวมรายการ ' + (sum == null ? 'นับไม่ได้' : sum) + ' · TOTAL ' + (tp.v || 'ไม่ระบุ') }, pu || sum == null ? UNV : tot == null ? MISS : sum === tot ? OK : BAD,
-            pu || sum == null ? 'จำนวนหีบห่อบางรายการอ่านไม่ได้' : tot == null ? 'Form ไม่มีบรรทัด TOTAL' : sum === tot ? '' : 'ผลรวมหีบห่อรายการไม่เท่ากับ TOTAL ของ Form');
+            [pu || sum == null ? 'จำนวนหีบห่อบางรายการอ่านไม่ได้' : tot == null ? 'Form ไม่มีบรรทัด TOTAL' : sum === tot ? '' : 'ผลรวมหีบห่อรายการไม่เท่ากับ TOTAL ของ Form', fixNote(tp, 'TOTAL')].filter(Boolean).join(' · '));
         }
         /* ── ข้อ 7 / 9 รายสินค้า ── */
         const dec = I ? T(I.d.decimal_mark) : '', usedI = new Set(), usedX = new Set(), iItems = I ? (I.d.items || []) : [];
         const fullX = X.some(r => r.full);
+        /* ฐานน้ำหนักของ Invoice: น้ำหนักต่อหน่วย (× จำนวน) หรือ น้ำหนักทั้งรายการ — ตัดสินจากยอด Total Gross Weight ที่ Invoice พิมพ์เอง */
+        const gT = I ? num(I.d.total_gross_weight, dec) : null, gs = iItems.map(x => ({ g:num(x.gross_weight, dec), q:num(x.quantity, dec) }));
+        const sU = gs.every(x => x.g != null && x.q != null) ? gs.reduce((a, x) => a + x.g * x.q, 0) : null, sL = gs.every(x => x.g != null) ? gs.reduce((a, x) => a + x.g, 0) : null;
+        const tolT = gT != null ? Math.max(0.5, gT * 0.002) : 0, gBasis = gT == null ? '' : (sU != null && Math.abs(sU - gT) <= tolT) ? 'unit' : (sL != null && Math.abs(sL - gT) <= tolT) ? 'line' : '';
+        let fGw = 0, fGwAll = g.items.length > 0;
         g.items.forEach(it => {
           nItem++;
           const c2 = Object.assign({}, ctx, { item:T(it.item_no) || '—' });
           const art = fv(it, 'art_no'), desc = fv(it, 'description'), qty = fv(it, 'quantity'), qn = num(qty.v);
-          /* จับคู่: Article No. (+ Quantity) → Description */
+          /* จับคู่รายการ: รหัสสินค้าตรงทุกตัวอักษร (+ จำนวน) → ต่างกันเฉพาะศูนย์นำหน้า (ต้องมีตัวเลือกเดียว) → Description ตรงกัน */
           const pickM = (list, used, aOf, qOf, dOf, dm) => {
             let c = art.v ? list.filter(x => !used.has(x) && artK(aOf(x)) === artK(art.v)) : [];
+            if(!c.length && art.v && artZ(art.v)){ const z = list.filter(x => !used.has(x) && artZ(aOf(x)) === artZ(art.v)); if(z.length === 1) c = z; }
             if(!c.length && desc.v) c = list.filter(x => !used.has(x) && nA(dOf(x)) === nA(desc.v));
             const m = c.find(x => near(num(qOf(x), dm), qn)) || c[0] || null; if(m) used.add(m); return m;
           };
@@ -36490,54 +36656,65 @@ function compare(){
           const nfI = I && !ii ? [{ nf:'ไม่พบรายการนี้' }] : null, nfX = X.length && !xr ? [{ nf:'ไม่พบรายการนี้', nfMiss:!fullX }] : null;
           const vI = k => nfI || [ii ? fv(ii, k) : { v:'' }], vX = (val) => nfX || (xr ? [{ v:T(val) }] : []);
           const c3 = Object.assign({}, c2, { ref:ctx.ref + (ii ? ' · Invoice รายการ ' + T(ii.line_no) + ' หน้า ' + (ii.page || '-') : '') + (xr ? ' · Excel แถว ' + xr.row : '') + ' · Form หน้า ' + (it.page || '-') });
-          judge(c3, '7', 'Description', { v:desc.v, u:desc.u, show:(T(it.packages) ? T(it.packages) + ' · ' : '') + desc.v }, [sI(vI('description'), eqA), sX(vX(xr && xr.desc), eqA)]);
-          if(art.v || art.u) judge(c3, '7', 'Article No.', art, [sI(vI('art_no'), (a, b) => artK(a) === artK(b)), sX(vX(xr && xr.art), (a, b) => artK(a) === artK(b))]);
-          judge(c3, '7', 'HS Code (6 หลัก)', fv(it, 'hs_code'), [sI(vI('tariff_no'), (a, b) => hs6(a) === hs6(b)), sX(vX(xr && xr.hs), (a, b) => hs6(a) === hs6(b))]);
+          judge(c3, '7', 'Description', { v:desc.v, u:desc.u, o:desc.o, k:'description', show:(T(it.packages) ? T(it.packages) + ' · ' : '') + desc.v }, [sI(vI('description'), eqA), sX(vX(xr && xr.desc), eqA)]);
+          if(art.v || art.u) judge(c3, '7', 'Article No.', art, [sI(vI('art_no'), eqArt), sX(vX(xr && xr.art), eqArt)]);
+          judge(c3, '7', 'HS Code (6 หลัก)', fv(it, 'hs_code'), [sI(vI('tariff_no'), eqHs), sX(vX(xr && xr.hs), eqHs)]);
           judge(c3, '9', 'Quantity', qty, [sI(vI('quantity'), (a, b) => near(num(a), num(b, dec))), sX(vX(xr && xr.qty), (a, b) => near(num(a), num(b)))]);
           const gw = fv(it, 'gross_weight');
           if(gw.v || gw.u){
-            const per = ii ? num(ii.gross_weight, dec) : null, q = ii ? num(ii.quantity, dec) : null, line = per != null && q != null ? Math.round(per * q * 1000) / 1000 : null;
-            judge(c3, '9', 'Gross Weight', gw, [sI(nfI || [ii ? Object.assign(fv(ii, 'gross_weight'), { show: T(ii.gross_weight) + (line != null ? ' × ' + q + ' = ' + line : '') }) : { v:'' }],
-              a => { const f = num(a); if(f == null || per == null) return null; const tol = Math.max(0.05, f * 0.001); return near(f, line, tol) || near(f, per, tol); })]);
-          }
+            const per = ii ? num(ii.gross_weight, dec) : null, q = ii ? num(ii.quantity, dec) : null, line = per != null && q != null ? Math.round(per * q * 1000) / 1000 : null, f0 = num(gw.v);
+            if(f0 != null && KG(gw.v)) fGw += f0; else fGwAll = false;
+            const showI = ii ? T(ii.gross_weight) + (gBasis === 'unit' && line != null ? ' ต่อหน่วย × ' + q + ' = ' + line + ' (น้ำหนักรายการ)' : gBasis === 'line' ? ' (น้ำหนักทั้งรายการ)' : line != null ? ' (ต่อหน่วย × ' + q + ' = ' + line + ' ?)' : '') : '';
+            judge(c3, '9', 'Gross Weight (รายการ)', gw, [sI(nfI || [ii ? Object.assign(fv(ii, 'gross_weight'), { show:showI }) : { v:'' }], (a, b) => {
+              if(f0 == null || per == null) return null; if(!KG(a)) return { unv:'หน่วยน้ำหนักใน Form ไม่ใช่กิโลกรัม — เทียบโดยตรงไม่ได้' }; if(!KG(b)) return { unv:'หน่วยน้ำหนักใน Invoice ไม่ใช่กิโลกรัม — เทียบโดยตรงไม่ได้' };
+              const tol = Math.max(0.05, f0 * 0.001);
+              if(gBasis === 'unit') return near(f0, line, tol); if(gBasis === 'line') return near(f0, per, tol);
+              return near(f0, line, tol) ? 'ตรงเมื่อคิดเป็นน้ำหนักต่อหน่วย × จำนวน (Invoice ไม่มียอดรวมยืนยันฐานน้ำหนัก)' : near(f0, per, tol) ? 'ตรงเมื่อคิดเป็นน้ำหนักทั้งรายการ (Invoice ไม่มียอดรวมยืนยันฐานน้ำหนัก)' : false; })]);
+          } else fGwAll = false;
           const crit = fv(it, 'origin_criteria'), fob = fv(it, 'fob_value'), rvc = /RVC|%/.test(U(crit.v));
           if(rvc || fob.v || fob.u){
-            const cur = I ? T(I.d.currency) : '', same = cur && U(fob.v).indexOf(U(cur)) >= 0;
+            const cur2 = I ? T(I.d.currency) : '', same = cur2 && U(fob.v).indexOf(U(cur2)) >= 0;
             if(!fob.v && !fob.u) push(c3, '9', 'FOB Value', { f:'ไม่ระบุ (Origin criteria: ' + crit.v + ')' }, MISS, 'ใช้เกณฑ์ RVC ต้องระบุ FOB Value ในข้อ 9');
-            else judge(c3, '9', 'FOB Value', fob, [sI(nfI || [ii ? Object.assign(fv(ii, 'amount'), { show:T(ii.amount) + ' ' + cur }) : { v:'' }], (a, b) => same ? near(num(a), num(b, dec), 0.011) : null)],
-              same ? [] : ['สกุลเงิน / เงื่อนไขราคาของ Invoice ต่างจาก FOB ใน Form — เทียบมูลค่าโดยตรงไม่ได้']);
+            else judge(c3, '9', 'FOB Value', fob, [sI(nfI || [ii ? Object.assign(fv(ii, 'amount'), { show:T(ii.amount) + ' ' + cur2 }) : { v:'' }], (a, b) => same ? near(num(a), num(b, dec), 0.011) : { unv:'สกุลเงิน / เงื่อนไขราคาของ Invoice ต่างจาก FOB ใน Form — เทียบมูลค่าโดยตรงไม่ได้' })]);
           }
         });
-        if(I){ const rest = iItems.filter(x => !usedI.has(x));
-          if(rest.length) push(ctx, '7', 'รายการ Invoice ที่ไม่อยู่ใน Form', { i:rest.length + ' รายการ: ' + rest.slice(0, 12).map(x => T(x.line_no) + ' (' + T(x.art_no) + ')').join(', ') + (rest.length > 12 ? ' …' : '') }, INFO, 'Invoice มีรายการมากกว่า Form — แสดงเพื่ออ้างอิง'); }
+        /* ── ข้อ 7: สินค้าใน Invoice ที่ไม่มีใน Form (ตรวจทุกรายการ) ── */
+        if(I) iItems.filter(x => !usedI.has(x)).forEach(x => push(Object.assign({}, ctx, { item:'—', ref:ctx.ref + ' · Invoice รายการ ' + T(x.line_no) + ' หน้า ' + (x.page || '-') }), '7', 'รายการ Invoice ที่ไม่มีใน Form',
+          { f:'ไม่พบ', i:'รายการ ' + T(x.line_no) + ' · ' + T(x.art_no) + ' · ' + T(x.description) + ' · จำนวน ' + T(x.quantity) }, MISS, 'Invoice มีสินค้ารายการนี้ แต่ Form ฉบับที่อ้าง Invoice นี้ไม่มี'));
+        /* ── ข้อ 9: น้ำหนักรวม (เฉพาะเมื่อ Form ระบุน้ำหนักทุกรายการ และ Form ครอบคลุมทุกรายการของ Invoice) ── */
+        if(I && fGwAll && gT != null && iItems.every(x => usedI.has(x))){ const tot = Math.round(fGw * 1000) / 1000;
+          push(ctx, '9', 'Gross Weight รวม', { f:'รวมรายการ ' + tot + ' KGS', i:'Total gross weight ' + T(I.d.total_gross_weight) }, Math.abs(tot - gT) <= Math.max(0.5, gT * 0.002) ? OK : BAD, Math.abs(tot - gT) <= Math.max(0.5, gT * 0.002) ? '' : 'ผลรวมน้ำหนักใน Form ไม่เท่ากับน้ำหนักรวมของ Invoice'); }
       });
     });
   });
-  /* Invoice ที่แนบมาแต่ไม่มี Form อ้างถึง */
-  invs.forEach((x, k) => { if(!seenInv.has(k)) push({ form:'—', inv:T(x.d.invoice_no), ref:'Invoice: ' + x.e.f.name + pg(x.d.pages) }, '10', 'Form ของ Invoice นี้', { f:'ไม่พบ Form', i:T(x.d.invoice_no) }, INFO, 'ไม่พบ Form ที่ระบุ Invoice นี้ในข้อ 10 (ไม่ได้แนบ หรือ Invoice นี้ไม่ใช้ Form)'); });
+  /* Invoice ที่แนบมาแต่ไม่มี Form อ้างถึง — มีไฟล์ Form ที่อ่านไม่สำเร็จ = ยังสรุปไม่ได้ (NEED REVIEW) · อ่าน Form ครบแล้วไม่พบ = ขาด */
+  invs.forEach((x, k) => { if(seenInv.has(k)) return; const unsure = failOf('form').length > 0;
+    push({ form:'—', inv:T(x.d.invoice_no), ref:'Invoice: ' + x.e.f.name + pg(x.d.pages) }, '10', 'Form ของ Invoice นี้', { f:'ไม่พบ Form', i:T(x.d.invoice_no) + ' (' + (x.d.items || []).length + ' รายการ)' }, unsure ? UNV : MISS,
+      unsure ? 'ยังไม่พบ Form ของ Invoice นี้ — มีไฟล์ Form ที่อ่านไม่สำเร็จ ' + failOf('form').length + ' ไฟล์ จึงยังสรุปไม่ได้' : 'อ่าน Form ครบทุกไฟล์แล้ว ไม่พบ Form ที่ระบุ Invoice นี้ในข้อ 10'); });
   ['invoice', 'bl', 'excel'].forEach(k => failOf(k).forEach(e => push({ form:'—', inv:'—', ref:SLOTS[k].label + ': ' + e.f.name }, '—', 'ไฟล์ ' + SLOTS[k].label, { [k === 'invoice' ? 'i' : k === 'bl' ? 'b' : 'x']:'อ่านไม่สำเร็จ' }, UNV, e.msg)));
   rows.forEach((r, i) => { r.no = i + 1; });
   const counts = { [OK]:0, [BAD]:0, [MISS]:0, [UNV]:0, [INFO]:0 }; rows.forEach(r => { counts[r.st]++; });
   /* SOURCE FILES */
   Object.keys(SLOTS).forEach(k => E[k].forEach(e => {
-    let found = '', pages = '';
+    let found = '', m = e.meta || {};
     if(e.st === 'ok'){
       if(k === 'excel') found = 'Sheet ที่ใช้: ' + e.res.used.join(', ') + (e.res.skipped.length ? ' · ไม่ใช้: ' + e.res.skipped.join(', ') : '');
-      else { pages = e.res.pages_total || '';
-        if(k === 'form') found = (e.res.forms || []).map(F => 'Form ' + T(F.reference_no) + pg(F.pages) + ' · ' + (F.items || []).length + ' รายการ · Invoice ' + [...new Set((F.items || []).map(it => T(it.invoice_no)).filter(Boolean))].join(', ')).join(' ; ') + ((e.res.other_pages || []).length ? ' ; หน้าที่ไม่ใช่ Form: ' + e.res.other_pages.join(',') : '') || 'ไม่พบ Form';
+      else { const oth = (e.res.pages || []).filter(p => p.kind === 'other').map(p => p.pg);
+        if(k === 'form') found = (e.res.forms || []).map(F => 'Form ' + T(F.reference_no) + pg(F.pages) + ' · ' + (F.items || []).length + ' รายการ · Invoice ' + Array.from(new Set((F.items || []).map(it => T(it.invoice_no)).filter(Boolean))).join(', ')).join(' ; ') || 'ไม่พบ Form';
         if(k === 'invoice') found = (e.res.invoices || []).map(d => 'Invoice ' + T(d.invoice_no) + pg(d.pages) + ' · ' + (d.items || []).length + ' รายการ').join(' ; ') || 'ไม่พบ Invoice';
-        if(k === 'bl') found = (e.res.documents || []).map(d => T(d.doc_kind) + ' ' + T(d.bl_no || d.booking_no) + pg(d.pages) + ((d.consignment_numbers || []).length ? ' · อ้าง Invoice ' + d.consignment_numbers.length + ' ใบ' : '')).join(' ; ') || 'ไม่พบเอกสารขนส่ง'; }
+        if(k === 'bl') found = (e.res.documents || []).map(d => T(d.doc_kind) + ' ' + T(d.bl_no || d.booking_no) + pg(d.pages) + ((d.consignment_numbers || []).length ? ' · อ้าง Invoice ' + d.consignment_numbers.length + ' ใบ' : '') + ((d.container_nos || []).length ? ' · Container ' + d.container_nos.join(',') : '')).join(' ; ') || 'ไม่พบเอกสารขนส่ง';
+        if(oth.length) found += ' ; หน้าเอกสารอื่น (ไม่นำมาตรวจ): ' + oth.join(','); }
     }
-    const m = e.meta || {};
-    src.push({ slot:SLOTS[k].label, file:e.f.name, size:e.f.size, pages, st:e.st === 'ok' ? 'อ่านสำเร็จ' : e.st === 'err' ? 'อ่านไม่สำเร็จ' : 'ยังไม่ได้อ่าน',
-      ai:k === 'excel' ? 'อ่านจากเซลล์ (ไม่ใช้ AI)' : e.st === 'ok' ? ((m.readBy || m.model || 'AI') + (m.cached ? ' · Cache' : '') + (m.recheck && m.recheck.done ? ' · ตรวจซ้ำแล้ว' : m.recheck && m.recheck.note ? ' · ตรวจซ้ำไม่สำเร็จ: ' + m.recheck.note : '')) : '',
-      found, note:e.st === 'err' ? e.msg : (m.warnings && m.warnings.length ? 'จุดที่อ่านไม่ชัด: ' + m.warnings.slice(0, 8).join(' · ') : '') });
+    const fp = Object.keys(m.failed || {}).map(Number).sort((a, b) => a - b);
+    src.push({ slot:SLOTS[k].label, file:e.f.name, size:e.f.size, pages:k === 'excel' ? '' : (m.pages || ''), read:k === 'excel' ? '' : (m.done || []).length, failed:fp.length ? fp.join(',') : (k === 'excel' ? '' : '-'),
+      st:e.st === 'ok' ? 'อ่านสำเร็จ' : e.st === 'err' ? 'อ่านไม่สำเร็จ' : 'ยังไม่ได้อ่าน',
+      ai:k === 'excel' ? 'อ่านจากเซลล์ (ไม่ใช้ AI)' : (m.models || []).length ? (m.models.map(x => x === 'opus' ? 'Opus' : 'Sonnet').join(' + ') + (m.cached && e.st === 'ok' ? ' · Cache' : '') + (m.batches ? ' · แบ่ง ' + m.batches + ' ชุดหน้า' : '') + (m.vision ? ' · ส่งเป็นภาพ (Text Layer เพี้ยน หน้า ' + (m.junk || []).join(',') + ')' : '')) : '',
+      found, note:e.st === 'err' ? e.msg : ((e.res && e.res.warnings && e.res.warnings.length) ? 'จุดที่ Sonnet อ่านไม่ชัด: ' + e.res.warnings.slice(0, 8).join(' · ') : '') });
   }));
-  const aiDown = FC.ai && !FC.ai.ready, problem = counts[BAD] + counts[MISS] + counts[UNV];
-  const overall = aiDown ? 'ตรวจสอบไม่ได้ (ระบบ AI ไม่พร้อม)' : !nForm ? 'ตรวจสอบไม่ได้ (ไม่มี Form ที่อ่านได้)' : counts[BAD] ? 'พบรายการผิด' : counts[MISS] ? 'ข้อมูลขาด' : counts[UNV] ? 'ตรวจสอบไม่ได้บางรายการ' : 'ผ่าน';
-  return { rows, src, counts, nForm, nItem, overall, problem, aiNote: aiDown ? 'ระบบ AI ไม่พร้อม: ' + (FC.ai.msg || '-') + ' — เอกสาร PDF ยังไม่ได้ถูกอ่าน รายงานนี้ไม่ใช่ผล PASS' : '', when:new Date() };
+  const aiDown = FC.ai && !FC.ai.ready;
+  const overall = aiDown ? 'NOT CHECKED BY AI (ระบบ AI ไม่พร้อม)' : !nForm ? 'NEED REVIEW (ไม่มี Form ที่อ่านได้)' : counts[BAD] ? BAD : counts[MISS] ? MISS : counts[UNV] ? UNV : OK;
+  return { rows, src, counts, nForm, nItem, overall, fix:FC.fix || null, aiNote: aiDown ? 'ระบบ AI ไม่พร้อม: ' + (FC.ai.msg || '-') + ' — เอกสาร PDF ยังไม่ได้รับการตรวจด้วย AI รายงานนี้ไม่ใช่ผล PASS' : '', when:new Date() };
 }
-
 /* ───────── รายงาน Excel: SUMMARY · DETAIL · SOURCE FILES ───────── */
 const COL = { [OK]:'FFC6EFCE', [BAD]:'FFFFC7CE', [MISS]:'FFFFE0B2', [UNV]:'FFFFF2CC', [INFO]:'FFE7E6E6' }, FONT = { [OK]:'FF006100', [BAD]:'FF9C0006', [MISS]:'FF974706', [UNV]:'FF7F6000', [INFO]:'FF404040' };
 async function buildXlsx(R){
@@ -36557,72 +36734,78 @@ async function buildXlsx(R){
   /* SUMMARY */
   const s = wb.addWorksheet('SUMMARY'); const c = R.counts;
   const kv = [['รายงานตรวจ Form (ข้อ 1, 2, 3, 6, 7, 9, 10)', ''], ['วันที่ตรวจ', R.when.toLocaleString('th-TH')], ['ผลรวม', R.overall],
-    ['ระบบ AI', R.aiNote || 'พร้อมใช้งาน — Sonnet อ่านเอกสาร · Opus ตรวจซ้ำเฉพาะจุดที่มีปัญหา'],
+    ['ระบบ AI', R.aiNote || 'พร้อมใช้งาน — ระบบ Claude AI กลางขององค์กร (Sonnet อ่านเอกสาร · Opus ตรวจซ้ำเฉพาะจุด)'],
+    ['Opus ตรวจซ้ำจุดเสี่ยง', R.fix ? (R.fix.asked ? R.fix.asked + ' ช่อง (' + R.fix.calls + ' หน้า): ยืนยันค่าเดิม ' + R.fix.confirmed + ' · อ่านได้ค่าต่างจาก Sonnet ' + R.fix.changed + ' · อ่านไม่ชัด ' + R.fix.unclear + ' · ตรวจซ้ำไม่สำเร็จ ' + R.fix.failed + (R.fix.skipped ? ' · ไม่ได้ตรวจ (เกินจำนวนต่อครั้ง) ' + R.fix.skipped : '') : 'ไม่มีจุดที่ต้องตรวจซ้ำ') : 'ไม่ได้ตรวจซ้ำ'],
     ['จำนวน Form / รายการสินค้า', R.nForm + ' ฉบับ / ' + R.nItem + ' รายการ'], ['ไฟล์ต้นทาง', Object.keys(SLOTS).map(k => SLOTS[k].label + ' ' + FC.files[k].length).join(' · ')],
     [OK, c[OK]], [BAD, c[BAD]], [MISS, c[MISS]], [UNV, c[UNV]], [INFO + ' (ไม่นับเป็นผลตรวจ)', c[INFO]]];
+  const S_TH = { [OK]:'PASS = ตรวจแล้วตรง', [BAD]:'MISMATCH = ไม่ตรง', [MISS]:'MISSING = ไม่มีข้อมูล / เอกสารให้เทียบ', [UNV]:'NEED REVIEW = อ่านไม่ได้หรือเทียบไม่ได้ (ไม่ถือว่าผ่าน)' };
   kv.forEach((p, i) => { const r = s.getRow(i + 1); r.getCell(1).value = p[0]; r.getCell(2).value = p[1]; r.getCell(1).font = { bold:true, size:i ? 11 : 14, name:'Calibri' }; r.getCell(2).alignment = { wrapText:true, vertical:'top' };
     if(i){ r.getCell(1).border = border; r.getCell(2).border = border; }
-    const st = i === 2 ? (R.overall === 'ผ่าน' ? OK : /ผิด/.test(R.overall) ? BAD : /ขาด/.test(R.overall) ? MISS : UNV) : (COL[p[0]] ? p[0] : null);
+    const st = i === 2 ? (COL[R.overall] ? R.overall : UNV) : (COL[p[0]] ? p[0] : null);
     if(st){ r.getCell(i === 2 ? 2 : 1).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:COL[st] } }; r.getCell(i === 2 ? 2 : 1).font = { bold:true, name:'Calibri', size:11, color:{ argb:FONT[st] } }; } });
   const groups = new Map(); R.rows.forEach(r => { const k = r.form + '\u0001' + r.inv; if(!groups.has(k)) groups.set(k, { form:r.form, inv:r.inv, b:{} }); const g = groups.get(k); (g.b[r.box] = g.b[r.box] || { [OK]:0, [BAD]:0, [MISS]:0, [UNV]:0, [INFO]:0 })[r.st]++; });
   const BX = ['1', '2', '3', '6', '7', '9', '10'], cell = b => !b ? '—' : b[BAD] ? BAD : b[UNV] ? UNV : b[MISS] ? MISS : b[OK] ? OK : '—';
   const sum = [...groups.values()].map(g => { const all = BX.map(x => cell(g.b[x])); const tot = Object.values(g.b).reduce((a, b) => { [OK, BAD, MISS, UNV].forEach(k => { a[k] += b[k]; }); return a; }, { [OK]:0, [BAD]:0, [MISS]:0, [UNV]:0 });
     return [g.form, g.inv].concat(all, [tot[OK], tot[BAD], tot[MISS], tot[UNV], tot[BAD] ? BAD : tot[UNV] ? UNV : tot[MISS] ? MISS : tot[OK] ? OK : '—']); });
   const r0 = kv.length + 3;
-  table(s, r0, ['FORM (Reference No.)', 'INVOICE'].concat(BX.map(x => 'ข้อ ' + x), ['ถูก', 'ผิด', 'ขาดข้อมูล', 'ตรวจสอบไม่ได้', 'สรุป']), sum, 13, [34, 26, 14, 14, 14, 14, 14, 14, 14, 9, 9, 11, 14, 16]);
+  table(s, r0, ['FORM (Reference No.)', 'INVOICE'].concat(BX.map(x => 'ข้อ ' + x), [OK, BAD, MISS, UNV, 'สรุป']), sum, 13, [34, 26, 14, 14, 14, 14, 14, 14, 14, 9, 12, 11, 14, 16]);
   sum.forEach((row, ri) => { for(let i = 2; i < 9; i++){ const v = row[i], x = s.getRow(r0 + 1 + ri).getCell(i + 1); if(COL[v]){ x.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:COL[v] } }; x.font = { name:'Calibri', size:11, bold:true, color:{ argb:FONT[v] } }; x.alignment = { horizontal:'center', vertical:'top' }; } } });
   s.getColumn(2).width = Math.max(s.getColumn(2).width || 0, 60);
   const nr = r0 + sum.length + 3;
-  ['เกณฑ์การตรวจ: ใช้ Form เป็นหลัก เทียบกับ Invoice / B/L / Excel — ชื่อ เทียบตัวอักษรและตัวเลข (ไม่สนช่องว่าง/เครื่องหมาย) · ที่อยู่ เทียบคำ (ตรง ≥ 60% = ถูก พร้อมหมายเหตุ) · HS เทียบ 6 หลักแรก',
-   'ข้อ 9: Quantity เทียบทุกรายการ · Gross Weight เทียบเมื่อ Form ระบุ (เทียบน้ำหนักต่อหน่วย × จำนวน หรือน้ำหนักรายการของ Invoice) · FOB ต้องมีเมื่อใช้เกณฑ์ RVC',
-   'สถานะ: ถูก = ตรวจแล้วตรง · ผิด = ไม่ตรง · ขาดข้อมูล = ไม่มีข้อมูล/เอกสารให้เทียบ · ตรวจสอบไม่ได้ = อ่านไม่ได้หรือเทียบไม่ได้ (ไม่ถือว่าถูก) · ข้อมูลอ้างอิง = ไม่นำมาตัดสิน'].forEach((t, i) => { s.getRow(nr + i).getCell(1).value = t; s.getRow(nr + i).getCell(1).font = { italic:true, name:'Calibri', size:10, color:{ argb:'FF595959' } }; });
+  ['เกณฑ์การตรวจ: ใช้ Form เป็นหลัก เทียบกับ Invoice / B/L / Excel — ชื่อ: ตัวอักษรและตัวเลขต้องตรงทุกตัว (ไม่สนช่องว่าง/เครื่องหมาย/ตัวพิมพ์) · ที่อยู่: ต้องตรงทุกคำจึง PASS คล้ายกันบางส่วน = NEED REVIEW · รหัสสินค้า: ตรงทุกตัวรวมเลขศูนย์นำหน้า · HS: 6 หลักแรก (ไม่ครบ 6 หลัก = NEED REVIEW)',
+   'ข้อ 3: เทียบ Departure Date กับ Shipped on Board Date ของ B/L · Vessel / Voyage / ท่าเรือ / วิธีขนส่ง กับ B/L · ข้อ 9: Quantity ทุกรายการ · Gross Weight รายการ (ฐานน้ำหนักของ Invoice ตัดสินจากยอดรวมที่ Invoice พิมพ์) และน้ำหนักรวม · FOB ต้องมีเมื่อใช้เกณฑ์ RVC',
+   Object.keys(S_TH).map(k => S_TH[k]).join(' · ') + ' · INFO = ไม่นำมาตัดสิน',
+   'AI ทำหน้าที่อ่านค่าที่พิมพ์ในเอกสารเท่านั้น การจับคู่และการเปรียบเทียบคำนวณในโปรแกรม ตรวจย้อนกลับได้จากคอลัมน์ค่าและตำแหน่งข้อมูลอ้างอิง'].forEach((t, i) => { s.getRow(nr + i).getCell(1).value = t; s.getRow(nr + i).getCell(1).font = { italic:true, name:'Calibri', size:10, color:{ argb:'FF595959' } }; });
   /* DETAIL */
   const d = wb.addWorksheet('DETAIL');
   table(d, 1, ['NO.', 'FORM (Reference No.)', 'INVOICE', 'ITEM', 'ข้อ', 'หัวข้อ', 'FORM', 'INVOICE', 'B/L', 'EXCEL', 'สถานะ', 'หมายเหตุ', 'ตำแหน่งข้อมูลอ้างอิง'],
     R.rows.map(r => [r.no, r.form, r.inv, r.item, r.box, r.topic, r.vf, r.vi, r.vb, r.vx, r.st, r.note, r.ref]), 10, [6, 24, 24, 7, 6, 26, 44, 40, 34, 30, 15, 44, 60]);
   /* SOURCE FILES */
   const f = wb.addWorksheet('SOURCE FILES');
-  table(f, 1, ['NO.', 'ช่อง', 'ไฟล์', 'ขนาด (KB)', 'จำนวนหน้า', 'สถานะการอ่าน', 'อ่านโดย', 'เอกสารที่พบ / ตำแหน่งหน้า', 'หมายเหตุ'],
-    R.src.map((x, i) => [i + 1, x.slot, x.file, Math.round(x.size / 102.4) / 10, x.pages, x.st, x.ai, x.found, x.note]), null, [6, 10, 44, 11, 11, 15, 30, 80, 60]);
-  R.src.forEach((x, i) => { const cl = f.getRow(i + 2).getCell(6), st = x.st === 'อ่านสำเร็จ' ? OK : UNV; cl.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:COL[st] } }; cl.font = { name:'Calibri', size:11, bold:true, color:{ argb:FONT[st] } }; });
+  table(f, 1, ['NO.', 'ช่อง', 'ไฟล์', 'ขนาด (KB)', 'หน้าทั้งหมด', 'หน้าที่อ่านแล้ว', 'หน้าที่อ่านไม่สำเร็จ', 'สถานะการอ่าน', 'อ่านโดย', 'เอกสารที่พบ / ตำแหน่งหน้า', 'หมายเหตุ'],
+    R.src.map((x, i) => [i + 1, x.slot, x.file, Math.round(x.size / 102.4) / 10, x.pages, x.read, x.failed, x.st, x.ai, x.found, x.note]), null, [6, 10, 44, 11, 11, 13, 16, 15, 36, 80, 60]);
+  R.src.forEach((x, i) => { const cl = f.getRow(i + 2).getCell(8), st = x.st === 'อ่านสำเร็จ' ? OK : UNV; cl.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:COL[st] } }; cl.font = { name:'Calibri', size:11, bold:true, color:{ argb:FONT[st] } }; });
   return wb.xlsx.writeBuffer();
 }
 
 /* ───────── EXPORT EXCEL ปุ่มเดียว: อ่าน → จับคู่ → ตรวจ → ดาวน์โหลดอัตโนมัติ ───────── */
 async function run(){
   if(FC.busy) return;                                                         /* กดซ้ำ = ไม่สร้างงานซ้อน */
-  if(!count()){ setStatus('ยังไม่มีไฟล์ — ลากวางไฟล์ลงช่องตามประเภทก่อน', true); return; }
-  FC.busy = true; FC.last = null; render();
+  if(!count()){ setStatus('ยังไม่มีไฟล์ — ลากวางไฟล์ลงช่องตามประเภทก่อน', true); return; }      /* 1) ตรวจไฟล์ที่อัปโหลด */
+  FC.busy = true; FC.last = null; FC.fix = null; render();
   try{
-    setStatus('กำลังอ่านไฟล์ Excel…');
-    for(const e of FC.files.excel) if(e.st !== 'ok') await readExcel(e);
     const docs = ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k].filter(e => e.st !== 'ok')), []);   /* ไฟล์ที่อ่านสำเร็จแล้วไม่อ่านซ้ำ */
+    const anyDoc = ['form', 'invoice', 'bl'].some(k => FC.files[k].length);
     FC.ai = { ready:true, msg:'' };
-    if(docs.length){
-      setStatus('กำลังตรวจความพร้อมของระบบ AI…');
-      try{ const j = await post({ action:'probe' });
-        if(!j || !j.success || j.ready !== true) FC.ai = { ready:false, msg:(j && j.msg) || 'ระบบ AI ยังไม่พร้อม' };
-      }catch(err){ FC.ai = { ready:false, msg:(err && err.message) || String(err) }; }
-      if(!FC.ai.ready) docs.forEach(e => { e.st = 'err'; e.res = null; e.msg = 'ระบบ AI ไม่พร้อม — ยังไม่ได้อ่านไฟล์นี้ (' + FC.ai.msg + ')'; });
-      else {
-        let done = 0; const q = docs.slice();
-        const tick = () => setStatus('AI กำลังอ่านเอกสาร ' + done + '/' + docs.length + ' ไฟล์ (ครั้งละไม่เกิน ' + FC_CONC + ' ไฟล์)…');
-        tick();
-        await Promise.all(Array.from({ length:Math.min(FC_CONC, q.length) }, async () => { while(q.length){ const e = q.shift(); await readDoc(e); done++; tick(); } }));
-      }
+    if(anyDoc){                                                               /* 2) Session ผู้ใช้ + 3) AI Probe (ตรวจที่ Server: สิทธิ์ · Key · รุ่น · nj_ai_jobs · Cost Guard) */
+      setStatus('กำลังตรวจ Session และความพร้อมของระบบ AI กลาง…');
+      const p = await post({ action:'probe' });
+      if(!p.j || !p.j.success || p.j.ready !== true) FC.ai = { ready:false, msg:(p.j && p.j.msg) || 'ระบบ AI ยังไม่พร้อม' };
+    }
+    setStatus('กำลังอ่านไฟล์ Excel…');                                           /* 4) Excel อ่านจากเซลล์จริง */
+    for(const e of FC.files.excel) if(e.st !== 'ok') await readExcel(e);
+    if(docs.length){                                                          /* 5–7) ส่ง Sonnet → Polling → ตรวจครบทุกหน้า */
+      if(!FC.ai.ready) docs.forEach(e => { e.st = 'err'; e.res = null; e.meta = null; e.msg = 'ระบบ AI ไม่พร้อม — ไฟล์นี้ยังไม่ได้รับการตรวจด้วย AI (' + FC.ai.msg + ')'; });
+      else { let done = 0; const q = docs.slice(), tick = () => setStatus('AI กำลังอ่านเอกสาร ' + done + '/' + docs.length + ' ไฟล์ (ครั้งละไม่เกิน ' + FC_CONC + ' ไฟล์)…'); tick();
+        await Promise.all(Array.from({ length:Math.min(FC_CONC, q.length) }, async () => { while(q.length){ const e = q.shift(); await readDoc(e); done++; tick(); } })); }
       render();
     }
-    setStatus('กำลังจับคู่เอกสารและตรวจ 7 ข้อ…');
-    const R = compare(); FC.last = R;
-    setStatus('กำลังสร้างไฟล์ Excel…');
+    setStatus('กำลังจับคู่เอกสารและตรวจข้อ 1, 2, 3, 6, 7, 9, 10…');                 /* 8–9) จับคู่ + ตรวจ */
+    const targets = []; let R = compare(targets);
+    if(targets.length && FC.ai.ready){                                        /* 10) Opus ตรวจซ้ำเฉพาะจุดเสี่ยง แล้วตรวจใหม่ */
+      setStatus('Opus ตรวจซ้ำจุดเสี่ยง ' + targets.length + ' ช่อง…');
+      FC.fix = await runFix(targets); R = compare(null);
+    } else FC.fix = FC.ai.ready && anyDoc ? { asked:0, calls:0, confirmed:0, changed:0, unclear:0, failed:0, skipped:0 } : null;
+    R.fix = FC.fix; FC.last = R;                                              /* 11) สรุป PASS / MISMATCH / MISSING / NEED REVIEW */
+    setStatus('กำลังสร้างไฟล์ Excel…');                                          /* 12–13) Excel 3 ชีต + ดาวน์โหลดอัตโนมัติ */
     const buf = await buildXlsx(R);
-    const p = n => String(n).padStart(2, '0'), w = R.when, inv = [...new Set(R.rows.map(r => r.inv).filter(x => x && x !== '—'))].sort();
-    const name = 'FORM_CHECK_' + (inv.length ? inv[0].replace(/[^A-Za-z0-9._-]+/g, '_') + (inv.length > 1 ? '+' + (inv.length - 1) : '') : 'NO_INVOICE') + '_' + w.getFullYear() + p(w.getMonth() + 1) + p(w.getDate()) + '_' + p(w.getHours()) + p(w.getMinutes()) + '.xlsx';
+    const p2 = n => String(n).padStart(2, '0'), w = R.when, inv = Array.from(new Set(R.rows.map(r => r.inv).filter(x => x && x !== '—'))).sort();
+    const name = 'FORM_CHECK_' + (inv.length ? inv[0].replace(/[^A-Za-z0-9._-]+/g, '_') + (inv.length > 1 ? '+' + (inv.length - 1) : '') : 'NO_INVOICE') + '_' + w.getFullYear() + p2(w.getMonth() + 1) + p2(w.getDate()) + '_' + p2(w.getHours()) + p2(w.getMinutes()) + '.xlsx';
     const url = URL.createObjectURL(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 4000);
     const c = R.counts;
-    setStatus((R.overall === 'ผ่าน' ? '✓ ' : '⚠ ') + 'ดาวน์โหลด ' + name + ' — ผลรวม: ' + R.overall + ' · ถูก ' + c[OK] + ' · ผิด ' + c[BAD] + ' · ขาดข้อมูล ' + c[MISS] + ' · ตรวจสอบไม่ได้ ' + c[UNV]
-      + (R.aiNote ? '\n' + R.aiNote : ''), R.overall !== 'ผ่าน');
+    setStatus((R.overall === OK ? '✓ ' : '⚠ ') + 'ดาวน์โหลด ' + name + ' — ผลรวม: ' + R.overall + ' · PASS ' + c[OK] + ' · MISMATCH ' + c[BAD] + ' · MISSING ' + c[MISS] + ' · NEED REVIEW ' + c[UNV]
+      + (R.fix && R.fix.asked ? ' · Opus ตรวจซ้ำ ' + R.fix.asked + ' ช่อง' : '') + (R.aiNote ? '\n' + R.aiNote : ''), R.overall !== OK);
   }catch(err){ console.error(err); setStatus('สร้างรายงานไม่สำเร็จ: ' + ((err && err.message) || err), true); }
   finally{ FC.busy = false; render(); }
 }
@@ -36639,7 +36822,7 @@ function init(){
   });
   render();
 }
-window.fcRemove = remove; window.fcReset = reset; window.fcExport = run; window.__FC = FC;
+window.fcRemove = remove; window.fcReset = reset; window.fcExport = run; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
