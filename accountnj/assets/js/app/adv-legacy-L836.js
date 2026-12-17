@@ -206,7 +206,7 @@ function HP() {
     + `<label class="fl836"><span>ถึง</span><input class="inp" type="date" data-a836="to" value="${n(S.to)}"></label>`
     + `<button type="button" class="btn btn-o btn-sm" data-clr836>ล้างค้นหา</button><button type="button" class="btn btn-sm rf884" data-rf884 title="โหลดข้อมูลล่าสุดจากฐานข้อมูล (คงตัวกรอง / หน้า / แท็บ / ระบบ เดิม)">⟳ รีเฟรช</button>${UB("l836-up")}${SA() ? '<button type="button" class="btn btn-sm hd837" id="l836-hd" title="INVOICE ที่นำออกจากใบเสร็จ — ตรวจสอบการรับชำระก่อนคืนเข้ารอรับชำระ (SUPER_ADMIN)">รอตรวจสอบการรับชำระ</button>' : ""}`   /* V.837 */
     + `<button type="button" class="btn btn-sm xl734" data-xl836>⬇ EXPORT EXCEL</button>`
-    + `<button type="button" class="btn btn-sm xl734 dsv1006" data-dsv1006 title="EXCEL SOA DSV — ฟอร์มสรุปอินวอยค้างจ่าย (SOA) ตามแบบฟอร์ม DSV · ติ๊กเลือก = เฉพาะที่เลือก · ไม่เลือก = ทุกหน้าตามตัวกรองปัจจุบัน · แยกไฟล์ตามลูกค้า">⬇ EXCEL SOA DSV</button>`   /* V.1006 */
+    + `<button type="button" class="btn btn-sm xl734 dsv1006" data-dsv1006 title="EXCEL SOA DSV — เลือกลูกค้าและวันที่สรุปยอด แล้วดึง INVOICE ค้างชำระทั้งหมดของลูกค้าอัตโนมัติ (ฟอร์มสรุปอินวอยค้างจ่าย SOA ตามแบบฟอร์ม DSV)">⬇ EXCEL SOA DSV</button>`   /* V.1006 · V.1007 */
     + `<button type="button" class="btn btn-sm rp836" id="l836-rp" disabled hidden>🧾 ADVANCE PDF</button>`   /* V.917 : ชื่อปุ่มสั้นลง · V.921 : ย้าย Comment ออกจากสตริง HTML (เดิมหลุดมาแสดงบนหน้าจอ) */
     + `<button type="button" class="btn btn-sm cu836" id="l836-cu" title="ตรวจสอบ / แก้ไข CUSTOMER ของรายการที่เลือก (หรือของลูกค้าที่กรอง)">ตรวจสอบ / แก้ไข CUSTOMER</button>`
     + `<span class="sel836" id="l836-si"></span><button type="button" class="btn btn-sm btn-o" id="l836-clr" disabled>ล้างรายการที่เลือก</button></div>`
@@ -321,7 +321,7 @@ function AP(host) {
     if (b.hasAttribute("data-rf884")) { clearTimeout(tm); RF884(host, b); return; }   /* V.884 */
     if (b.hasAttribute("data-clr836")) { host.querySelectorAll("[data-a836]").forEach((e) => { e.value = ""; }); Object.assign(S, { q: "", view: "all", customer_key: "", from: "", to: "", page: 1 }); LP(host); }
     else if (b.hasAttribute("data-xl836")) XP(b);
-    else if (b.hasAttribute("data-dsv1006")) XD1006L(b);   /* V.1006 */
+    else if (b.hasAttribute("data-dsv1006")) XD1006L(b);   /* V.1006 · V.1007 */
     else if (b.id === "l836-rp") RO(host);
     else if (b.id === "l836-hd") holds837("ADV", { onDone: () => LP(host) });   /* V.837 */
     else if (b.id === "l836-clr") { SEL.clear(); host.querySelectorAll(".l836-cb").forEach((x) => { x.checked = !1; }); sync(host); }
@@ -1360,15 +1360,10 @@ export function sub925(host, opt) {
   host.onkeydown = (ev) => { ev.key === "Enter" && ev.target && ev.target.dataset && ev.target.dataset.s925 && (ev.preventDefault(), go()); };
   return LD925(host);
 }
-/* ═══ V.1006 : EXCEL SOA DSV — FINANCE → ADVANCE ระบบเก่า (UPLOAD EXCEL · รอรับชำระ) · ติ๊กเลือก = เฉพาะที่เลือก · ไม่เลือก = ทุกหน้าตามตัวกรองปัจจุบัน (ชุดเดียวกับ EXPORT EXCEL เดิม) · อ่านอย่างเดียว ═══ */
+/* ═══ V.1006 · V.1007 : EXCEL SOA DSV — FINANCE → ADVANCE ระบบเก่า (UPLOAD EXCEL) · เปิดหน้าต่างเลือกลูกค้า + วันที่สรุปยอด (njacc_soa1007 · อ่านอย่างเดียว) ═══ */
 async function XD1006L(b) {
-  if (b.disabled) return; b.disabled = !0; let lb = b.textContent; b.textContent = "กำลังสร้าง EXCEL SOA DSV…";
-  try {
-    let pk = SEL.size, rows = [];
-    if (pk) rows = [...SEL.values()];
-    else { let pg = 1, t = 0; do { let r = await RPC("njacc_ax836_pending", { p: Object.assign(filt(), { page: pg, size: 500 }) }); rows = rows.concat(r.rows || []); t = r.total || 0; pg++; } while (rows.length < t && pg < 400); }
-    let m = await import("./soa-export-IJ44BMZQ.js"), r = await m.exportSoaDsv1006({ kind: "ADV_XLS", rows: rows });
-    TOAST(m.soaDsvMsg1006(r, pk), "ok");
-  } catch (e) { TOAST(String((e && e.message) || e), "err"); }
-  finally { b.disabled = !1; b.textContent = lb; }
+  if (b.disabled) return; b.disabled = !0;
+  try { let m = await import("./soa-export-IJ44BMZQ.js"); await m.openSoaDsv1007({ sys: "XLS", rpc: (n, a) => RPC(n, a), toast: TOAST }); }
+  catch (e) { TOAST(String((e && e.message) || e), "err"); }
+  finally { b.disabled = !1; }
 }

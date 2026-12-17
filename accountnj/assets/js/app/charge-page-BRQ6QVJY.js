@@ -4312,24 +4312,15 @@ async function KF1004() {
     }
   }
 }
-/* \u2550\u2550\u2550 V.1006 : EXCEL SOA DSV \u2014 FINANCE \u2192 ADVANCE \u0e23\u0e30\u0e1a\u0e1a\u0e43\u0e2b\u0e21\u0e48 (\u0e23\u0e2d\u0e23\u0e31\u0e1a\u0e0a\u0e33\u0e23\u0e30) \u00b7 \u0e15\u0e34\u0e4a\u0e01\u0e40\u0e25\u0e37\u0e2d\u0e01 = \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e17\u0e35\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01 \u00b7 \u0e44\u0e21\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01 = \u0e17\u0e38\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e32\u0e21\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e31\u0e08\u0e08\u0e38\u0e1a\u0e31\u0e19 (\u0e0a\u0e38\u0e14\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a EXPORT EXCEL \u0e40\u0e14\u0e34\u0e21) \u00b7 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 \u2550\u2550\u2550 */
-function XB1006C() { return `<button type="button" class="btn btn-sm xl734 dsv1006" id="ch-dsv1006" title="EXCEL SOA DSV \u2014 \u0e1f\u0e2d\u0e23\u0e4c\u0e21\u0e2a\u0e23\u0e38\u0e1b\u0e2d\u0e34\u0e19\u0e27\u0e2d\u0e22\u0e04\u0e49\u0e32\u0e07\u0e08\u0e48\u0e32\u0e22 (SOA) \u0e15\u0e32\u0e21\u0e41\u0e1a\u0e1a\u0e1f\u0e2d\u0e23\u0e4c\u0e21 DSV \u00b7 \u0e15\u0e34\u0e4a\u0e01\u0e40\u0e25\u0e37\u0e2d\u0e01 = \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e17\u0e35\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01 \u00b7 \u0e44\u0e21\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01 = \u0e17\u0e38\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e32\u0e21\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e31\u0e08\u0e08\u0e38\u0e1a\u0e31\u0e19 \u00b7 \u0e41\u0e22\u0e01\u0e44\u0e1f\u0e25\u0e4c\u0e15\u0e32\u0e21\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32">${XI734}EXCEL SOA DSV</button>`; }
+/* \u2550\u2550\u2550 V.1006 \u00b7 V.1007 : EXCEL SOA DSV \u2014 FINANCE \u2192 ADVANCE \u0e23\u0e30\u0e1a\u0e1a\u0e43\u0e2b\u0e21\u0e48 \u00b7 \u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e48\u0e32\u0e07\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32 + \u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e2a\u0e23\u0e38\u0e1b\u0e22\u0e2d\u0e14 (njacc_soa1007 \u00b7 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27) \u2550\u2550\u2550 */
+function XB1006C() { return `<button type="button" class="btn btn-sm xl734 dsv1006" id="ch-dsv1006" title="EXCEL SOA DSV \u2014 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e41\u0e25\u0e30\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e2a\u0e23\u0e38\u0e1b\u0e22\u0e2d\u0e14 \u0e41\u0e25\u0e49\u0e27\u0e14\u0e36\u0e07 INVOICE \u0e04\u0e49\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14\u0e02\u0e2d\u0e07\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34 (\u0e1f\u0e2d\u0e23\u0e4c\u0e21\u0e2a\u0e23\u0e38\u0e1b\u0e2d\u0e34\u0e19\u0e27\u0e2d\u0e22\u0e04\u0e49\u0e32\u0e07\u0e08\u0e48\u0e32\u0e22 SOA \u0e15\u0e32\u0e21\u0e41\u0e1a\u0e1a\u0e1f\u0e2d\u0e23\u0e4c\u0e21 DSV)">${XI734}EXCEL SOA DSV</button>`; }
 function XD1006C(t) {
   if (t.__d1006) return; t.__d1006 = 1;
   t.addEventListener("click", async (ev) => {
     let b = ev.target.closest && ev.target.closest("#ch-dsv1006"); if (!b || b.disabled || !t.contains(b)) return;
-    let q = t.__q734; if (!q) { y("\u0e22\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e44\u0e21\u0e48\u0e40\u0e2a\u0e23\u0e47\u0e08 \u2014 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e25\u0e2d\u0e07\u0e43\u0e2b\u0e21\u0e48", "err"); return; }
-    b.disabled = !0; let lb = b.innerHTML; b.textContent = "\u0e01\u0e33\u0e25\u0e31\u0e07\u0e2a\u0e23\u0e49\u0e32\u0e07 EXCEL SOA DSV\u2026";
-    try {
-      let pk = [...SEL788.keys()], rows;
-      if (pk.length) rows = pk.map((k0) => SEL788.get(k0) || ROW788.get(k0)).filter(Boolean);
-      else {
-        let f = Object.assign({}, q, { withOptions: !1, withKpi: !1, filters: Object.assign({}, q.filters) });
-        rows = (await XF734(async (pg, sz) => { let x = await LC734(Object.assign({}, f, { page: pg, size: sz })); ((x && x.rows) || []).forEach((o) => { o.__k734 = o.id || null; }); return x; }, 100)).rows;
-      }
-      let m = await import("./soa-export-IJ44BMZQ.js"), r = await m.exportSoaDsv1006({ kind: "ADV_ACC", rows: rows, rpc: (n, a) => RPC710(n, a) });
-      y(m.soaDsvMsg1006(r, pk.length), "ok");
-    } catch (e) { y(String((e && e.message) || e), "err"); }
-    finally { b.disabled = !1; b.innerHTML = lb; }
+    b.disabled = !0;
+    try { let m = await import("./soa-export-IJ44BMZQ.js"); await m.openSoaDsv1007({ sys: "ACC", rpc: (n, a) => RPC710(n, a), toast: y }); }
+    catch (e) { y(String((e && e.message) || e), "err"); }
+    finally { b.disabled = !1; }
   });
 }
