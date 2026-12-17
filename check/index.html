@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local133"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local133.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local134"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local134.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -10510,6 +10510,10 @@ window.ELEAI_CORE = (function(){
 
   /* ── EXPORT EXCEL (ใช้ผลที่ประมวลผลแล้ว · ไม่เรียก AI) ── */
   const TXT = new Set([1, 2, 3, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+  /* ★ [local134] Tariff Code (คอลัมน์ที่ 16) — ตอนส่งออก Excel ตัดเฉพาะเครื่องหมายจุดออก (8422.90.10 → 84229010)
+     · เก็บเป็นข้อความ (numFmt '@') เลข 0 นำหน้าไม่หาย · ไม่ตัด/ไม่เพิ่มตัวเลข · ว่างคงว่าง
+     · เปลี่ยนเฉพาะค่าที่เขียนลงไฟล์ — ไม่แตะค่าใน MASTER / Invoice / Packing List / การจับคู่ / การตรวจสอบ */
+  const HS_COL = 15, hsOut = v => String(v).replace(/\./g, '');
   /* ★ [local120] Sheet 2 — รายงานค่าผิด: ชุดเดียวกับหน้าจอ · ค่าเป็นข้อความ (กันเลขศูนย์นำหน้าหาย) · แดง = ผิด · ส้ม = ต้องตรวจสอบ */
   /* ★ [local121] Sheet 2 — รายงานค่าผิด 9 คอลัมน์ · ชุดเดียวกับตารางหน้าจอ · เส้นกรอบทุกเซลล์ (ไม่ใช่ Gridlines) · รหัสเป็นข้อความ */
   const REP_H = ['No.', 'Invoice No.', 'ITEM', 'หัวข้อผิด', 'INVOICE PDF', 'PACKING LIST', 'ผลต่าง', 'สถานะ', 'หมายเหตุ'], REP_W = [6, 13, 12, 20, 34, 34, 18, 15, 70];
@@ -10547,7 +10551,7 @@ window.ELEAI_CORE = (function(){
     for (let k = 0; k < 19; k++){ r1.getCell(k + 1).value = k === 0 ? '//1' : k + 1; r2.getCell(k + 1).value = k === 0 ? '//' + C.HEAD[0] : C.HEAD[k]; }
     rows.forEach((r, i) => { const R = ws.getRow(i + 3);
       r.forEach((v, k) => { const c = R.getCell(k + 1); if (TXT.has(k)) c.numFmt = '@'; if (v == null || v === '') return;
-        if (TXT.has(k)) c.value = String(v); else { c.value = Number(v); if (k === 7) c.numFmt = '0.000'; } }); });
+        if (TXT.has(k)) c.value = k === HS_COL ? hsOut(v) : String(v); else { c.value = Number(v); if (k === 7) c.numFmt = '0.000'; } }); });
     [6, 14, 12, 18, 8, 8, 10, 10, 9, 12, 9, 44, 18, 6, 40, 14, 7, 9, 6].forEach((w, k) => { ws.getColumn(k + 1).width = w; });
     /* ★ [local123] แถว TOTAL ท้ายตาราง (สูตร SUM · ไม่ใช่ ITEM · 19 คอลัมน์เดิม) */
     if (rows.length){ const TR = ws.getRow(rows.length + 3), ln = { style: 'thin', color: { argb: 'FF404040' } }, bd = { top: ln, left: ln, bottom: ln, right: ln }, t = sum5(rows);
