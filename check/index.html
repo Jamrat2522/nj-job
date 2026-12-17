@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local129"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local129.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local130"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local130.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -9060,7 +9060,8 @@ window.ELEAI_CORE = (function(){
     let hi = -1, map = null;
     for (let i = 0; i < Math.min(aoa.length, 40); i++){ const h = (aoa[i] || []).map(hn); const m = {}; for (const k in PLH){ m[k] = h.findIndex(c => PLH[k].indexOf(c) >= 0); }
       if (m.pn >= 0 && m.qty >= 0 && m.nw >= 0){ hi = i; map = m; break; } }
-    if (!map) return { file, ok: false, error: 'ไม่พบหัวตาราง Part number / Quantity / Net weight', rows: [] };
+    if (!map){ const rg = parseRohligPL(aoa, file); if (rg) return rg;   /* ★ [local130] รูปแบบ ROHLIG (หลาย Invoice ในชีตเดียว) — ใช้เฉพาะเมื่อตัวอ่านเดิมหาหัวตารางไม่พบ */
+      return { file, ok: false, error: 'ไม่พบหัวตาราง Part number / Quantity / Net weight', rows: [] }; }
     const cell = (r, k) => (map[k] >= 0 ? r[map[k]] : '');
     const sv = v => (typeof v === 'number' && Number.isInteger(v)) ? String(v) : T(v);
     const rows = [], bad = [], totals = [];
@@ -9075,6 +9076,104 @@ window.ELEAI_CORE = (function(){
     const tot = totals.length ? totals[totals.length - 1] : null;
     return { file, ok: true, rows, bad, hasOrd: map.ord >= 0, hasCpn: map.cpn >= 0, sumQty: sq, sumNw: sn,
       total: tot, totalOk: tot ? (tot.qty == null || rnd(tot.qty, 6) === sq) && (tot.nw == null || Math.abs(tot.nw - sn) < 1e-6) : null };
+  }
+
+  /* ── ★ [local130] ROHLIG FORMAT ADAPTER (PACKING LIST รูปแบบใหม่) — ตัวอ่านเสริมเฉพาะรูปแบบนี้เท่านั้น
+     · ใช้ก็ต่อเมื่อ parsePL เดิมหาหัวตารางไม่พบ → ไฟล์ที่ระบบเดิมอ่านได้ ไม่เปลี่ยนพฤติกรรมใด ๆ
+     · 1 ชีต = หลายช่วง Invoice (หัวตารางซ้ำทุกช่วง) → อ่านทุกช่วง รวมเป็น Dataset เดียวให้ matchPL เดิมใช้ต่อ
+     · WEIGHT KG = น้ำหนักรายสินค้า (ใช้เป็น Net WT รายรายการ)
+     · NET WEIGHT (KG) / GROSS WEIGHT (KG) = ยอดรวมบรรจุภัณฑ์รายกล่อง → เก็บแยก ไม่ถือเป็นน้ำหนักรายสินค้า
+     · PO NO = เลข PO เต็มจากต้นฉบับ (ไม่แก้ข้อความ) · PO = Order No. สำหรับจับคู่
+     · ข้ามแถวหัวตาราง / TOTAL / GRAND TOTAL / แถวข้อความ — ไม่นับเป็นรายการสินค้า ── */
+  const RGH = { poFull: ['po no', 'po no.'], ord: ['po'], inum: ['i.n', 'i.n.'], pn: ['part no', 'part no.', 'part number'], sub: ['substitue', 'substitute'],
+    cpn: ['customer part', 'customer part number'], desc: ['description'], qty: ['quantity'], unit: ['unit'], price: ['u_price', 'u price', 'unit price'],
+    amt: ['total'], coo: ['origin', 'country of origin'], wt: ['weight kg', 'weight (kg)'], hs: ['hs code'], box: ['box no', 'box no.'], boxType: ['box type'] };
+  function rgMap(row, hn){
+    const h = (row || []).map(hn);
+    const at = names => { for (const nm of names){ const i = h.indexOf(nm); if (i >= 0) return i; } return -1; };
+    const last = names => { let i = -1; h.forEach((c, k) => { if (names.indexOf(c) >= 0) i = k; }); return i; };
+    const m = { poFull: at(RGH.poFull), ord: at(RGH.ord), inum: at(RGH.inum), pn: last(RGH.pn), pn0: at(RGH.pn), sub: at(RGH.sub), cpn: at(RGH.cpn),
+      desc: at(RGH.desc), qty: at(RGH.qty), unit: at(RGH.unit), price: at(RGH.price), amt: at(RGH.amt), coo: at(RGH.coo), wt: at(RGH.wt),
+      hs: at(RGH.hs), box: at(RGH.box), boxType: at(RGH.boxType),
+      nwPkg: h.findIndex(c => /^net weight\b/.test(c)), gwPkg: h.findIndex(c => /^gross weight\b/.test(c)) };
+    /* ลายเซ็นเฉพาะรูปแบบนี้ (ต้องครบทุกข้อ) — รูปแบบเดิมไม่มี PO NO + PO + I.N + WEIGHT KG + NET WEIGHT (KG) พร้อมกัน */
+    return (m.poFull >= 0 && m.ord >= 0 && m.inum >= 0 && m.pn >= 0 && m.qty >= 0 && m.wt >= 0 && m.nwPkg >= 0) ? m : null;
+  }
+  function rgTotal(r, M, line){ const g = k => (M[k] >= 0 ? num(r[M[k]]) : null);
+    /* nw = WEIGHT KG (น้ำหนักรายสินค้า) เพื่อให้เทียบกับผลรวมแถวได้ · nwPkg = NET WEIGHT (KG) ยอดรวมบรรจุภัณฑ์ (เก็บแยก) */
+    return { line, qty: g('qty'), amt: g('amt'), wt: g('wt'), nw: g('wt'), gw: g('gwPkg'), nwPkg: g('nwPkg') }; }
+  function parseRohligPL(aoa, file){
+    const hn = v => T(v).toLowerCase();
+    const sv = v => (typeof v === 'number' && Number.isInteger(v)) ? String(v) : T(v);
+    let probe = null;
+    for (let i = 0; i < Math.min(aoa.length, 60); i++){ const m = rgMap(aoa[i], hn); if (m){ probe = m; break; } }
+    if (!probe) return null;                                        /* ไม่ใช่รูปแบบนี้ → ให้ parsePL คืนข้อความเดิม */
+    const INV = /^(\d{6,})\s+DATE\s*[:：]\s*([0-9.\/\-]+)?/i;
+    const rows = [], bad = [], blocks = [], skipped = [];
+    let map = null, cur = null, grand = null;
+    const close = () => { if (cur){ blocks.push(cur); cur = null; } };
+    for (let i = 0; i < aoa.length; i++){
+      const r = aoa[i] || []; if (r.every(v => T(v) === '')) continue;
+      const m2 = rgMap(r, hn); if (m2){ map = m2; if (cur && !cur.hdrLine) cur.hdrLine = i + 1; skipped.push(i + 1); continue; }   /* หัวตารางของช่วงนี้ */
+      const M = map || probe, a0 = T(r[0]), up = a0.toUpperCase();
+      const im = INV.exec(a0);
+      if (im){ close(); cur = { inv: im[1], dateText: im[2] || '', line: i + 1, hdrLine: 0, from: 0, to: 0, n: 0, qty: 0, amt: 0, wt: 0, total: null }; continue; }
+      if (up === 'GRAND TOTAL'){ close(); grand = rgTotal(r, M, i + 1); continue; }
+      if (up === 'TOTAL'){ if (cur) cur.total = rgTotal(r, M, i + 1); else skipped.push(i + 1); continue; }
+      const cell = k => (M[k] >= 0 ? r[M[k]] : '');
+      const pn = codeKey(sv(cell('pn'))), qty = num(cell('qty')), wt = num(cell('wt'));
+      if (!pn && qty == null && wt == null){ skipped.push(i + 1); continue; }     /* แถวข้อความ / แถวคั่น — ไม่ใช่สินค้า */
+      const poFull = T(cell('poFull')), ord = ordKey(sv(cell('ord')));
+      const x = { file, line: i + 1, inv: cur ? cur.inv : '', pn, cpn: codeKey(sv(cell('cpn'))), desc: T(cell('desc')),
+        qty, nw: wt, gw: null, unit: num(cell('unit')), ord, cust: '', pack: T(sv(cell('box'))),
+        poFull, pn0: codeKey(sv(cell('pn0'))), sub: codeKey(sv(cell('sub'))), inum: T(sv(cell('inum'))), hs: T(sv(cell('hs'))),
+        coo: T(cell('coo')), price: num(cell('price')), amt: num(cell('amt')),
+        nwPkg: num(cell('nwPkg')), gwPkg: num(cell('gwPkg')), boxType: T(cell('boxType')), rohlig: true };
+      /* PO NO เต็ม (เช่น 170495-8000057184-80) ต้องมีเลข PO จริงอยู่ภายใน — แปลงเพื่อจับคู่เท่านั้น ไม่แก้ข้อความต้นฉบับ */
+      x.poOk = !ord || !poFull ? null : String(poFull).replace(/\D/g, '').indexOf(ord) >= 0;
+      if (qty == null || !(qty > 0) || wt == null || wt < 0){ bad.push(x); continue; }
+      rows.push(x);
+      if (cur){ cur.n++; cur.qty = rnd(cur.qty + qty, 6); cur.amt = rnd(cur.amt + (x.amt || 0), 2); cur.wt = rnd(cur.wt + wt, 6); if (!cur.from) cur.from = i + 1; cur.to = i + 1; }
+    }
+    close();
+    if (!rows.length) return { file, ok: false, rohlig: true, error: 'PACKING LIST รูปแบบ ROHLIG: พบหัวตารางแต่ไม่มีแถวสินค้า', rows: [] };
+    const sq = rnd(rows.reduce((s, x) => s + x.qty, 0), 6), sn = rnd(rows.reduce((s, x) => s + x.nw, 0), 6);
+    const tot = grand;
+    return { file, ok: true, rohlig: true, rows, bad, hasOrd: probe.ord >= 0, hasCpn: probe.cpn >= 0, sumQty: sq, sumNw: sn,
+      blocks, grand, pkgNw: grand ? grand.nwPkg : null, invs: blocks.map(b => b.inv), skippedRows: skipped.length,
+      total: tot, totalOk: tot ? (tot.qty == null || rnd(tot.qty, 6) === sq) && (tot.nw == null || Math.abs(tot.nw - sn) < 1e-6) : null };
+  }
+
+  /* ── ★ [local130] เทียบยอดรายใบกำกับ: Invoice PDF (ต้นฉบับ) ↔ Packing List — รายงานอย่างเดียว
+     ห้ามปรับยอดฝั่งใดฝั่งหนึ่งให้ตรงกัน · ห้ามนำราคาจาก Packing List ไปแทน Invoice PDF ── */
+  function plInvDiff(invoices, plFiles){
+    const out = [], B = [];
+    (plFiles || []).forEach(f => (f.blocks || []).forEach(b => { if (b && b.inv) B.push(Object.assign({ pf: f.file }, b)); }));
+    if (!B.length) return out;
+    const key = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
+    const byInv = new Map(); B.forEach(b => { const k = key(b.inv); if (!byInv.has(k)) byInv.set(k, []); byInv.get(k).push(b); });
+    const seen = new Set(); let pdfSum = 0, plSum = 0, nCmp = 0;
+    (invoices || []).forEach(iv => {
+      const k = key(iv.inv), g = byInv.get(k); if (!g) return; seen.add(k);
+      const plAmt = rnd(g.reduce((s, b) => s + (b.amt || 0), 0), 2);
+      const pdfAmt = iv.totalValue != null ? rnd(iv.totalValue, 2) : null;
+      const where = g.map(b => b.pf + ' แถว ' + (b.from || b.line) + '–' + (b.to || b.line)).join(', ');
+      if (pdfAmt == null){ out.push({ inv: iv.inv, file: iv.file, lvl: 'warn',
+        msg: 'Invoice ' + iv.inv + ': Invoice PDF ไม่มี TOTAL VALUE — เทียบยอดกับ Packing List (' + plAmt.toFixed(2) + ') ไม่ได้ · ' + where }); return; }
+      pdfSum = rnd(pdfSum + pdfAmt, 2); plSum = rnd(plSum + plAmt, 2); nCmp++;
+      if (Math.abs(pdfAmt - plAmt) > 0.005) out.push({ inv: iv.inv, file: iv.file, lvl: 'warn', amt: 1,
+        msg: 'Invoice ' + iv.inv + ': ยอดรวมไม่ตรงกัน — Invoice PDF ' + pdfAmt.toFixed(2) + ' ≠ Packing List ' + plAmt.toFixed(2)
+           + ' (ต่าง ' + rnd(pdfAmt - plAmt, 2).toFixed(2) + ') · ' + where
+           + ' · EXPORT ใช้ยอดตาม Invoice PDF (ไม่แก้ตาม Packing List) — ตรวจกับต้นฉบับ' });
+    });
+    byInv.forEach((g, k) => { if (seen.has(k)) return;
+      out.push({ inv: g[0].inv, file: g[0].pf, lvl: 'warn',
+        msg: 'Packing List มี Invoice ' + g[0].inv + ' (' + g.reduce((s, b) => s + b.n, 0) + ' รายการ · ยอด ' + rnd(g.reduce((s, b) => s + (b.amt || 0), 0), 2).toFixed(2)
+           + ') แต่ไม่พบใน Invoice PDF ที่อ่านได้ — ไม่นำมาสร้างรายการ (ยึด Invoice PDF)' }); });
+    if (nCmp > 1 && Math.abs(pdfSum - plSum) > 0.005) out.push({ lvl: 'warn', amt: 1,
+      msg: 'ยอดรวมทั้งชุด (' + nCmp + ' Invoice ที่เทียบได้): Invoice PDF ' + pdfSum.toFixed(2) + ' ≠ Packing List ' + plSum.toFixed(2)
+         + ' (ต่าง ' + rnd(pdfSum - plSum, 2).toFixed(2) + ') — รายงานอย่างเดียว ไม่ปรับยอด' });
+    return out;
   }
 
   /* ── จับคู่ PL ↔ Invoice: Part Number + Order No. + Quantity (แยกตามรายการจริง · ห้ามแจกจ่ายน้ำหนักโดยเดา)
@@ -9408,7 +9507,7 @@ window.ELEAI_CORE = (function(){
     const n = Object.keys(set).length;
     return { st: n ? 'fixed' : (unsure.length ? 'unsure' : 'confirmed'), set, notes, unsure };
   }
-  return { parseInvXls, xlClone, PT_TH, plTotal, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
+  return { parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
 })();
 </script>
 <script id="eleai-ui">
@@ -9824,7 +9923,15 @@ window.ELEAI_CORE = (function(){
     v.issues.forEach(i => { if (i.lvl === 'info') return; out.push(Object.assign({ type: /TOTAL VALUE|หลายไฟล์/.test(i.msg) ? 'B' : 'A' }, i, { lvl: i.lvl === 'soft' ? 'warn' : i.lvl })); });
     plFiles.forEach(f => { (f.bad || []).forEach(r => out.push({ type: 'B', lvl: 'warn', file: f.file, code: r.pn, msg: 'PL แถว ' + r.line + ': Quantity / Net weight ไม่ถูกต้อง — ไม่ใช้แถวนี้' }));
       if (f.totalOk === false) out.push({ type: 'B', lvl: 'warn', file: f.file, msg: 'ยอดรวมท้าย PL ไม่เท่ากับผลรวมแถว' });
-      if (!f.hasOrd) out.push({ type: 'B', lvl: 'warn', file: f.file, msg: 'PL ไม่มีคอลัมน์ Order no. — จับคู่ด้วย Part Number + Quantity' }); });
+      if (!f.hasOrd) out.push({ type: 'B', lvl: 'warn', file: f.file, msg: 'PL ไม่มีคอลัมน์ Order no. — จับคู่ด้วย Part Number + Quantity' });
+      /* ★ [local130] PL รูปแบบ ROHLIG: แจ้งช่วง Invoice ที่อ่านได้ + แยก WEIGHT KG (รายสินค้า) ออกจาก NET WEIGHT (KG) (ยอดรวมบรรจุภัณฑ์) */
+      if (f.rohlig) out.push({ type: 'B', lvl: 'info', file: f.file, msg: 'PACKING LIST รูปแบบ ROHLIG — Invoice ' + (f.blocks || []).length + ' ช่วง · ' + (f.rows || []).length + ' รายการ · Qty ' + f.sumQty
+        + ' · WEIGHT KG รวม ' + C.rnd(f.sumNw, 3).toFixed(3) + ' kg (น้ำหนักรายสินค้า — ใช้เป็น Net WT)'
+        + (f.pkgNw != null ? ' · NET WEIGHT (KG) รวม ' + C.rnd(f.pkgNw, 3).toFixed(3) + ' kg (ยอดรวมบรรจุภัณฑ์ — เก็บแยก ไม่ใช้เป็นน้ำหนักรายสินค้า)' : '') });
+      (f.rows || []).filter(r => r.poOk === false).forEach(r => out.push({ type: 'B', lvl: 'warn', file: f.file, code: r.pn,
+        msg: 'PL แถว ' + r.line + ': PO NO ' + r.poFull + ' ไม่มีเลข PO ' + r.ord + ' อยู่ภายใน — ตรวจคอลัมน์ PO กับต้นฉบับ' })); });
+    /* ★ [local130] ยอดรวมรายใบกำกับ Invoice PDF ↔ Packing List (แจ้งเตือนอย่างเดียว ไม่ปรับยอด) */
+    C.plInvDiff(v.invoices, plFiles).forEach(d => out.push({ type: 'B', lvl: d.lvl === 'hard' ? 'hard' : 'warn', file: d.file || '', inv: d.inv || '', msg: d.msg }));
     const seq = new Map(C.exportOrder(v.items).map((x, i) => [x, i + 1]));   /* ★ [local118] ลำดับรายการตาม EXPORT */
     v.items.forEach(x => { const at = { file: x.file, inv: x.inv, pg: x.pg, code: x.code || x.codeLeft }, no = 'รายการที่ ' + seq.get(x) + ' · ';
       if (x.plChk) out.push(Object.assign({ type: 'B', lvl: 'warn', msg: no + x.plChk.msg }, at));   /* ★ [local118] PDF ≠ PL — แจ้งเตือนเท่านั้น */
