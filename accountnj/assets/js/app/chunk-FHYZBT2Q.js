@@ -797,22 +797,35 @@ function SERE785(t, rows) {
 async function SER785(t) {
   if (SERB_785) return; SERB_785 = true;
   try {
-    var e = N("Excel Ser"), all, invs = [], errs = [];
+    var e = N("Excel Ser"), all, invs = [], errs = [], std1008 = [], pk1008 = PK1008();
     try {
       all = await O(t, e.set); if (!all) return;
+      /* V.1008 : ติ๊กเลือก = เฉพาะ JOB ที่ติ๊ก (ตรวจ invoice_id กันซ้ำ) · ไม่ติ๊ก = ผลค้นหา / ตัวกรองปัจจุบันเดิม */
+      if (pk1008.size) {
+        var hit1008 = new Set(); all = all.filter(function (w) { var ok = w && pk1008.has(String(w.id)); ok && hit1008.add(String(w.id)); return ok; });
+        pk1008.forEach(function (jn, k1) { hit1008.has(k1) || errs.push("JOB " + (jn || k1) + " : ไม่อยู่ในผลค้นหา / ตัวกรองปัจจุบัน"); });
+      }
       var seen = new Set();
       all.forEach(function (w) {
-        if (!w || !w.invoice_id || seen.has(String(w.invoice_id))) return;
-        if (String(w.invoice_status || "").toUpperCase() !== "POSTED" || !/SCHENKER/i.test(String(w.customer_name || ""))) return;
-        seen.add(String(w.invoice_id)); invs.push(w);
+        if (!w) return;
+        var tg1008 = "JOB " + (w.job_no || "-") + (w.invoice_no ? " · INVOICE " + w.invoice_no : "") + " : ";
+        if (!w.invoice_id) { pk1008.size && errs.push(tg1008 + "ยังไม่มี INVOICE"); return; }
+        if (seen.has(String(w.invoice_id))) return;
+        if (String(w.invoice_status || "").toUpperCase() !== "POSTED") { pk1008.size && errs.push(tg1008 + "INVOICE ยังไม่ POST (" + (w.invoice_status || "-") + ")"); return; }
+        seen.add(String(w.invoice_id));
+        /* SCHENKER = แบบฟอร์ม SER เดิม (BKKOI / LCHOI) 100% · ลูกค้าอื่น = ไฟล์ SERVICE มาตรฐานเดิม (ไม่ใช้รหัสสาขา SAP / ค่าคงที่ SCHENKER) */
+        /SCHENKER/i.test(String(w.customer_name || "")) ? invs.push(w) : std1008.push(w);
       });
-      if (!invs.length) { p("ไม่มี INVOICE ที่ POST แล้วของลูกค้า SCHENKER ตามตัวกรองปัจจุบัน", "err"); return; }
-      var done = 0, got = [];
-      for (var k = 0; k < invs.length; k += 8) {
-        var part = invs.slice(k, k + 8);
+      if (!invs.length && !std1008.length) {
+        p(errs.length ? "❌ Excel Ser : ไม่มี INVOICE ที่ส่งออกได้ — พบ Error " + errs.length + " รายการ" : "ไม่มี INVOICE ที่ POST แล้วตามรายการที่เลือก / ตัวกรองปัจจุบัน", "err");
+        errs.length && SERE785("Excel Ser — รายการที่ไม่ได้ Export (" + errs.length + ")", errs); return;
+      }
+      var done = 0, got = [], sv1008 = [], all1008 = invs.concat(std1008);
+      for (var k = 0; k < all1008.length; k += 8) {
+        var part = all1008.slice(k, k + 8);
         var r = await Promise.all(part.map(function (w) { return RPC751("njacc_invoice_view", { p_id: w.invoice_id }); }));
-        part.forEach(function (w, x) { got.push({ w: w, v: r[x] }); });
-        done += part.length; e.set(done, invs.length);
+        part.forEach(function (w, x) { (invs.indexOf(w) >= 0 ? got : sv1008).push({ w: w, v: r[x] }); });
+        done += part.length; e.set(done, all1008.length);
       }
     } finally { e.close(); }
     var grp = { BKKOI: [], LCHOI: [] };
@@ -856,11 +869,41 @@ async function SER785(t) {
       H(blob, b + " SER (" + ds + ").xlsx");
       files.push(b + " SER " + vs.length + " Voucher · " + vs.reduce(function (q, v) { return q + v.lines.length; }, 0) + " รายการ");
     }
+    var std = await ST1008(t, sv1008, errs, all);   /* V.1008 */
+    std.forEach(function (x) { files.push("ไฟล์ SERVICE มาตรฐาน (ไม่มีแบบฟอร์ม SER เฉพาะของลูกค้านี้) : " + x.cust + " " + x.n + " INVOICE · " + x.r + " JOB"); });
     if (files.length) p("ส่งออก Excel Ser : " + files.join(" | ") + (errs.length ? " · ข้าม " + errs.length + " INVOICE (ดูรายการ Error)" : ""), errs.length ? "warn" : "ok");
     else p("❌ Excel Ser : ไม่มี INVOICE ที่ส่งออกได้" + (errs.length ? " — พบ Error " + errs.length + " รายการ" : ""), "err");
     if (errs.length) SERE785("Excel Ser — รายการที่ไม่ได้ Export (" + errs.length + ")", errs);
   } catch (er) { p("Excel Ser ไม่สำเร็จ : " + String(er && er.message || er || ""), "err"); }
   finally { SERB_785 = false; }
+}
+/* ═══ V.1008 · ACCOUNTING → SERVICE → Excel Ser : ลูกค้าอื่นที่ไม่ใช่ SCHENKER
+   PK1008 = JOB ที่ติ๊กในตารางหลัก (ชุดเดียวกับ "เลือกแล้ว N รายการ") · ST1008 = ไฟล์ SERVICE มาตรฐานเดิม (XS861 ชุดเดียวกับ Export Excel · คอลัมน์ตามตาราง) แยกไฟล์ต่อลูกค้า
+   ตรวจซ้ำจาก njacc_invoice_view : POSTED + SERVICE เท่านั้น (DRAFT / VOID / CANCEL ไม่ส่งออก) · อ่านอย่างเดียว · แบบฟอร์ม SER / Excel Adv / Export Excel เดิมไม่เปลี่ยน ═══ */
+function PK1008() { var m = new Map(); try { document.querySelectorAll("#ch-tbody input[data-cb]:checked").forEach(function (c) { c.dataset.id && m.set(String(c.dataset.id), c.dataset.job || ""); }); } catch (x) {} return m; }
+async function ST1008(t, list, errs, all) {
+  var ok = [], out = [];
+  list.forEach(function (g) {
+    var v = g.v, w = g.w, tag = "INVOICE " + (w.invoice_no || "-") + (w.job_no ? " · JOB " + w.job_no : "") + " : ";
+    if (!v || typeof v !== "object") { errs.push(tag + "อ่านข้อมูล INVOICE ไม่ได้"); return; }
+    var st = String(v.status || "").toUpperCase(), ct = String(v.charge_type || "").toUpperCase();
+    if (st !== "POSTED") { errs.push(tag + "สถานะ INVOICE " + (st || "-") + " — ไม่ส่งออก"); return; }
+    if (ct !== "SERVICE") { errs.push(tag + "ไม่ใช่ INVOICE SERVICE"); return; }
+    if (String(w.operational_status || "").toUpperCase() === "CANCELED") { errs.push(tag + "งานถูกยกเลิก — ไม่ส่งออก"); return; }
+    ok.push(String(w.invoice_id));
+  });
+  if (!ok.length) return out;
+  /* แถวของไฟล์มาตรฐาน = แถว JOB เดิม (ยอดเงินระดับ JOB ตาม Export Excel) ของ INVOICE ที่ผ่านการตรวจ · ตามรายการที่ติ๊ก / ตัวกรอง · JOB ไม่ซ้ำ */
+  var okS = new Set(ok), jb = new Set(), rows = (all || []).filter(function (w) { if (!w || !okS.has(String(w.invoice_id)) || jb.has(String(w.id))) return !1; jb.add(String(w.id)); return !0; });
+  var gm = new Map();
+  rows.forEach(function (w) { var k = String(w.customer_id || w.customer_name || "").toUpperCase(); gm.has(k) || gm.set(k, { cust: String(w.customer_name || "-"), rows: [], iv: new Set() }); gm.get(k).rows.push(w); gm.get(k).iv.add(String(w.invoice_id)); });
+  var n = document.querySelector("#ch-tbl") || document.querySelector("table.tbl-charge"), o = n ? ht(n) : { cols: [] }, cols = o.cols.length ? o.cols : T;
+  for (var g of gm.values()) {
+    var nm = String(g.cust).replace(/[\\/?*[\]:"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    await XS861(g.rows, cols, Object.assign({}, t, { group: (t.group || "NJ") + "_SER-STANDARD_" + nm }), !1);
+    out.push({ cust: g.cust, n: g.iv.size, r: g.rows.length });
+  }
+  return out;
 }
 /* ═══ V.786 · ACCOUNTING → ADVANCE : ปุ่ม "Excel Adv" — Export Excel ADV (BKKOI ADV / LCHOI ADV) จากข้อมูลจริง (อ่านอย่างเดียว · ไม่เขียนฐานข้อมูล · ไม่เปลี่ยนสถานะ)
    รูปแบบไฟล์ = แม่แบบ ADV ต้นฉบับ (FastReport form_BillingDB_ADV : Sheet Page1 · A–R · แถว M/C/O · HDR / INV · Tahoma 8 · Merge H:N · แบ่งหน้าต่อ Voucher)
