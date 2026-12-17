@@ -29194,7 +29194,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local496';
+const DEPLOY_VERSION = 'local497';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36197,7 +36197,7 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
-/* ══════════ [493] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+/* ══════════ [497] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
    โยน Excel / B/L / Invoice / Form แยกช่อง (หลายไฟล์) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกไฟล์ → [495] ตรวจ 14 หัวข้อ (FORM = MASTER · เทียบเฉพาะเอกสารที่มี X) → รายงาน ถูก / ผิด 9 คอลัมน์ + Excel 1 ชีต "ตรวจ Form"
    ช่อง Excel ยังอัปโหลด / อ่านได้ตามเดิม แต่ไม่ใช้ตัดสินผลตรวจ (ตาราง 14 หัวข้อไม่มี X ของ Excel)
    AI: Edge Function nj-form-check-ai — ระบบ Claude AI กลางชุดเดียวกับ PROJECT DECATHLON (API Key / เครดิต / nj_ai_jobs / Cost Guard เดิม) · Sonnet อ่าน · Opus ตรวจซ้ำเฉพาะจุด — หน้าเว็บไม่มี Key
@@ -36257,15 +36257,43 @@ function renderResult(){
   h += logHtml();
   el.innerHTML = h; el.style.display = '';
 }
-/* [496] Log การเรียก AI ของการตรวจครั้งนี้ (แสดงบนหน้าจอ — ไม่เพิ่มชีตใน Excel) */
+/* [497] Log การเรียก AI ของการตรวจครั้งนี้ (แสดงบนหน้าจอ — ไม่เพิ่มชีต / ไม่เพิ่มคอลัมน์ใน Excel)
+   แสดงเฉพาะ "จำนวน Token" ที่ Edge Function ส่งกลับมาในคำตอบเดียวกัน (รูปแบบเดียวกับ PROJECT DECATHLON) — ไม่เรียก AI ซ้ำเพื่อเก็บตัวเลข
+   ★ หน้าเว็บไม่คำนวณและไม่แสดงจำนวนเงิน — ค่าใช้จ่ายคิดและบันทึกที่ Cost Guard กลางชุดเดียว (nj_ai_cost_ledger แยกรายเมนูด้วยคอลัมน์ fn) ชุดเดียวกับ PROJECT DECATHLON
+   ช่องที่ไม่มีข้อมูล Token แสดง "—" เสมอ ห้ามแทนด้วย 0 หรือตัวเลขสมมติ */
+const U_N = v => (v == null || v === '' || !isFinite(Number(v))) ? null : Number(v);
+const U_IN  = x => x.usage ? U_N(x.usage.input_tokens) : null;
+const U_CW  = x => x.usage ? U_N(x.usage.cache_write_tokens) : null;
+const U_CR  = x => x.usage ? U_N(x.usage.cache_read_tokens) : null;
+const U_OUT = x => x.usage ? U_N(x.usage.output_tokens) : null;
+const fmtT = v => v == null ? '—' : Number(v).toLocaleString('en-US');
+const sumOf = (A, f) => { const a = A.map(f).filter(v => v != null); return a.length ? a.reduce((s, v) => s + v, 0) : null; };
+const isSon = x => /sonnet/i.test(x.model || ''), isOpu = x => /opus/i.test(x.model || '');
 function logHtml(){
   const L = FC.log || []; if(!L.length) return '';
-  const so = L.filter(x => /sonnet/i.test(x.model)).length, op = L.filter(x => /opus/i.test(x.model)).length;
+  const so = L.filter(isSon).length, op = L.filter(isOpu).length;
+  const noUsage = L.filter(x => x.ok && !x.usage).length;
   const rs = x => x.res ? (x.res.note || ['same', 'changed', 'absent', 'unclear'].map(k => x.res[k] ? ({ same:'ยืนยันค่าเดิม', changed:'แก้ค่าที่อ่านผิด', absent:'ยืนยันว่าไม่มี', unclear:'อ่านไม่ได้' }[k] + ' ' + x.res[k]) : '').filter(Boolean).join(' · ')) : '';
-  return '<details class="fc-log"><summary>Log การเรียก AI ' + L.length + ' ครั้ง — Sonnet ' + so + ' · Opus ' + op + (L.some(x => x.cached) ? ' (บางรายการใช้ผลเดิมจาก Cache ไม่คิดค่าใช้จ่ายซ้ำ)' : '') + '</summary><div class="fc-wrap"><table class="fc-tbl"><thead><tr>'
-    + ['#', 'เวลา', 'ช่อง', 'ไฟล์', 'หน้า', 'Model', 'งาน', 'เหตุผลที่เรียก', 'ผล'].map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>'
+  /* สรุปรายไฟล์: Sonnet กี่ครั้ง · Opus กี่ครั้ง · Token (ไม่มีเงิน) */
+  const files = [];
+  L.forEach(x => { const k = x.slot + '|' + x.file; let g = files.find(z => z.k === k); if(!g){ g = { k, slot:x.slot, file:x.file, rows:[] }; files.push(g); } g.rows.push(x); });
+  const perFile = '<table class="fc-tbl"><thead><tr>' + ['ช่อง', 'ไฟล์', 'Sonnet (ครั้ง)', 'Opus (ครั้ง)', 'Input Tokens', 'Cache W / R', 'Output Tokens'].map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>'
+    + files.map(g => '<tr><td class="n">' + esc(g.slot) + '</td><td>' + esc(g.file) + '</td><td class="c">' + g.rows.filter(isSon).length + '</td><td class="c">' + g.rows.filter(isOpu).length
+      + '</td><td class="c">' + fmtT(sumOf(g.rows, U_IN)) + '</td><td class="c">' + fmtT(sumOf(g.rows, U_CW)) + ' / ' + fmtT(sumOf(g.rows, U_CR)) + '</td><td class="c">' + fmtT(sumOf(g.rows, U_OUT)) + '</td></tr>').join('')
+    + '<tr><td class="n" colspan="2"><b>รวมทุกไฟล์ในชุดงานนี้</b></td><td class="c"><b>' + so + '</b></td><td class="c"><b>' + op + '</b></td><td class="c"><b>' + fmtT(sumOf(L, U_IN))
+    + '</b></td><td class="c"><b>' + fmtT(sumOf(L, U_CW)) + ' / ' + fmtT(sumOf(L, U_CR)) + '</b></td><td class="c"><b>' + fmtT(sumOf(L, U_OUT)) + '</b></td></tr></tbody></table>';
+  const head = ['#', 'เวลา', 'ช่อง', 'ไฟล์', 'หน้า', 'Model ID ที่เรียกจริง', 'งาน', 'เหตุผลที่เรียก', 'Input', 'Cache W / R', 'Output', 'ผล'];
+  const detail = '<table class="fc-tbl"><thead><tr>' + head.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>'
     + L.map(x => '<tr><td class="c">' + x.no + '</td><td class="n">' + esc(x.at.toLocaleTimeString('th-TH')) + '</td><td class="n">' + esc(x.slot) + '</td><td>' + esc(x.file) + '</td><td class="c">' + esc(x.pages) + '</td><td class="n">' + esc(x.model) + '</td><td>' + esc(x.job)
-      + '</td><td>' + esc(x.why) + '</td><td>' + esc((x.ok ? 'สำเร็จ' : 'ไม่สำเร็จ: ' + x.msg) + (x.cached ? ' · Cache' : '') + (rs(x) ? ' · ' + rs(x) : '')) + '</td></tr>').join('') + '</tbody></table></div></details>';
+      + '</td><td>' + esc(x.why) + '</td><td class="c">' + fmtT(U_IN(x)) + '</td><td class="c">' + fmtT(U_CW(x)) + ' / ' + fmtT(U_CR(x)) + '</td><td class="c">' + fmtT(U_OUT(x))
+      + '</td><td>' + esc((x.ok ? 'สำเร็จ' : 'ไม่สำเร็จ: ' + x.msg) + (x.cached ? ' · Cache (ไม่เรียก AI ใหม่)' : '') + (rs(x) ? ' · ' + rs(x) : '')) + '</td></tr>').join('') + '</tbody></table>';
+  const note = '<div class="fc-sub" style="margin:6px 0 2px">ตัวเลขด้านบนคือ <b>จำนวน Token ที่ Claude API รายงานจริง</b> เท่านั้น — หน้านี้ไม่คำนวณและไม่แสดงจำนวนเงิน · '
+    + 'ค่าใช้จ่ายคิดและบันทึกที่ <b>ระบบงบประมาณ AI กลาง (Cost Guard)</b> ชุดเดียวกับ PROJECT DECATHLON โดยแยกรายเมนูจากคอลัมน์ <b>fn = ' + esc(FC_FN) + '</b>'
+    + (noUsage ? '<br><b style="color:#b45309">หมายเหตุ: มี ' + noUsage + ' คำขอที่เซิร์ฟเวอร์ไม่ได้ส่งจำนวน Token กลับมา</b> — แสดงเป็น "—" (ไม่ใส่ตัวเลขสมมติ)'
+        + (FC.ai && !FC.ai.usage_ver ? ' สาเหตุที่พบบ่อย: Edge Function ' + esc(FC_FN) + ' ที่ Deploy อยู่ยังไม่ใช่รุ่นที่ส่ง Token กลับ' : '') : '') + '</div>';
+  return '<details class="fc-log"><summary>Log การเรียก AI ' + L.length + ' ครั้ง — Sonnet ' + so + ' ครั้ง · Opus ' + op + ' ครั้ง · Token รวม เข้า ' + fmtT(sumOf(L, U_IN)) + ' / ออก ' + fmtT(sumOf(L, U_OUT))
+    + (L.some(x => x.cached) ? ' · บางรายการใช้ผลเดิมจาก Cache ไม่เรียก AI ซ้ำ' : '') + '</summary>' + note
+    + '<div class="fc-wrap">' + perFile + '</div><div class="fc-sub" style="margin:8px 0 2px"><b>รายละเอียดการเรียกทีละครั้ง</b></div><div class="fc-wrap">' + detail + '</div></details>';
 }
 
 /* ───────── AI (Edge Function nj-form-check-ai · สัญญา API แบบ PROJECT DECATHLON: probe / read / job_status · idempotency_key · n_pages) ─────────
@@ -36303,12 +36331,12 @@ async function job(body, e){
     await sleep(Math.max(30, Number(j.poll_after_ms) || 2000));
     const r = await post({ action:'job_status', job_id:j.job_id }); if(r.status === 0) continue; status = r.status; j = r.j;
   }
-  if(j && j.success && j.result) return { ok:true, result:j.result, cached:j.cached === true, model:j.model || '' };
+  if(j && j.success && j.result) return { ok:true, result:j.result, cached:j.cached === true, model:j.model || '', usage:j.usage || null };   /* [497] usage = จำนวน Token ที่ Claude API รายงาน (รูปแบบเดียวกับ PROJECT DECATHLON) — ไม่มีการคำนวณค่าใช้จ่ายที่หน้าเว็บ */
   return { ok:false, msg:(j && j.msg) || 'ไม่ทราบสาเหตุ', status, code:j && j.error };
 }
 const covers = (res, n) => { const got = new Set(((res && res.pages) || []).map(x => x && x.pg)); for(let i = 1; i <= n; i++) if(!got.has(i)) return false; return true; };
 async function readOnce(type, model, name, mime, bytes, sha, n, e){
-  const ck = type + '|' + model + '|' + sha + '|' + n; if(AIC.has(ck)) return { ok:true, result:JSON.parse(AIC.get(ck)), cached:true, model };
+  const ck = type + '|' + model + '|' + sha + '|' + n; if(AIC.has(ck)) return { ok:true, result:JSON.parse(AIC.get(ck)), cached:true, model, usage:{ input_tokens:0, input_base_tokens:0, cache_write_tokens:0, cache_read_tokens:0, output_tokens:0, cached:true } };   /* [497] ผลเดิมในรอบนี้ — ไม่ส่ง AI ซ้ำ จึงไม่มี Token เพิ่ม */
   const r = await job({ action:'read', doc_type:type, model, name:String(name).slice(-200), mime, file:b64(bytes), idempotency_key:sha, n_pages:n }, e);
   if(!r.ok) return r;
   if(r.result.complete !== true || !Array.isArray(r.result[LIST[type]]) || !covers(r.result, n)) return { ok:false, msg:'ผลอ่านไม่ครบทุกหน้า', code:'incomplete' };
@@ -36318,7 +36346,7 @@ const logAI = x => { FC.log.push(Object.assign({ no:FC.log.length + 1, at:new Da
 async function readTry(type, model, name, mime, bytes, n, e, why, pgs){
   const t0 = Date.now(), sha = await sha256(bytes); let r = await readOnce(type, model, name, mime, bytes, sha, n, e);
   if(!r.ok && STOP.indexOf(r.status) < 0 && r.status !== 413 && r.code !== 'incomplete' && r.code !== 'truncated') r = await readOnce(type, model, name, mime, bytes, sha, n, e);
-  logAI({ file:name, slot:SLOTS[type] ? SLOTS[type].label : type, pages:pgs || (n > 1 ? '1–' + n : '1'), model:r.model || (model === 'opus' ? 'Opus' : 'Sonnet'), job:'อ่านเอกสาร', why:why || '', ok:!!r.ok, cached:!!r.cached, msg:r.ok ? '' : (r.msg || ''), ms:Date.now() - t0 });   /* ลองซ้ำ 1 ครั้งเฉพาะปัญหาชั่วคราว */
+  logAI({ file:name, slot:SLOTS[type] ? SLOTS[type].label : type, pages:pgs || (n > 1 ? '1–' + n : '1'), model:r.model || (model === 'opus' ? 'Opus' : 'Sonnet'), job:'อ่านเอกสาร', why:why || '', ok:!!r.ok, cached:!!r.cached, msg:r.ok ? '' : (r.msg || ''), ms:Date.now() - t0, usage:r.usage || null });   /* ลองซ้ำ 1 ครั้งเฉพาะปัญหาชั่วคราว */
   return r;
 }
 /* จำนวนหน้า + หน้าที่ Text Layer ผิดเพี้ยน (ใช้ตัดสินว่าจะส่ง "ภาพของหน้า" เท่านั้น — ไม่นำข้อความในไฟล์มาเป็นข้อมูล) */
@@ -36437,7 +36465,7 @@ async function runFix(targets){
         stat.calls++; stat.asked += L.length; const t0 = Date.now();
         const r = await job({ action:'read', doc_type:'fix', kind:g.kind, name:String(g.e.f.name).slice(-200), images:[{ media_type:img.media_type, data:b64(img.u8) }], fields, idempotency_key:await sha256(all) });
         const res = { same:0, changed:0, absent:0, unclear:0 };
-        logAI({ file:g.e.f.name, slot:SLOTS[g.e.slot].label, pages:String(g.page), model:(r.ok && r.model) || 'Opus', job:'Opus ตรวจซ้ำ ' + L.length + ' ช่อง', why:Array.from(new Set(L.map(t => (FLAB[t.k] || t.k).replace(/^box \d+ - /, '') + ': ' + (t.why || 'ตรวจยืนยัน')))).join(' · '), ok:!!(r.ok && Array.isArray(r.result.checks)), cached:!!r.cached, msg:r.ok ? '' : (r.msg || ''), ms:Date.now() - t0, res });
+        logAI({ file:g.e.f.name, slot:SLOTS[g.e.slot].label, pages:String(g.page), model:(r.ok && r.model) || 'Opus', job:'Opus ตรวจซ้ำ ' + L.length + ' ช่อง', why:Array.from(new Set(L.map(t => (FLAB[t.k] || t.k).replace(/^box \d+ - /, '') + ': ' + (t.why || 'ตรวจยืนยัน')))).join(' · '), ok:!!(r.ok && Array.isArray(r.result.checks)), cached:!!r.cached, msg:r.ok ? '' : (r.msg || ''), ms:Date.now() - t0, res, usage:r.usage || null });
         if(!r.ok || !Array.isArray(r.result.checks)){ stat.failed += L.length; L.forEach(t => { (t.o.__fix = t.o.__fix || {})[t.k] = { st:'fail', msg:r.msg || 'ตรวจซ้ำไม่สำเร็จ' }; }); if(STOP.indexOf(r.status) >= 0) throw Object.assign(new Error(r.msg), { stop:true }); continue; }
         L.forEach((t, n) => { const c = r.result.checks.find(z => z.key === fields[n].key), o = t.o, F = (o.__fix = o.__fix || {}), old = o[t.k] == null ? '' : String(o[t.k]);
           if(!c){ F[t.k] = { st:'fail', msg:'ไม่มีผลตรวจซ้ำ' }; stat.failed++; return; }
@@ -36826,6 +36854,7 @@ async function run(){
       setStatus('กำลังตรวจ Session และความพร้อมของระบบ AI กลาง…');
       const p = await post({ action:'probe' });
       if(!p.j || !p.j.success || p.j.ready !== true) FC.ai = { ready:false, msg:(p.j && p.j.msg) || 'ระบบ AI ยังไม่พร้อม' };
+      FC.ai.usage_ver = (p.j && p.j.usage_ver) || '';                        /* [497] ว่าง = Edge Function ที่ Deploy อยู่ยังไม่ส่ง Token กลับ (Log แสดง "—" ไม่ใส่ตัวเลขสมมติ) */
     }
     setStatus('กำลังอ่านไฟล์ Excel…');                                           /* 4) Excel อ่านจากเซลล์จริง */
     for(const e of FC.files.excel) if(e.st !== 'ok') await readExcel(e);
