@@ -2073,7 +2073,8 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view .fc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
     #fc-view .fc-status{flex:1;min-width:220px;font-size:12.5px;color:#334155;white-space:pre-wrap}
     /* [501] หัวข้อแยกส่วน ผิด / ยังยืนยันไม่ได้ / ถูก — เพิ่มเฉพาะหัวข้อ ไม่เปลี่ยนรูปแบบตารางเดิม */
-    #fc-view .fc-sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;border-radius:9px;padding:8px 12px;margin:14px 0 6px;position:sticky;top:0;z-index:3}
+    #fc-view .fc-sec-group{position:relative}                       /* [503] ขอบเขตของ sticky = เฉพาะส่วนตัวเอง จึงไม่ลอยทับตารางของส่วนอื่น */
+    #fc-view .fc-sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;border-radius:9px;padding:8px 12px;margin:14px 0 6px}   /* [503] ไม่ sticky — เคยลอยทับแถวของตารางตัวเอง · หัวตาราง 9 คอลัมน์ใน .fc-wrap ยัง sticky อยู่ */
     #fc-view .fc-sec .cnt{margin-left:auto;font-weight:700;font-size:11.5px;opacity:.85}
     #fc-view .fc-sec .ic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:13px;line-height:1}
     #fc-view .fc-sec.bad{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c} #fc-view .fc-sec.bad .ic{background:#dc2626}
@@ -2083,7 +2084,7 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view .fc-sum{font-size:13px;margin-bottom:6px} #fc-view .fc-sum b.ok{color:#15803d} #fc-view .fc-sum b.bad{color:#dc2626}
     #fc-view .fc-note{font-size:12px;color:#b45309;margin:4px 0} #fc-view .fc-note.ok{color:#15803d;font-weight:700}
     /* [502] กล่องเลื่อนในตัว — ความสูงยืดตามจอ (เดิมล็อค 480px) · overscroll-behavior กันหน้าเลื่อนตามเมื่อสุดกล่อง */
-    #fc-view .fc-wrap{overflow:auto;max-height:min(62vh,560px);overscroll-behavior:contain;border:1px solid #94a3b8;border-radius:8px}
+    #fc-view .fc-wrap{overflow:auto;max-height:min(62vh,560px);overscroll-behavior:auto;border:1px solid #94a3b8;border-radius:8px}
     #fc-view .fc-wrap table.fc-tbl{border:0}
     #fc-view table.fc-tbl{border-collapse:collapse;width:100%;font-size:11.5px;background:#fff;color:#0f172a}
     #fc-view table.fc-tbl th,#fc-view table.fc-tbl td{border:1px solid #94a3b8;padding:4px 6px;text-align:left;vertical-align:top;background:#fff}
@@ -2094,6 +2095,14 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view table.fc-tbl tbody tr:hover td{background:#eff6ff}
     #fc-view td.s-na{background:#E7E6E6!important;color:#404040;text-align:center} #fc-view .fc-sum b.na{color:#475569} #fc-view .fc-log{font-size:12px;margin-top:8px} #fc-view .fc-log summary{cursor:pointer;font-weight:700;color:#1e3a8a}
     #fc-view table.fc-tbl td.st{font-weight:800;white-space:nowrap} #fc-view td.s-bad{background:#FFC7CE!important;color:#9C0006} #fc-view td.s-miss{background:#FFE0B2!important;color:#974706} #fc-view td.s-unv{background:#FFF2CC!important;color:#7F6000}
+    /* ───────── [503] แก้ปัญหาเลื่อนหน้าจอไม่ได้ (เฉพาะเมนู ตรวจ Form) ─────────
+       ต้นเหตุ: .main มี min-height:100vh (ไม่ใช่ height) + overflow:hidden → ความสูงไม่ถูกจำกัด
+       ลูกที่ flex:1 + overflow-y:auto จึงไม่เกิดกล่องเลื่อน เนื้อหาที่เกินจอถูก overflow:hidden ตัดทิ้ง เลื่อนลงไปดูไม่ได้
+       วิธีแก้: ผูกด้วย :has(> #fc-view.active) จึงมีผลเฉพาะตอนเปิดเมนูนี้ — ไม่แตะ CSS ส่วนกลางและไม่กระทบเมนูอื่น */
+    .main:has(> #fc-view.active){ height:100vh; height:100dvh; min-height:0; }
+    .main:has(> #fc-view.active) > .topbar{ flex:none; }            /* Topbar อยู่กับที่ */
+    #fc-view.active{ flex:1 1 0; min-height:0; overflow-y:auto; }   /* พื้นที่เนื้อหาเป็นตัวเลื่อนจริง มี Scrollbar ด้านขวา */
+    #fc-view > .fc-panel{ flex:none; min-width:0; }                 /* กล่องอัปโหลด/ผลตรวจไม่ถูกบีบ */
   </style>
   <div class="fc-panel">
     <div class="fc-grid">
@@ -29204,7 +29213,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local502';
+const DEPLOY_VERSION = 'local503';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36207,7 +36216,8 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
-/* ══════════ [502] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+/* ══════════ [503] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+   [503] แก้ปัญหาเลื่อนหน้าจอขึ้นลงไม่ได้ — CSS เฉพาะเมนูนี้ (`:has(> #fc-view.active)`) ไม่แตะ CSS ส่วนกลาง · ตารางยังเลื่อนในกล่องได้ และเลื่อนสุดแล้วหน้าหลักเลื่อนต่อ
    [502] หน้ารายงาน: แต่ละส่วนเป็นกล่องเลื่อนในตัว (สูงตามจอ) · หัวตาราง 9 คอลัมน์และหัวข้อส่วนติดบนขณะเลื่อน · ไฮไลต์แถวที่ชี้ — แก้เฉพาะการแสดงผล ไม่แตะข้อมูล / ผลตรวจ / Excel
    [501] รายงานและ Excel แยกเป็นส่วน: รายการตรวจผิด (บน) → รายการที่ยังยืนยันไม่ได้ (ถ้ามี) → รายการตรวจถูก (ล่าง) · ใช้ sections() ชุดเดียวกันทั้งสองที่จึงตรงกัน 100%
    [500] แถวผลตรวจจัดกลุ่มตาม Invoice No. (ไม่ใช่ FORM NUMBER) · ภายในกลุ่มเรียงตามหัวข้อ แล้วตาม ITEM INVOICE / ITEM FORM จากเลขต้นฉบับ
@@ -36283,10 +36293,11 @@ function renderResult(){
   const tr = r => '<tr><td class="c">' + esc(r.iItem) + '</td><td class="n">' + esc(r.inv) + '</td><td class="c">' + esc(r.fItem) + '</td><td class="n">' + esc(r.form) + '</td><td class="n">' + esc(r.topic) + '</td><td>' + esc(r.vb) + '</td><td>' + esc(r.vf) + '</td><td>' + esc(r.vi)
       + '</td><td class="st ' + (r.st === S_OK ? 's-ok' : r.st === S_NG ? 's-bad' : 's-na') + '" title="' + esc(r.why) + '">' + esc(r.st) + '</td></tr>';
   sections(R).forEach(g => {                                                  /* [501] ผิดอยู่บน · ถูกอยู่ล่าง — แถวและคอลัมน์เหมือนเดิมทุกประการ */
-    h += '<div class="fc-sec ' + g.cls + '"><span class="ic">' + g.ic + '</span>' + esc(g.label) + ' (' + g.rows.length + ' รายการ)'
+    h += '<div class="fc-sec-group">'                                       /* [503] หัวข้อ + ตาราง อยู่ในกล่องเดียวกัน */
+      + '<div class="fc-sec ' + g.cls + '"><span class="ic">' + g.ic + '</span>' + esc(g.label) + ' (' + g.rows.length + ' รายการ)'
       + (g.rows.length > 12 ? '<span class="cnt">เลื่อนดูในกล่องด้านล่าง</span>' : '') + '</div>'
       + '<div class="fc-wrap"><table class="fc-tbl"><thead><tr>' + HEAD9.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>'
-      + g.rows.map(tr).join('') + '</tbody></table></div>';
+      + g.rows.map(tr).join('') + '</tbody></table></div></div>';
   });
   h += logHtml();
   el.innerHTML = h; el.style.display = '';
