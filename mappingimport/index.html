@@ -2073,7 +2073,8 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view .fc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
     #fc-view .fc-status{flex:1;min-width:220px;font-size:12.5px;color:#334155;white-space:pre-wrap}
     /* [501] หัวข้อแยกส่วน ผิด / ยังยืนยันไม่ได้ / ถูก — เพิ่มเฉพาะหัวข้อ ไม่เปลี่ยนรูปแบบตารางเดิม */
-    #fc-view .fc-sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;border-radius:9px;padding:8px 12px;margin:14px 0 6px}
+    #fc-view .fc-sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;border-radius:9px;padding:8px 12px;margin:14px 0 6px;position:sticky;top:0;z-index:3}
+    #fc-view .fc-sec .cnt{margin-left:auto;font-weight:700;font-size:11.5px;opacity:.85}
     #fc-view .fc-sec .ic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:13px;line-height:1}
     #fc-view .fc-sec.bad{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c} #fc-view .fc-sec.bad .ic{background:#dc2626}
     #fc-view .fc-sec.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d}  #fc-view .fc-sec.ok .ic{background:#16a34a}
@@ -2081,12 +2082,16 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view .fc-status.err{color:#b45309;font-weight:600}
     #fc-view .fc-sum{font-size:13px;margin-bottom:6px} #fc-view .fc-sum b.ok{color:#15803d} #fc-view .fc-sum b.bad{color:#dc2626}
     #fc-view .fc-note{font-size:12px;color:#b45309;margin:4px 0} #fc-view .fc-note.ok{color:#15803d;font-weight:700}
-    #fc-view .fc-wrap{overflow:auto;max-height:480px}
+    /* [502] กล่องเลื่อนในตัว — ความสูงยืดตามจอ (เดิมล็อค 480px) · overscroll-behavior กันหน้าเลื่อนตามเมื่อสุดกล่อง */
+    #fc-view .fc-wrap{overflow:auto;max-height:min(62vh,560px);overscroll-behavior:contain;border:1px solid #94a3b8;border-radius:8px}
+    #fc-view .fc-wrap table.fc-tbl{border:0}
     #fc-view table.fc-tbl{border-collapse:collapse;width:100%;font-size:11.5px;background:#fff;color:#0f172a}
     #fc-view table.fc-tbl th,#fc-view table.fc-tbl td{border:1px solid #94a3b8;padding:4px 6px;text-align:left;vertical-align:top;background:#fff}
-    #fc-view table.fc-tbl th{background:#1F4E78;color:#fff;white-space:nowrap;position:sticky;top:0}
+    /* [502] หัวตารางติดบนขณะเลื่อน — เส้นขอบวาดด้วย inset shadow เพราะ border ของ th หายเมื่อ sticky + border-collapse:collapse */
+    #fc-view table.fc-tbl th{background:#1F4E78;color:#fff;white-space:nowrap;position:sticky;top:0;z-index:2;box-shadow:inset 1px 0 0 #94a3b8,inset -1px 0 0 #94a3b8,inset 0 1px 0 #94a3b8,inset 0 -1px 0 #94a3b8}
     #fc-view table.fc-tbl td{white-space:pre-wrap;word-break:break-word} #fc-view table.fc-tbl td.c{text-align:center;white-space:nowrap} #fc-view table.fc-tbl td.n{white-space:nowrap;word-break:normal} #fc-view td.s-ok{background:#C6EFCE!important;color:#006100;text-align:center} #fc-view td.s-bad{text-align:center}
     #fc-view .fc-sub{color:#475569;font-size:12px} #fc-view .fc-iss{font-size:12px;color:#92400e;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 10px;margin:6px 0} #fc-view .fc-iss summary{cursor:pointer;font-weight:700} #fc-view .fc-iss ul{margin:6px 0 0 18px;padding:0;max-height:180px;overflow:auto}
+    #fc-view table.fc-tbl tbody tr:hover td{background:#eff6ff}
     #fc-view td.s-na{background:#E7E6E6!important;color:#404040;text-align:center} #fc-view .fc-sum b.na{color:#475569} #fc-view .fc-log{font-size:12px;margin-top:8px} #fc-view .fc-log summary{cursor:pointer;font-weight:700;color:#1e3a8a}
     #fc-view table.fc-tbl td.st{font-weight:800;white-space:nowrap} #fc-view td.s-bad{background:#FFC7CE!important;color:#9C0006} #fc-view td.s-miss{background:#FFE0B2!important;color:#974706} #fc-view td.s-unv{background:#FFF2CC!important;color:#7F6000}
   </style>
@@ -29199,7 +29204,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local501';
+const DEPLOY_VERSION = 'local502';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36202,7 +36207,8 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
-/* ══════════ [501] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+/* ══════════ [502] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+   [502] หน้ารายงาน: แต่ละส่วนเป็นกล่องเลื่อนในตัว (สูงตามจอ) · หัวตาราง 9 คอลัมน์และหัวข้อส่วนติดบนขณะเลื่อน · ไฮไลต์แถวที่ชี้ — แก้เฉพาะการแสดงผล ไม่แตะข้อมูล / ผลตรวจ / Excel
    [501] รายงานและ Excel แยกเป็นส่วน: รายการตรวจผิด (บน) → รายการที่ยังยืนยันไม่ได้ (ถ้ามี) → รายการตรวจถูก (ล่าง) · ใช้ sections() ชุดเดียวกันทั้งสองที่จึงตรงกัน 100%
    [500] แถวผลตรวจจัดกลุ่มตาม Invoice No. (ไม่ใช่ FORM NUMBER) · ภายในกลุ่มเรียงตามหัวข้อ แล้วตาม ITEM INVOICE / ITEM FORM จากเลขต้นฉบับ
    [499] โยน B/L / Invoice / Form แยกช่อง → กด "ตรวจสอบ" → AI อ่านและตรวจ → แสดงรายงานบนหน้าจอ (ไม่ดาวน์โหลด) → ผู้ใช้กด "EXPORT EXCEL" เองจึงดาวน์โหลด
@@ -36277,7 +36283,8 @@ function renderResult(){
   const tr = r => '<tr><td class="c">' + esc(r.iItem) + '</td><td class="n">' + esc(r.inv) + '</td><td class="c">' + esc(r.fItem) + '</td><td class="n">' + esc(r.form) + '</td><td class="n">' + esc(r.topic) + '</td><td>' + esc(r.vb) + '</td><td>' + esc(r.vf) + '</td><td>' + esc(r.vi)
       + '</td><td class="st ' + (r.st === S_OK ? 's-ok' : r.st === S_NG ? 's-bad' : 's-na') + '" title="' + esc(r.why) + '">' + esc(r.st) + '</td></tr>';
   sections(R).forEach(g => {                                                  /* [501] ผิดอยู่บน · ถูกอยู่ล่าง — แถวและคอลัมน์เหมือนเดิมทุกประการ */
-    h += '<div class="fc-sec ' + g.cls + '"><span class="ic">' + g.ic + '</span>' + esc(g.label) + ' (' + g.rows.length + ' รายการ)</div>'
+    h += '<div class="fc-sec ' + g.cls + '"><span class="ic">' + g.ic + '</span>' + esc(g.label) + ' (' + g.rows.length + ' รายการ)'
+      + (g.rows.length > 12 ? '<span class="cnt">เลื่อนดูในกล่องด้านล่าง</span>' : '') + '</div>'
       + '<div class="fc-wrap"><table class="fc-tbl"><thead><tr>' + HEAD9.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>'
       + g.rows.map(tr).join('') + '</tbody></table></div>';
   });
