@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local132"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local132.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local133"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local133.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -9303,6 +9303,28 @@ window.ELEAI_CORE = (function(){
       invoices: [...invs.values()], items, issues, notes: [], grand, blocks: blocks.map(b => ({ inv: b.inv, pg: b.pg, n: b.n, qty: b.qty, amt: b.amt, wt: b.wt })) };
   }
 
+  /* ── ★ [local133] เอกสารรูปแบบใหม่ (ROHLIG / VESTEL): Product Code = Customer Part
+     · Invoice Detail PDF ไม่มีคอลัมน์ Customer Part → ต้องได้จากแถว PACKING LIST ที่จับคู่ได้จริง
+       (จับคู่ด้วย PART NO + PO/Order No. + Qty ตามกฎเดิม — ไม่เดา ไม่สุ่มเลือก)
+     · PART NO เก็บไว้ที่ codeLeft (Description (Eng)2) เป็นรหัสต้นทางสำหรับ Matching ตามเดิม
+     · Customer Part ว่าง / จับคู่ไม่ได้ / ได้หลายค่าไม่ตรงกัน → เว้น Product Code ว่าง + แจ้ง ERROR
+       (ห้ามนำ PART NO มาแทนอัตโนมัติ · ห้ามเลือกค่าเอง)
+     · ใช้กับรายการที่มี rohlig = true เท่านั้น → ไฟล์รูปแบบเดิมไม่เปลี่ยนพฤติกรรมใด ๆ ── */
+  function rgApplyCpn(items){
+    const out = { ok: 0, miss: [], amb: [] };
+    (items || []).forEach(x => {
+      if (!x || !x.rohlig) return;
+      if (x.rgPart == null) x.rgPart = x.code;                      /* PART NO ต้นฉบับ (เก็บไว้อ้างอิง) */
+      const rs = (x.pl && x.pl.rows) || [];
+      const vs = []; rs.forEach(r => { const c = codeKey(r.cpn); if (c && vs.indexOf(c) < 0) vs.push(c); });
+      if (!rs.length){ x.rgCpnSt = 'nopl'; x.code = ''; out.miss.push(x); return; }
+      if (!vs.length){ x.rgCpnSt = 'empty'; x.code = ''; out.miss.push(x); return; }
+      if (vs.length > 1){ x.rgCpnSt = 'amb'; x.rgCpnVals = vs; x.code = ''; out.amb.push(x); return; }
+      x.code = vs[0]; x.rgCpn = vs[0]; x.rgCpnSt = 'ok'; out.ok++;
+    });
+    return out;
+  }
+
   /* ── ★ [local130] เทียบยอดรายใบกำกับ: Invoice PDF (ต้นฉบับ) ↔ Packing List — รายงานอย่างเดียว
      ห้ามปรับยอดฝั่งใดฝั่งหนึ่งให้ตรงกัน · ห้ามนำราคาจาก Packing List ไปแทน Invoice PDF ── */
   function plInvDiff(invoices, plFiles){
@@ -9666,7 +9688,7 @@ window.ELEAI_CORE = (function(){
     const n = Object.keys(set).length;
     return { st: n ? 'fixed' : (unsure.length ? 'unsure' : 'confirmed'), set, notes, unsure };
   }
-  return { parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, parseRohligPdf, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
+  return { parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, parseRohligPdf, rgApplyCpn, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
 })();
 </script>
 <script id="eleai-ui">
@@ -10053,13 +10075,14 @@ window.ELEAI_CORE = (function(){
     const plFiles = R.pls.map(x => x.p);
     stg('🔵 กำลังจับคู่ PACKING LIST');
     const mi = C.matchPL(v2.items, plFiles);
+    const cpn = C.rgApplyCpn(v2.items);   /* ★ [local133] เอกสารรูปแบบใหม่: Product Code = Customer Part จากแถว PL ที่จับคู่ได้ (ก่อนค้น MASTER) */
     C.plCodes(v2.items);   /* ★ [local118] ตรวจ Product Code / Codice / Qty ของ PDF กับแถว PL ที่จับคู่ได้ — แจ้งเตือนเท่านั้น ไม่เขียนทับ */
     stg('🔵 กำลังจับคู่ MASTER ELE');
     await masterFetch(v2.items, tok, R.MC, t => { if (R.gen === S.gen){ prog(t); if (R.st && S.run === R.st){ R.st.stage = '🔵 ' + t; R.st.paint(); } } });
     v2.items.forEach(x => { x.master = x.code ? C.pickMaster(x, R.MC.exact.get(x.code) || R.MC.all.get(x.code)) : { st: 'none', th: '', hs: '', msg: 'ไม่มี Product Code' }; });
     stg('🔵 กำลังจับคู่ MASTER HS CODE');
     await hsAttach(v2.items, R, tok);   /* ★ [local113] MASTER HS CODE → Stat / Privilege / Seq */
-    return { files, v: v2, plFiles, mi };
+    return { files, v: v2, plFiles, mi, cpn };
   }
   /* ★ [local113/114] HS Code (จาก MASTER พิกัด ELE · ตัวเดียวกับคอลัมน์ 16) → MASTER HS CODE (อ่านอย่างเดียว · จับคู่ตรงตัว · ไม่เดา · ไม่เปลี่ยน HS Code เดิม)
      ผลต่อรายการ: ok · none (ไม่พบ) · dup (พบหลายรายการที่ Stat/Privilege/Seq ต่างกัน → เว้นว่าง) · badfmt · off (อ่านฐานข้อมูลไม่สำเร็จ — แยกจาก “ไม่พบ”) */
@@ -10130,6 +10153,16 @@ window.ELEAI_CORE = (function(){
         msg: 'ยอดรวมไม่ตรงกัน — INVOICE SUMMARY ' + sm.total.toFixed(2) + ' ≠ ATTACHED LIST ' + da.toFixed(2) + ' (ต่าง ' + C.rnd(sm.total - da, 2).toFixed(2) + ') — รายงานอย่างเดียว ไม่ปรับยอด' });
       if (det.length && sm.qty != null && sm.qty !== dq) out.push({ type: 'B', lvl: 'warn', file: f.file, inv: sm.inv,
         msg: 'จำนวนไม่ตรงกัน — INVOICE SUMMARY ' + sm.qty + ' PCS ≠ ATTACHED LIST ' + dq + ' PCS — รายงานอย่างเดียว ไม่ปรับยอด' }); });
+    /* ★ [local133] เอกสารรูปแบบใหม่: รายการที่หา Customer Part ไม่ได้ หรือได้หลายค่า → Product Code เว้นว่าง + ERROR */
+    if (A.cpn){
+      const sq0 = new Map(C.exportOrder(v.items).map((x, i) => [x, i + 1]));
+      if (A.cpn.ok) out.push({ type: 'B', lvl: 'info', msg: 'Product Code = Customer Part จาก PACKING LIST ที่จับคู่ได้จริง ' + A.cpn.ok + ' รายการ (PART NO เก็บไว้ที่ Description (Eng)2)' });
+      A.cpn.miss.forEach(x => out.push({ type: 'B', lvl: 'hard', file: x.file, inv: x.inv, pg: x.pg, code: x.rgPart, it: x, fld: 'Product Code (Customer Part)', sv: '',
+        msg: 'รายการที่ ' + (sq0.get(x) || '-') + ' · PART NO ' + (x.rgPart || '-') + ': ' + (x.rgCpnSt === 'nopl' ? 'จับคู่กับ PACKING LIST ไม่ได้' : 'แถว PACKING LIST ที่จับคู่ได้ไม่มี Customer Part')
+          + ' — เว้น Product Code ว่าง (ไม่นำ PART NO มาแทน)' }));
+      A.cpn.amb.forEach(x => out.push({ type: 'B', lvl: 'hard', file: x.file, inv: x.inv, pg: x.pg, code: x.rgPart, it: x, fld: 'Product Code (Customer Part)', sv: (x.rgCpnVals || []).join(' / '),
+        msg: 'รายการที่ ' + (sq0.get(x) || '-') + ' · PART NO ' + (x.rgPart || '-') + ': แถว PACKING LIST ที่จับคู่ได้มี Customer Part หลายค่าไม่ตรงกัน (' + (x.rgCpnVals || []).join(' / ') + ') — ไม่เลือกค่าเอง · เว้น Product Code ว่าง' }));
+    }
     const seq = new Map(C.exportOrder(v.items).map((x, i) => [x, i + 1]));   /* ★ [local118] ลำดับรายการตาม EXPORT */
     v.items.forEach(x => { const at = { file: x.file, inv: x.inv, pg: x.pg, code: x.code || x.codeLeft }, no = 'รายการที่ ' + seq.get(x) + ' · ';
       if (x.plChk) out.push(Object.assign({ type: 'B', lvl: 'warn', msg: no + x.plChk.msg }, at));   /* ★ [local118] PDF ≠ PL — แจ้งเตือนเท่านั้น */
