@@ -487,6 +487,12 @@ tbody tr:last-child td{border-bottom:none}
       <div class="item" data-view="permit-master" onclick="switchView('permit-master')">
         <span class="ic">📑</span><span class="lbl">พิกัดใบอนุญาต</span>
       </div>
+      <div class="item" data-view="lpi-master" onclick="switchView('lpi-master')">
+        <span class="ic">🩺</span><span class="lbl">LPI</span>
+      </div>
+      <div class="item" data-view="cos-master" onclick="switchView('cos-master')">
+        <span class="ic">🧴</span><span class="lbl">สำอาง</span>
+      </div>
       <div class="item" data-view="hs-master" onclick="switchView('hs-master')">
         <span class="ic">📑</span><span class="lbl">HS CODE</span>
       </div>
@@ -834,6 +840,8 @@ function switchView(v){
   else if (v==='decathlon') decaRenderView();
   else if (v==='permit-master') pmRenderView();
   else if (v==='hs-master') hsmRenderView();
+  else if (v==='lpi-master') lpiRenderView();
+  else if (v==='cos-master') cosRenderView();
   else if (v==='users') loadUsersPage();
   else if (v==='settings') renderSettings();
 }
@@ -6440,7 +6448,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local090</div>
+<div id="njDeployVer">Deploy github local092</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -14206,6 +14214,690 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     let dc = 0; v.addEventListener('dragenter', e => { e.preventDefault(); dc++; v.classList.add('drag'); }); v.addEventListener('dragover', e => e.preventDefault());
     v.addEventListener('dragleave', () => { if(--dc <= 0){ dc = 0; v.classList.remove('drag'); } });
     v.addEventListener('drop', e => { e.preventDefault(); dc = 0; v.classList.remove('drag'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f && !H.busy) readUpload(f); });
+    paint(); load();
+  };
+})();
+</script>
+<style id="lpi-style">
+/* ===== REPORT ALL — MASTER LPI (local091) · จำกัดเฉพาะ .lpi-* ไม่กระทบโหมดอื่น ===== */
+.lpi-view{position:relative;background:#fff;color:#1f2328;border-radius:16px;border:1px solid #e3e8ef;padding:20px 22px 18px;width:100%;box-sizing:border-box;font-size:14px}
+.lpi-view *,.lpi-ovl *{box-sizing:border-box}
+.lpi-btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lpi-btn{border:0;border-radius:10px;padding:11px 20px;font-weight:800;font-size:14.5px;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.lpi-btn:disabled{opacity:.55;cursor:not-allowed}
+.lpi-btn.blue{background:#0b84c6}.lpi-btn.blue:hover:not(:disabled){background:#0872ab}
+.lpi-btn.green{background:#0f9d6b}.lpi-btn.green:hover:not(:disabled){background:#0c8559}
+.lpi-btn.red{background:#d1242f}.lpi-btn.ghost{background:#fff;color:#1f2328;border:1px solid #d0d7de}
+.lpi-dropz{border:2px dashed #9ec5e8;border-radius:12px;background:#f3f8fd;color:#0b6aa6;text-align:center;padding:16px;margin-bottom:12px;cursor:pointer;font-weight:600}
+.lpi-dropz:hover{background:#e8f2fb}
+.lpi-kpis{display:grid;grid-template-columns:minmax(0,280px);gap:10px;margin-bottom:12px}
+.lpi-kpi{border-radius:10px;padding:12px 8px;background:#2563eb;color:#fff;text-align:center;display:flex;flex-direction:column;gap:4px}
+.lpi-kpi span{font-size:14.5px;font-weight:600}.lpi-kpi b{font-size:24px;font-weight:800}
+.lpi-search{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.lpi-sbox{flex:1;display:flex;align-items:center;gap:8px;border:1px solid #d0d7de;border-radius:10px;padding:0 14px;background:#fff;color:#57606a}
+.lpi-sbox input{flex:1;border:0;outline:0;font-size:15px;padding:11px 0;background:transparent;color:#1f2328;font-family:inherit}
+.lpi-sbox:focus-within{border-color:#0b84c6;box-shadow:0 0 0 3px rgba(11,132,198,.15)}
+.lpi-clear{border:1px solid #d0d7de;background:#fff;color:#1f2328;border-radius:10px;padding:11px 18px;font-size:15px;cursor:pointer;font-family:inherit}
+.lpi-hit{color:#0b6aa6;font-weight:600;white-space:nowrap}
+.lpi-info{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.lpi-msg{font-size:14px;margin:4px 0 10px;min-height:20px;color:#1a7f37}
+.lpi-msg.err{color:#d1242f;font-weight:700}.lpi-msg.info{color:#0b6aa6}
+.lpi-count{color:#57606a}
+.lpi-tw{width:100%;max-height:calc(100vh - 400px);min-height:260px;overflow:auto;border:1px solid #eaeef2;border-radius:8px}
+.lpi-tw.rep{max-height:calc(100vh - 330px);min-height:200px}
+.lpi-tbl{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.lpi-tbl th{position:sticky;top:0;z-index:2;background:#1f4e78;color:#fff;text-align:left;font-weight:700;padding:9px 8px;border-bottom:1px solid #d0d7de;white-space:nowrap}
+.lpi-tbl td{padding:7px 8px;border-bottom:1px solid #eef1f4;white-space:nowrap;vertical-align:top;color:#1f2328;background:#fff;max-width:360px;overflow:hidden;text-overflow:ellipsis}
+.lpi-tbl tbody tr:hover td{background:#f6f8fa}
+.lpi-tbl td.n,.lpi-tbl th.n{width:56px;text-align:right}.lpi-tbl td.n{color:#57606a}
+.lpi-tbl .mono{font-variant-numeric:tabular-nums}.lpi-tbl .act{text-align:center;width:70px}
+.lpi-empty{text-align:center;color:#57606a;padding:28px!important;white-space:normal!important}
+.lpi-pill{border:0;border-radius:7px;padding:4px 12px;font-weight:700;cursor:pointer;font-family:inherit}
+.lpi-pill.del{background:#ffe1e1;color:#c11b1b}
+.lpi-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;color:#57606a;flex-wrap:wrap}
+.lpi-pg{display:flex;gap:6px;align-items:center}
+.lpi-pg button{border:1px solid #d0d7de;background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer}
+.lpi-pg button:disabled{opacity:.4;cursor:default}
+.lpi-drop{display:none;position:absolute;inset:0;background:rgba(11,132,198,.10);border:3px dashed #0b84c6;border-radius:16px;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#0b6aa6;z-index:5}
+.lpi-view.drag .lpi-drop{display:flex}
+.lpi-view.busy{cursor:progress}
+.lpi-ovl{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.lpi-mdl{background:#fff;color:#1f2328;border-radius:14px;width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px}
+.lpi-mdl.wide{width:min(1500px,100%);height:calc(100vh - 32px)}
+.lpi-mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e3e8ef;font-size:16px}
+.lpi-x{border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:#57606a}
+.lpi-mb{padding:14px 18px;overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column}
+.lpi-mdl.wide .lpi-mb{overflow:hidden}
+.lpi-mdl.wide .lpi-tw{flex:1;max-height:none}
+.lpi-mf{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid #e3e8ef}
+.lpi-rsum{display:flex;gap:16px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.lpi-big{background:#2563eb;color:#fff;border-radius:10px;padding:10px 22px;text-align:center;display:flex;flex-direction:column}
+.lpi-big span{font-size:13.5px;font-weight:600}.lpi-big b{font-size:26px;font-weight:800}
+.lpi-rnote{color:#57606a;flex:1;min-width:240px}
+.lpi-warn{background:#fff8e1;border:1px solid #f2c94c;color:#7a4b00;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;max-height:160px;overflow:auto}
+.lpi-warn summary{cursor:pointer;font-weight:700}
+.lpi-dt{width:100%;border-collapse:collapse;font-size:13.5px}
+.lpi-dt th{text-align:left;width:40%;padding:6px 8px;background:#f6f8fa;border:1px solid #e3e8ef}
+.lpi-dt td{padding:6px 8px;border:1px solid #e3e8ef;word-break:break-word}
+.lpi-note{color:#57606a;font-size:13px;margin:10px 0 0}
+</style>
+<script id="lpi-core">
+/* ===== REPORT ALL — MASTER LPI (local091) · CORE (ไม่มี DOM · ใช้ได้ทั้งหน้าเว็บและ Node test) =====
+   อ่านไฟล์ LPI ตรง ๆ (ไม่ใช้ AI / OCR): XLS แบบ HTML UTF-8 (ไฟล์ส่งออกจากเว็บ อย.) · XLSX · XLS
+   11 คอลัมน์ตามต้นฉบับเป็น TEXT ทั้งหมด (ไม่แปลงเลข · ไม่ตัด/เติมเลข 0 · CAT_NO เป็นข้อความได้ เช่น FREE SIZE)
+   วันหมดอายุ: อ่าน พ.ศ. / ค.ศ. · เทียบกับวันที่ปัจจุบันตามเวลาประเทศไทย · หมดอายุ = ตัดทิ้งทั้งแถว · วันหมดอายุ = วันนี้ ยังใช้ได้จนสิ้นวัน
+   วันที่ว่าง / อ่านไม่ได้ = แจ้งเตือน และไม่นำเข้า · Key กันซ้ำ = รหัสใหม่ + เลขเอกสาร (ไม่ใช้ CAT_NO ช่องเดียว) */
+(function(root){
+  'use strict';
+  const HEAD = ['เลขใบสำคัญ', 'เลขเอกสาร', 'อักษรย่อ', 'CAT_NO', 'ชื่อทางการค้า', 'ชื่อผลิตภัณฑ์', 'ผู้ผลิต', 'ประเทศ', 'รายละเอียด', 'รหัสใหม่', 'วันหมดอายุ'];
+  const KEYS = ['cert_no', 'doc_no', 'abbr', 'cat_no', 'trade_name', 'product_name', 'maker', 'country', 'detail', 'new_code', 'exp_text'];
+  const COLS = 'ABCDEFGHIJK', NC = HEAD.length, SHEET = 'MASTER LPI', ICODE = KEYS.indexOf('new_code'), IDOC = KEYS.indexOf('doc_no'), IEXP = KEYS.indexOf('exp_text');
+  const str = v => (v == null ? '' : String(v));
+  const clean = v => str(v).replace(/[\u00a0\u200b\ufeff]/g, ' ').replace(/[ \t\r\n]+/g, ' ').trim();   // ช่องว่างหัว-ท้าย / ขึ้นบรรทัด → ช่องว่างเดียว (ไม่แก้ตัวอักษร)
+  const hk = v => clean(v).toLowerCase().replace(/\s+/g, '');
+  const p2 = n => String(n).padStart(2, '0');
+  // ── วันที่ปัจจุบันตามประเทศไทย (UTC+7 ไม่มี DST) ──
+  function todayBKK(now){ const t = new Date((now == null ? Date.now() : new Date(now).getTime()) + 7 * 3600e3); return `${t.getUTCFullYear()}-${p2(t.getUTCMonth() + 1)}-${p2(t.getUTCDate())}`; }
+  // ── อ่านวันหมดอายุ: D/M/YYYY [เวลา] · D-M-YYYY · D.M.YYYY · YYYY-MM-DD · ปี ≥ 2400 = พ.ศ. (ลบ 543) · ปี 2 หลัก = ไม่รับ (กำกวม) · ต้องเป็นวันที่จริง ──
+  const valid = (y, m, d) => { if(y < 1900 || y > 2200 || m < 1 || m > 12 || d < 1) return false; const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+  function parseExp(v){
+    const s = clean(v); if(!s) return { ok:false, err:'ไม่มีวันหมดอายุ' };
+    let y, m, d, a;
+    if((a = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*[AaPp][Mm])?)?$/.exec(s))){ d = +a[1]; m = +a[2]; y = +a[3]; }
+    else if((a = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+\-]\d{2}:?\d{2})?)?$/.exec(s))){ y = +a[1]; m = +a[2]; d = +a[3]; }
+    else return { ok:false, err:`อ่านวันหมดอายุไม่ได้ ("${s}")` };
+    const be = y >= 2400; if(be) y -= 543;
+    if(!valid(y, m, d)) return { ok:false, err:`วันหมดอายุไม่ถูกต้อง ("${s}")` };
+    return { ok:true, iso:`${y}-${p2(m)}-${p2(d)}`, be };
+  }
+  // Excel serial (เซลล์วันที่จริงใน XLSX) → D/M/YYYY ค.ศ. (ไม่ใช้รูปแบบที่ Excel แสดง เพราะอาจเป็น M/D/YY)
+  function serialText(n){ const ms = Math.round((Number(n) - 25569) * 86400e3); const t = new Date(ms); if(!isFinite(ms) || Number(n) < 1) return ''; return `${t.getUTCDate()}/${t.getUTCMonth() + 1}/${t.getUTCFullYear()}`; }
+  const expired = (iso, today) => iso < today;   // หมดอายุ = ก่อนวันนี้ · วันนี้ยังใช้ได้จนสิ้นวัน
+  // ── ตารางหัวข้อ: อ่านตามชื่อหัวคอลัมน์ (ไม่สนช่องว่าง / ตัวพิมพ์) · ต้องครบ 11 หัวข้อ · ห้ามซ้ำ ──
+  function checkHead(row){
+    const pos = {}, errors = [];
+    (row || []).forEach((v, i) => { const t = hk(v); if(!t) return; const n = HEAD.findIndex(h => hk(h) === t); if(n < 0) return;
+      if(pos[KEYS[n]] != null) errors.push(`หัวข้อ "${HEAD[n]}" ซ้ำ`); else pos[KEYS[n]] = i; });
+    HEAD.forEach((h, n) => { if(pos[KEYS[n]] == null) errors.push(`ไม่พบหัวคอลัมน์ "${h}"`); });
+    return { ok:!errors.length, errors, pos };
+  }
+  // ── XLS แบบ HTML (ตาราง <table>) — แยกเซลล์เอง ไม่ให้โปรแกรมแปลงเลขยาวเป็นตัวเลข ──
+  const ENT = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ' };
+  const unent = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e.toLowerCase()] != null ? ENT[e.toLowerCase()] : m));
+  const isHtml = txt => /<\s*table[\s>]/i.test(txt.slice(0, 200000)) && /<\s*t[dh][\s>]/i.test(txt);
+  function htmlTable(txt){
+    const body = txt.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ''), aoa = [];
+    const trs = body.match(/<tr\b[^>]*>[\s\S]*?(?=<tr\b|<\/table>|$)/gi) || [];
+    for(const tr of trs){ const cells = []; const re = /<t([dh])\b([^>]*)>([\s\S]*?)(?=<t[dh]\b|<\/tr>|$)/gi; let m;
+      while((m = re.exec(tr))){ const span = /colspan\s*=\s*["']?(\d+)/i.exec(m[2]); const v = clean(unent(m[3].replace(/<br\s*\/?>/gi, ' ').replace(/<\/t[dh]>[\s\S]*$/i, '').replace(/<[^>]+>/g, '')));
+        cells.push(v); for(let k = 1; span && k < +span[1]; k++) cells.push(''); }
+      if(cells.length) aoa.push(cells); }
+    return aoa;
+  }
+  // ── XLSX / XLS (BIFF) ผ่าน SheetJS: เซลล์ข้อความใช้ค่าเดิม · เซลล์ตัวเลขใช้ข้อความที่แสดง · คอลัมน์วันหมดอายุที่เป็นวันที่จริง → แปลงจาก Serial ──
+  function sheetAoa(XLSX, buf){
+    const wb = XLSX.read(buf, { type:'array', cellText:true, cellDates:false, raw:false });
+    const sn = wb.SheetNames.includes(SHEET) ? SHEET : wb.SheetNames.find(n => { const w = wb.Sheets[n]; return w && w['!ref']; }) || wb.SheetNames[0], ws = wb.Sheets[sn];
+    if(!ws || !ws['!ref']) return { sheet:sn, aoa:[], cells:[] };
+    const R = XLSX.utils.decode_range(ws['!ref']), aoa = [], cells = [];
+    for(let r = R.s.r; r <= R.e.r; r++){ const a = [], c0 = []; for(let c = R.s.c; c <= R.e.c; c++){ const x = ws[XLSX.utils.encode_cell({ r, c })]; c0.push(x || null);
+        a.push(!x ? '' : (x.t === 's' || x.t === 'str') ? clean(x.v) : x.t === 'b' ? (x.v ? 'TRUE' : 'FALSE') : clean(x.w != null ? x.w : x.v)); } aoa.push(a); cells.push(c0); }
+    return { sheet:sn, aoa, cells };
+  }
+  // ── อ่านไฟล์ → แถวข้อมูล (ยังไม่คัดวันหมดอายุ) ──
+  function readFile(XLSX, buf, name){
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    const head = new TextDecoder('utf-8', { fatal:false }).decode(u8.subarray(0, Math.min(u8.length, 4096))).replace(/^\ufeff/, '');
+    let aoa, cells = null, fmt, sheet = '';
+    if(/^\s*</.test(head)){ const txt = new TextDecoder('utf-8').decode(u8).replace(/^\ufeff/, ''); if(!isHtml(txt)) return { ok:false, errors:['ไฟล์ HTML นี้ไม่มีตารางข้อมูล'], rows:[] }; aoa = htmlTable(txt); fmt = 'XLS (HTML UTF-8)'; }
+    else { if(!XLSX) return { ok:false, errors:['โหลดตัวอ่าน Excel ไม่สำเร็จ'], rows:[] }; const s = sheetAoa(XLSX, u8); aoa = s.aoa; cells = s.cells; sheet = s.sheet; fmt = /\.xls$/i.test(name || '') ? 'XLS' : 'XLSX'; }
+    const hi = aoa.findIndex(a => checkHead(a).ok);   // แถวหัวตาราง (ข้ามบรรทัดชื่อรายงานด้านบนได้)
+    if(hi < 0){ const best = aoa.slice(0, 20).map(checkHead).sort((a, b) => a.errors.length - b.errors.length)[0]; return { ok:false, fmt, errors:(best ? best.errors : ['ไม่พบหัวตาราง']), rows:[] }; }
+    const pos = checkHead(aoa[hi]).pos, rows = [];
+    for(let i = hi + 1; i < aoa.length; i++){ const a = aoa[i]; if(a.every(v => clean(v) === '')) continue;
+      const o = { line:i + 1 }; KEYS.forEach(k => { o[k] = clean(a[pos[k]]); });
+      const ce = cells && cells[i] && cells[i][pos.exp_text]; if(ce && ce.t === 'n') o.exp_text = serialText(ce.v);   // วันที่จริงใน XLSX
+      if(KEYS.some(k => o[k] !== '')) rows.push(o); }
+    return { ok:true, fmt, sheet, rows, errors:[] };
+  }
+  const keyOf = r => clean(r.new_code) + '\u0001' + clean(r.doc_no);
+  // ── คัดกรอง: ใช้ได้ / หมดอายุ (ตัดทิ้ง ไม่แสดง) / วันที่ว่าง-อ่านไม่ได้ (แจ้งเตือน ไม่นำเข้า) / ไม่มี Key / ซ้ำในไฟล์ ──
+  function classify(rows, today){
+    const out = { today, total:rows.length, valid:[], expired:0, invalid:[], nokey:[], dup:[] }, seen = new Map();
+    for(const r of rows){ const e = parseExp(r.exp_text);
+      if(!e.ok){ out.invalid.push({ line:r.line, err:e.err, row:r }); continue; }
+      if(expired(e.iso, today)){ out.expired++; continue; }
+      if(!clean(r.new_code) || !clean(r.doc_no)){ out.nokey.push({ line:r.line, err:!clean(r.new_code) ? 'ไม่มีรหัสใหม่' : 'ไม่มีเลขเอกสาร', row:r }); continue; }
+      const k = keyOf(r); if(seen.has(k)){ out.dup.push({ line:r.line, first:seen.get(k), row:r }); continue; } seen.set(k, r.line);
+      out.valid.push(Object.assign({}, r, { exp_date:e.iso })); }
+    return out;
+  }
+  // ── ค้นหาทุกคอลัมน์ (ไม่สนตัวพิมพ์ / ช่องว่างซ้ำ) · หลายคำ = ต้องพบทุกคำ ──
+  const norm = s => clean(s).toLowerCase();
+  function search(rows, q){ const w = norm(q).split(' ').filter(Boolean); if(!w.length) return rows.slice(); return rows.filter(r => { const t = KEYS.map(k => norm(r[k])).join(' \u0001 '); return w.every(x => t.includes(x)); }); }
+  // ── EXPORT: 11 คอลัมน์ตามต้นฉบับ · ทุกเซลล์ TEXT · หัวตารางสี + ตัวหนา · เส้นตารางทุกช่อง · ความกว้าง · Filter · Freeze หัวตาราง ──
+  const W = [12, 18, 9, 16, 30, 30, 34, 22, 32, 30, 18];
+  function buildExport(XLSX, rows, ff){
+    const ws = {}, n = rows.length, bd = { style:'thin', color:{ rgb:'8C959F' } }, border = { top:bd, bottom:bd, left:bd, right:bd };
+    HEAD.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r:0, c })] = { t:'s', v:h, z:'@', s:{ font:{ bold:true, color:{ rgb:'FFFFFF' }, name:'Tahoma', sz:10 }, fill:{ patternType:'solid', fgColor:{ rgb:'1F4E78' } }, border, alignment:{ horizontal:'center', vertical:'center', wrapText:true } } }; });
+    for(let i = 0; i < n; i++){ const r = rows[i]; for(let c = 0; c < NC; c++) ws[XLSX.utils.encode_cell({ r:i + 1, c })] = { t:'s', v:str(r[KEYS[c]]), z:'@', s:{ font:{ name:'Tahoma', sz:10 }, border, alignment:{ vertical:'top' } } }; }
+    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(n, 1), c:NC - 1 } }); if(!n) ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:0, c:NC - 1 } });
+    ws['!cols'] = W.map(w => ({ wch:w })); ws['!rows'] = [{ hpt:24 }];
+    ws['!autofilter'] = { ref:XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(n, 1), c:NC - 1 } }) };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, SHEET);
+    const bytes = new Uint8Array(XLSX.write(wb, { bookType:'xlsx', type:'array', compression:true }));
+    return ff ? freezeTop(ff, bytes) : bytes;
+  }
+  function freezeTop(ff, bytes){ const z = ff.unzipSync(bytes), p = 'xl/worksheets/sheet1.xml'; if(!z[p]) return bytes;
+    let x = new TextDecoder().decode(z[p]); const pane = '<sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView>';
+    if(/<sheetViews>[\s\S]*?<\/sheetViews>/.test(x)) x = x.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/, '<sheetViews>' + pane + '</sheetViews>'); else x = x.replace(/(<worksheet\b[^>]*>(?:\s*<sheetPr[\s\S]*?(?:\/>|<\/sheetPr>))?(?:\s*<dimension[^>]*\/>)?)/, '$1<sheetViews>' + pane + '</sheetViews>');
+    z[p] = new TextEncoder().encode(x); return ff.zipSync(z, { level:6 }); }
+  function bkk(d){ const t = new Date(new Date(d).getTime() + 7 * 3600e3); return { y:t.getUTCFullYear(), m:p2(t.getUTCMonth() + 1), d:p2(t.getUTCDate()), H:p2(t.getUTCHours()), M:p2(t.getUTCMinutes()) }; }
+  const fileName = (d = new Date()) => { const b = bkk(d); return `MASTER_LPI_${b.y}${b.m}${b.d}_${b.H}${b.M}.xlsx`; };
+  const fmtTh = iso => { const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(iso)); return a ? `${+a[3]}/${+a[2]}/${+a[1] + 543}` : str(iso); };
+  const api = { VER:'local091', HEAD, KEYS, COLS, NC, SHEET, ICODE, IDOC, IEXP, clean, todayBKK, parseExp, serialText, expired, checkHead, htmlTable, isHtml, readFile, keyOf, classify, search, buildExport, freezeTop, fileName, fmtTh };
+  if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.LPI_CORE = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="lpi-ui">
+/* ===== REPORT ALL — MASTER LPI (local091) · UI =====
+   ข้อมูลถาวรใน Supabase (ตาราง rpa_lpi_master แยกเฉพาะ MASTER LPI) ผ่าน RPC rpa_lpi_* ที่ตรวจสิทธิ์ + วันหมดอายุที่ Backend
+   ใช้ Token เดียวกับ MASTER พิกัดใบอนุญาต (ออกตอน Login REPORT ALL เดิม) · ไม่เชื่อมกับ Mapping / โหมดอื่น
+   วางไฟล์ / เลือกไฟล์ → หน้าต่างรายงานเปิดอัตโนมัติ (เฉพาะรายการที่ยังไม่หมดอายุ) → EXPORT ได้ก่อนนำเข้า → นำเข้า (ยืนยันก่อนบันทึก) */
+(function(){
+  'use strict';
+  const C = window.LPI_CORE, TK = 'njl_pm_tok', CH = 1000, SIZES = [50, 100, 200, 500], SHOW = 2000;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const nf = n => Number(n || 0).toLocaleString('en-US');
+  const L = window.lpiState = { q:'', page:1, size:100, total:0, rows:[], stats:null, busy:false, admin:false, msg:'', msgT:'ok', loaded:false, rep:null };
+  const tok = () => { try{ const t = JSON.parse(localStorage.getItem(TK) || 'null'); return t && t.exp > Date.now() ? t : null; } catch(e){ return null; } };
+  const ERR = { forbidden:'ลบได้เฉพาะ SUPER_ADMIN เท่านั้น', not_found:'ไม่พบรายการนี้ (อาจถูกลบไปแล้ว)', rows:'จำนวนแถวต่อครั้งเกินกำหนด' };
+  async function rpc(fn, args){ const t = tok(); if(!t) throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่');
+    const { data, error } = await initSupabase().rpc(fn, { p_token:t.token, ...args }); if(error) throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้: ' + error.message);
+    if(data && data.ok === false){ if(data.error === 'auth'){ try{ window.pmLogout(); }catch(e){} throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'); }
+      const e = new Error(ERR[data.error] || ('ทำรายการไม่สำเร็จ (' + data.error + ')')); e.code = data.error; throw e; }
+    return data; }
+  const say = (m, t) => { L.msg = m; L.msgT = t || 'ok'; const el = $('lpiMsg'); if(el){ el.className = 'lpi-msg ' + L.msgT; el.textContent = m; } };
+  const cells = r => C.KEYS.map((k, i) => `<td class="${i === C.IEXP ? 'mono nw' : i === C.ICODE || i === C.IDOC || i === 0 || i === 3 ? 'mono' : ''}">${esc(r[k])}</td>`).join('');
+  const thead = extra => `<thead><tr><th class="n">ลำดับ</th>${C.HEAD.map(h => `<th>${esc(h)}</th>`).join('')}${extra || ''}</tr></thead>`;
+  // ── ข้อมูลในระบบ (ยังไม่หมดอายุเท่านั้น — กรองที่ Backend ทุกครั้งที่เปิด) ──
+  async function load(){
+    L.busy = true; paint();
+    try{ const [s, l] = await Promise.all([rpc('rpa_lpi_stats', {}), rpc('rpa_lpi_list', { p_q:L.q, p_offset:(L.page - 1) * L.size, p_limit:L.size })]);
+      L.stats = s; L.admin = !!s.admin; L.total = l.total; L.rows = l.rows; L.loaded = true;
+      say(`✓ MASTER LPI ที่ยังไม่หมดอายุ ${nf(s.active)} รายการ (ณ วันที่ ${C.fmtTh(s.today)})`, 'ok'); }
+    catch(e){ L.rows = []; L.total = 0; say(e.message, 'err'); }
+    L.busy = false; paint();
+  }
+  function paint(){
+    const v = $('lpiView'); if(!v) return; const s = L.stats;
+    $('lpiKpi').innerHTML = `<div class="lpi-kpi"><span>รายการที่ยังไม่หมดอายุ</span><b>${s ? nf(s.active) : '–'}</b></div>`;
+    const pages = Math.max(1, Math.ceil(L.total / L.size)), a = L.total ? (L.page - 1) * L.size + 1 : 0, b = Math.min(L.total, L.page * L.size);
+    $('lpiCount').innerHTML = `ยังไม่หมดอายุ <b>${s ? nf(s.active) : '–'}</b> รายการ${L.q ? ` · ตามคำค้น <b>${nf(L.total)}</b> รายการ` : ''}`;
+    $('lpiBody').innerHTML = L.rows.length ? L.rows.map((r, i) => `<tr data-id="${r.id}"><td class="n">${nf(a + i)}</td>${cells(r)}${L.admin ? '<td class="act"><button type="button" class="lpi-pill del" data-act="del">ลบ</button></td>' : ''}</tr>`).join('')
+      : `<tr><td colspan="${C.NC + 1 + (L.admin ? 1 : 0)}" class="lpi-empty">${L.busy ? 'กำลังโหลดข้อมูล...' : L.loaded ? (L.q ? 'ไม่พบข้อมูลตามคำค้น' : 'ยังไม่มีข้อมูล — ลากไฟล์ LPI มาวาง หรือกด เลือกไฟล์ LPI') : '-'}</td></tr>`;
+    const th = $('lpiHeadAct'); if(th) th.style.display = L.admin ? '' : 'none';
+    $('lpiPager').innerHTML = `<span>แสดง ${nf(a)}–${nf(b)} จาก ${nf(L.total)} รายการ · <label>ต่อหน้า <select id="lpiSize">${SIZES.map(n => `<option ${n === L.size ? 'selected' : ''}>${n}</option>`).join('')}</select></label></span>
+      <span class="lpi-pg"><button type="button" data-pg="1" ${L.page <= 1 ? 'disabled' : ''}>«</button><button type="button" data-pg="${L.page - 1}" ${L.page <= 1 ? 'disabled' : ''}>‹</button>
+      <span>หน้า ${nf(L.page)} / ${nf(pages)}</span><button type="button" data-pg="${L.page + 1}" ${L.page >= pages ? 'disabled' : ''}>›</button><button type="button" data-pg="${pages}" ${L.page >= pages ? 'disabled' : ''}>»</button></span>`;
+    v.classList.toggle('busy', L.busy); ['lpiPick', 'lpiExport'].forEach(id => { const x = $(id); if(x) x.disabled = L.busy; });
+  }
+  // ── หน้าต่าง (Modal) ──
+  function modal(title, body, btns, cls){ close(); const o = document.createElement('div'); o.className = 'lpi-ovl'; o.id = 'lpiOvl';
+    o.innerHTML = `<div class="lpi-mdl ${cls || ''}" role="dialog" aria-modal="true"><div class="lpi-mh"><b>${title}</b><button type="button" class="lpi-x" data-x aria-label="ปิด">×</button></div><div class="lpi-mb">${body}</div><div class="lpi-mf">${btns}</div></div>`;
+    document.body.appendChild(o); o.addEventListener('click', e => { if(e.target.closest('[data-x]')) close(); }); return o; }
+  function close(){ const o = $('lpiOvl'); if(o) o.remove(); }
+  function ask(title, html, okTxt, cls){ return new Promise(res => { const o = modal(title, html, `<button type="button" class="lpi-btn ghost" data-no>ยกเลิก</button><button type="button" class="lpi-btn ${cls || 'blue'}" data-ok>${okTxt}</button>`, 'small');
+    o.querySelector('[data-ok]').onclick = () => { close(); res(true); }; o.querySelector('[data-no]').onclick = () => { close(); res(false); }; o.querySelector('[data-x]').onclick = () => { close(); res(false); }; }); }
+  // ── ดาวน์โหลด Excel ──
+  function save(bytes, name){ const url = URL.createObjectURL(new Blob([bytes], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+  // ── อ่านไฟล์ → หน้าต่างรายงาน (อัตโนมัติ) ──
+  async function readUpload(f){
+    if(!/\.(xls|xlsx)$/i.test(f.name)){ say('รองรับเฉพาะไฟล์ XLS / XLSX', 'err'); return; }
+    say(`กำลังอ่านไฟล์ ${f.name} ...`, 'info');
+    try{ const r = C.readFile(window.XLSX, new Uint8Array(await f.arrayBuffer()), f.name);
+      if(!r.ok){ say('อ่านไฟล์ไม่ได้: ' + r.errors.join(' · '), 'err'); return; }
+      const today = C.todayBKK(), k = C.classify(r.rows, today);
+      L.rep = { file:f.name, fmt:r.fmt, k, q:'', view:k.valid };
+      say(`อ่านไฟล์ ${f.name} แล้ว · ยังไม่หมดอายุ ${nf(k.valid.length)} รายการ`, 'ok'); openReport(); }
+    catch(e){ say('อ่านไฟล์ไม่ได้: ' + ((e && e.message) || e), 'err'); }
+  }
+  function warnHtml(k){
+    const w = k.invalid.map(x => `แถว ${x.line}: ${esc(x.err)}`).concat(k.nokey.map(x => `แถว ${x.line}: ${esc(x.err)}`), k.dup.map(x => `แถว ${x.line}: ซ้ำกับแถว ${x.first} (รหัสใหม่ + เลขเอกสารเดียวกัน)`));
+    if(!w.length) return '';
+    const head = [k.invalid.length ? `วันที่ว่าง / อ่านไม่ได้ ${nf(k.invalid.length)} รายการ (ไม่นำเข้า)` : '', k.nokey.length ? `ไม่มีรหัสใหม่ / เลขเอกสาร ${nf(k.nokey.length)} รายการ (ไม่นำเข้า)` : '', k.dup.length ? `ซ้ำในไฟล์ ${nf(k.dup.length)} รายการ (ใช้แถวแรก)` : ''].filter(Boolean).join(' · ');
+    return `<details class="lpi-warn" open><summary>⚠ ${head}</summary><div>${w.slice(0, 100).join('<br>')}${w.length > 100 ? `<br>… และอีก ${nf(w.length - 100)} รายการ` : ''}</div></details>`;
+  }
+  function openReport(){
+    const R = L.rep; if(!R) return; const k = R.k;
+    const o = modal(`📄 รายงาน MASTER LPI — ${esc(R.file)}`, `
+      <div class="lpi-rsum"><div class="lpi-big"><span>รายการที่ยังไม่หมดอายุ</span><b id="lpiRCnt">${nf(k.valid.length)}</b></div>
+        <div class="lpi-rnote">ณ วันที่ ${C.fmtTh(k.today)} (เวลาประเทศไทย) · ไฟล์ ${esc(R.fmt)} · อ่านทั้งหมด ${nf(k.total)} แถว · ตัดรายการหมดอายุออกแล้ว · วันหมดอายุวันนี้ยังใช้ได้จนสิ้นวัน</div></div>
+      ${warnHtml(k)}
+      <div class="lpi-search"><div class="lpi-sbox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lpiRQ" type="search" placeholder="ค้นหาได้ทุกคอลัมน์" autocomplete="off"></div><span id="lpiRHit" class="lpi-hit"></span></div>
+      <div class="lpi-tw rep"><table class="lpi-tbl">${thead()}<tbody id="lpiRBody"></tbody></table></div>`,
+      `<button type="button" class="lpi-btn green" id="lpiRExp">📥 EXPORT EXCEL</button><button type="button" class="lpi-btn blue" id="lpiRImp">⬆️ นำเข้า</button><button type="button" class="lpi-btn ghost" data-x>ปิด</button>`, 'wide');
+    const draw = () => { const v = R.view, n = Math.min(v.length, SHOW);
+      $('lpiRBody').innerHTML = v.length ? v.slice(0, n).map((r, i) => `<tr><td class="n">${nf(i + 1)}</td>${cells(r)}</tr>`).join('') + (v.length > n ? `<tr><td colspan="${C.NC + 1}" class="lpi-empty">แสดง ${nf(n)} รายการแรก — ใช้ช่องค้นหาเพื่อกรอง (EXPORT ได้ครบทุกรายการตามผลค้นหา)</td></tr>` : '')
+        : `<tr><td colspan="${C.NC + 1}" class="lpi-empty">${k.valid.length ? 'ไม่พบข้อมูลตามคำค้น' : 'ไม่มีรายการที่ยังไม่หมดอายุ'}</td></tr>`;
+      $('lpiRHit').textContent = R.q ? `พบ ${nf(v.length)} จาก ${nf(k.valid.length)} รายการ` : ''; $('lpiRImp').disabled = !k.valid.length; $('lpiRExp').disabled = !v.length; };
+    let tq = 0; $('lpiRQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { R.q = e.target.value; R.view = C.search(k.valid, R.q); draw(); }, 200); };
+    $('lpiRExp').onclick = () => { try{ save(C.buildExport(window.XLSX, R.view, window.fflate), C.fileName()); say(`✓ EXPORT ${nf(R.view.length)} รายการ (ยังไม่หมดอายุ${R.q ? ' · ตามผลค้นหา' : ''})`, 'ok'); } catch(e){ say('EXPORT ไม่สำเร็จ: ' + e.message, 'err'); } };
+    $('lpiRImp').onclick = () => importRows(R);
+    draw(); return o;
+  }
+  // ── นำเข้า: ยืนยัน → ตรวจที่ Server → สรุป → ยืนยันบันทึก → เพิ่มเฉพาะรายการใหม่ (Server ตรวจวันหมดอายุซ้ำ · ซ้ำ Key = ข้าม) ──
+  async function importRows(R){
+    const today = C.todayBKK(), k = C.classify(R.k.valid, today), rows = k.valid.map((r, i) => { const o = { idx:r.line }; C.KEYS.forEach(x => { o[x] = r[x]; }); return o; });   // คัดวันหมดอายุซ้ำก่อนส่ง (กรณีเปิดหน้าต่างข้ามวัน)
+    if(!rows.length){ say('ไม่มีรายการที่ยังไม่หมดอายุสำหรับนำเข้า', 'err'); return; }
+    close(); L.busy = true; paint(); say(`กำลังตรวจสอบ ${nf(rows.length)} รายการกับฐานข้อมูล...`, 'info');
+    const agg = { insert:0, skip:0, expired:0, dup:0, invalid:0, diff:0, oldExp:0 };
+    try{ for(let i = 0; i < rows.length; i += CH){ const p = await rpc('rpa_lpi_preview', { p_rows:rows.slice(i, i + CH) });
+        agg.insert += p.insert; agg.skip += p.skip; agg.expired += p.expired; agg.dup += p.dup_in_file; agg.invalid += p.invalid.length; agg.diff += p.skip_diff.filter(x => !x.old_expired).length; agg.oldExp += p.skip_diff.filter(x => x.old_expired).length; } }
+    catch(e){ L.busy = false; paint(); say(e.message, 'err'); openReport(); return; }
+    L.busy = false; paint();
+    const html = `<table class="lpi-dt"><tr><th>เพิ่มใหม่</th><td><b>${nf(agg.insert)}</b> รายการ</td></tr><tr><th>มีอยู่แล้ว (ข้าม)</th><td>${nf(agg.skip)} รายการ</td></tr>
+      ${agg.diff ? `<tr><th>มีอยู่แล้วแต่ข้อมูลต่าง</th><td>${nf(agg.diff)} รายการ — ข้าม ไม่เขียนทับข้อมูลเดิม</td></tr>` : ''}${agg.oldExp ? `<tr><th>ตรงกับรายการเดิมที่หมดอายุ</th><td>${nf(agg.oldExp)} รายการ — ข้าม (ไม่แก้ข้อมูลเดิม)</td></tr>` : ''}
+      ${agg.expired ? `<tr><th>หมดอายุ (Server)</th><td>${nf(agg.expired)} รายการ — ไม่นำเข้า</td></tr>` : ''}${agg.invalid ? `<tr><th>ไม่ถูกต้อง</th><td>${nf(agg.invalid)} รายการ — ไม่นำเข้า</td></tr>` : ''}</table>
+      <p class="lpi-note">กดยืนยันเพื่อบันทึกลงฐานข้อมูล MASTER LPI (Supabase) · เพิ่มเฉพาะรายการใหม่ที่ยังไม่หมดอายุ · ไม่ลบ / ไม่แก้รายการเดิม</p>`;
+    if(!(await ask('ยืนยันนำเข้า MASTER LPI', html, `ยืนยันบันทึก ${nf(agg.insert)} รายการ`))){ say('ยกเลิกการนำเข้า', 'info'); openReport(); return; }
+    L.busy = true; paint(); say('กำลังบันทึก...', 'info'); const tot = { inserted:0, skipped:0, expired:0, invalid:0 };
+    try{ for(let i = 0; i < rows.length; i += CH){ const a = await rpc('rpa_lpi_apply', { p_rows:rows.slice(i, i + CH), p_file:R.file }); Object.keys(tot).forEach(x => { tot[x] += a[x] || 0; }); }
+      L.rep = null; L.page = 1; await load();
+      say(`✓ นำเข้าแล้ว: เพิ่มใหม่ ${nf(tot.inserted)} · มีอยู่แล้ว (ข้าม) ${nf(tot.skipped)}${tot.expired ? ' · หมดอายุ ' + nf(tot.expired) : ''}${tot.invalid ? ' · ไม่ถูกต้อง ' + nf(tot.invalid) : ''} · ในระบบยังไม่หมดอายุ ${nf(L.stats && L.stats.active)} รายการ`, 'ok'); }
+    catch(e){ L.busy = false; paint(); say('บันทึกไม่สำเร็จ: ' + e.message, 'err'); }
+  }
+  // ── EXPORT ข้อมูลในระบบ (ยังไม่หมดอายุ · ตามคำค้นทุกหน้า) ──
+  async function doExport(){
+    L.busy = true; paint(); say('กำลังเตรียม EXPORT...', 'info');
+    try{ const all = []; for(let off = 0; ; off += 5000){ const l = await rpc('rpa_lpi_list', { p_q:L.q, p_offset:off, p_limit:5000 }); all.push(...l.rows); if(l.rows.length < 5000 || all.length >= l.total) break; }
+      save(C.buildExport(window.XLSX, all, window.fflate), C.fileName()); say(`✓ EXPORT ${nf(all.length)} รายการ (ยังไม่หมดอายุ${L.q ? ' · ตามคำค้น' : ''})`, 'ok'); }
+    catch(e){ say('EXPORT ไม่สำเร็จ: ' + e.message, 'err'); }
+    L.busy = false; paint();
+  }
+  async function del(id){
+    const r = L.rows.find(x => String(x.id) === String(id)); if(!r) return;
+    if(!(await ask('ลบรายการ MASTER LPI', `<p>ลบรายการนี้ออกจากฐานข้อมูลถาวร (เฉพาะ SUPER_ADMIN)</p><table class="lpi-dt">${C.HEAD.map((h, i) => `<tr><th>${esc(h)}</th><td>${esc(r[C.KEYS[i]])}</td></tr>`).join('')}</table>`, 'ยืนยันลบ', 'red'))) return;
+    L.busy = true; paint(); try{ await rpc('rpa_lpi_delete', { p_id:r.id }); await load(); say('✓ ลบรายการแล้ว', 'ok'); } catch(e){ L.busy = false; paint(); say(e.message, 'err'); }
+  }
+  let tq = 0;
+  const reload = () => { L.page = 1; load(); };
+  window.lpiRenderView = function(){
+    $('pageTitle').textContent = 'MASTER — LPI'; $('pageSub').textContent = 'เลขใบสำคัญ · เลขเอกสาร · CAT_NO · รหัสใหม่ · วันหมดอายุ (แสดงเฉพาะรายการที่ยังไม่หมดอายุ)'; $('pageActions').innerHTML = '';
+    $('content').innerHTML = `<div class="lpi-view" id="lpiView">
+      <div class="lpi-btns"><button type="button" class="lpi-btn blue" id="lpiPick">⬆️ เลือกไฟล์ LPI (XLS / XLSX)</button><button type="button" class="lpi-btn green" id="lpiExport">📥 EXPORT EXCEL</button>
+        <input type="file" id="lpiFile" accept=".xls,.xlsx" hidden></div>
+      <div class="lpi-dropz" id="lpiDropZ">ลากไฟล์ LPI (XLS / XLSX รวม XLS แบบ HTML) มาวางที่นี่ — หน้าต่างรายงานจะเปิดอัตโนมัติ</div>
+      <div class="lpi-kpis" id="lpiKpi"></div>
+      <div class="lpi-search"><div class="lpi-sbox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lpiQ" type="search" placeholder="ค้นหาได้ทุกคอลัมน์" value="${esc(L.q)}" autocomplete="off"></div><button type="button" class="lpi-clear" id="lpiClear">Clear</button></div>
+      <div class="lpi-info"><div class="lpi-msg ${L.msgT || 'ok'}" id="lpiMsg">${esc(L.msg)}</div><div class="lpi-count" id="lpiCount"></div></div>
+      <div class="lpi-tw"><table class="lpi-tbl">${thead('<th class="act" id="lpiHeadAct">จัดการ</th>')}<tbody id="lpiBody"></tbody></table></div>
+      <div class="lpi-pager" id="lpiPager"></div>
+      <div class="lpi-drop">วางไฟล์ LPI (XLS / XLSX) เพื่ออ่านและเปิดหน้าต่างรายงาน</div></div>`;
+    const v = $('lpiView');
+    $('lpiPick').onclick = () => $('lpiFile').click(); $('lpiExport').onclick = doExport; $('lpiDropZ').onclick = () => $('lpiFile').click();
+    $('lpiFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) readUpload(f); };
+    $('lpiQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { L.q = e.target.value.trim(); reload(); }, 350); };
+    $('lpiQ').onkeydown = e => { if(e.key === 'Enter'){ clearTimeout(tq); L.q = e.target.value.trim(); reload(); } };
+    $('lpiClear').onclick = () => { clearTimeout(tq); $('lpiQ').value = ''; L.q = ''; reload(); };
+    $('lpiPager').onclick = e => { const b = e.target.closest('[data-pg]'); if(!b || b.disabled) return; L.page = +b.dataset.pg; load(); };
+    $('lpiPager').onchange = e => { if(e.target.id === 'lpiSize'){ L.size = +e.target.value; reload(); } };
+    $('lpiBody').onclick = e => { const b = e.target.closest('[data-act="del"]'); if(b && L.admin && !L.busy) del(b.closest('tr').dataset.id); };
+    let dc = 0;
+    v.addEventListener('dragenter', e => { if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ e.preventDefault(); dc++; v.classList.add('drag'); } });
+    v.addEventListener('dragover', e => { if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    v.addEventListener('dragleave', () => { dc = Math.max(0, dc - 1); if(!dc) v.classList.remove('drag'); });
+    v.addEventListener('drop', e => { e.preventDefault(); dc = 0; v.classList.remove('drag'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f && !L.busy) readUpload(f); });
+    paint(); load();
+  };
+})();
+</script>
+<style id="cos-style">
+/* ===== REPORT ALL — MASTER สำอาง (local092) · หน้าตาเดียวกับ MASTER LPI 100% · จำกัดเฉพาะ .cos-* ไม่กระทบโหมดอื่น ===== */
+.cos-view{position:relative;background:#fff;color:#1f2328;border-radius:16px;border:1px solid #e3e8ef;padding:20px 22px 18px;width:100%;box-sizing:border-box;font-size:14px}
+.cos-view *,.cos-ovl *{box-sizing:border-box}
+.cos-btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cos-btn{border:0;border-radius:10px;padding:11px 20px;font-weight:800;font-size:14.5px;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.cos-btn:disabled{opacity:.55;cursor:not-allowed}
+.cos-btn.blue{background:#0b84c6}.cos-btn.blue:hover:not(:disabled){background:#0872ab}
+.cos-btn.green{background:#0f9d6b}.cos-btn.green:hover:not(:disabled){background:#0c8559}
+.cos-btn.red{background:#d1242f}.cos-btn.ghost{background:#fff;color:#1f2328;border:1px solid #d0d7de}
+.cos-dropz{border:2px dashed #9ec5e8;border-radius:12px;background:#f3f8fd;color:#0b6aa6;text-align:center;padding:16px;margin-bottom:12px;cursor:pointer;font-weight:600}
+.cos-dropz:hover{background:#e8f2fb}
+.cos-kpis{display:grid;grid-template-columns:minmax(0,280px);gap:10px;margin-bottom:12px}
+.cos-kpi{border-radius:10px;padding:12px 8px;background:#2563eb;color:#fff;text-align:center;display:flex;flex-direction:column;gap:4px}
+.cos-kpi span{font-size:14.5px;font-weight:600}.cos-kpi b{font-size:24px;font-weight:800}
+.cos-search{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.cos-sbox{flex:1;display:flex;align-items:center;gap:8px;border:1px solid #d0d7de;border-radius:10px;padding:0 14px;background:#fff;color:#57606a}
+.cos-sbox input{flex:1;border:0;outline:0;font-size:15px;padding:11px 0;background:transparent;color:#1f2328;font-family:inherit}
+.cos-sbox:focus-within{border-color:#0b84c6;box-shadow:0 0 0 3px rgba(11,132,198,.15)}
+.cos-clear{border:1px solid #d0d7de;background:#fff;color:#1f2328;border-radius:10px;padding:11px 18px;font-size:15px;cursor:pointer;font-family:inherit}
+.cos-hit{color:#0b6aa6;font-weight:600;white-space:nowrap}
+.cos-info{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.cos-msg{font-size:14px;margin:4px 0 10px;min-height:20px;color:#1a7f37}
+.cos-msg.err{color:#d1242f;font-weight:700}.cos-msg.info{color:#0b6aa6}
+.cos-count{color:#57606a}
+.cos-tw{width:100%;max-height:calc(100vh - 400px);min-height:260px;overflow:auto;border:1px solid #eaeef2;border-radius:8px}
+.cos-tw.rep{max-height:calc(100vh - 330px);min-height:200px}
+.cos-tbl{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.cos-tbl th{position:sticky;top:0;z-index:2;background:#1f4e78;color:#fff;text-align:left;font-weight:700;padding:9px 8px;border-bottom:1px solid #d0d7de;white-space:nowrap}
+.cos-tbl td{padding:7px 8px;border-bottom:1px solid #eef1f4;white-space:nowrap;vertical-align:top;color:#1f2328;background:#fff;max-width:360px;overflow:hidden;text-overflow:ellipsis}
+.cos-tbl tbody tr:hover td{background:#f6f8fa}
+.cos-tbl td.n,.cos-tbl th.n{width:56px;text-align:right}.cos-tbl td.n{color:#57606a}
+.cos-tbl .mono{font-variant-numeric:tabular-nums}.cos-tbl .act{text-align:center;width:70px}
+.cos-empty{text-align:center;color:#57606a;padding:28px!important;white-space:normal!important}
+.cos-pill{border:0;border-radius:7px;padding:4px 12px;font-weight:700;cursor:pointer;font-family:inherit}
+.cos-pill.del{background:#ffe1e1;color:#c11b1b}
+.cos-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;color:#57606a;flex-wrap:wrap}
+.cos-pg{display:flex;gap:6px;align-items:center}
+.cos-pg button{border:1px solid #d0d7de;background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer}
+.cos-pg button:disabled{opacity:.4;cursor:default}
+.cos-drop{display:none;position:absolute;inset:0;background:rgba(11,132,198,.10);border:3px dashed #0b84c6;border-radius:16px;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#0b6aa6;z-index:5}
+.cos-view.drag .cos-drop{display:flex}
+.cos-view.busy{cursor:progress}
+.cos-ovl{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.cos-mdl{background:#fff;color:#1f2328;border-radius:14px;width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px}
+.cos-mdl.wide{width:min(1500px,100%);height:calc(100vh - 32px)}
+.cos-mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e3e8ef;font-size:16px}
+.cos-x{border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:#57606a}
+.cos-mb{padding:14px 18px;overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column}
+.cos-mdl.wide .cos-mb{overflow:hidden}
+.cos-mdl.wide .cos-tw{flex:1;max-height:none}
+.cos-mf{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid #e3e8ef}
+.cos-rsum{display:flex;gap:16px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.cos-big{background:#2563eb;color:#fff;border-radius:10px;padding:10px 22px;text-align:center;display:flex;flex-direction:column}
+.cos-big span{font-size:13.5px;font-weight:600}.cos-big b{font-size:26px;font-weight:800}
+.cos-rnote{color:#57606a;flex:1;min-width:240px}
+.cos-warn{background:#fff8e1;border:1px solid #f2c94c;color:#7a4b00;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;max-height:160px;overflow:auto}
+.cos-warn summary{cursor:pointer;font-weight:700}
+.cos-dt{width:100%;border-collapse:collapse;font-size:13.5px}
+.cos-dt th{text-align:left;width:40%;padding:6px 8px;background:#f6f8fa;border:1px solid #e3e8ef}
+.cos-dt td{padding:6px 8px;border:1px solid #e3e8ef;word-break:break-word}
+.cos-note{color:#57606a;font-size:13px;margin:10px 0 0}
+.cos-ow{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-weight:700;color:#7a4b00;cursor:pointer}
+.cos-ow input{margin-top:3px}
+.cos-mdl.small .cos-warn{max-height:none}
+.cos-dt td{color:#1f2328}
+</style>
+<script id="cos-core">
+/* ===== REPORT ALL — MASTER สำอาง (local092) · CORE (ไม่มี DOM · ใช้ได้ทั้งหน้าเว็บและ Node test) =====
+   รูปแบบการทำงานเดียวกับ MASTER LPI 100% (แยกไฟล์ · ไม่แตะ LPI) — เปลี่ยนเฉพาะโครงสร้างข้อมูลให้ตรงกับไฟล์เครื่องสำอาง
+   อ่านไฟล์ตรง ๆ (ไม่ใช้ AI / OCR): XLS แบบ HTML UTF-8 (ไฟล์ส่งออกจากเว็บ อย.) · XLSX · XLS
+   11 คอลัมน์ตามต้นฉบับเป็น TEXT ทั้งหมด (เลขใบสำคัญ / เลขรับ / รหัสใหม่ เป็นข้อความ · ไม่ตัด/เติมเลข 0) · ลำดับที่ (A) เก็บตามต้นฉบับ ไม่ใช้เป็น Key
+   วันหมดอายุ: อ่าน พ.ศ. / ค.ศ. · เทียบกับวันที่ปัจจุบันตามเวลาประเทศไทย · หมดอายุ = ตัดทิ้งทั้งแถว · วันหมดอายุ = วันนี้ ยังใช้ได้จนสิ้นวัน
+   วันที่ว่าง / อ่านไม่ได้ = แจ้งเตือน และไม่นำเข้า · Key กันซ้ำ = รหัสใหม่ + เลขใบสำคัญ + เลขรับ (ไม่ใช้ลำดับที่) */
+(function(root){
+  'use strict';
+  const HEAD = ['ลำดับที่', 'เลขใบสำคัญ', 'เลขรับ', 'ชื่อการค้า', 'ชื่อเครื่องสำอาง', 'แนบท้าย', 'ผู้ผลิต', 'ประเทศ', 'รหัสใหม่', 'ประเภท', 'วันหมดอายุ'];
+  const KEYS = ['seq_no', 'cert_no', 'recv_no', 'trade_name', 'cos_name', 'annex', 'maker', 'country', 'new_code', 'cos_type', 'exp_text'];
+  const COLS = 'ABCDEFGHIJK', NC = HEAD.length, SHEET = 'MASTER COSMETICS', ICODE = KEYS.indexOf('new_code'), IDOC = KEYS.indexOf('recv_no'), ICERT = KEYS.indexOf('cert_no'), IEXP = KEYS.indexOf('exp_text');
+  const KEYF = ['new_code', 'cert_no', 'recv_no'], KEYN = { new_code:'รหัสใหม่', cert_no:'เลขใบสำคัญ', recv_no:'เลขรับ' };
+  const str = v => (v == null ? '' : String(v));
+  const clean = v => str(v).replace(/[\u00a0\u200b\ufeff]/g, ' ').replace(/[ \t\r\n]+/g, ' ').trim();   // ช่องว่างหัว-ท้าย / ขึ้นบรรทัด → ช่องว่างเดียว (ไม่แก้ตัวอักษร)
+  const hk = v => clean(v).toLowerCase().replace(/\s+/g, '');
+  const p2 = n => String(n).padStart(2, '0');
+  // ── วันที่ปัจจุบันตามประเทศไทย (UTC+7 ไม่มี DST) ──
+  function todayBKK(now){ const t = new Date((now == null ? Date.now() : new Date(now).getTime()) + 7 * 3600e3); return `${t.getUTCFullYear()}-${p2(t.getUTCMonth() + 1)}-${p2(t.getUTCDate())}`; }
+  // ── อ่านวันหมดอายุ: D/M/YYYY [เวลา] · D-M-YYYY · D.M.YYYY · YYYY-MM-DD · ปี ≥ 2400 = พ.ศ. (ลบ 543) · ปี 2 หลัก = ไม่รับ (กำกวม) · ต้องเป็นวันที่จริง ──
+  const valid = (y, m, d) => { if(y < 1900 || y > 2200 || m < 1 || m > 12 || d < 1) return false; const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+  function parseExp(v){
+    const s = clean(v); if(!s) return { ok:false, err:'ไม่มีวันหมดอายุ' };
+    let y, m, d, a;
+    if((a = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*[AaPp][Mm])?)?$/.exec(s))){ d = +a[1]; m = +a[2]; y = +a[3]; }
+    else if((a = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+\-]\d{2}:?\d{2})?)?$/.exec(s))){ y = +a[1]; m = +a[2]; d = +a[3]; }
+    else return { ok:false, err:`อ่านวันหมดอายุไม่ได้ ("${s}")` };
+    const be = y >= 2400; if(be) y -= 543;
+    if(!valid(y, m, d)) return { ok:false, err:`วันหมดอายุไม่ถูกต้อง ("${s}")` };
+    return { ok:true, iso:`${y}-${p2(m)}-${p2(d)}`, be };
+  }
+  // Excel serial (เซลล์วันที่จริงใน XLSX) → D/M/YYYY ค.ศ. (ไม่ใช้รูปแบบที่ Excel แสดง เพราะอาจเป็น M/D/YY)
+  function serialText(n){ const ms = Math.round((Number(n) - 25569) * 86400e3); const t = new Date(ms); if(!isFinite(ms) || Number(n) < 1) return ''; return `${t.getUTCDate()}/${t.getUTCMonth() + 1}/${t.getUTCFullYear()}`; }
+  const expired = (iso, today) => iso < today;   // หมดอายุ = ก่อนวันนี้ · วันนี้ยังใช้ได้จนสิ้นวัน
+  // ── ตารางหัวข้อ: อ่านตามชื่อหัวคอลัมน์ (ไม่สนช่องว่าง / ตัวพิมพ์) · ต้องครบ 11 หัวข้อ · ห้ามซ้ำ ──
+  function checkHead(row){
+    const pos = {}, errors = [];
+    (row || []).forEach((v, i) => { const t = hk(v); if(!t) return; const n = HEAD.findIndex(h => hk(h) === t); if(n < 0) return;
+      if(pos[KEYS[n]] != null) errors.push(`หัวข้อ "${HEAD[n]}" ซ้ำ`); else pos[KEYS[n]] = i; });
+    HEAD.forEach((h, n) => { if(pos[KEYS[n]] == null) errors.push(`ไม่พบหัวคอลัมน์ "${h}"`); });
+    return { ok:!errors.length, errors, pos };
+  }
+  // ── XLS แบบ HTML (ตาราง <table>) — แยกเซลล์เอง ไม่ให้โปรแกรมแปลงเลขยาวเป็นตัวเลข ──
+  const ENT = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ' };
+  const unent = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e.toLowerCase()] != null ? ENT[e.toLowerCase()] : m));
+  const isHtml = txt => /<\s*table[\s>]/i.test(txt.slice(0, 200000)) && /<\s*t[dh][\s>]/i.test(txt);
+  function htmlTable(txt){
+    const body = txt.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ''), aoa = [];
+    const trs = body.match(/<tr\b[^>]*>[\s\S]*?(?=<tr\b|<\/table>|$)/gi) || [];
+    for(const tr of trs){ const cells = []; const re = /<t([dh])\b([^>]*)>([\s\S]*?)(?=<t[dh]\b|<\/tr>|$)/gi; let m;
+      while((m = re.exec(tr))){ const span = /colspan\s*=\s*["']?(\d+)/i.exec(m[2]); const v = clean(unent(m[3].replace(/<br\s*\/?>/gi, ' ').replace(/<\/t[dh]>[\s\S]*$/i, '').replace(/<[^>]+>/g, '')));
+        cells.push(v); for(let k = 1; span && k < +span[1]; k++) cells.push(''); }
+      if(cells.length) aoa.push(cells); }
+    return aoa;
+  }
+  // ── XLSX / XLS (BIFF) ผ่าน SheetJS: เซลล์ข้อความใช้ค่าเดิม · เซลล์ตัวเลขใช้ข้อความที่แสดง · คอลัมน์วันหมดอายุที่เป็นวันที่จริง → แปลงจาก Serial ──
+  function sheetAoa(XLSX, buf){
+    const wb = XLSX.read(buf, { type:'array', cellText:true, cellDates:false, raw:false });
+    const sn = wb.SheetNames.includes(SHEET) ? SHEET : wb.SheetNames.find(n => { const w = wb.Sheets[n]; return w && w['!ref']; }) || wb.SheetNames[0], ws = wb.Sheets[sn];
+    if(!ws || !ws['!ref']) return { sheet:sn, aoa:[], cells:[] };
+    const R = XLSX.utils.decode_range(ws['!ref']), aoa = [], cells = [];
+    for(let r = R.s.r; r <= R.e.r; r++){ const a = [], c0 = []; for(let c = R.s.c; c <= R.e.c; c++){ const x = ws[XLSX.utils.encode_cell({ r, c })]; c0.push(x || null);
+        a.push(!x ? '' : (x.t === 's' || x.t === 'str') ? clean(x.v) : x.t === 'b' ? (x.v ? 'TRUE' : 'FALSE') : clean(x.w != null ? x.w : x.v)); } aoa.push(a); cells.push(c0); }
+    return { sheet:sn, aoa, cells };
+  }
+  // ── อ่านไฟล์ → แถวข้อมูล (ยังไม่คัดวันหมดอายุ) ──
+  function readFile(XLSX, buf, name){
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    const head = new TextDecoder('utf-8', { fatal:false }).decode(u8.subarray(0, Math.min(u8.length, 4096))).replace(/^\ufeff/, '');
+    let aoa, cells = null, fmt, sheet = '';
+    if(/^\s*</.test(head)){ const txt = new TextDecoder('utf-8').decode(u8).replace(/^\ufeff/, ''); if(!isHtml(txt)) return { ok:false, errors:['ไฟล์ HTML นี้ไม่มีตารางข้อมูล'], rows:[] }; aoa = htmlTable(txt); fmt = 'XLS (HTML UTF-8)'; }
+    else { if(!XLSX) return { ok:false, errors:['โหลดตัวอ่าน Excel ไม่สำเร็จ'], rows:[] }; const s = sheetAoa(XLSX, u8); aoa = s.aoa; cells = s.cells; sheet = s.sheet; fmt = /\.xls$/i.test(name || '') ? 'XLS' : 'XLSX'; }
+    const hi = aoa.findIndex(a => checkHead(a).ok);   // แถวหัวตาราง (ข้ามบรรทัดชื่อรายงานด้านบนได้)
+    if(hi < 0){ const best = aoa.slice(0, 20).map(checkHead).sort((a, b) => a.errors.length - b.errors.length)[0]; return { ok:false, fmt, errors:(best ? best.errors : ['ไม่พบหัวตาราง']), rows:[] }; }
+    const pos = checkHead(aoa[hi]).pos, rows = [];
+    for(let i = hi + 1; i < aoa.length; i++){ const a = aoa[i]; if(a.every(v => clean(v) === '')) continue;
+      const o = { line:i + 1 }; KEYS.forEach(k => { o[k] = clean(a[pos[k]]); });
+      const ce = cells && cells[i] && cells[i][pos.exp_text]; if(ce && ce.t === 'n') o.exp_text = serialText(ce.v);   // วันที่จริงใน XLSX
+      if(KEYS.some(k => o[k] !== '')) rows.push(o); }
+    return { ok:true, fmt, sheet, rows, errors:[] };
+  }
+  const keyOf = r => KEYF.map(k => clean(r[k])).join('\u0001');
+  // ── คัดกรอง: ใช้ได้ / หมดอายุ (ตัดทิ้ง ไม่แสดง) / วันที่ว่าง-อ่านไม่ได้ (แจ้งเตือน ไม่นำเข้า) / ไม่มี Key (รหัสใหม่ / เลขใบสำคัญ / เลขรับ) / ซ้ำในไฟล์ ──
+  function classify(rows, today){
+    const out = { today, total:rows.length, valid:[], expired:0, invalid:[], nokey:[], dup:[] }, seen = new Map();
+    for(const r of rows){ const e = parseExp(r.exp_text);
+      if(!e.ok){ out.invalid.push({ line:r.line, err:e.err, row:r }); continue; }
+      if(expired(e.iso, today)){ out.expired++; continue; }
+      const miss = KEYF.filter(x => !clean(r[x])); if(miss.length){ out.nokey.push({ line:r.line, err:'ไม่มี' + miss.map(x => KEYN[x]).join(' / '), row:r }); continue; }
+      const k = keyOf(r); if(seen.has(k)){ out.dup.push({ line:r.line, first:seen.get(k), row:r }); continue; } seen.set(k, r.line);
+      out.valid.push(Object.assign({}, r, { exp_date:e.iso })); }
+    return out;
+  }
+  // ── ค้นหาทุกคอลัมน์ (ไม่สนตัวพิมพ์ / ช่องว่างซ้ำ) · หลายคำ = ต้องพบทุกคำ ──
+  const norm = s => clean(s).toLowerCase();
+  function search(rows, q){ const w = norm(q).split(' ').filter(Boolean); if(!w.length) return rows.slice(); return rows.filter(r => { const t = KEYS.map(k => norm(r[k])).join(' \u0001 '); return w.every(x => t.includes(x)); }); }
+  // ── EXPORT: 11 คอลัมน์ตามต้นฉบับ · ทุกเซลล์ TEXT · หัวตารางสี + ตัวหนา · เส้นตารางทุกช่อง · ความกว้าง · Filter · Freeze หัวตาราง ──
+  const W = [9, 16, 12, 18, 34, 34, 30, 18, 36, 26, 18];
+  function buildExport(XLSX, rows, ff){
+    const ws = {}, n = rows.length, bd = { style:'thin', color:{ rgb:'8C959F' } }, border = { top:bd, bottom:bd, left:bd, right:bd };
+    HEAD.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r:0, c })] = { t:'s', v:h, z:'@', s:{ font:{ bold:true, color:{ rgb:'FFFFFF' }, name:'Tahoma', sz:10 }, fill:{ patternType:'solid', fgColor:{ rgb:'1F4E78' } }, border, alignment:{ horizontal:'center', vertical:'center', wrapText:true } } }; });
+    for(let i = 0; i < n; i++){ const r = rows[i]; for(let c = 0; c < NC; c++) ws[XLSX.utils.encode_cell({ r:i + 1, c })] = { t:'s', v:str(r[KEYS[c]]), z:'@', s:{ font:{ name:'Tahoma', sz:10 }, border, alignment:{ vertical:'top' } } }; }
+    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(n, 1), c:NC - 1 } }); if(!n) ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:0, c:NC - 1 } });
+    ws['!cols'] = W.map(w => ({ wch:w })); ws['!rows'] = [{ hpt:24 }];
+    ws['!autofilter'] = { ref:XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(n, 1), c:NC - 1 } }) };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, SHEET);
+    const bytes = new Uint8Array(XLSX.write(wb, { bookType:'xlsx', type:'array', compression:true }));
+    return ff ? freezeTop(ff, bytes) : bytes;
+  }
+  function freezeTop(ff, bytes){ const z = ff.unzipSync(bytes), p = 'xl/worksheets/sheet1.xml'; if(!z[p]) return bytes;
+    let x = new TextDecoder().decode(z[p]); const pane = '<sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView>';
+    if(/<sheetViews>[\s\S]*?<\/sheetViews>/.test(x)) x = x.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/, '<sheetViews>' + pane + '</sheetViews>'); else x = x.replace(/(<worksheet\b[^>]*>(?:\s*<sheetPr[\s\S]*?(?:\/>|<\/sheetPr>))?(?:\s*<dimension[^>]*\/>)?)/, '$1<sheetViews>' + pane + '</sheetViews>');
+    z[p] = new TextEncoder().encode(x); return ff.zipSync(z, { level:6 }); }
+  function bkk(d){ const t = new Date(new Date(d).getTime() + 7 * 3600e3); return { y:t.getUTCFullYear(), m:p2(t.getUTCMonth() + 1), d:p2(t.getUTCDate()), H:p2(t.getUTCHours()), M:p2(t.getUTCMinutes()) }; }
+  const fileName = (d = new Date()) => { const b = bkk(d); return `MASTER_COSMETICS_${b.d}${b.m}${b.y}.xlsx`; };
+  const fmtTh = iso => { const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(iso)); return a ? `${+a[3]}/${+a[2]}/${+a[1] + 543}` : str(iso); };
+  const api = { VER:'local092', HEAD, KEYS, KEYF, COLS, NC, SHEET, ICODE, IDOC, ICERT, IEXP, clean, todayBKK, parseExp, serialText, expired, checkHead, htmlTable, isHtml, readFile, keyOf, classify, search, buildExport, freezeTop, fileName, fmtTh };
+  if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.COS_CORE = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="cos-ui">
+/* ===== REPORT ALL — MASTER สำอาง (local092) · UI — รูปแบบเดียวกับ MASTER LPI 100% (แยกไฟล์ · ไม่แตะ LPI) =====
+   ข้อมูลถาวรใน Supabase (ตาราง rpa_cos_master แยกเฉพาะ MASTER สำอาง · ไม่ปะปนกับ LPI) ผ่าน RPC rpa_cos_* ที่ตรวจสิทธิ์ + วันหมดอายุที่ Backend
+   ใช้ Token เดียวกับ MASTER พิกัดใบอนุญาต / LPI (ออกตอน Login REPORT ALL เดิม) · ไม่เชื่อมกับ Mapping / ชีตใบอนุญาต / โหมดอื่น
+   วางไฟล์ / เลือกไฟล์ → หน้าต่างรายงานเปิดอัตโนมัติ (เฉพาะรายการที่ยังไม่หมดอายุ) → EXPORT ได้ก่อนนำเข้า → นำเข้า (ยืนยันก่อนบันทึก) */
+(function(){
+  'use strict';
+  const C = window.COS_CORE, TK = 'njl_pm_tok', CH = 1000, SIZES = [50, 100, 200, 500], SHOW = 2000;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const nf = n => Number(n || 0).toLocaleString('en-US');
+  const L = window.cosState = { q:'', page:1, size:100, total:0, rows:[], stats:null, busy:false, admin:false, msg:'', msgT:'ok', loaded:false, rep:null };
+  const tok = () => { try{ const t = JSON.parse(localStorage.getItem(TK) || 'null'); return t && t.exp > Date.now() ? t : null; } catch(e){ return null; } };
+  const ERR = { forbidden:'ลบได้เฉพาะ SUPER_ADMIN เท่านั้น', not_found:'ไม่พบรายการนี้ (อาจถูกลบไปแล้ว)', rows:'จำนวนแถวต่อครั้งเกินกำหนด' };
+  async function rpc(fn, args){ const t = tok(); if(!t) throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่');
+    const { data, error } = await initSupabase().rpc(fn, { p_token:t.token, ...args }); if(error) throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้: ' + error.message);
+    if(data && data.ok === false){ if(data.error === 'auth'){ try{ window.pmLogout(); }catch(e){} throw new Error('สิทธิ์ MASTER หมดอายุ — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'); }
+      const e = new Error(ERR[data.error] || ('ทำรายการไม่สำเร็จ (' + data.error + ')')); e.code = data.error; throw e; }
+    return data; }
+  const say = (m, t) => { L.msg = m; L.msgT = t || 'ok'; const el = $('cosMsg'); if(el){ el.className = 'cos-msg ' + L.msgT; el.textContent = m; } };
+  const cells = r => C.KEYS.map((k, i) => `<td class="${i === C.IEXP ? 'mono nw' : [0, C.ICERT, C.IDOC, C.ICODE].includes(i) ? 'mono' : ''}">${esc(r[k])}</td>`).join('');
+  const thead = extra => `<thead><tr><th class="n">ลำดับ</th>${C.HEAD.map(h => `<th>${esc(h)}</th>`).join('')}${extra || ''}</tr></thead>`;
+  // ── ข้อมูลในระบบ (ยังไม่หมดอายุเท่านั้น — กรองที่ Backend ทุกครั้งที่เปิด) ──
+  async function load(){
+    L.busy = true; paint();
+    try{ const [s, l] = await Promise.all([rpc('rpa_cos_stats', {}), rpc('rpa_cos_list', { p_q:L.q, p_offset:(L.page - 1) * L.size, p_limit:L.size })]);
+      L.stats = s; L.admin = !!s.admin; L.total = l.total; L.rows = l.rows; L.loaded = true;
+      say(`✓ MASTER สำอาง ที่ยังไม่หมดอายุ ${nf(s.active)} รายการ (ณ วันที่ ${C.fmtTh(s.today)})`, 'ok'); }
+    catch(e){ L.rows = []; L.total = 0; say(e.message, 'err'); }
+    L.busy = false; paint();
+  }
+  function paint(){
+    const v = $('cosView'); if(!v) return; const s = L.stats;
+    $('cosKpi').innerHTML = `<div class="cos-kpi"><span>รายการที่ยังไม่หมดอายุ</span><b>${s ? nf(s.active) : '–'}</b></div>`;
+    const pages = Math.max(1, Math.ceil(L.total / L.size)), a = L.total ? (L.page - 1) * L.size + 1 : 0, b = Math.min(L.total, L.page * L.size);
+    $('cosCount').innerHTML = `ยังไม่หมดอายุ <b>${s ? nf(s.active) : '–'}</b> รายการ${L.q ? ` · ตามคำค้น <b>${nf(L.total)}</b> รายการ` : ''}`;
+    $('cosBody').innerHTML = L.rows.length ? L.rows.map((r, i) => `<tr data-id="${r.id}"><td class="n">${nf(a + i)}</td>${cells(r)}${L.admin ? '<td class="act"><button type="button" class="cos-pill del" data-act="del">ลบ</button></td>' : ''}</tr>`).join('')
+      : `<tr><td colspan="${C.NC + 1 + (L.admin ? 1 : 0)}" class="cos-empty">${L.busy ? 'กำลังโหลดข้อมูล...' : L.loaded ? (L.q ? 'ไม่พบข้อมูลตามคำค้น' : 'ยังไม่มีข้อมูล — ลากไฟล์เครื่องสำอางมาวาง หรือกด เลือกไฟล์เครื่องสำอาง') : '-'}</td></tr>`;
+    const th = $('cosHeadAct'); if(th) th.style.display = L.admin ? '' : 'none';
+    $('cosPager').innerHTML = `<span>แสดง ${nf(a)}–${nf(b)} จาก ${nf(L.total)} รายการ · <label>ต่อหน้า <select id="cosSize">${SIZES.map(n => `<option ${n === L.size ? 'selected' : ''}>${n}</option>`).join('')}</select></label></span>
+      <span class="cos-pg"><button type="button" data-pg="1" ${L.page <= 1 ? 'disabled' : ''}>«</button><button type="button" data-pg="${L.page - 1}" ${L.page <= 1 ? 'disabled' : ''}>‹</button>
+      <span>หน้า ${nf(L.page)} / ${nf(pages)}</span><button type="button" data-pg="${L.page + 1}" ${L.page >= pages ? 'disabled' : ''}>›</button><button type="button" data-pg="${pages}" ${L.page >= pages ? 'disabled' : ''}>»</button></span>`;
+    v.classList.toggle('busy', L.busy); ['cosPick', 'cosExport'].forEach(id => { const x = $(id); if(x) x.disabled = L.busy; });
+  }
+  // ── หน้าต่าง (Modal) ──
+  function modal(title, body, btns, cls){ close(); const o = document.createElement('div'); o.className = 'cos-ovl'; o.id = 'cosOvl';
+    o.innerHTML = `<div class="cos-mdl ${cls || ''}" role="dialog" aria-modal="true"><div class="cos-mh"><b>${title}</b><button type="button" class="cos-x" data-x aria-label="ปิด">×</button></div><div class="cos-mb">${body}</div><div class="cos-mf">${btns}</div></div>`;
+    document.body.appendChild(o); o.addEventListener('click', e => { if(e.target.closest('[data-x]')) close(); }); return o; }
+  function close(){ const o = $('cosOvl'); if(o) o.remove(); }
+  function ask(title, html, okTxt, cls){ return new Promise(res => { const o = modal(title, html, `<button type="button" class="cos-btn ghost" data-no>ยกเลิก</button><button type="button" class="cos-btn ${cls || 'blue'}" data-ok>${okTxt}</button>`, 'small');
+    o.querySelector('[data-ok]').onclick = () => { close(); res(true); }; o.querySelector('[data-no]').onclick = () => { close(); res(false); }; o.querySelector('[data-x]').onclick = () => { close(); res(false); }; }); }
+  // ── ดาวน์โหลด Excel ──
+  function save(bytes, name){ const url = URL.createObjectURL(new Blob([bytes], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+  // ── อ่านไฟล์ → หน้าต่างรายงาน (อัตโนมัติ) ──
+  async function readUpload(f){
+    if(!/\.(xls|xlsx)$/i.test(f.name)){ say('รองรับเฉพาะไฟล์ XLS / XLSX', 'err'); return; }
+    say(`กำลังอ่านไฟล์ ${f.name} ...`, 'info');
+    try{ const r = C.readFile(window.XLSX, new Uint8Array(await f.arrayBuffer()), f.name);
+      if(!r.ok){ say('อ่านไฟล์ไม่ได้: ' + r.errors.join(' · '), 'err'); return; }
+      const today = C.todayBKK(), k = C.classify(r.rows, today);
+      L.rep = { file:f.name, fmt:r.fmt, k, q:'', view:k.valid };
+      say(`อ่านไฟล์ ${f.name} แล้ว · ยังไม่หมดอายุ ${nf(k.valid.length)} รายการ`, 'ok'); openReport(); }
+    catch(e){ say('อ่านไฟล์ไม่ได้: ' + ((e && e.message) || e), 'err'); }
+  }
+  function warnHtml(k){
+    const w = k.invalid.map(x => `แถว ${x.line}: ${esc(x.err)}`).concat(k.nokey.map(x => `แถว ${x.line}: ${esc(x.err)}`), k.dup.map(x => `แถว ${x.line}: ซ้ำกับแถว ${x.first} (รหัสใหม่ + เลขใบสำคัญ + เลขรับเดียวกัน)`));
+    if(!w.length) return '';
+    const head = [k.invalid.length ? `วันที่ว่าง / อ่านไม่ได้ ${nf(k.invalid.length)} รายการ (ไม่นำเข้า)` : '', k.nokey.length ? `ไม่มีรหัสใหม่ / เลขใบสำคัญ / เลขรับ ${nf(k.nokey.length)} รายการ (ไม่นำเข้า)` : '', k.dup.length ? `ซ้ำในไฟล์ ${nf(k.dup.length)} รายการ (ใช้แถวแรก)` : ''].filter(Boolean).join(' · ');
+    return `<details class="cos-warn" open><summary>⚠ ${head}</summary><div>${w.slice(0, 100).join('<br>')}${w.length > 100 ? `<br>… และอีก ${nf(w.length - 100)} รายการ` : ''}</div></details>`;
+  }
+  function openReport(){
+    const R = L.rep; if(!R) return; const k = R.k;
+    const o = modal(`📄 รายงาน MASTER สำอาง — ${esc(R.file)}`, `
+      <div class="cos-rsum"><div class="cos-big"><span>รายการที่ยังไม่หมดอายุ</span><b id="cosRCnt">${nf(k.valid.length)}</b></div>
+        <div class="cos-rnote">ณ วันที่ ${C.fmtTh(k.today)} (เวลาประเทศไทย) · ไฟล์ ${esc(R.fmt)} · อ่านทั้งหมด ${nf(k.total)} แถว · ตัดรายการหมดอายุออกแล้ว · วันหมดอายุวันนี้ยังใช้ได้จนสิ้นวัน</div></div>
+      ${warnHtml(k)}
+      <div class="cos-search"><div class="cos-sbox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cosRQ" type="search" placeholder="ค้นหาได้ทุกคอลัมน์" autocomplete="off"></div><span id="cosRHit" class="cos-hit"></span></div>
+      <div class="cos-tw rep"><table class="cos-tbl">${thead()}<tbody id="cosRBody"></tbody></table></div>`,
+      `<button type="button" class="cos-btn green" id="cosRExp">📥 EXPORT EXCEL</button><button type="button" class="cos-btn blue" id="cosRImp">⬆️ นำเข้า</button><button type="button" class="cos-btn ghost" data-x>ปิด</button>`, 'wide');
+    const draw = () => { const v = R.view, n = Math.min(v.length, SHOW);
+      $('cosRBody').innerHTML = v.length ? v.slice(0, n).map((r, i) => `<tr><td class="n">${nf(i + 1)}</td>${cells(r)}</tr>`).join('') + (v.length > n ? `<tr><td colspan="${C.NC + 1}" class="cos-empty">แสดง ${nf(n)} รายการแรก — ใช้ช่องค้นหาเพื่อกรอง (EXPORT ได้ครบทุกรายการตามผลค้นหา)</td></tr>` : '')
+        : `<tr><td colspan="${C.NC + 1}" class="cos-empty">${k.valid.length ? 'ไม่พบข้อมูลตามคำค้น' : 'ไม่มีรายการที่ยังไม่หมดอายุ'}</td></tr>`;
+      $('cosRHit').textContent = R.q ? `พบ ${nf(v.length)} จาก ${nf(k.valid.length)} รายการ` : ''; $('cosRImp').disabled = !k.valid.length; $('cosRExp').disabled = !v.length; };
+    let tq = 0; $('cosRQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { R.q = e.target.value; R.view = C.search(k.valid, R.q); draw(); }, 200); };
+    $('cosRExp').onclick = () => { try{ save(C.buildExport(window.XLSX, R.view, window.fflate), C.fileName()); say(`✓ EXPORT ${nf(R.view.length)} รายการ (ยังไม่หมดอายุ${R.q ? ' · ตามผลค้นหา' : ''})`, 'ok'); } catch(e){ say('EXPORT ไม่สำเร็จ: ' + e.message, 'err'); } };
+    $('cosRImp').onclick = () => importRows(R);
+    draw(); return o;
+  }
+  // ── นำเข้า: ตรวจที่ Server → สรุป (แจ้งรายการที่ข้อมูลขัดแย้งก่อนเขียนทับ) → ยืนยันบันทึก → เพิ่มรายการใหม่ · ขัดแย้ง = ข้าม เว้นแต่ติ๊กยืนยันเขียนทับ (Server ตรวจวันหมดอายุซ้ำ) ──
+  async function importRows(R){
+    const today = C.todayBKK(), k = C.classify(R.k.valid, today), rows = k.valid.map((r, i) => { const o = { idx:r.line }; C.KEYS.forEach(x => { o[x] = r[x]; }); return o; });   // คัดวันหมดอายุซ้ำก่อนส่ง (กรณีเปิดหน้าต่างข้ามวัน)
+    if(!rows.length){ say('ไม่มีรายการที่ยังไม่หมดอายุสำหรับนำเข้า', 'err'); return; }
+    close(); L.busy = true; paint(); say(`กำลังตรวจสอบ ${nf(rows.length)} รายการกับฐานข้อมูล...`, 'info');
+    const agg = { insert:0, skip:0, expired:0, dup:0, invalid:0, diff:0, oldExp:0 }, diffs = [];
+    try{ for(let i = 0; i < rows.length; i += CH){ const p = await rpc('rpa_cos_preview', { p_rows:rows.slice(i, i + CH) });
+        agg.insert += p.insert; agg.skip += p.skip; agg.expired += p.expired; agg.dup += p.dup_in_file; agg.invalid += p.invalid.length; agg.diff += p.skip_diff.filter(x => !x.old_expired).length; agg.oldExp += p.skip_diff.filter(x => x.old_expired).length; diffs.push(...p.skip_diff); } }
+    catch(e){ L.busy = false; paint(); say(e.message, 'err'); openReport(); return; }
+    L.busy = false; paint();
+    const html = `<table class="cos-dt"><tr><th>เพิ่มใหม่</th><td><b>${nf(agg.insert)}</b> รายการ</td></tr><tr><th>มีอยู่แล้ว (ข้าม)</th><td>${nf(agg.skip)} รายการ</td></tr>
+      ${agg.diff ? `<tr><th>⚠ มีอยู่แล้วแต่ข้อมูลขัดแย้ง</th><td>${nf(agg.diff)} รายการ</td></tr>` : ''}${agg.oldExp ? `<tr><th>⚠ ตรงกับรายการเดิมที่หมดอายุ (ข้อมูลต่าง)</th><td>${nf(agg.oldExp)} รายการ</td></tr>` : ''}
+      ${agg.expired ? `<tr><th>หมดอายุ (Server)</th><td>${nf(agg.expired)} รายการ — ไม่นำเข้า</td></tr>` : ''}${agg.invalid ? `<tr><th>ไม่ถูกต้อง</th><td>${nf(agg.invalid)} รายการ — ไม่นำเข้า</td></tr>` : ''}</table>
+      ${diffs.length ? `<div class="cos-warn"><b>⚠ ข้อมูลขัดแย้ง ${nf(diffs.length)} รายการ</b> (รหัสใหม่ + เลขใบสำคัญ + เลขรับ ตรงกับรายการเดิม แต่ข้อมูลช่องอื่นต่างกัน)<div>${diffs.slice(0, 20).map(x => `แถว ${esc(x.idx)}: ${esc((x.cols || []).join(', '))}`).join('<br>')}${diffs.length > 20 ? `<br>… และอีก ${nf(diffs.length - 20)} รายการ` : ''}</div>
+        <label class="cos-ow"><input type="checkbox" id="cosOverwrite"> เขียนทับรายการเดิมที่ข้อมูลขัดแย้ง ${nf(diffs.length)} รายการ ด้วยข้อมูลจากไฟล์นี้ (เก็บข้อมูลเดิมไว้ในประวัติ)</label></div>` : ''}
+      <p class="cos-note">กดยืนยันเพื่อบันทึกลงฐานข้อมูล MASTER สำอาง (Supabase) · เพิ่มเฉพาะรายการใหม่ที่ยังไม่หมดอายุ · รายการที่ขัดแย้งจะข้าม (ไม่เขียนทับ) เว้นแต่ติ๊กยืนยันเขียนทับ · ไม่ลบรายการเดิม</p>`;
+    let overwrite = false;
+    const okd = await new Promise(res => { const o = modal('ยืนยันนำเข้า MASTER สำอาง', html, `<button type="button" class="cos-btn ghost" data-no>ยกเลิก</button><button type="button" class="cos-btn blue" data-ok>ยืนยันบันทึก</button>`, 'small');
+      const ok = o.querySelector('[data-ok]'), cb = o.querySelector('#cosOverwrite'), lab = () => { ok.textContent = `ยืนยันบันทึก ${nf(agg.insert)} รายการ` + (cb && cb.checked ? ` + เขียนทับ ${nf(diffs.length)} รายการ` : ''); }; lab(); if(cb) cb.onchange = lab;
+      ok.onclick = () => { overwrite = !!(cb && cb.checked); close(); res(true); }; o.querySelector('[data-no]').onclick = () => { close(); res(false); }; o.querySelector('[data-x]').onclick = () => { close(); res(false); }; });
+    if(!okd){ say('ยกเลิกการนำเข้า', 'info'); openReport(); return; }
+    L.busy = true; paint(); say('กำลังบันทึก...', 'info'); const tot = { inserted:0, updated:0, skipped:0, expired:0, invalid:0 };
+    try{ for(let i = 0; i < rows.length; i += CH){ const a = await rpc('rpa_cos_apply', { p_rows:rows.slice(i, i + CH), p_file:R.file, p_overwrite:overwrite }); Object.keys(tot).forEach(x => { tot[x] += a[x] || 0; }); }
+      L.rep = null; L.page = 1; await load();
+      say(`✓ นำเข้าแล้ว: เพิ่มใหม่ ${nf(tot.inserted)}${tot.updated ? ' · เขียนทับ ' + nf(tot.updated) : ''} · มีอยู่แล้ว (ข้าม) ${nf(tot.skipped)}${tot.expired ? ' · หมดอายุ ' + nf(tot.expired) : ''}${tot.invalid ? ' · ไม่ถูกต้อง ' + nf(tot.invalid) : ''} · ในระบบยังไม่หมดอายุ ${nf(L.stats && L.stats.active)} รายการ`, 'ok'); }
+    catch(e){ L.busy = false; paint(); say('บันทึกไม่สำเร็จ: ' + e.message, 'err'); }
+  }
+  // ── EXPORT ข้อมูลในระบบ (ยังไม่หมดอายุ · ตามคำค้นทุกหน้า) ──
+  async function doExport(){
+    L.busy = true; paint(); say('กำลังเตรียม EXPORT...', 'info');
+    try{ const all = []; for(let off = 0; ; off += 5000){ const l = await rpc('rpa_cos_list', { p_q:L.q, p_offset:off, p_limit:5000 }); all.push(...l.rows); if(l.rows.length < 5000 || all.length >= l.total) break; }
+      save(C.buildExport(window.XLSX, all, window.fflate), C.fileName()); say(`✓ EXPORT ${nf(all.length)} รายการ (ยังไม่หมดอายุ${L.q ? ' · ตามคำค้น' : ''})`, 'ok'); }
+    catch(e){ say('EXPORT ไม่สำเร็จ: ' + e.message, 'err'); }
+    L.busy = false; paint();
+  }
+  async function del(id){
+    const r = L.rows.find(x => String(x.id) === String(id)); if(!r) return;
+    if(!(await ask('ลบรายการ MASTER สำอาง', `<p>ลบรายการนี้ออกจากฐานข้อมูลถาวร (เฉพาะ SUPER_ADMIN)</p><table class="cos-dt">${C.HEAD.map((h, i) => `<tr><th>${esc(h)}</th><td>${esc(r[C.KEYS[i]])}</td></tr>`).join('')}</table>`, 'ยืนยันลบ', 'red'))) return;
+    L.busy = true; paint(); try{ await rpc('rpa_cos_delete', { p_id:r.id }); await load(); say('✓ ลบรายการแล้ว', 'ok'); } catch(e){ L.busy = false; paint(); say(e.message, 'err'); }
+  }
+  let tq = 0;
+  const reload = () => { L.page = 1; load(); };
+  window.cosRenderView = function(){
+    $('pageTitle').textContent = 'MASTER — สำอาง'; $('pageSub').textContent = 'เลขใบสำคัญ · เลขรับ · ชื่อการค้า · รหัสใหม่ · วันหมดอายุ (แสดงเฉพาะรายการที่ยังไม่หมดอายุ)'; $('pageActions').innerHTML = '';
+    $('content').innerHTML = `<div class="cos-view" id="cosView">
+      <div class="cos-btns"><button type="button" class="cos-btn blue" id="cosPick">⬆️ เลือกไฟล์เครื่องสำอาง (XLS / XLSX)</button><button type="button" class="cos-btn green" id="cosExport">📥 EXPORT EXCEL</button>
+        <input type="file" id="cosFile" accept=".xls,.xlsx" hidden></div>
+      <div class="cos-dropz" id="cosDropZ">ลากไฟล์เครื่องสำอาง (XLS / XLSX รวม XLS แบบ HTML) มาวางที่นี่ — หน้าต่างรายงานจะเปิดอัตโนมัติ</div>
+      <div class="cos-kpis" id="cosKpi"></div>
+      <div class="cos-search"><div class="cos-sbox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cosQ" type="search" placeholder="ค้นหาได้ทุกคอลัมน์" value="${esc(L.q)}" autocomplete="off"></div><button type="button" class="cos-clear" id="cosClear">Clear</button></div>
+      <div class="cos-info"><div class="cos-msg ${L.msgT || 'ok'}" id="cosMsg">${esc(L.msg)}</div><div class="cos-count" id="cosCount"></div></div>
+      <div class="cos-tw"><table class="cos-tbl">${thead('<th class="act" id="cosHeadAct">จัดการ</th>')}<tbody id="cosBody"></tbody></table></div>
+      <div class="cos-pager" id="cosPager"></div>
+      <div class="cos-drop">วางไฟล์เครื่องสำอาง (XLS / XLSX) เพื่ออ่านและเปิดหน้าต่างรายงาน</div></div>`;
+    const v = $('cosView');
+    $('cosPick').onclick = () => $('cosFile').click(); $('cosExport').onclick = doExport; $('cosDropZ').onclick = () => $('cosFile').click();
+    $('cosFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) readUpload(f); };
+    $('cosQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { L.q = e.target.value.trim(); reload(); }, 350); };
+    $('cosQ').onkeydown = e => { if(e.key === 'Enter'){ clearTimeout(tq); L.q = e.target.value.trim(); reload(); } };
+    $('cosClear').onclick = () => { clearTimeout(tq); $('cosQ').value = ''; L.q = ''; reload(); };
+    $('cosPager').onclick = e => { const b = e.target.closest('[data-pg]'); if(!b || b.disabled) return; L.page = +b.dataset.pg; load(); };
+    $('cosPager').onchange = e => { if(e.target.id === 'cosSize'){ L.size = +e.target.value; reload(); } };
+    $('cosBody').onclick = e => { const b = e.target.closest('[data-act="del"]'); if(b && L.admin && !L.busy) del(b.closest('tr').dataset.id); };
+    let dc = 0;
+    v.addEventListener('dragenter', e => { if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ e.preventDefault(); dc++; v.classList.add('drag'); } });
+    v.addEventListener('dragover', e => { if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    v.addEventListener('dragleave', () => { dc = Math.max(0, dc - 1); if(!dc) v.classList.remove('drag'); });
+    v.addEventListener('drop', e => { e.preventDefault(); dc = 0; v.classList.remove('drag'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f && !L.busy) readUpload(f); });
     paint(); load();
   };
 })();
