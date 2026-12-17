@@ -4198,7 +4198,34 @@ async function DR993(t) {
   let esc = (ev) => { if (!alive()) { document.removeEventListener("keydown", esc); document.querySelectorAll(".d993-ov,.d993-dw").forEach((x) => x.remove()); return; } ev.key === "Escape" && S.dw && DW993(null); };
   document.addEventListener("keydown", esc);
   window.addEventListener("hashchange", function hc() { window.removeEventListener("hashchange", hc); document.querySelectorAll(".d993-ov,.d993-dw").forEach((x) => x.remove()); });
-  await load(!0);
+  /* V.1010 (RUN-1010) : \u0e40\u0e1b\u0e34\u0e14 DASHBOARD \u0e04\u0e49\u0e32\u0e07\u0e44\u0e27\u0e49 \u2192 \u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e17\u0e35\u0e48\u0e41\u0e17\u0e47\u0e1a / \u0e2b\u0e19\u0e49\u0e32\u0e15\u0e48\u0e32\u0e07 \u0e2b\u0e23\u0e37\u0e2d\u0e21\u0e35\u0e18\u0e38\u0e23\u0e01\u0e23\u0e23\u0e21 BILLING \u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08\u0e43\u0e19\u0e41\u0e17\u0e47\u0e1a\u0e19\u0e35\u0e49 (njacc:jobs-changed) = \u0e42\u0e2b\u0e25\u0e14\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02\u0e25\u0e48\u0e32\u0e2a\u0e38\u0e14\u0e08\u0e32\u0e01\u0e10\u0e32\u0e19\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e2d\u0e07
+     \u0e43\u0e0a\u0e49\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e1c\u0e39\u0e49\u0e43\u0e0a\u0e49\u0e04\u0e49\u0e19\u0e2b\u0e32\u0e44\u0e27\u0e49\u0e25\u0e48\u0e32\u0e2a\u0e38\u0e14 (\u0e44\u0e21\u0e48\u0e2d\u0e48\u0e32\u0e19\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e01\u0e14\u0e04\u0e49\u0e19\u0e2b\u0e32) \u00b7 \u0e17\u0e35\u0e25\u0e30\u0e01\u0e23\u0e32\u0e1f \u00b7 \u0e40\u0e27\u0e49\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e19\u0e49\u0e2d\u0e22 20 \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35 \u00b7 \u0e44\u0e21\u0e48\u0e17\u0e33\u0e07\u0e32\u0e19\u0e02\u0e13\u0e30\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14 / \u0e40\u0e1b\u0e34\u0e14\u0e23\u0e32\u0e22\u0e25\u0e30\u0e40\u0e2d\u0e35\u0e22\u0e14\u0e2d\u0e22\u0e39\u0e48 \u00b7 \u0e44\u0e21\u0e48\u0e21\u0e35 Subscription / \u0e15\u0e31\u0e49\u0e07\u0e40\u0e27\u0e25\u0e32 \u00b7 \u0e40\u0e25\u0e34\u0e01\u0e40\u0e2d\u0e07\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e2b\u0e19\u0e49\u0e32 */
+  let rf1010 = { at: Date.now(), busy: !1, want: !1, tm: 0, off: !1 };
+  let OK1010 = () => { let p = (typeof AS712 !== "undefined" && AS712 && AS712.profile) || {}; return p.role === "SUPER_ADMIN" || p.dash993 === !0; };   /* \u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c DASHBOARD \u0e25\u0e48\u0e32\u0e2a\u0e38\u0e14 (\u0e23\u0e30\u0e1a\u0e1a\u0e40\u0e14\u0e34\u0e21\u0e42\u0e2b\u0e25\u0e14\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e43\u0e2b\u0e21\u0e48\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e17\u0e35\u0e48\u0e41\u0e17\u0e47\u0e1a) */
+  let RF1010 = async (force) => {
+    if (!alive() || rf1010.off) { document.removeEventListener("visibilitychange", vs1010); window.removeEventListener("focus", vs1010); window.removeEventListener("njacc:jobs-changed", jc1010); return; }
+    if (!OK1010()) return;
+    if (document.visibilityState !== "visible") { rf1010.want = rf1010.want || !!force; return; }
+    if (rf1010.busy || S.dw || CD993.some((c) => S.d[c.k] && S.d[c.k].loading)) { rf1010.want = rf1010.want || !!force; return; }
+    if (!force && !rf1010.want && Date.now() - rf1010.at < 20000) return;
+    rf1010.busy = !0; rf1010.want = !1; let my = S.seq;
+    try {
+      let ok1010 = DF1002().map((c) => c.k);
+      for (let cd of CD993) {
+        if (my !== S.seq || !alive() || rf1010.off) break;
+        if (ok1010.indexOf(cd.k) < 0) continue;
+        try {
+          let d = await RPC499("njacc_dash993", { p: P(cd, { level: "summary", with_opts: "false" }) });
+          if (my !== S.seq || !alive() || S.dw) break;
+          if (d && typeof d === "object") { S.d[cd.k] = { data: d }; paint(cd.k); rng(); }
+        } catch (e) { /FORBIDDEN|DENIED/i.test(String(e && e.message || e || "")) && (rf1010.off = !0); /* \u0e04\u0e07\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02\u0e40\u0e14\u0e34\u0e21 \u2014 \u0e44\u0e21\u0e48\u0e41\u0e2a\u0e14\u0e07 0 \u0e41\u0e17\u0e19\u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14 \u00b7 \u0e1c\u0e39\u0e49\u0e43\u0e0a\u0e49\u0e01\u0e14 \u27f3 \u0e23\u0e35\u0e40\u0e1f\u0e23\u0e0a \u0e44\u0e14\u0e49 \u00b7 \u0e16\u0e39\u0e01\u0e16\u0e2d\u0e19\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c = \u0e40\u0e25\u0e34\u0e01\u0e23\u0e35\u0e40\u0e1f\u0e23\u0e0a\u0e40\u0e2d\u0e07 */ }
+      }
+    } finally { rf1010.busy = !1; rf1010.at = Date.now(); }
+  };
+  let go1010 = (f) => { f && (rf1010.want = !0); clearTimeout(rf1010.tm); rf1010.tm = setTimeout(() => RF1010(!1), 1500); };   /* \u0e23\u0e2d 1.5 \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35 : \u0e23\u0e27\u0e21\u0e40\u0e2b\u0e15\u0e38\u0e01\u0e32\u0e23\u0e13\u0e4c\u0e0b\u0e49\u0e2d\u0e19 (visibility + focus) \u0e40\u0e1b\u0e47\u0e19\u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 + \u0e43\u0e2b\u0e49\u0e23\u0e30\u0e1a\u0e1a\u0e40\u0e14\u0e34\u0e21\u0e42\u0e2b\u0e25\u0e14\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e25\u0e48\u0e32\u0e2a\u0e38\u0e14\u0e01\u0e48\u0e2d\u0e19 */
+  let vs1010 = () => { go1010(!1); }, jc1010 = () => { go1010(!0); };
+  document.addEventListener("visibilitychange", vs1010); window.addEventListener("focus", vs1010); window.addEventListener("njacc:jobs-changed", jc1010);
+  await load(!0); rf1010.at = Date.now();
 }
 /* \u2550\u2550\u2550 V.998 (RUN-998) \u00b7 DOCUMENT \u2192 SERVICE / ADVANCE : \u0e04\u0e49\u0e19\u0e2b\u0e32\u0e02\u0e49\u0e32\u0e21\u0e17\u0e38\u0e01\u0e42\u0e2b\u0e21\u0e14\u0e43\u0e19\u0e0a\u0e48\u0e2d\u0e07\u0e04\u0e49\u0e19\u0e2b\u0e32\u0e40\u0e14\u0e34\u0e21 (\u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27)
    \u0e40\u0e1b\u0e34\u0e14\u0e40\u0e09\u0e1e\u0e32\u0e30 SUPER_ADMIN / \u0e41\u0e1c\u0e19\u0e01 FINANCE / \u0e2b\u0e31\u0e27\u0e2b\u0e19\u0e49\u0e32\u0e41\u0e1c\u0e19\u0e01 (profile.xs998 \u0e08\u0e32\u0e01 njacc_my_profile \u00b7 \u0e10\u0e32\u0e19\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e0b\u0e49\u0e33\u0e17\u0e38\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07)
