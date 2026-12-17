@@ -2072,6 +2072,12 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view .fc-file button:disabled{cursor:not-allowed;opacity:.4}  /* [494] ปุ่ม × พื้นที่กดใหญ่ขึ้น */
     #fc-view .fc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
     #fc-view .fc-status{flex:1;min-width:220px;font-size:12.5px;color:#334155;white-space:pre-wrap}
+    /* [501] หัวข้อแยกส่วน ผิด / ยังยืนยันไม่ได้ / ถูก — เพิ่มเฉพาะหัวข้อ ไม่เปลี่ยนรูปแบบตารางเดิม */
+    #fc-view .fc-sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;border-radius:9px;padding:8px 12px;margin:14px 0 6px}
+    #fc-view .fc-sec .ic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:13px;line-height:1}
+    #fc-view .fc-sec.bad{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c} #fc-view .fc-sec.bad .ic{background:#dc2626}
+    #fc-view .fc-sec.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d}  #fc-view .fc-sec.ok .ic{background:#16a34a}
+    #fc-view .fc-sec.na{background:#f8fafc;border:1px solid #e2e8f0;color:#475569}  #fc-view .fc-sec.na .ic{background:#94a3b8}
     #fc-view .fc-status.err{color:#b45309;font-weight:600}
     #fc-view .fc-sum{font-size:13px;margin-bottom:6px} #fc-view .fc-sum b.ok{color:#15803d} #fc-view .fc-sum b.bad{color:#dc2626}
     #fc-view .fc-note{font-size:12px;color:#b45309;margin:4px 0} #fc-view .fc-note.ok{color:#15803d;font-weight:700}
@@ -2094,9 +2100,10 @@ body.legacy-active .content-area { display: none !important; }
     <input type="file" id="fc-input-invoice" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none"/>
     <input type="file" id="fc-input-form" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none"/>
     <div class="fc-actions">
+      <button class="btn btn-primary" id="fc-btn-check" onclick="fcCheck()" disabled>🔍 ตรวจสอบ</button>
       <button class="btn btn-success" id="fc-btn-export" onclick="fcExport()" disabled>⬇ EXPORT EXCEL</button>
       <button class="btn btn-ghost" id="fc-btn-reset" onclick="fcReset()">🧹 ล้างไฟล์</button>
-      <div class="fc-status" id="fc-status">ลากวางไฟล์ลงช่องตามประเภท แล้วกด EXPORT EXCEL</div>
+      <div class="fc-status" id="fc-status">ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ</div>
     </div>
   </div>
   <div class="fc-panel" id="fc-result" style="display:none"></div>
@@ -29192,7 +29199,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local498';
+const DEPLOY_VERSION = 'local501';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36195,8 +36202,11 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
-/* ══════════ [498] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
-   โยน B/L / Invoice / Form แยกช่อง (หลายไฟล์) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกไฟล์ → [495] ตรวจ 14 หัวข้อ (FORM = MASTER · เทียบเฉพาะเอกสารที่มี X) → รายงาน ถูก / ผิด 9 คอลัมน์ + Excel 1 ชีต "ตรวจ Form"
+/* ══════════ [501] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+   [501] รายงานและ Excel แยกเป็นส่วน: รายการตรวจผิด (บน) → รายการที่ยังยืนยันไม่ได้ (ถ้ามี) → รายการตรวจถูก (ล่าง) · ใช้ sections() ชุดเดียวกันทั้งสองที่จึงตรงกัน 100%
+   [500] แถวผลตรวจจัดกลุ่มตาม Invoice No. (ไม่ใช่ FORM NUMBER) · ภายในกลุ่มเรียงตามหัวข้อ แล้วตาม ITEM INVOICE / ITEM FORM จากเลขต้นฉบับ
+   [499] โยน B/L / Invoice / Form แยกช่อง → กด "ตรวจสอบ" → AI อ่านและตรวจ → แสดงรายงานบนหน้าจอ (ไม่ดาวน์โหลด) → ผู้ใช้กด "EXPORT EXCEL" เองจึงดาวน์โหลด
+   โยน B/L / Invoice / Form แยกช่อง (หลายไฟล์) → AI อ่านทุกไฟล์ → [495] ตรวจ 14 หัวข้อ (FORM = MASTER · เทียบเฉพาะเอกสารที่มี X) → รายงาน ถูก / ผิด 9 คอลัมน์ + Excel 1 ชีต "ตรวจ Form"
    [498] เอาช่องอัปโหลด Excel / CSV ออกจากเมนูนี้ทั้งหมด (ลบจาก DOM · SLOTS · FC.files · ไม่มี readExcel แล้ว — ไม่ใช่ซ่อนด้วย CSS) · ปุ่ม EXPORT EXCEL และตัวสร้างไฟล์ Excel (ExcelJS) ยังอยู่ครบ
    ตัวอ่าน Excel ของโหมดอื่น (ไลบรารี XLSX และโค้ดของโหมดอื่น) ไม่ถูกแตะ
    AI: Edge Function nj-form-check-ai — ระบบ Claude AI กลางชุดเดียวกับ PROJECT DECATHLON (API Key / เครดิต / nj_ai_jobs / Cost Guard เดิม) · Sonnet อ่าน · Opus ตรวจซ้ำเฉพาะจุด — หน้าเว็บไม่มี Key
@@ -36226,11 +36236,11 @@ function add(slot, list){
   });
   FC.last = null; render();
   if(rej.length) setStatus('ไม่ได้เพิ่ม ' + rej.length + ' ไฟล์:\n• ' + rej.join('\n• '), true);
-  else setStatus(count() + ' ไฟล์ — กด EXPORT EXCEL เพื่อให้ AI ตรวจและดาวน์โหลดรายงาน');
+  else setStatus(count() + ' ไฟล์ — กด ตรวจสอบ เพื่อให้ AI อ่านและตรวจ (ยังไม่ดาวน์โหลดไฟล์)');
 }
 const count = () => Object.keys(SLOTS).reduce((a, k) => a + FC.files[k].length, 0);
-function remove(slot, i){ if(FC.busy) return; FC.files[slot].splice(i, 1); FC.last = null; render(); setStatus(count() ? count() + ' ไฟล์ — กด EXPORT EXCEL' : 'ลากวางไฟล์ลงช่องตามประเภท แล้วกด EXPORT EXCEL'); }
-function reset(){ if(FC.busy) return; Object.keys(SLOTS).forEach(k => { FC.files[k] = []; }); FC.last = null; render(); setStatus('ลากวางไฟล์ลงช่องตามประเภท แล้วกด EXPORT EXCEL'); }
+function remove(slot, i){ if(FC.busy) return; FC.files[slot].splice(i, 1); FC.last = null; render(); setStatus(count() ? count() + ' ไฟล์ — กด ตรวจสอบ' : 'ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ'); }
+function reset(){ if(FC.busy) return; Object.keys(SLOTS).forEach(k => { FC.files[k] = []; }); FC.last = null; render(); setStatus('ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ'); }
 const ST_TXT = { 'new':'รอตรวจ', run:'AI กำลังอ่าน…', opus:'AI ตรวจซ้ำ…', ok:'อ่านแล้ว', err:'อ่านไม่ได้' };
 function render(){
   Object.keys(SLOTS).forEach(k => {
@@ -36239,9 +36249,23 @@ function render(){
       + '<button type="button" title="นำไฟล์นี้ออก" aria-label="นำไฟล์ ' + esc(e.f.name) + ' ออก" onclick="event.stopPropagation();fcRemove(\'' + k + '\',' + i + ')"' + (FC.busy ? ' disabled' : '') + '>✕</button></div>').join('');
     const c = $('fc-cnt-' + k); if(c) c.textContent = FC.files[k].length ? FC.files[k].length + ' ไฟล์' : '';
   });
-  const b = $('fc-btn-export'); if(b){ b.disabled = FC.busy || !count(); b.textContent = FC.busy ? '⏳ กำลังตรวจ…' : '⬇ EXPORT EXCEL'; }
+  const k = $('fc-btn-check'); if(k){ k.disabled = FC.busy || !count(); k.textContent = FC.busy ? '⏳ กำลังตรวจ…' : '🔍 ตรวจสอบ'; }
+  /* [499] EXPORT EXCEL เปิดเฉพาะเมื่อมีผลตรวจบนหน้าจอแล้วเท่านั้น — ไม่ผูกกับการอ่านไฟล์หรือการตรวจสำเร็จ */
+  const b = $('fc-btn-export'); if(b){ const rdy = !!(FC.last && FC.last.rows && FC.last.rows.length); b.disabled = FC.busy || !rdy; b.textContent = '⬇ EXPORT EXCEL';
+    b.title = rdy ? 'ดาวน์โหลดผลตรวจที่แสดงบนหน้าจอ (ไม่เรียก AI ซ้ำ)' : 'ยังไม่มีผลตรวจ — กด ตรวจสอบ ก่อน'; }
   const r = $('fc-btn-reset'); if(r) r.disabled = FC.busy;
   renderResult();
+}
+/* [501] แบ่งผลตรวจเป็นส่วน: ผิด (บน) → ยังยืนยันไม่ได้ (ถ้ามี) → ถูก (ล่าง)
+   ใช้ฟังก์ชันเดียวกันทั้งหน้าจอและ EXPORT EXCEL จึงเรียงตรงกัน 100% · ภายในแต่ละส่วนคงลำดับเดิม (กลุ่มตาม Invoice No.)
+   ไม่คัดแถวออกและไม่เพิ่มแถว — ผลรวมเท่าเดิมเสมอ */
+function sections(R){
+  const rows = (R && R.rows) || [];
+  const out = [{ key:'bad', cls:'bad', ic:'✕', label:'รายการตรวจผิด', rows:rows.filter(r => r.st === S_NG) }];
+  const na = rows.filter(r => r.st !== S_NG && r.st !== S_OK);
+  if(na.length) out.push({ key:'na', cls:'na', ic:'–', label:'รายการที่ยังยืนยันไม่ได้', rows:na });
+  out.push({ key:'ok', cls:'ok', ic:'✓', label:'รายการตรวจถูก', rows:rows.filter(r => r.st === S_OK) });
+  return out.filter(x => x.rows.length);
 }
 function renderResult(){
   const el = $('fc-result'); if(!el) return;
@@ -36250,9 +36274,13 @@ function renderResult(){
   let h = '<div class="fc-sum"><b class="ok">ถูก ' + c[S_OK] + '</b> · <b class="bad">ผิด ' + c[S_NG] + '</b>' + (c.na ? ' · <b class="na">ยังยืนยันไม่ได้ ' + c.na + '</b>' : '') + ' · รวมรายการตรวจ ' + c.total + ' <span class="fc-sub">(Form ' + R.nForm + ' ฉบับ · สินค้า ' + R.nItem + ' รายการ · FORM เป็น MASTER · Sonnet อ่าน → Opus ยืนยัน)</span></div>';
   if(R.issues.length) h += '<details class="fc-iss"' + (R.issues.length <= 8 ? ' open' : '') + '><summary>ปัญหาการอ่านที่ต้องตรวจสอบ ' + R.issues.length + ' รายการ — รายการที่ยังยืนยันไม่ได้แสดงสถานะ – (ยังไม่ตัดสินถูก/ผิด ไม่เดาค่า)</summary><ul>'
     + R.issues.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>';
-  h += '<div class="fc-wrap"><table class="fc-tbl"><thead><tr>' + HEAD9.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>'
-    + R.rows.map(r => '<tr><td class="c">' + esc(r.iItem) + '</td><td class="n">' + esc(r.inv) + '</td><td class="c">' + esc(r.fItem) + '</td><td class="n">' + esc(r.form) + '</td><td class="n">' + esc(r.topic) + '</td><td>' + esc(r.vb) + '</td><td>' + esc(r.vf) + '</td><td>' + esc(r.vi)
-      + '</td><td class="st ' + (r.st === S_OK ? 's-ok' : r.st === S_NG ? 's-bad' : 's-na') + '" title="' + esc(r.why) + '">' + esc(r.st) + '</td></tr>').join('') + '</tbody></table></div>';
+  const tr = r => '<tr><td class="c">' + esc(r.iItem) + '</td><td class="n">' + esc(r.inv) + '</td><td class="c">' + esc(r.fItem) + '</td><td class="n">' + esc(r.form) + '</td><td class="n">' + esc(r.topic) + '</td><td>' + esc(r.vb) + '</td><td>' + esc(r.vf) + '</td><td>' + esc(r.vi)
+      + '</td><td class="st ' + (r.st === S_OK ? 's-ok' : r.st === S_NG ? 's-bad' : 's-na') + '" title="' + esc(r.why) + '">' + esc(r.st) + '</td></tr>';
+  sections(R).forEach(g => {                                                  /* [501] ผิดอยู่บน · ถูกอยู่ล่าง — แถวและคอลัมน์เหมือนเดิมทุกประการ */
+    h += '<div class="fc-sec ' + g.cls + '"><span class="ic">' + g.ic + '</span>' + esc(g.label) + ' (' + g.rows.length + ' รายการ)</div>'
+      + '<div class="fc-wrap"><table class="fc-tbl"><thead><tr>' + HEAD9.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>'
+      + g.rows.map(tr).join('') + '</tbody></table></div>';
+  });
   h += logHtml();
   el.innerHTML = h; el.style.display = '';
 }
@@ -36766,6 +36794,15 @@ function compare(fixOut){
       [unsure ? 'ยังไม่พบ Form ที่ระบุ Invoice นี้ — มีไฟล์ Form ที่อ่านไม่สำเร็จ ' + failOf('form').length + ' ไฟล์' : 'อ่าน Form ครบทุกไฟล์แล้ว ไม่พบ Form ที่ระบุ Invoice นี้ในข้อ 10'], null, [{ x:fv(x.d, 'invoice_no'), why:'Invoice No. ที่ไม่มี Form อ้างถึง' }], unsure); });
   ['form', 'invoice'].forEach(k => okOf(k).forEach(e => { if(e.meta && e.meta.gapNote) issues.unshift(e.meta.gapNote); }));
   ['form', 'invoice', 'bl'].forEach(k => failOf(k).forEach(e => issues.unshift('ไฟล์ ' + SLOTS[k].label + ' ' + e.f.name + ' อ่านไม่สำเร็จ: ' + (e.msg || '-') + ' — หัวข้อที่ต้องใช้เอกสารนี้แสดงเป็น ผิด')));
+  /* [500] จัดกลุ่มผลตรวจตาม "Invoice No." (ไม่ใช่ FORM NUMBER) — แถวของ Invoice เดียวกันอยู่ติดกัน เรียงตามเลข Invoice
+     เลข ITEM INVOICE / ITEM FORM ยังเป็นเลขต้นฉบับจากเอกสารทุกตัว (ไม่สร้างเลขใหม่ · ไม่นับตามจำนวนแถวรายงาน)
+     หัวข้อ 3–6 / 11 เป็นระดับ Form (ครอบหลาย Invoice ได้) → จัดเข้ากลุ่มของ Invoice เลขแรกที่อ้างถึง */
+  const invFirst = v => { const t = String(v == null ? '' : v).split(',')[0].trim(); return t || DASH; };
+  const invOrd = new Map();
+  Array.from(new Set(rows.map(r => invFirst(r.inv))))
+    .sort((x, y) => x === DASH ? 1 : y === DASH ? -1 : String(x).localeCompare(String(y), 'en', { numeric:true, sensitivity:'base' }))
+    .forEach((v, i) => invOrd.set(v, i));
+  rows.forEach(r => { const g = invOrd.has(invFirst(r.inv)) ? invOrd.get(invFirst(r.inv)) : 1e6; r.o = [g].concat(r.o.slice(2)); });   /* [g, หัวข้อ, ITEM INVOICE, ITEM FORM, ลำดับที่สร้าง] */
   rows.sort((a, b) => { for(let i = 0; i < a.o.length; i++){ if(a.o[i] !== b.o[i]) return a.o[i] < b.o[i] ? -1 : 1; } return 0; });
   rows.forEach(r => { if(r.st === S_NA) issues.push('FORM ' + r.form + ' · INVOICE ' + r.inv + (r.fItem !== DASH || r.iItem !== DASH ? ' · ITEM FORM ' + r.fItem + ' / ITEM INVOICE ' + r.iItem : '') + ' · ' + r.topic + ': ' + (r.why || 'ยังยืนยันไม่ได้')); });
   const counts = { [S_OK]:rows.filter(r => r.st === S_OK).length, [S_NG]:rows.filter(r => r.st === S_NG).length, na:rows.filter(r => r.st === S_NA).length, total:rows.length };
@@ -36781,7 +36818,20 @@ async function buildXlsx(R){
   const W = [13, 24, 11, 21, 28, 40, 44, 44, 10];
   const hr = ws.getRow(1); hr.height = 30;
   HEAD9.forEach((h, i) => { const c = hr.getCell(i + 1); c.value = h; c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF1F4E78' } }; c.font = { bold:true, color:{ argb:'FFFFFFFF' }, name:'Calibri', size:11 }; c.border = border; c.alignment = { vertical:'middle', horizontal:'center', wrapText:true }; });
-  R.rows.forEach((r, ri) => {
+  let ri = 0;                                                                 /* [501] ผิดอยู่บน · ถูกอยู่ล่าง — ชีตเดียว หัวตาราง / คอลัมน์ / สี / เส้นขอบเดิมทุกอย่าง */
+  const SEC = { bad:{ bg:'FFFFC7CE', fg:'FF9C0006' }, na:{ bg:'FFE7E6E6', fg:'FF404040' }, ok:{ bg:'FFC6EFCE', fg:'FF006100' } };
+  const flat = [];
+  sections(R).forEach(g => {
+    const tr = ws.getRow(ri + 2); ri++;                                       /* แถวหัวข้อแยกส่วน (ไม่ใช่รายการตรวจ) */
+    for(let i = 1; i <= 9; i++){ const c = tr.getCell(i);
+      c.value = i === 1 ? g.label + ' (' + g.rows.length + ' รายการ)' : '';
+      c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:SEC[g.key].bg } };
+      c.font = { name:'Calibri', size:11, bold:true, color:{ argb:SEC[g.key].fg } };
+      c.border = border; c.alignment = { vertical:'middle', horizontal:'left' }; }
+    g.rows.forEach(r => flat.push({ r, at:ri++ }));
+  });
+  flat.forEach(({ r, at }) => {
+    const ri = at;
     const xr = ws.getRow(ri + 2), vals = [r.iItem, r.inv, r.fItem, r.form, r.topic, r.vb, r.vf, r.vi, r.st];
     vals.forEach((v, i) => { const c = xr.getCell(i + 1); c.value = String(v); c.numFmt = '@'; c.border = border; c.font = { name:'Calibri', size:11 };
       c.alignment = { vertical:'top', wrapText:true, horizontal:(i === 0 || i === 2 || i === 8) ? 'center' : 'left' }; });
@@ -36790,7 +36840,7 @@ async function buildXlsx(R){
     if(!ok && r.why) s.note = { texts:[{ text:r.why }] };                        /* ผิด / ยังยืนยันไม่ได้: เหตุผลอยู่ใน Comment */ 
   });
   W.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-  ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:Math.max(R.rows.length, 1) + 1, column:9 } };
+  ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:Math.max(ri, 1) + 1, column:9 } };
   return wb.xlsx.writeBuffer();
 }
 
@@ -36806,13 +36856,25 @@ async function download(R){
   setStatus((c[S_NG] ? '⚠ ' : '✓ ') + 'ดาวน์โหลด ' + name + ' — ถูก ' + c[S_OK] + ' · ผิด ' + c[S_NG] + (c.na ? ' · ยังยืนยันไม่ได้ ' + c.na : '') + ' · รวม ' + c.total + ' รายการตรวจ' + (R.issues.length ? ' · ปัญหาที่ต้องตรวจสอบ ' + R.issues.length + ' รายการ' : '')
     + ' · AI: Sonnet ' + FC.log.filter(x => /sonnet/i.test(x.model)).length + ' ครั้ง / Opus ' + FC.log.filter(x => /opus/i.test(x.model)).length + ' ครั้ง', c[S_NG] + c.na > 0);
 }
-/* ───────── EXPORT EXCEL ปุ่มเดียว: อ่าน → จับคู่ → ตรวจ → แสดงผล → ดาวน์โหลด (กดซ้ำโดยไม่เปลี่ยนไฟล์ = ส่งออกผลเดิม) ───────── */
-async function run(){
+/* ───────── [499] ปุ่ม EXPORT EXCEL: ดาวน์โหลดผลที่แสดงบนหน้าจอเท่านั้น — ไม่อ่านไฟล์ ไม่เรียก AI ─────────
+   ห้ามเรียกจาก Callback / Promise / ท้ายการตรวจ — เรียกได้จากการกดปุ่มของผู้ใช้เท่านั้น */
+async function exportNow(){
+  if(FC.busy){ setStatus('กำลังตรวจอยู่ — รอผลตรวจเสร็จก่อนจึงกด EXPORT EXCEL ได้', true); return; }
+  const R = FC.last;
+  if(!R || !R.rows || !R.rows.length){                                        /* ผลตรวจยังไม่พร้อม = ไม่ส่งออก และแจ้งเหตุผล */
+    setStatus(!count() ? 'ยังไม่มีไฟล์ — ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ ก่อน'
+      : 'ยังไม่มีผลตรวจบนหน้าจอ — กดปุ่ม ตรวจสอบ ก่อน แล้วจึงกด EXPORT EXCEL', true);
+    render(); return; }
+  try{ await download(R); }                                                   /* ใช้ R.rows ชุดเดียวกับหน้าจอ — ไม่ตรวจใหม่ ไม่เปลี่ยนสถานะ */
+  catch(err){ setStatus('สร้างไฟล์ Excel ไม่สำเร็จ: ' + ((err && err.message) || err), true); }
+}
+/* ───────── [499] ปุ่ม ตรวจสอบ: อ่าน → จับคู่ → ตรวจ → แสดงรายงานบนหน้าจอ · ไม่ดาวน์โหลดไฟล์ใด ๆ ───────── */
+async function check(){
   if(FC.busy) return;                                                         /* กดซ้ำ = ไม่สร้างงานซ้อน */
   if(!count()){ setStatus('ยังไม่มีไฟล์ — ลากวางไฟล์ลงช่องตามประเภทก่อน', true); return; }      /* 1) ตรวจไฟล์ที่อัปโหลด */
   const lack = ['form', 'bl', 'invoice'].filter(k => !FC.files[k].length).map(k => SLOTS[k].label);      /* [495] เอกสารที่ต้องใช้ตามตาราง X ต้องครบก่อนตรวจ — ไม่สร้างผลตรวจปลอม */
   if(lack.length){ setStatus('เอกสารไม่ครบ — ยังไม่ได้อัปโหลด: ' + lack.join(' / ') + '\nตรวจ Form ต้องใช้ Form (MASTER) · B/L · Invoice ครบทั้ง 3 ประเภท จึงยังไม่ตรวจและไม่สร้างรายงาน', true); return; }
-  if(FC.last && FC.last.rows){ try{ await download(FC.last); }catch(err){ setStatus('สร้างไฟล์ Excel ไม่สำเร็จ: ' + ((err && err.message) || err), true); } return; }   /* ผลบนหน้าจอเดิม (ไฟล์ไม่เปลี่ยน) → ส่งออกชุดเดิม ไม่ตรวจใหม่ */
+  if(FC.last && FC.last.rows){ setStatus('มีผลตรวจบนหน้าจอแล้ว — กด EXPORT EXCEL เพื่อดาวน์โหลด หรือกด ล้างไฟล์ เพื่อตรวจชุดใหม่'); render(); return; }   /* ไฟล์ไม่เปลี่ยน = ไม่ตรวจซ้ำ ไม่เรียก AI ใหม่ */
   FC.busy = true; FC.last = null; FC.fix = null; FC.log = []; render();
   try{
     const docs = ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k].filter(e => e.st !== 'ok')), []);   /* ไฟล์ที่อ่านสำเร็จแล้วไม่อ่านซ้ำ */
@@ -36844,8 +36906,13 @@ async function run(){
     FC.fix = agg; let R = compare(null);                                      /* ผลสุดท้าย: ค่าที่ยังยืนยันไม่ได้ = "–" (ไม่ตัดสิน) */
     if(agg.failed || agg.halted) R.issues.unshift('Opus ตรวจซ้ำไม่สำเร็จ ' + agg.failed + ' ช่อง' + (agg.halted ? ' (ระบบ AI หยุดระหว่างตรวจซ้ำ)' : '') + ' — รายการที่ยังไม่ยืนยันแสดงสถานะ – และยังไม่ตัดสินถูก/ผิด');
     if(agg.skipped) R.issues.unshift('Opus ไม่ได้ตรวจซ้ำ ' + agg.skipped + ' ช่อง (เกินจำนวนหน้าต่อรอบ) — รายการที่เกี่ยวข้องแสดงสถานะ –');
-    R.fix = FC.fix; FC.last = R; render();                                    /* 11) แสดงรายงาน ถูก / ผิด */
-    await download(R);                                                        /* 12–13) Excel 1 ชีต จากผลชุดเดียวกับหน้าจอ */
+    R.fix = FC.fix; FC.last = R; render();                                    /* 11) แสดงรายงาน ถูก / ผิด บนหน้าจอ */
+    /* [499] ห้าม EXPORT / ดาวน์โหลดอัตโนมัติ — ผู้ใช้ต้องกดปุ่ม EXPORT EXCEL เองเท่านั้น */
+    const c = R.counts;
+    setStatus((c[S_NG] ? '⚠ ' : '✓ ') + 'ตรวจเสร็จแล้ว — ถูก ' + c[S_OK] + ' · ผิด ' + c[S_NG] + (c.na ? ' · ยังยืนยันไม่ได้ ' + c.na : '') + ' · รวม ' + c.total + ' รายการตรวจ'
+      + (R.issues.length ? ' · ปัญหาที่ต้องตรวจสอบ ' + R.issues.length + ' รายการ' : '')
+      + ' · AI: Sonnet ' + FC.log.filter(x => /sonnet/i.test(x.model)).length + ' ครั้ง / Opus ' + FC.log.filter(x => /opus/i.test(x.model)).length + ' ครั้ง'
+      + '\nตรวจผลบนหน้าจอให้เรียบร้อย แล้วกดปุ่ม ⬇ EXPORT EXCEL เพื่อดาวน์โหลดไฟล์', c[S_NG] + c.na > 0);
   }catch(err){ console.error(err); setStatus('สร้างรายงานไม่สำเร็จ: ' + ((err && err.message) || err), true); }
   finally{ FC.busy = false; render(); }
 }
@@ -36863,7 +36930,7 @@ function init(){
   });
   render();
 }
-window.fcRemove = remove; window.fcReset = reset; window.fcExport = run; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo, gapOf, FLAB };
+window.fcRemove = remove; window.fcReset = reset; window.fcCheck = check; window.fcExport = exportNow; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo, gapOf, FLAB };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
