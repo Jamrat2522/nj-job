@@ -641,7 +641,7 @@ body.legacy-active .content-area { display: none !important; }
 <!-- ═══ DEPLOY VERSION (ศูนย์กลาง · จุดเดียวทั้งไฟล์) — ทุก Release แก้เฉพาะค่า NJL_DEPLOY_VERSION บรรทัดเดียว ═══ -->
 <div id="njl-deploy-version" style="position:fixed;top:3px;right:6px;z-index:10050;pointer-events:none;font:700 10px/1.2 'Courier New',monospace;color:#3fb950;background:rgba(13,17,23,.78);border:1px solid rgba(63,185,80,.55);border-radius:4px;padding:2px 6px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
-var NJL_DEPLOY_VERSION = 'local154';
+var NJL_DEPLOY_VERSION = 'local155';
 (function(){
   var CUR = NJL_DEPLOY_VERSION, el = document.getElementById('njl-deploy-version');
   function show(txt, warn){
@@ -1610,9 +1610,9 @@ var NJL_DEPLOY_VERSION = 'local154';
       <div>
         <div class="page-title">Electrolux P DOM</div>
         <div class="page-sub">อัพโหลด 4 ไฟล์ → กด MAPPING → VALIDATION → Export (ตั้งชื่อไฟล์ด้วยเลข INVOICE แรก)</div>
-            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local154</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
+            <div style="margin-top:6px;font-size:11px;font-family:'Courier New',monospace"><span style="background:rgba(6,182,212,.18);color:#22d3ee;border:1px solid rgba(6,182,212,.45);border-radius:5px;padding:2px 8px;font-weight:700" id="epdom-build">BUILD local155</span><span style="color:var(--text3);margin-left:8px">DUI Master <b id="epdom-v-dui">-</b> คู่ · FIX MASTER <b id="epdom-v-fix">-</b> รายการ · สรรพสามิต <b id="epdom-v-ex">-</b> rule</span></div>
       </div>
-      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local154</div>
+      <div id="epdom-version" style="position:absolute;top:0;right:4px;font-size:11px;font-family:'Courier New',monospace;font-weight:700;background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.45);border-radius:5px;padding:3px 10px;white-space:nowrap">Deploy github local155</div>
     </div>
 
     <div id="epdom-err" style="display:none;border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:14px;line-height:1.6"></div>
@@ -16967,6 +16967,10 @@ function _pdDupCheck(rows){
   return {identical:dups, sameLineDifferent:sameNoDiff};
 }
 
+/* local155: รูปแบบค่า J/K ของ CT — เลขใบขน = ตัวอักษร/ตัวเลข ≥ 9 ตัว มีตัวเลข · เลขรายการ = ตัวเลข 1–5 หลัก */
+function _pdIsEntryRef(v){ const t=_pdCode(v); return /^[A-Za-z0-9]{9,}$/.test(t) && /\d/.test(t); }
+function _pdIsLineNo(v){ return /^\d{1,5}$/.test(_pdCode(v)); }
+
 /* ════════════════════════════════════════════════════════════════
    2) CT — DELIVERY NO / SHIPMENT_ID / ENTRY / LINE / ITEM / Quantity
    ════════════════════════════════════════════════════════════════ */
@@ -17000,18 +17004,57 @@ function _pdParseCT(wb){
     else colIssues.push('CT Sheet "'+sn+'": '+(jj.length?'พบหัวข้อ "CUSTOM IMPORT ENTRY NR & LINE 2" ซ้ำ '+jj.length+' คอลัมน์':'ไม่พบหัวข้อ "CUSTOM IMPORT ENTRY NR & LINE 2"')+' → ระบุคอลัมน์ J ไม่ได้');
     if(kk.length===1) cK=kk[0];
     else colIssues.push('CT Sheet "'+sn+'": '+(kk.length?'พบหัวข้อ "CUSTOM IMPORT ENTRY NR & LINE" ซ้ำ '+kk.length+' คอลัมน์':'ไม่พบหัวข้อ "CUSTOM IMPORT ENTRY NR & LINE"')+' → ระบุคอลัมน์ K ไม่ได้');
-    if(cJ>=0 && cK>=0)
-      colNote='J ← "'+H[cJ]+'" (คอลัมน์ '+XLSX.utils.encode_col(cJ)+') · K ← "'+H[cK]+'" (คอลัมน์ '+XLSX.utils.encode_col(cK)+')';
+    /* local155 — CT รูปแบบใหม่: ค่าในคอลัมน์ "LINE" / "LINE 2" กลับด้านกับไฟล์เดิม
+       ตรวจจากข้อมูลจริงทั้งคอลัมน์ (เลขใบขน = มีตัวอักษร+ตัวเลข ≥ 9 ตัว · เลขรายการ = ตัวเลข 1–5 หลัก)
+       · รูปแบบเดิม (LINE 2 = เลขใบขน, LINE = เลขรายการ) หรือไม่พบหลักฐานว่าสลับ → ใช้กฎเดิมทุกประการ
+       · ทุกแถวยืนยันว่ากลับด้าน → J ← "LINE" · K ← "LINE 2" (ทั้งคอลัมน์ ค่าคู่จากแถว CT เดียวกัน)
+       · ปนกัน / แยกไม่ได้ → ไม่สลับ และแจ้ง ERROR พร้อมไฟล์ คอลัมน์ แถว สาเหตุ */
+    let ctLayout = 'old';
+    if(cJ>=0 && cK>=0){
+      const isEntry=_pdIsEntryRef, isLine=_pdIsLineNo;
+      const tally=function(c){ const o={e:[],l:[],x:[]};
+        for(let r=hi+1;r<aoa.length;r++){ const row=aoa[r]||[]; if(!_pdDnKey(row[cDN])||!_pdCode(row[cIt])) continue;
+          const v=_pdCode(row[c]); if(!v) continue; const rn=_pdRow(aoa,r);
+          if(isLine(v)) o.l.push(rn); else if(isEntry(v)) o.e.push(rn); else o.x.push(rn); }
+        return o; };
+      const tJ=tally(cJ), tK=tally(cK);
+      const isNew = tK.e.length>0 && !tK.l.length && !tK.x.length && tJ.l.length>0 && !tJ.e.length && !tJ.x.length;
+      const isOld = tJ.e.length>0 && !tJ.l.length && !tJ.x.length && tK.l.length>0 && !tK.e.length && !tK.x.length;
+      const swappedEvidence = tK.e.length>0 || tJ.l.length>0;
+      const colJ=XLSX.utils.encode_col(cJ), colK=XLSX.utils.encode_col(cK);
+      const rl=function(a){   /* แถว Excel แบบช่วง เช่น 2, 4–281 */
+        if(!a.length) return '-';
+        const o=[]; let st=a[0], pv=a[0];
+        for(let i=1;i<=a.length;i++){ const v=a[i]; if(v===pv+1){ pv=v; continue; } o.push(st===pv ? String(st) : st+'–'+pv); st=v; pv=v; }
+        return o.join(', ');
+      };
+      if(isNew){
+        ctLayout='new'; const t=cJ; cJ=cK; cK=t;
+      } else if(isOld){
+        ctLayout='old';
+      } else if(!swappedEvidence){
+        ctLayout='old-unverified';      /* ไม่มีหลักฐานว่าสลับ → กฎเดิม (ไม่ตรวจรูปแบบค่า) */
+      } else {
+        ctLayout='unknown';
+        colIssues.push('CT Sheet "'+sn+'": แยกรูปแบบ J/K ไม่ได้ — คอลัมน์ '+colK+' "'+H[cK]+'": เลขใบขน '+tK.e.length+' แถว ('+rl(tK.e)+') · เลขรายการ '+tK.l.length+' แถว ('+rl(tK.l)+') · อื่น ๆ '+tK.x.length+' แถว ('+rl(tK.x)+')'+
+          ' | คอลัมน์ '+colJ+' "'+H[cJ]+'": เลขใบขน '+tJ.e.length+' แถว ('+rl(tJ.e)+') · เลขรายการ '+tJ.l.length+' แถว ('+rl(tJ.l)+') · อื่น ๆ '+tJ.x.length+' แถว ('+rl(tJ.x)+')'+
+          ' → ข้อมูลปนกันระหว่างรูปแบบเดิมและรูปแบบใหม่ ระบบไม่สลับค่าให้ (ใช้กฎหัวข้อเดิม) กรุณาตรวจไฟล์ CT');
+      }
+      colNote=(ctLayout==='new' ? 'CT รูปแบบใหม่ (ตรวจจากข้อมูลจริง) · ' : '')+
+        'J ← "'+H[cJ]+'" (คอลัมน์ '+XLSX.utils.encode_col(cJ)+') · K ← "'+H[cK]+'" (คอลัมน์ '+XLSX.utils.encode_col(cK)+')';
+    }
     for(let r=hi+1;r<aoa.length;r++){
       const row=aoa[r]||[];
       const dn=_pdDnKey(row[cDN]), it=_pdCode(row[cIt]);
       if(!dn||!it) continue;                       /* ข้ามแถว TOTAL / SUMMARY (ไม่มี DN หรือ ITEM) */
       /* entry = ค่า J (LINE 2) · line = ค่า K (LINE) — เก็บเป็น TEXT ตามต้นฉบับ */
       out.push({dn:dn, ship:_pdCode(cSh<0?'':row[cSh]), entry:_pdCode(cJ<0?'':row[cJ]),
-                line:_pdCode(cK<0?'':row[cK]), part:it, qty:_pdN(cQt<0?null:row[cQt]), srcRow:_pdRow(aoa,r), sheet:sn, _used:false});
+                line:_pdCode(cK<0?'':row[cK]), part:it, qty:_pdN(cQt<0?null:row[cQt]), srcRow:_pdRow(aoa,r), sheet:sn, _used:false,
+                jCol:(cJ<0?'':XLSX.utils.encode_col(cJ)), kCol:(cK<0?'':XLSX.utils.encode_col(cK)), layout:ctLayout,   // local155: ตำแหน่ง CT ต้นทางของ J/K
+                jHdr:(cJ<0?'':H[cJ]), kHdr:(cK<0?'':H[cK])});
     }
   });
-  return {rows:out, headers:headers, colIssues:colIssues, colNote:colNote};
+  return {rows:out, headers:headers, colIssues:colIssues, colNote:colNote, _wb:wb};   // local155: _wb ใช้ตรวจ J/K กับ CT ต้นทางตอน Export
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -17764,7 +17807,7 @@ function _pdBuild(inv, ct, pl, master, fix){
         c.alloc=r6(c.alloc+q); c.rem=r6(c.orig-c.alloc); c._used=true;
         c.uses.push({invoice:r.invoice, line:r.no, qty:q, remAfter:c.rem});
         if(!c.entry || !c.line)
-          issue('ERROR','CT_JK_BLANK',r,'CT / J-K','CT แถว '+c.srcRow+': '+(!c.entry?'J (CUSTOM IMPORT ENTRY NR & LINE 2) ว่าง':'')+(!c.entry&&!c.line?' · ':'')+(!c.line?'K (CUSTOM IMPORT ENTRY NR & LINE) ว่าง':''), {dn:P.dn, j:c.entry, k:c.line, sheet:c.sheet, row:c.srcRow});
+          issue('ERROR','CT_JK_BLANK',r,'CT / J-K','CT แถว '+c.srcRow+': '+(!c.entry?'J ('+(c.jHdr||'CUSTOM IMPORT ENTRY NR & LINE 2')+') ว่าง':'')+(!c.entry&&!c.line?' · ':'')+(!c.line?'K ('+(c.kHdr||'CUSTOM IMPORT ENTRY NR & LINE')+') ว่าง':''), {dn:P.dn, j:c.entry, k:c.line, sheet:c.sheet, row:c.srcRow});
         pieces.push({dn:P.dn, c:c, qty:q, nw:plTake(q), rule:rule});
         left=r6(left-q);
       };
@@ -17977,6 +18020,7 @@ function _pdBuild(inv, ct, pl, master, fix){
                         qtyCT: (p.c && p.c.orig!=null) ? p.c.orig : ''});
       T.pieces.push({ seq:seqNo, dn:p.dn, entry:entry, ctLine:lineNo, qty:p.qty, up:r.up, amt:amt, nw:nw,
                       ctRows:(p.cs||[]).map(function(c){return c.srcRow;}), ctSheet:p.c?p.c.sheet:'',
+                      ctSrcRow:p.c?p.c.srcRow:'', ctJCol:p.c?(p.c.jCol||''):'', ctKCol:p.c?(p.c.kCol||''):'', ctLayout:p.c?(p.c.layout||''):'',   // local155
                       ctOrig:p.c?p.c.orig:'', ctAlloc:p.c?p.c.alloc:'', ctRem:p.c?p.c.rem:'', rule:p.rule,
                       hs:_pdHsOut(hs) });
     });
@@ -18402,6 +18446,17 @@ function _epdomVerifyWb(M, R){
         if(row[0]!==r0.no || row[1]!==r0.part || row[19]!==r0.invoice) bad.push('แถว '+(k+1)+': LINE/Part/Invoice ไม่ตรง INVOICE ต้นฉบับ');
         if(row[6]!==(r0.up==null?'':r0.up)) bad.push('แถว '+(k+1)+': UNIT PRICE '+row[6]+' ≠ INVOICE '+r0.up);
         if(row[9]!==p.entry || row[10]!==p.ctLine) bad.push('แถว '+(k+1)+': J/K ไม่ตรงกับ CT ที่จัดสรร');
+        /* local155: เทียบ J/K กับเซลล์ CT ต้นทางโดยตรง (ไม่ใช่ค่าที่ Parser ประมวลผลแล้ว) + รูปแบบค่า */
+        const ctWb = (typeof ElePDom!=='undefined' && ElePDom.ct) ? ElePDom.ct._wb : null;
+        if(ctWb && p.ctSheet && p.ctSrcRow && p.ctJCol && p.ctKCol){
+          const cws = ctWb.Sheets[p.ctSheet];
+          const cv = function(col){ const cell = cws ? cws[col + p.ctSrcRow] : null; return cell ? _pdCode(cell.v) : ''; };
+          const sj = cv(p.ctJCol), sk = cv(p.ctKCol);
+          if(row[9]!==sj || row[10]!==sk)
+            bad.push('แถว MAPPING '+(k+1)+' (INV '+T.invoice+' LINE '+T.line+'): J/K = '+row[9]+' / '+row[10]+' ไม่ตรงกับ CT ต้นทาง Sheet "'+p.ctSheet+'" แถว '+p.ctSrcRow+' คอลัมน์ '+p.ctJCol+' / '+p.ctKCol+' = '+sj+' / '+sk);
+          if((p.ctLayout==='old' || p.ctLayout==='new') && row[9]!=='' && row[10]!=='' && (!_pdIsEntryRef(row[9]) || !_pdIsLineNo(row[10])))
+            bad.push('แถว MAPPING '+(k+1)+' (INV '+T.invoice+' LINE '+T.line+'): J ต้องเป็นเลขใบขนอ้างอิง และ K ต้องเป็นเลขรายการ (J='+row[9]+' · K='+row[10]+' · CT Sheet "'+p.ctSheet+'" แถว '+p.ctSrcRow+')');
+        }
         if(typeof row[5]==='number') q+=row[5];
         if(typeof row[7]==='number'){ a+=row[7]; hasA=true; }
         k++;
