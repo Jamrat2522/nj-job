@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local131"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local131.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local132"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local132.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -9253,7 +9253,7 @@ window.ELEAI_CORE = (function(){
           qty: tl ? rgEuro(tl.t[0].s) : null, total: tl ? rgEuro(tl.t[tl.t.length - 1].s) : null };
       }
       P.forEach(p => pages.push({ pg: p.pg, type: isSum ? 'summary' : 'packing_list', printed: '', inv: sum ? sum.inv : '' }));
-      return { file, rohlig: true, rgKind: kind, nPages: P.length, pages, invPages: 0, invoices: [], items: [], issues, notes: [], summary: sum };
+      return { file, rohlig: true, noAi: true, rgKind: kind, nPages: P.length, pages, invPages: 0, invoices: [], items: [], issues, notes: [], summary: sum };
     }
     P.forEach(p => {
       let n = 0, row = 0;
@@ -9299,7 +9299,7 @@ window.ELEAI_CORE = (function(){
       if (grand.amt != null && Math.abs(grand.amt - sA) > 0.005) issues.push({ lvl: 'hard', file, strict: 1, fld: 'GRAND TOTAL (AMOUNT)', sv: sA.toFixed(2) + ' ≠ ' + grand.amt.toFixed(2),
         msg: 'ผลรวม TOTAL ทุกรายการ ' + sA.toFixed(2) + ' ≠ GRAND TOTAL ในเอกสาร ' + grand.amt.toFixed(2) + ' — อ่านรายการไม่ครบ' });
     }
-    return { file, rohlig: true, rgKind: 'detail', nPages: P.length, pages, invPages: pages.filter(p => p.type === 'invoice').length,
+    return { file, rohlig: true, noAi: true, rgKind: 'detail', nPages: P.length, pages, invPages: pages.filter(p => p.type === 'invoice').length,
       invoices: [...invs.values()], items, issues, notes: [], grand, blocks: blocks.map(b => ({ inv: b.inv, pg: b.pg, n: b.n, qty: b.qty, amt: b.amt, wt: b.wt })) };
   }
 
@@ -10270,22 +10270,29 @@ window.ELEAI_CORE = (function(){
     const lastRow = new Map(); AN.v.items.forEach(x => { const k = x.file + '|' + x.pg; lastRow.set(k, Math.max(lastRow.get(k) || 0, x.row)); });
     const forced = iv => !!(S.reread && S.reread.has(iv.file + '|' + iv.inv));
     /* ★ [local128] Invoice ที่ต้องอ่านซ้ำทั้งหน้า INVOICE: ไม่พบ TOTAL VALUE · ผลรวม Amount ≠ TOTAL VALUE (รายการไม่ครบ) · อ่าน Date / Currency ไม่ได้ · ผู้ใช้สั่งอ่านซ้ำ */
-    const XL = new Set(AN.files.filter(f => f.excel).map(f => f.file));   /* ★ [local129] ข้อมูลจาก Excel ไม่ส่ง Opus (ไม่มีหน้า PDF ให้อ่านซ้ำ) */
+    /* ★ [local129] Excel · ★ [local132] PDF ที่อ่านจาก Text Layer — ทั้งคู่ไม่มีงาน AI ให้ Opus อ่านซ้ำ (ไม่มี PDF Object ใน R.pdfs) */
+    const XL = new Set(AN.files.filter(f => f.excel || f.noAi).map(f => f.file));
     const need = iv => !XL.has(iv.file) && (iv.totalValue == null || C.rnd(iv.totalValue, 2) !== iv.sumAmt || !iv.date || !iv.currency || forced(iv));
     const pageInvPre = []; AN.v.invoices.forEach(iv => { if (need(iv)) pageInvPre.push(iv.inv); });
     const pOf = x => { const f = AN.files.find(z => z.file === x.file); return f && f.pages[x.pg - 1]; };   /* ★ [local126] รายการจากหน้า PL ไม่ส่ง Opus รายจุด */
     AN.v.items.forEach(x => { const P = pOf(x); if (XL.has(x.file)) return; if (R.fixOv.has(x.file + '|' + x.pg + '|' + x.row) || pageInvPre.indexOf(x.inv) >= 0 || !P || P.type !== 'invoice' || P.suspect) return; const f = C.flagItem(x); if (!f.fields.length) return;
       items.push({ x, f }); const k = x.file + '|' + x.pg; if (!byPage.has(k)) byPage.set(k, { file: x.file, pg: x.pg, list: [], next: false, must: false });
       const g = byPage.get(k); g.list.push({ x, f }); if (f.hard) g.must = true; if (x.row >= (lastRow.get(k) || 0) || f.fields.indexOf('code_below') >= 0 && x.codeBelowPg > x.pg) g.next = true; });
-    let pages = 0, mustPages = 0; byPage.forEach(g => { const pdf = R.pdfs.find(p => p.name === g.file); g.idx = [g.pg].concat(g.next && g.pg < pdf.nPages ? [g.pg + 1] : []); pages += g.idx.length; if (g.must) mustPages += g.idx.length; });
+    /* ★ [local132] ตรวจว่ามี PDF Object จริงก่อนอ่าน .nPages — ไม่พบ = ตัดออกจากแผน Opus และแจ้งชื่อไฟล์/หน้า (ไม่ล้มทั้งงาน ไม่ข้ามเงียบ ๆ) */
+    const miss = [];
+    let pages = 0, mustPages = 0;
+    byPage.forEach((g, k) => { const pdf = R.pdfs.find(p => p.name === g.file);
+      if (!pdf){ miss.push(g.file + ' หน้า ' + g.pg); byPage.delete(k); return; }
+      g.idx = [g.pg].concat(g.next && g.pg < pdf.nPages ? [g.pg + 1] : []); pages += g.idx.length; if (g.must) mustPages += g.idx.length; });
+    if (miss.length) R.log.push({ err: 'ไม่พบไฟล์ PDF ต้นทางสำหรับตรวจซ้ำ (ข้ามเฉพาะการตรวจซ้ำ ไม่กระทบรายการที่อ่านได้): ' + miss.join(' · ') });
     AN.v.invoices.forEach(iv => { if (!need(iv)) return;
       const f = AN.files.find(z => z.file === iv.file); if (!f) return;
       const pg = f.pages.filter(p => p && p.type === 'invoice' && p.inv === iv.inv && !p.suspect).map(p => p.pg);
       if (pg.length){ const n = Math.max.apply(null, pg) - Math.min.apply(null, pg) + 1; pageInv.push({ file: iv.file, inv: iv.inv, from: Math.min.apply(null, pg), to: Math.max.apply(null, pg), k: forced(iv) ? RK[((S.rereadN || 1) - 1) % RK.length] : CHUNK_K }); pages += n; mustPages += n; } });
     /* หน้าที่ AI ไม่รายงาน */
-    AN.files.filter(f => !f.excel).forEach(f => f.issues.filter(i => i.lvl === 'hard' && /ไม่ได้รายงานหน้า (\d+)/.test(i.msg)).forEach(i => { const p = +/หน้า (\d+)/.exec(i.msg)[1]; pageInv.push({ file: f.file, inv: '', from: p, to: p }); pages++; mustPages++; }));
+    AN.files.filter(f => !f.excel && !f.noAi).forEach(f => f.issues.filter(i => i.lvl === 'hard' && /ไม่ได้รายงานหน้า (\d+)/.test(i.msg)).forEach(i => { const p = +/หน้า (\d+)/.exec(i.msg)[1]; pageInv.push({ file: f.file, inv: '', from: p, to: p }); pages++; mustPages++; }));
     /* ★ [local128] หน้าที่ประเภทเอกสารยังไม่ยืนยัน (รายงานเป็น INVOICE แต่ไม่มีราคา) → Opus อ่านพร้อมหน้าก่อนหน้า */
-    AN.files.forEach(f => f.pages.forEach(p => { if (!p || !p.suspect) return; const from = Math.max(1, p.pg - 1 - (S.rereadN || 0)); pageInv.push({ file: f.file, inv: '', from, to: p.pg, ptype: p.pg }); pages += p.pg - from + 1; mustPages += p.pg - from + 1; }));
+    AN.files.forEach(f => { if (f.noAi) return; f.pages.forEach(p => { if (!p || !p.suspect) return; const from = Math.max(1, p.pg - 1 - (S.rereadN || 0)); pageInv.push({ file: f.file, inv: '', from, to: p.pg, ptype: p.pg }); pages += p.pg - from + 1; mustPages += p.pg - from + 1; }); });
     return { items, groups: [...byPage.values()], pageInv, pages, mustPages };
   }
   async function runOpus(R, AN, plan, tok){
@@ -10297,7 +10304,9 @@ window.ELEAI_CORE = (function(){
     const total = plan.groups.length + plan.pageInv.length; let n = 0;
     prog('Opus 5.5 ตรวจซ้ำเฉพาะจุด … 0 / ' + total + ' ชุด'); bar(72);
     const step = async jb => {
-      const pdf = R.pdfs.find(z => z.name === (jb.g ? jb.g.file : jb.p.file));
+      const fn = jb.g ? jb.g.file : jb.p.file;
+      const pdf = R.pdfs.find(z => z.name === fn);
+      if (!pdf) throw new Error('ไม่พบไฟล์ PDF ต้นทาง "' + fn + '" สำหรับให้ Opus อ่านซ้ำ (ไฟล์นี้อ่านจาก Text Layer หรือถูกนำออกจากรายการ) — ไม่ตรวจซ้ำไฟล์นี้');
       if (jb.g){ const g = jb.g;
         const targets = g.list.map(({ x, f }) => ({ ref: x.file + '|' + x.pg + '|' + x.row, pg: 1, row: x.row, hint_code: x.codeLeft || x.code || '', hint_desc: C.T(x.desc).slice(0, 20), fields: f.fields }));
         const res = await aiJob('rc', pdf, g.idx, OPUS, { owned: g.idx.length, targets }, tok, R.U); R.opusPages += g.idx.length; R.opusItems += g.list.length;
@@ -10348,7 +10357,7 @@ window.ELEAI_CORE = (function(){
     /* ★ [local119] ตรวจ PDF เทียบ PL ทุกรายการ · ★ [local120] รวม MASTER / AI / น้ำหนัก เป็นรายงานค่าผิดชุดเดียว (หน้าจอ = Sheet 2) */
     const prep = C.errReport(AN.v.items, AN.plFiles, AN.mi, { gw: rows.length && gw.any ? gw.v : null });   /* ★ [local121] ตรวจ 6 หัวข้อ PDF เทียบ PL (หน้าจอ = Sheet 2) */
     S.last = { R, rows, invoices: AN.v.invoices, status, fresh: true, hsc, conn, rep: prep, gw,
-      iss, plFiles: AN.plFiles, itemsBad: AN.v.items.filter(x => iss.some(i => i.lvl === 'hard' && i.it === x)).length };   /* ★ [local131] ข้อมูลสำหรับหน้าต่างยืนยัน EXPORT ขณะมี ERROR */
+      iss, plFiles: AN.plFiles, nItems: AN.v.items.length, itemsBad: AN.v.items.filter(x => iss.some(i => i.lvl === 'hard' && i.it === x)).length };   /* ★ [local131] ข้อมูลสำหรับหน้าต่างยืนยัน EXPORT ขณะมี ERROR */
     renderTot(rows, gw);
     render(R, AN, tot, iss, status, manual.size);
     renderRep(prep, false);
@@ -10471,7 +10480,7 @@ window.ELEAI_CORE = (function(){
   /* ★ [local120] Sheet 2 — รายงานค่าผิด: ชุดเดียวกับหน้าจอ · ค่าเป็นข้อความ (กันเลขศูนย์นำหน้าหาย) · แดง = ผิด · ส้ม = ต้องตรวจสอบ */
   /* ★ [local121] Sheet 2 — รายงานค่าผิด 9 คอลัมน์ · ชุดเดียวกับตารางหน้าจอ · เส้นกรอบทุกเซลล์ (ไม่ใช่ Gridlines) · รหัสเป็นข้อความ */
   const REP_H = ['No.', 'Invoice No.', 'ITEM', 'หัวข้อผิด', 'INVOICE PDF', 'PACKING LIST', 'ผลต่าง', 'สถานะ', 'หมายเหตุ'], REP_W = [6, 13, 12, 20, 34, 34, 18, 15, 70];
-  function repSheet(wb, rep, invs){
+  function repSheet(wb, rep, invs, draft){
     const ws = wb.addWorksheet('รายงานค่าผิด'), rows = rep ? rep.rows : [], c = rep ? rep.cnt : null, HR = 3, NC = REP_H.length;
     const ln = { style: 'thin', color: { argb: 'FF404040' } }, bd = { top: ln, left: ln, bottom: ln, right: ln };
     const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -10481,7 +10490,10 @@ window.ELEAI_CORE = (function(){
     ws.getCell(2, 1).font = { size: 10, color: { argb: 'FF404040' } }; ws.getCell(2, 1).alignment = { wrapText: true, vertical: 'top' }; ws.getRow(2).height = 30;
     const h = ws.getRow(HR); REP_H.forEach((t, k) => { const x = h.getCell(k + 1); x.value = t; x.font = { bold: true }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7E6E6' } }; x.border = bd; x.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
     h.height = 20;
-    if (!rows.length){ ws.mergeCells(HR + 1, 1, HR + 1, NC); const x = ws.getCell(HR + 1, 1); x.value = 'ไม่พบข้อมูลผิดใน 6 หัวข้อที่กำหนด'; x.font = { bold: true, size: 12, color: { argb: 'FF0B7A2A' } }; x.alignment = { horizontal: 'center' };
+    /* ★ [local132] ไม่มีแถวเทียบ 6 หัวข้อ ≠ ไม่มีข้อผิดพลาด — ถ้าอ่าน Invoice ไม่ได้ ต้องบอกสาเหตุจริง ห้ามขึ้นว่าผ่าน */
+    const dmsg = draft ? (draft.nRows ? 'เทียบ 6 หัวข้อไม่ครบ — ยังมีข้อผิดพลาดค้างอยู่ ' + (draft.iss || []).filter(i => i.lvl === 'hard').length + ' จุด · ดูชีต “สถานะการส่งออก”'
+      : 'อ่านรายการจาก Invoice PDF ไม่ได้เลย — เทียบกับ PACKING LIST ไม่ได้ · ดูสาเหตุในชีต “สถานะการส่งออก”') : '';
+    if (!rows.length){ ws.mergeCells(HR + 1, 1, HR + 1, NC); const x = ws.getCell(HR + 1, 1); x.value = dmsg || 'ไม่พบข้อมูลผิดใน 6 หัวข้อที่กำหนด'; x.font = { bold: true, size: 12, color: { argb: dmsg ? 'FFC00000' : 'FF0B7A2A' } }; x.alignment = { horizontal: 'center' };
       for (let k = 1; k <= NC; k++) ws.getCell(HR + 1, k).border = bd; }
     const lines = (v, w) => String(v).split('\n').reduce((a, t) => a + Math.max(1, Math.ceil(t.length * 1.05 / Math.max(4, w - 1))), 0);
     rows.forEach((r, i) => { const R = ws.getRow(HR + 1 + i), vals = [i + 1, r.inv || 'ทั้งชุดงาน', r.item, r.topic, r.pdf, r.pl, r.diff || '-', r.st, r.note]; let mx = 1;
@@ -10497,6 +10509,7 @@ window.ELEAI_CORE = (function(){
   }
   async function writeXlsx(rows, invs, rep, draft){
     const wb = new ExcelJS.Workbook(); wb.creator = 'checkdecl ELE TYPE 0'; const ws = wb.addWorksheet('Sheet1');
+    if (draft) draft.nRows = rows.length;   /* ★ [local132] ให้ชีตรายงานค่าผิดรู้ว่ามีรายการจริงกี่แถว */
     const r1 = ws.getRow(1), r2 = ws.getRow(2);
     for (let k = 0; k < 19; k++){ r1.getCell(k + 1).value = k === 0 ? '//1' : k + 1; r2.getCell(k + 1).value = k === 0 ? '//' + C.HEAD[0] : C.HEAD[k]; }
     rows.forEach((r, i) => { const R = ws.getRow(i + 3);
@@ -10510,7 +10523,7 @@ window.ELEAI_CORE = (function(){
       t.forEach(x => { const c = TR.getCell(x.k + 1), col = String.fromCharCode(65 + x.k); if (x.v == null) return;   /* ไม่มีค่าต้นทาง (เช่น PL ไม่มี Gross weight) = เว้นว่าง ไม่ใส่ 0 */
         c.value = { formula: 'SUM(' + col + '3:' + col + (rows.length + 2) + ')', result: x.v == null ? 0 : x.v };
         c.alignment = { horizontal: 'right' }; if (x.k === 7) c.numFmt = '0.000'; }); }
-    repSheet(wb, rep, invs);   /* ★ [local120] Sheet 2 — รายงานค่าผิด (ไม่แตะ Sheet 1) */
+    repSheet(wb, rep, invs, draft);   /* ★ [local120] Sheet 2 — รายงานค่าผิด (ไม่แตะ Sheet 1) */
     if (draft) draftSheets(wb, draft, rows);   /* ★ [local131] DRAFT — UNVERIFIED: ชีตสถานะการส่งออก + PL SOURCE (เฉพาะกรณีอ่าน Invoice ไม่ได้เลย) */
     const buf = await wb.xlsx.writeBuffer();
     const p = n => String(n).padStart(2, '0'), d = new Date(), nos = invs.map(v => v.inv);
@@ -10591,6 +10604,9 @@ window.ELEAI_CORE = (function(){
   }
   async function writeOut(){
     const name = await writeXlsx(S.last.rows, S.last.invoices, S.last.rep), h = S.last.hsc || {};
+    /* ★ [local132] ตรวจคุณภาพไฟล์ที่สร้างก่อนแจ้งผล — Sheet1 ไม่มีรายการ หรือจำนวนไม่ตรงกับรายการที่ตรวจแล้ว = ไม่ถือว่าสำเร็จ */
+    if (!S.last.rows.length){ prog('🔴 EXPORT MAPPING ไม่สำเร็จ — Sheet1 ไม่มีรายการสินค้า (อ่าน Invoice ได้ 0 รายการ) · ไฟล์ ' + name + ' ใช้ทำใบขนไม่ได้ · ดูสาเหตุในชีต “รายงานค่าผิด”', '#c00000'); return; }
+    if (S.last.nItems != null && S.last.rows.length !== S.last.nItems){ prog('🔴 EXPORT MAPPING ไม่สมบูรณ์ — Sheet1 มี ' + fmt(S.last.rows.length) + ' แถว แต่ตรวจยืนยันรายการ Invoice ได้ ' + fmt(S.last.nItems) + ' รายการ · ไฟล์ ' + name + ' — ตรวจก่อนนำไปใช้', '#c00000'); return; }
     const note = (h.none ? ' · ไม่พบ HS CODE ใน MASTER ' + h.none + ' รายการ' : '') + (h.dup ? ' · พบ HS CODE หลายรายการ ต้องตรวจสอบ ' + h.dup + ' รายการ' : '') + (S.last.rep && S.last.rep.problems ? ' · รายงานค่าผิด ' + S.last.rep.cnt.bad + ' แถว (Sheet “รายงานค่าผิด”)' : ' · Sheet “รายงานค่าผิด”: ไม่พบข้อมูลผิดใน 6 หัวข้อ');
     prog((S.last.rep && S.last.rep.problems ? '⚠️ EXPORT สำเร็จ (มีข้อมูลผิด): ' : '✅ EXPORT สำเร็จ: ') + name + ' · ' + S.last.rows.length + ' รายการ' + note, S.last.status === 'WARNING' ? '#b45309' : '#0b7a2a');
   }
@@ -10655,9 +10671,12 @@ window.ELEAI_CORE = (function(){
     try {
       const plFiles = (L && L.plFiles) || S.pls.filter(x => !x.err).map(x => x.p);
       const iss = (L && L.iss) || (S.failed || []).map(f => ({ lvl: 'hard', file: f.file || '', pg: f.pg, msg: String(f.msg || f.message || f) }));
-      const name = await writeXlsx(L ? L.rows : [], L ? L.invoices : [], L ? L.rep : null, { iss, plFiles, status: L ? L.status : 'FAIL' });
+      const rws = L ? L.rows : [];
+      const name = await writeXlsx(rws, L ? L.invoices : [], L ? L.rep : null, { iss, plFiles, status: L ? L.status : 'FAIL' });
       renderFx(false);
-      prog('⚠️ EXPORT สำเร็จแบบ DRAFT — UNVERIFIED: ' + name + ' · ' + ((L ? L.rows.length : 0)) + ' รายการที่อ่านได้ · ดูชีต “สถานะการส่งออก” และ “รายงานค่าผิด”', '#b45309');
+      /* ★ [local132] ตรวจคุณภาพไฟล์ที่สร้าง: Sheet1 ไม่มีรายการ = MAPPING ใช้งานไม่ได้ (ไม่ใช่ EXPORT สำเร็จ) */
+      if (!rws.length) prog('🔴 EXPORT MAPPING ไม่สำเร็จ — Sheet1 ไม่มีรายการสินค้า (อ่าน Invoice ได้ 0 รายการ) · ได้เฉพาะไฟล์รายงาน ' + name + ' (DRAFT) · สาเหตุอยู่ในชีต “สถานะการส่งออก” — ยังนำไปทำใบขนไม่ได้', '#c00000');
+      else prog('⚠️ EXPORT แบบ DRAFT — UNVERIFIED: ' + name + ' · Sheet1 มีรายการที่อ่านได้จริง ' + rws.length + ' รายการ · ยังมีข้อผิดพลาดที่ต้องตรวจ — ดูชีต “สถานะการส่งออก” และ “รายงานค่าผิด”', '#b45309');
     } catch (e){ prog('❌ ส่งออกไม่สำเร็จ: ' + String(e && e.message || e), '#c00000'); }
     finally { exporting = false; exportBtn(); }
   }
