@@ -2055,7 +2055,7 @@ body.legacy-active .content-area { display: none !important; }
   <style>
     #fc-view{gap:10px}
     #fc-view .fc-panel{background:#fff;border:1px solid #dbe3ef;border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.06);padding:12px;color:#0f172a}
-    #fc-view .fc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    #fc-view .fc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
     @media(max-width:900px){#fc-view .fc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:520px){#fc-view .fc-grid{grid-template-columns:1fr}}
     #fc-view .fc-drop{border:2px dashed #9DB6DE;border-radius:12px;background:#F5F9FF;padding:12px 10px;min-height:150px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;transition:.15s}
@@ -2086,12 +2086,10 @@ body.legacy-active .content-area { display: none !important; }
   </style>
   <div class="fc-panel">
     <div class="fc-grid">
-      <div class="fc-drop" id="fc-drop-excel"><h3>1. Excel <small id="fc-cnt-excel"></small></h3><div class="hint">ลากวางไฟล์ Excel / CSV (หลายไฟล์ได้)</div><div id="fc-list-excel"></div></div>
-      <div class="fc-drop" id="fc-drop-bl"><h3>2. B/L <small id="fc-cnt-bl"></small></h3><div class="hint">ลากวาง B/L · SWB · Arrival Notice (PDF / รูป)</div><div id="fc-list-bl"></div></div>
-      <div class="fc-drop" id="fc-drop-invoice"><h3>3. Invoice <small id="fc-cnt-invoice"></small></h3><div class="hint">ลากวาง Invoice (PDF / รูป · หลายไฟล์ได้)</div><div id="fc-list-invoice"></div></div>
-      <div class="fc-drop" id="fc-drop-form"><h3>4. Form <small id="fc-cnt-form"></small></h3><div class="hint">ลากวาง Form E (PDF / รูป · หลายไฟล์ได้)</div><div id="fc-list-form"></div></div>
+      <div class="fc-drop" id="fc-drop-bl"><h3>1. B/L <small id="fc-cnt-bl"></small></h3><div class="hint">ลากวาง B/L · SWB · Arrival Notice (PDF / รูป)</div><div id="fc-list-bl"></div></div>
+      <div class="fc-drop" id="fc-drop-invoice"><h3>2. Invoice <small id="fc-cnt-invoice"></small></h3><div class="hint">ลากวาง Invoice (PDF / รูป · หลายไฟล์ได้)</div><div id="fc-list-invoice"></div></div>
+      <div class="fc-drop" id="fc-drop-form"><h3>3. Form <small id="fc-cnt-form"></small></h3><div class="hint">ลากวาง Form E (PDF / รูป · หลายไฟล์ได้)</div><div id="fc-list-form"></div></div>
     </div>
-    <input type="file" id="fc-input-excel" accept=".xlsx,.xlsm,.xls,.csv" multiple style="display:none"/>
     <input type="file" id="fc-input-bl" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none"/>
     <input type="file" id="fc-input-invoice" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none"/>
     <input type="file" id="fc-input-form" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none"/>
@@ -29194,7 +29192,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local497';
+const DEPLOY_VERSION = 'local498';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36197,9 +36195,10 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
-/* ══════════ [497] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
-   โยน Excel / B/L / Invoice / Form แยกช่อง (หลายไฟล์) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกไฟล์ → [495] ตรวจ 14 หัวข้อ (FORM = MASTER · เทียบเฉพาะเอกสารที่มี X) → รายงาน ถูก / ผิด 9 คอลัมน์ + Excel 1 ชีต "ตรวจ Form"
-   ช่อง Excel ยังอัปโหลด / อ่านได้ตามเดิม แต่ไม่ใช้ตัดสินผลตรวจ (ตาราง 14 หัวข้อไม่มี X ของ Excel)
+/* ══════════ [498] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+   โยน B/L / Invoice / Form แยกช่อง (หลายไฟล์) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกไฟล์ → [495] ตรวจ 14 หัวข้อ (FORM = MASTER · เทียบเฉพาะเอกสารที่มี X) → รายงาน ถูก / ผิด 9 คอลัมน์ + Excel 1 ชีต "ตรวจ Form"
+   [498] เอาช่องอัปโหลด Excel / CSV ออกจากเมนูนี้ทั้งหมด (ลบจาก DOM · SLOTS · FC.files · ไม่มี readExcel แล้ว — ไม่ใช่ซ่อนด้วย CSS) · ปุ่ม EXPORT EXCEL และตัวสร้างไฟล์ Excel (ExcelJS) ยังอยู่ครบ
+   ตัวอ่าน Excel ของโหมดอื่น (ไลบรารี XLSX และโค้ดของโหมดอื่น) ไม่ถูกแตะ
    AI: Edge Function nj-form-check-ai — ระบบ Claude AI กลางชุดเดียวกับ PROJECT DECATHLON (API Key / เครดิต / nj_ai_jobs / Cost Guard เดิม) · Sonnet อ่าน · Opus ตรวจซ้ำเฉพาะจุด — หน้าเว็บไม่มี Key
    AI = คัดลอกค่าที่พิมพ์ · การจับคู่และเปรียบเทียบทำที่หน้าเว็บ (ตรวจย้อนกลับได้) · ไม่แต่งข้อมูล · ตรวจไม่ได้ = "ตรวจสอบไม่ได้" ไม่ใช่ "ถูก"
    โหมดนี้ไม่บันทึกข้อมูลถาวรใด ๆ (ไม่มีตาราง / ไม่มีประวัติ) — ไม่กระทบโหมดอื่น */
@@ -36207,9 +36206,9 @@ window.__pdiStampNo=pdiStampNo;
 'use strict';
 const FC_FN = 'nj-form-check-ai', FC_MAXB = 8 * 1024 * 1024, FC_MAXMS = 9 * 60 * 1000, FC_CONC = 3;
 const DOC_EXT = ['pdf', 'jpg', 'jpeg', 'png'], MIME = { pdf:'application/pdf', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png' };
-const SLOTS = { excel:{ label:'Excel', ext:['xlsx', 'xlsm', 'xls', 'csv'] }, bl:{ label:'B/L', ext:DOC_EXT }, invoice:{ label:'Invoice', ext:DOC_EXT }, form:{ label:'Form', ext:DOC_EXT } };
+const SLOTS = { bl:{ label:'B/L', ext:DOC_EXT }, invoice:{ label:'Invoice', ext:DOC_EXT }, form:{ label:'Form', ext:DOC_EXT } };   /* [498] เอาช่อง Excel ออกจากเมนู ตรวจ Form (ไม่ใช่ซ่อนด้วย CSS) */
 const OK = 'PASS', BAD = 'MISMATCH', MISS = 'MISSING', UNV = 'NEED REVIEW', INFO = 'INFO';
-const FC = { files:{ excel:[], bl:[], invoice:[], form:[] }, busy:false, last:null, ai:null, fix:null, log:[] };   /* [496] log = การเรียก AI ของการตรวจครั้งนี้ (ไฟล์ · หน้า · Model · เหตุผล) */
+const FC = { files:{ bl:[], invoice:[], form:[] }, busy:false, last:null, ai:null, fix:null, log:[] };   /* [496] log = การเรียก AI ของการตรวจครั้งนี้ (ไฟล์ · หน้า · Model · เหตุผล) */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const extOf = n => (String(n).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
@@ -36485,44 +36484,13 @@ async function runFix(targets){
   if(halted) q.forEach(g => g.list.forEach(t => { const F = (t.o.__fix = t.o.__fix || {}); if(!F[t.k]){ F[t.k] = { st:'fail', msg:'ระบบ AI หยุดระหว่างตรวจซ้ำ' }; stat.failed++; } }));
   stat.halted = halted; return stat;
 }
-/* ───────── Excel ของผู้ใช้ (อ่านจากเซลล์โดยตรง ไม่ใช้ AI) ───────── */
+/* ───────── [498] ตัวช่วยเปรียบเทียบค่า (ใช้ร่วมกันใน compare() — ไม่เกี่ยวกับ Excel · ช่องอัปโหลด Excel ถูกเอาออกแล้ว) ───────── */
 const U = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const nA = s => U(s).replace(/[^A-Z0-9]/g, '');
 const toks = s => U(s).split(/[^A-Z0-9]+/).filter(Boolean);
 const T = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const artK = s => U(s).replace(/[^A-Z0-9]/g, '');                                   /* รหัสสินค้า: คงตัวอักษรและเลขศูนย์นำหน้าทุกตัว */
 const artZ = s => { const k = artK(s); return /^\d+$/.test(k) ? k.replace(/^0+/, '') : ''; };   /* ใช้เฉพาะบอกว่า "ต่างกันที่ศูนย์นำหน้า" (ไม่ถือว่าตรง) */
-const XCOL = { inv:/^\/*\s*invoice[\s_]*no\.?$/i, date:/^invoice[\s_]*date\.?$/i, item:/^invoice[\s_]*item\.?$/i, art:/^product[\s_]*code$/i, desc:/^(desc1|des\s*eng|description)$/i,
-  qty:/^(ship[\s_]*qty|ปริมาณ|quantity|qty)$/i, hs:/^(hs[\s_]*code|พิกัดกรมศุลฯ?|tariff)$/i };
-async function readExcel(e){
-  e.st = 'run'; render();
-  try{
-    if(typeof XLSX === 'undefined') throw new Error('โหลดตัวอ่าน Excel ไม่สำเร็จ กรุณาโหลดหน้าเว็บใหม่');
-    const buf = await e.f.arrayBuffer(), isCsv = extOf(e.f.name) === 'csv';
-    const wb = isCsv ? XLSX.read(new TextDecoder('utf-8').decode(buf), { type:'string', raw:true }) : XLSX.read(buf, { type:'array', cellDates:true });
-    const recs = [], used = [], skipped = [];
-    wb.SheetNames.forEach(sn => {
-      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, defval:'', raw:true, blankrows:true });
-      let hr = -1, col = null;
-      for(let r = 0; r < Math.min(aoa.length, 15) && hr < 0; r++){
-        const c = {}; (aoa[r] || []).forEach((v, i) => { const h = T(v); Object.keys(XCOL).forEach(k => { if(c[k] == null && XCOL[k].test(h)) c[k] = i; }); });
-        if(c.inv != null && c.art != null){ hr = r; col = c; }
-      }
-      if(hr < 0){ skipped.push(sn); return; }
-      const full = col.qty != null && /ship|qty|quantity/i.test(T(aoa[hr][col.qty])) && col.item == null;   /* รายการครบทั้ง Invoice (เช่น CSV Netbay) */
-      let n = 0;
-      for(let r = hr + 1; r < aoa.length; r++){
-        const row = aoa[r] || [], inv = T(row[col.inv]); if(!inv || !/[0-9]/.test(inv)) continue;
-        const g = k => col[k] == null ? '' : row[col[k]];
-        recs.push({ inv, date:g('date'), item:T(g('item')), art:T(g('art')), desc:T(g('desc')), qty:g('qty'), hs:T(g('hs')), file:e.f.name, sheet:sn, row:r + 1, full }); n++;
-      }
-      used.push(sn + ' (' + n + ' แถว)');
-    });
-    e.res = { recs, used, skipped }; e.st = 'ok'; e.msg = used.length ? '' : 'ไม่พบตารางที่มีคอลัมน์ Invoice No. + Product Code';
-    if(!used.length){ e.st = 'err'; }
-  }catch(err){ e.st = 'err'; e.res = null; e.msg = (err && err.message) ? err.message : String(err); }
-  render();
-}
 
 /* ───────── ตัวแปลงค่าเพื่อ "เปรียบเทียบ" (ไม่แก้ค่าที่แสดง) ───────── */
 function num(s, dec){
@@ -36856,8 +36824,6 @@ async function run(){
       if(!p.j || !p.j.success || p.j.ready !== true) FC.ai = { ready:false, msg:(p.j && p.j.msg) || 'ระบบ AI ยังไม่พร้อม' };
       FC.ai.usage_ver = (p.j && p.j.usage_ver) || '';                        /* [497] ว่าง = Edge Function ที่ Deploy อยู่ยังไม่ส่ง Token กลับ (Log แสดง "—" ไม่ใส่ตัวเลขสมมติ) */
     }
-    setStatus('กำลังอ่านไฟล์ Excel…');                                           /* 4) Excel อ่านจากเซลล์จริง */
-    for(const e of FC.files.excel) if(e.st !== 'ok') await readExcel(e);
     if(docs.length){                                                          /* 5–7) ส่ง Sonnet → Polling → ตรวจครบทุกหน้า */
       if(!FC.ai.ready) docs.forEach(e => { e.st = 'err'; e.res = null; e.meta = null; e.msg = 'ระบบ AI ไม่พร้อม — ไฟล์นี้ยังไม่ได้รับการตรวจด้วย AI (' + FC.ai.msg + ')'; });
       else { let done = 0; const q = docs.slice(), tick = () => setStatus('AI กำลังอ่านเอกสาร ' + done + '/' + docs.length + ' ไฟล์ (ครั้งละไม่เกิน ' + FC_CONC + ' ไฟล์)…'); tick();
