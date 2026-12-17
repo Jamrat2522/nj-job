@@ -794,6 +794,10 @@ function SERE785(t, rows) {
   b.innerHTML = '<div style="max-height:60vh;overflow:auto;font-size:13px;line-height:1.5">' + rows.map(function (r) { return "<div>• " + SERX785(r) + "</div>"; }).join("") + "</div>";
   L({ title: t, body: b });
 }
+/* ═══ V.1009 · Excel Ser / Excel Adv : เงื่อนไขชื่อลูกค้าของแบบฟอร์ม SCHENKER เดิม
+   SCHENKER เปลี่ยนชื่อเป็น DSV → DSV ทุกบริษัท / ทุกสาขา (DSV เป็นคำของชื่อ · ไม่จับ DSV ที่เป็นส่วนของคำอื่น) + ข้อมูลเก่าชื่อ SCHENKER
+   แก้เฉพาะเงื่อนไขชื่อ 4 จุด (SER785 / ADV786 : w.customer_name + v.customer.name) · แบบฟอร์ม / สูตร / การดึงข้อมูล / Checkbox เดิมไม่เปลี่ยน ═══ */
+function DSV1009(n) { var v = String(n == null ? "" : n).normalize("NFKC").replace(/\s+/g, " ").trim().toUpperCase(); return /SCHENKER/.test(v) || /(^|[^A-Z0-9])DSV(?=$|[^A-Z0-9])/.test(v); }
 async function SER785(t) {
   if (SERB_785) return; SERB_785 = true;
   try {
@@ -813,8 +817,8 @@ async function SER785(t) {
         if (seen.has(String(w.invoice_id))) return;
         if (String(w.invoice_status || "").toUpperCase() !== "POSTED") { pk1008.size && errs.push(tg1008 + "INVOICE ยังไม่ POST (" + (w.invoice_status || "-") + ")"); return; }
         seen.add(String(w.invoice_id));
-        /* SCHENKER = แบบฟอร์ม SER เดิม (BKKOI / LCHOI) 100% · ลูกค้าอื่น = ไฟล์ SERVICE มาตรฐานเดิม (ไม่ใช้รหัสสาขา SAP / ค่าคงที่ SCHENKER) */
-        /SCHENKER/i.test(String(w.customer_name || "")) ? invs.push(w) : std1008.push(w);
+        /* V.1009 : DSV ทุกบริษัท (SCHENKER เปลี่ยนชื่อเป็น DSV) + ชื่อ SCHENKER เดิม = แบบฟอร์ม SER เดิม (BKKOI / LCHOI) 100% · ลูกค้าอื่น = ไฟล์ SERVICE มาตรฐานเดิม (ไม่ใช้รหัสสาขา SAP / ค่าคงที่ SCHENKER) */
+        DSV1009(w.customer_name) ? invs.push(w) : std1008.push(w);
       });
       if (!invs.length && !std1008.length) {
         p(errs.length ? "❌ Excel Ser : ไม่มี INVOICE ที่ส่งออกได้ — พบ Error " + errs.length + " รายการ" : "ไม่มี INVOICE ที่ POST แล้วตามรายการที่เลือก / ตัวกรองปัจจุบัน", "err");
@@ -833,7 +837,7 @@ async function SER785(t) {
       var v = g.v, w = g.w, no = String(v && v.invoice_no || w.invoice_no || "").trim(), jb = v && v.job || {}, jn = String(jb.job_no || w.job_no || "").trim();
       var tag = "INVOICE " + (no || "-") + (jn ? " · JOB " + jn : "") + " : ";
       if (!v || typeof v !== "object") { errs.push(tag + "อ่านข้อมูล INVOICE ไม่ได้"); return; }
-      if (String(v.status || "").toUpperCase() !== "POSTED" || String(v.charge_type || "").toUpperCase() !== "SERVICE" || !/SCHENKER/i.test(String(v.customer && v.customer.name || ""))) return;
+      if (String(v.status || "").toUpperCase() !== "POSTED" || String(v.charge_type || "").toUpperCase() !== "SERVICE" || !DSV1009(v.customer && v.customer.name)) return;
       if (!no) { errs.push(tag + "ไม่มีเลขที่ INVOICE"); return; }
       var dt = SERD785(v.invoice_date); if (!dt) { errs.push(tag + "ไม่มีวันที่ INVOICE"); return; }
       var ref = String(jb.customer_job_no == null ? "" : jb.customer_job_no).trim();
@@ -953,10 +957,10 @@ async function ADV786(t) {
       var seen = new Set();
       all.forEach(function (w) {
         if (!w || !w.invoice_id || seen.has(String(w.invoice_id))) return;
-        if (String(w.invoice_status || "").toUpperCase() !== "POSTED" || !/SCHENKER/i.test(String(w.customer_name || ""))) return;
+        if (String(w.invoice_status || "").toUpperCase() !== "POSTED" || !DSV1009(w.customer_name)) return;
         seen.add(String(w.invoice_id)); invs.push(w);
       });
-      if (!invs.length) { p("ไม่มี INVOICE ADV ที่ POST แล้วของลูกค้า SCHENKER ตามตัวกรองปัจจุบัน", "err"); return; }
+      if (!invs.length) { p("ไม่มี INVOICE ADV ที่ POST แล้วของลูกค้า DSV / SCHENKER ตามตัวกรองปัจจุบัน", "err"); return; }
       var done = 0;
       for (var k = 0; k < invs.length; k += 8) {
         var part = invs.slice(k, k + 8);
@@ -970,7 +974,7 @@ async function ADV786(t) {
       var v = g.v, w = g.w, no = String(v && v.invoice_no || w.invoice_no || "").trim(), jb = v && v.job || {}, jn = String(jb.job_no || w.job_no || "").trim();
       var tag = "INVOICE " + (no || "-") + (jn ? " · JOB " + jn : "") + " : ";
       if (!v || typeof v !== "object") { errs.push(tag + "อ่านข้อมูล INVOICE ไม่ได้"); return; }
-      if (String(v.status || "").toUpperCase() !== "POSTED" || String(v.charge_type || "").toUpperCase() !== "ADVANCE" || !/SCHENKER/i.test(String(v.customer && v.customer.name || ""))) return;
+      if (String(v.status || "").toUpperCase() !== "POSTED" || String(v.charge_type || "").toUpperCase() !== "ADVANCE" || !DSV1009(v.customer && v.customer.name)) return;
       if (!no) { errs.push(tag + "ไม่มีเลขที่ INVOICE ADV"); return; }
       var dt = SERD785(v.invoice_date); if (!dt) { errs.push(tag + "ไม่มีวันที่ INVOICE ADV"); return; }
       var ref = String(jb.customer_job_no == null ? "" : jb.customer_job_no).trim();
