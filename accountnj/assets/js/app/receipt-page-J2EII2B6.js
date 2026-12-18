@@ -3086,7 +3086,7 @@ async function DF931(t, keep) {
 var X942 = { q: "", cust: "", comp: "", inv: "", cjob: "", src: "", page: 1, size: 20 }, O942 = null, Q942 = 0;
 function ST942() { try { if (document.getElementById("st941r")) return; let s = document.createElement("style"); s.id = "st941r";
   s.textContent = ".p942x .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.p942x .fbar .inp[data-x941=q]{flex:1 1 260px;min-width:200px}.p942x .fbar .sel{max-width:240px}"
-    + ".nt941{font-size:13px;color:#9F1239;background:#FFF1F2;border:1px solid #FECDD3;border-radius:8px;padding:7px 10px;margin-top:8px}"
+    + ".nt941{font-size:13px;color:#9F1239;background:#FFF1F2;border:1px solid #FECDD3;border-radius:8px;padding:7px 10px;margin-top:8px}#rc-cx941 .nt941{display:none!important}/* V.1015 : FINANCE — RECEIPT > ยกเลิก ซ่อนแถบข้อความกำกับ (เฉพาะเมนูนี้ · FINANCE — ADVANCE ใช้ #cx1011 ไม่กระทบ) */"
     + ".st941{display:inline-block;background:#FFE4E6;color:#BE123C;font-weight:800;border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap}"
     + ".sr941{display:inline-block;font-weight:700;font-size:12px;border-radius:6px;padding:2px 8px;white-space:nowrap}.sr941.s{background:#DBEAFE;color:#1D4ED8}.sr941.a{background:#FFEDD5;color:#C2410C}"
     + ".tbl941 td.rs941{min-width:200px;max-width:360px;white-space:normal;color:#9F1239;font-weight:600}.tbl941 td.dt941{white-space:nowrap}";
