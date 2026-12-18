@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="njl-deploy" content="local114">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>จดหมายแก้ไข · CORRECTION LETTER</title>
 <!-- Supabase: needed immediately for initial data load -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1824,6 +1828,30 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
 .nsb-conn #conn-txt{overflow:hidden;text-overflow:ellipsis}
 .nsb-role{flex:0 0 auto}
 .nsb-conn{font-family:inherit;gap:4px}
+/* ════ [DV local112] ป้าย Deploy github บนแถบด้านบน — ต่อท้ายป้าย CL / POA ════ */
+.tb-title{white-space:nowrap}
+.tb-sep{color:#475569;font-weight:400;font-size:14px}
+.tb-deploy{display:inline-block;padding:3px 10px;border-radius:7px;background:#1E3A8A;border:1px solid #1D4ED8;color:#BFDBFE;font:600 12.5px 'IBM Plex Sans Thai',sans-serif;line-height:1.35;letter-spacing:.01em;white-space:nowrap}
+.tb-deploy b{margin-left:4px;font-weight:700;color:#DBEAFE;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.tb-deploy.new{background:#78350F;border-color:#D97706;color:#FDE68A;cursor:pointer}
+.tb-deploy.new b{color:#FEF3C7}
+.tb-deploy.new:hover{filter:brightness(1.15)}
+/* ════ [AC local113] หัวข้อพับ/ขยาย (Accordion) — เฉพาะหน้ากรอกข้อมูลจดหมายแก้ไข #cl-edit-view ════ */
+#page-cl #cl-edit-view .cl-sec.ac{gap:0;padding:6px 0;border-bottom:0}
+#page-cl #cl-edit-view .cl-sec.ac + .cl-sec.ac{margin-top:2px}
+#page-cl #cl-edit-view .cl-sec.ac > .cl-sec-t{align-items:center;cursor:pointer;user-select:none;padding:11px 14px;border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;color:#2563EB;font-weight:700;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
+#page-cl #cl-edit-view .cl-sec.ac > .cl-sec-t:hover{border-color:#BFDBFE;background:#F8FAFF}
+#page-cl #cl-edit-view .cl-sec.ac.open > .cl-sec-t{background:#EFF6FF;border-color:#BFDBFE;box-shadow:0 1px 2px rgba(37,99,235,.08)}
+#page-cl #cl-edit-view .cl-sec.ac > .cl-sec-t:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+#page-cl #cl-edit-view .ac-arrow{margin-left:auto;flex:0 0 22px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:#2563EB;transition:transform .25s ease}
+#page-cl #cl-edit-view .ac-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#page-cl #cl-edit-view .cl-sec.ac.open .ac-arrow{transform:rotate(90deg)}
+#page-cl #cl-edit-view .ac-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+#page-cl #cl-edit-view .cl-sec.ac.open > .ac-body{grid-template-rows:1fr}
+#page-cl #cl-edit-view .ac-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:0}
+#page-cl #cl-edit-view .cl-sec.ac.open .ac-in{padding:14px 0 10px}
+#page-cl #cl-edit-view .cl-sec.ac.open.ac-done .ac-in{overflow:visible}
+#page-cl #cl-edit-view.ac-instant .ac-body,#page-cl #cl-edit-view.ac-instant .ac-arrow,#page-cl #cl-edit-view.ac-instant .cl-sec-t{transition:none}
 </style>
 </head>
 <body>
@@ -1951,6 +1979,8 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
     <div class="tb-title">
       <span id="tb-page-name">จดหมายแก้ไข</span>
       <span class="tb-badge ar" id="tb-page-badge">CL</span>
+      <span class="tb-sep" aria-hidden="true">|</span>
+      <span class="tb-deploy" id="tb-deploy">Deploy github</span>
     </div>
     <div class="tb-meta" id="tb-meta">—</div>
   </div>
@@ -2558,7 +2588,7 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
 
                 <!-- 9. ข้อมูลผู้รับมอบอำนาจ (ชิปปิ้ง) -->
                 <div class="cl-sec">
-                  <div class="cl-sec-t"><span>ข้อมูลผู้รับมอบอำนาจ (ชิปปิ้ง)</span><small><button type="button" class="cl-mini add" data-act="att-pick" title="เลือกจากรายชื่อผู้รับมอบอำนาจที่เคยบันทึกไว้ในโหมดมอบอำนาจ">👤 เลือกรายชื่อชิปปิ้ง</button></small></div>
+                  <div class="cl-sec-t"><span>ข้อมูลผู้รับมอบอำนาจ (ชิปปิ้ง)</span><small><button type="button" class="cl-mini add" data-act="att-pick" title="เลือกจากฐานข้อมูล MASTER ชิปปิ้ง (ผู้รับมอบอำนาจ)">👤 เลือกรายชื่อชิปปิ้ง</button></small></div>
                   <div class="cl-g c121">
                     <div class="cl-fld"><label>คำนำหน้าชื่อ</label><input class="cl-in" data-a="prefix" list="pa-prefix-list" placeholder="นาย / นาง / นางสาว" autocomplete="off"></div>
                     <div class="cl-fld"><label><span>ชื่อและนามสกุลผู้รับมอบอำนาจ <b class="cl-req">*</b></span></label><input class="cl-in" data-a="name" placeholder="กรอกชื่อและนามสกุล" autocomplete="off"></div>
@@ -2632,7 +2662,7 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
           <div class="pa-pick-body">
             <input class="cl-in" id="pa-pick-q" type="search" placeholder="🔍 ค้นหาชื่อ" autocomplete="off">
             <div class="pa-pick-list" id="pa-pick-list"></div>
-            <div class="pa-pick-note">รายชื่อมาจากงานมอบอำนาจที่เคยบันทึกไว้ในระบบนี้เท่านั้น · ไม่พบชื่อที่ต้องการ ให้ปิดหน้าต่างแล้วกรอกเองได้</div>
+            <div class="pa-pick-note" id="pa-pick-note">รายชื่อมาจากงานมอบอำนาจที่เคยบันทึกไว้ในระบบนี้เท่านั้น · ไม่พบชื่อที่ต้องการ ให้ปิดหน้าต่างแล้วกรอกเองได้</div>
           </div>
         </section>
       </div>
@@ -8850,6 +8880,7 @@ function paExpiry(s){
   const n = paTodayBkk(); const a = p.y * 10000 + p.m * 100 + p.d, b = n.y * 10000 + n.m * 100 + n.d;
   return {k: a < b ? 'expired' : 'ok'};
 }
+function paIsoTh(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(paT(s)); return m ? (+m[3]) + ' ' + PA_MON_ABBR[+m[2] - 1] + ' ' + (+m[1] + 543) : ''; }
 function paDigits(s){ return paT(s).replace(/[\s\-]/g, ''); }
 function paIs13(s){ return /^\d{13}$/.test(paDigits(s)); }
 function paIdChecksum(s){ const d = paDigits(s); if(!/^\d{13}$/.test(d)) return false; let sum = 0; for(let i = 0; i < 12; i++) sum += (+d[i]) * (13 - i); return ((11 - (sum % 11)) % 10) === +d[12]; }
@@ -9350,6 +9381,7 @@ function paCred(){ const u = (typeof getCurrentUser === 'function' ? getCurrentU
 function paDbErr(e){
   const m = String((e && (e.message || e.hint || e.details || e.code)) || e || 'ไม่ทราบสาเหตุ');
   const c = String((e && e.code) || '');
+  if((c === 'PGRST202' || c === '42883' || /Could not find the function|does not exist|schema cache/i.test(m)) && /amend_ship_/.test(m)) return 'ยังไม่มีฐานข้อมูล MASTER ชิปปิ้งบน Supabase — ต้องรัน RUN-03 ก่อน';
   if(c === 'PGRST202' || c === '42883' || /Could not find the function|does not exist|schema cache/i.test(m)) return 'ยังไม่มีระบบจัดเก็บมอบอำนาจบน Supabase — ต้องรัน RUN-02 ก่อนจึงจะบันทึกและแสดงรายการได้';
   if(c === '42501' || /permission denied/i.test(m)) return 'ฐานข้อมูลปฏิเสธสิทธิ์ (' + m + ')';
   if(/Failed to fetch|NetworkError|network/i.test(m)) return 'เชื่อมต่อฐานข้อมูลไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
@@ -9556,15 +9588,25 @@ async function paPickOpen(mode){
   const m = document.getElementById('pa-pick-modal'); if(!m) return;
   PAM.pick = {mode:mode, items:[], loading:true, err:''};
   const ti = document.getElementById('pa-pick-title'); if(ti) ti.textContent = mode === 'att' ? '👤 เลือกรายชื่อชิปปิ้ง (ผู้รับมอบอำนาจ)' : '👤 เลือกรายชื่อพยานคนที่ ' + (mode === 'w2' ? '2' : '1');
-  const q = document.getElementById('pa-pick-q'); if(q) q.value = '';
+  const q = document.getElementById('pa-pick-q'); if(q){ q.value = ''; q.placeholder = mode === 'att' ? '🔍 ค้นหาชื่อ / นามสกุล / ทีม' : '🔍 ค้นหาชื่อ'; }
+  const nt = document.getElementById('pa-pick-note');
+  if(nt) nt.textContent = mode === 'att' ? 'รายชื่อจากฐานข้อมูล MASTER ชิปปิ้ง · เลือกแล้วข้อมูลลงฟอร์มทันที แก้ไขต่อได้เฉพาะงานนี้ (ไม่แก้ MASTER) · ไม่พบชื่อ ให้ปิดหน้าต่างแล้วกรอกเองได้'
+                                 : 'รายชื่อมาจากงานมอบอำนาจที่เคยบันทึกไว้ในระบบนี้เท่านั้น · ไม่พบชื่อที่ต้องการ ให้ปิดหน้าต่างแล้วกรอกเองได้';
   m.hidden = false; paPickRender();
   try{
-    const data = await paRpc('amend_poa_people');
-    if(!PAM.pick || PAM.pick.mode !== mode) return;
-    PAM.pick.items = mode === 'att'
-      ? (Array.isArray(data.attorneys) ? data.attorneys : []).filter(a => a && paT(a.name)).map(a => ({a:a, label:paFull(a.prefix, a.name)}))
-      : (Array.isArray(data.witnesses) ? data.witnesses : []).filter(w => paT(w)).map(w => ({label:paT(w)})).sort((x, y) => x.label.localeCompare(y.label, 'th'));
-  }catch(e){ paLog('people', e); if(PAM.pick) PAM.pick.err = paDbErr(e); }
+    if(mode === 'att'){
+      /* [local114] รายชื่อหลักจาก MASTER ชิปปิ้ง — ได้เฉพาะชื่อ / ทีม / เลขบัตร 4 หลักท้าย / วันหมดอายุ (ข้อมูลเต็มโหลดเฉพาะคนที่เลือก) */
+      const data = await paRpc('amend_ship_list');
+      if(!PAM.pick || PAM.pick.mode !== mode) return;
+      PAM.pick.items = (Array.isArray(data.rows) ? data.rows : []).filter(r => r && paT(r.full_name))
+        .map(r => ({mid:r.id, label:paFull(r.prefix, r.full_name), name:paT(r.full_name), team:paT(r.team), last4:paT(r.id_last4), expire:paIsoTh(r.expire_date)}))
+        .sort((x, y) => x.name.localeCompare(y.name, 'th'));
+    } else {
+      const data = await paRpc('amend_poa_people');
+      if(!PAM.pick || PAM.pick.mode !== mode) return;
+      PAM.pick.items = (Array.isArray(data.witnesses) ? data.witnesses : []).filter(w => paT(w)).map(w => ({label:paT(w)})).sort((x, y) => x.label.localeCompare(y.label, 'th'));
+    }
+  }catch(e){ paLog(mode === 'att' ? 'ship-list' : 'people', e); if(PAM.pick) PAM.pick.err = paDbErr(e); }
   if(PAM.pick){ PAM.pick.loading = false; paPickRender(); if(q) q.focus(); }
 }
 function paPickRender(){
@@ -9572,18 +9614,28 @@ function paPickRender(){
   if(p.loading){ host.innerHTML = '<div class="pa-pick-empty">กำลังโหลดรายชื่อ…</div>'; return; }
   if(p.err){ host.innerHTML = '<div class="pa-pick-empty">⚠️ โหลดรายชื่อไม่สำเร็จ<br>' + esc(p.err) + '<br>ปิดหน้าต่างนี้แล้วกรอกข้อมูลเองได้</div>'; return; }
   const q = paT((document.getElementById('pa-pick-q') || {}).value).toLowerCase();
-  const rows = p.items.map((it, i) => ({it:it, i:i})).filter(x => !q || x.it.label.toLowerCase().indexOf(q) >= 0);
-  if(!rows.length){ host.innerHTML = '<div class="pa-pick-empty">' + (p.items.length ? 'ไม่พบชื่อที่ค้นหา' : 'ยังไม่มีรายชื่อที่เคยบันทึกไว้') + '<br>ปิดหน้าต่างนี้แล้วกรอกข้อมูลเองได้</div>'; return; }
+  const qn = q.replace(/\s+/g, '');
+  const rows = p.items.map((it, i) => ({it:it, i:i})).filter(x => !q || (x.it.label + ' ' + (x.it.team || '')).toLowerCase().indexOf(q) >= 0 || (qn && (x.it.label + (x.it.team || '')).replace(/\s+/g, '').toLowerCase().indexOf(qn) >= 0));
+  if(!rows.length){ host.innerHTML = '<div class="pa-pick-empty">' + (p.items.length ? 'ไม่พบชื่อที่ค้นหา' : (p.mode === 'att' ? 'ยังไม่มีรายชื่อในฐานข้อมูล MASTER ชิปปิ้ง' : 'ยังไม่มีรายชื่อที่เคยบันทึกไว้')) + '<br>ปิดหน้าต่างนี้แล้วกรอกข้อมูลเองได้</div>'; return; }
   host.innerHTML = rows.map(x => {
     let sub = '';
-    if(p.mode === 'att'){ const ex = paExpiry(x.it.a.expire); sub = '<small' + (ex.k === 'expired' ? ' class="exp"' : '') + '>บัตร ' + esc(paMaskId(x.it.a.idNo) || '—') + (paT(x.it.a.expire) ? ' · หมดอายุ ' + esc(paT(x.it.a.expire)) + (ex.k === 'expired' ? ' (หมดอายุแล้ว)' : '') : '') + '</small>'; }
+    if(p.mode === 'att'){ const ex = paExpiry(x.it.expire); sub = '<small' + (ex.k === 'expired' ? ' class="exp"' : '') + '>' + (x.it.team ? 'ทีม ' + esc(x.it.team) + ' · ' : '') + 'บัตร ' + (x.it.last4 ? '•••••••••' + esc(x.it.last4) : '—') + (x.it.expire ? ' · หมดอายุ ' + esc(x.it.expire) + (ex.k === 'expired' ? ' (หมดอายุแล้ว)' : '') : '') + '</small>'; }
     return '<button type="button" class="pa-pick-item" data-act="pick-item" data-i="' + x.i + '"><span>' + esc(x.it.label) + '</span>' + sub + '</button>';
   }).join('');
 }
-function paPickChoose(i){
-  const p = PAM.pick; if(!p || !PAS || !p.items[i]) return;
+async function paPickChoose(i){
+  const p = PAM.pick; if(!p || !PAS || !p.items[i] || p.busy) return;
   const it = p.items[i];
-  if(p.mode === 'att'){ PA_ATT.forEach(k => { PAS.att[k] = String(it.a[k] == null ? '' : it.a[k]); }); }
+  if(p.mode === 'att'){
+    p.busy = true;
+    try{
+      const data = await paRpc('amend_ship_get', {p_id:it.mid});
+      const r = data.row || {};
+      if(PAM.pick !== p || !PAS) return;
+      const v = {prefix:paT(r.prefix), name:paT(r.full_name), idNo:paT(r.id_no), issue:paIsoTh(r.issue_date), expire:paIsoTh(r.expire_date), address:paT(r.address)};
+      PA_ATT.forEach(k => { PAS.att[k] = v[k] || ''; });       /* แทนที่ครบ 6 ช่อง — ค่าว่างก็ล้างค่าของคนก่อนหน้า */
+    }catch(e){ paLog('ship-get', e); p.busy = false; toast('โหลดข้อมูลผู้รับมอบอำนาจไม่สำเร็จ: ' + paDbErr(e), 'err'); return; }
+  }
   else PAS[p.mode] = it.label;
   paPickClose(); paRenderAll();
   if(p.mode === 'att' && paExpiry(PAS.att.expire).k === 'expired') toast('⚠ บัตรประชาชนของผู้รับมอบอำนาจที่เลือกหมดอายุแล้ว — โปรดตรวจสอบ', 'warn');
@@ -9778,6 +9830,163 @@ function nsbTipHide(){ if(_nsbTip) _nsbTip.hidden = true; }
   });
   sb.addEventListener('mouseleave', nsbTipHide);
   sb.addEventListener('click', nsbTipHide);
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   [DV local112] เลข Deploy ที่เว็บไซต์โหลดใช้งานจริง
+   · ค่ากลางจุดเดียว: <meta name="njl-deploy"> ที่ขั้นตอน Build เขียนจาก tools/release.json (ชื่อเดียวกับ Deploy ZIP)
+   · ป้ายบนหน้าจออ่านจาก meta ของไฟล์ที่โหลดอยู่ → เลขที่แสดง = โค้ดที่ทำงานจริงเสมอ
+   · ตรวจไฟล์ล่าสุดบนเซิร์ฟเวอร์แบบไม่ใช้ Cache (ตอนเปิดเว็บ / กลับมาที่แท็บ / ต่อเน็ตใหม่)
+     - ยังไม่ Login → โหลดหน้าใหม่ทันทีแบบตัด Cache (ไม่มีงานค้างให้เสีย)
+     - Login อยู่ → ไม่โหลดเอง (การโหลดหน้าใหม่ต้อง Login ใหม่และงานที่ยังไม่บันทึกจะหาย) · ป้ายเปลี่ยนเป็นสีส้ม ให้กดโหลดเมื่อพร้อม
+   ════════════════════════════════════════════════════════════════════ */
+const NJL_DEPLOY = (function(){ const m = document.querySelector('meta[name="njl-deploy"]'); return m ? String(m.getAttribute('content') || '') : ''; })();
+let _dvNewer = '';
+function dvRender(){
+  const el = document.getElementById('tb-deploy'); if(!el) return;
+  if(_dvNewer){
+    el.className = 'tb-deploy new';
+    el.innerHTML = 'Deploy github <b>' + esc(NJL_DEPLOY) + '</b> → มีชุดใหม่ <b>' + esc(_dvNewer) + '</b> · คลิกเพื่อโหลด';
+    el.title = 'เว็บไซต์มีชุดไฟล์ใหม่ ' + _dvNewer + ' — คลิกเพื่อโหลดหน้าใหม่ (ต้องเข้าสู่ระบบอีกครั้ง)';
+    el.setAttribute('role', 'button'); el.tabIndex = 0;
+  } else {
+    el.className = 'tb-deploy';
+    el.innerHTML = 'Deploy github <b>' + esc(NJL_DEPLOY || '—') + '</b>';
+    el.title = 'ชุดไฟล์ที่เว็บไซต์โหลดใช้งานอยู่ (ตรงกับชื่อ Deploy ZIP ที่อัปโหลดขึ้น GitHub)';
+    el.removeAttribute('role'); el.removeAttribute('tabindex');
+  }
+}
+function dvLoggedIn(){ try{ return !!(typeof getCurrentUser === 'function' && getCurrentUser()); }catch(_){ return false; } }
+function dvUnsaved(){
+  try{ if(typeof CLS !== 'undefined' && CLS && CLM.rec && CLM.rec.mode !== 'view' && clSnapshot() !== CLM.snap) return true; }catch(_){ }
+  try{ if(typeof PAS !== 'undefined' && PAS && PAM.rec && PAM.rec.mode !== 'view' && paSnapshot() !== PAM.snap) return true; }catch(_){ }
+  return false;
+}
+function dvReload(v){
+  /* กันวนโหลดซ้ำ ถ้าเซิร์ฟเวอร์/CDN ยังส่งไฟล์เก่า: โหลดอัตโนมัติได้ครั้งเดียวต่อเลขเวอร์ชันต่อแท็บ */
+  try{ const k = 'njl_dv_reload_' + v; if(sessionStorage.getItem(k)) return false; sessionStorage.setItem(k, '1'); }catch(_){ }
+  location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+  return true;
+}
+async function dvCheck(){
+  if(!/^https?:$/.test(location.protocol) || !NJL_DEPLOY) return;
+  try{
+    const r = await fetch(location.pathname + '?dv=' + Date.now(), {cache:'no-store', credentials:'same-origin'});
+    if(!r.ok) return;
+    const m = /<meta name="njl-deploy" content="([^"]+)"/.exec(await r.text());
+    if(!m) return;
+    const v = m[1];
+    if(v === NJL_DEPLOY){ if(_dvNewer){ _dvNewer = ''; dvRender(); } return; }
+    if(!dvLoggedIn() && dvReload(v)) return;
+    if(_dvNewer !== v){ _dvNewer = v; dvRender(); }
+  }catch(_){ }
+}
+(function(){
+  dvRender();
+  const el = document.getElementById('tb-deploy');
+  const go = () => {
+    if(!_dvNewer) return;
+    const msg = (dvUnsaved() ? 'มีข้อมูลที่ยังไม่ได้บันทึก — ถ้าโหลดหน้าใหม่ ข้อมูลที่ยังไม่บันทึกจะหาย\n\n' : '') + 'โหลดชุดไฟล์ใหม่ ' + _dvNewer + ' ตอนนี้หรือไม่?\n(หลังโหลดต้องเข้าสู่ระบบอีกครั้ง)';
+    if(!confirm(msg)) return;
+    try{ sessionStorage.setItem('njl_dv_reload_' + _dvNewer, '1'); }catch(_){ }   /* โหลดตามที่ผู้ใช้กดแล้ว → หน้าที่โหลดใหม่จะไม่โหลดซ้ำเองอีก */
+    location.replace(location.pathname + '?v=' + encodeURIComponent(_dvNewer) + location.hash);
+  };
+  if(el){ el.addEventListener('click', go); el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); }
+  dvCheck();
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') dvCheck(); });
+  window.addEventListener('online', dvCheck);
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   [AC local113] หัวข้อพับ/ขยาย (Accordion) — หน้ากรอกข้อมูลจดหมายแก้ไข (เปิดงานใหม่ / แก้ไข / ดูข้อมูล)
+   · ไม่แก้โค้ดจดหมายแก้ไขเดิม: ห่อเนื้อหาของแต่ละ .cl-sec ด้วย .ac-body ตอนเริ่มระบบ (ลำดับ/ตำแหน่งฟิลด์เดิม)
+   · ช่องทั้งหมดอยู่ใน DOM ตลอด → อ่าน PDF / บันทึก / EXPORT WORD ทำงานได้แม้หัวข้อพับอยู่ · ข้อมูลไม่หายเมื่อพับ
+   · เข้าหน้ากรอกข้อมูลทุกครั้ง = พับทั้งหมด · เปิดได้ครั้งละ 1 หัวข้อ · คลิกซ้ำ = พับ
+   · บันทึก / EXPORT แล้วพบข้อมูลจำเป็นไม่ครบ → เปิดหัวข้อนั้นและเลื่อนไปยังช่องที่ต้องแก้ไข
+   ════════════════════════════════════════════════════════════════════ */
+const AC_ARROW = '<svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>';
+function acSecs(){ return Array.prototype.slice.call(document.querySelectorAll('#cl-edit-view .cl-sec.ac')); }
+function acSet(sec, open){
+  if(!sec) return;
+  const body = sec.querySelector(':scope > .ac-body'), head = sec.querySelector(':scope > .cl-sec-t');
+  sec.classList.toggle('open', !!open); sec.classList.remove('ac-done');
+  if(head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(body){ if(open) body.removeAttribute('inert'); else body.setAttribute('inert', ''); body.setAttribute('aria-hidden', open ? 'false' : 'true'); }
+  if(open){ clearTimeout(sec._acT); sec._acT = setTimeout(() => { if(sec.classList.contains('open')){ sec.classList.add('ac-done'); try{ clGrowAll(); }catch(_){ } } }, 300); }
+}
+function acCollapseAll(instant){
+  const ev = document.getElementById('cl-edit-view'); if(!ev) return;
+  if(instant) ev.classList.add('ac-instant');
+  acSecs().forEach(s => acSet(s, false));
+  if(instant){ void ev.offsetHeight; ev.classList.remove('ac-instant'); }
+}
+function acOpen(sec, then){
+  if(!sec) return;
+  acSecs().forEach(s => { if(s !== sec) acSet(s, false); });
+  acSet(sec, true);
+  /* เลื่อนหลังหัวข้อเดิมพับเสร็จ เพื่อไม่ให้ตำแหน่งขยับระหว่างเลื่อน */
+  setTimeout(() => {
+    try{ clGrowAll(); }catch(_){ }
+    if(then) then(); else { const h = sec.querySelector(':scope > .cl-sec-t'); if(h) h.scrollIntoView({behavior:'smooth', block:'start'}); }
+  }, 310);   /* รอหัวข้อเดิมพับ + หัวข้อใหม่ขยายเสร็จ แล้วจึงเลื่อน (ระยะเลื่อนถูกต้อง) */
+}
+function acToggle(sec){ if(sec.classList.contains('open')) acSet(sec, false); else acOpen(sec); }
+/* เปิดหัวข้อของช่องที่ต้องแก้ไข แล้วเลื่อนไปยังช่องนั้นและวางเคอร์เซอร์ */
+function acFocusField(el){
+  if(!el) return;
+  const sec = el.closest('.cl-sec.ac');
+  const go = () => { setTimeout(() => { try{ el.scrollIntoView({behavior:'smooth', block:'center'}); el.focus({preventScroll:true}); }catch(_){ } }, sec && sec.classList.contains('ac-done') ? 0 : 320); };
+  if(sec && !sec.classList.contains('open')) acOpen(sec, go); else go();
+}
+/* แปลงข้อความข้อผิดพลาดจาก clValidate (โค้ดเดิม) → ช่องในฟอร์ม */
+function acFieldFor(msg){
+  const q = s => document.querySelector('#cl-edit-view ' + s);
+  if(/ชื่อบริษัท/.test(msg)) return q('[data-f="company"]');
+  if(/เลขที่ใบขนสินค้า/.test(msg)) return q('[data-f="declNo"]');
+  if(/→ เรื่อง/.test(msg)) return q('[data-p="subject"]');
+  if(/สิ่งที่ขอแก้ไข/.test(msg)) return q('[data-f="what"]');
+  const m = /ตารางที่ (\d+)/.exec(msg);
+  if(m){
+    const blk = document.querySelectorAll('#cl-blocks [data-blk]')[+m[1] - 1]; if(!blk) return q('#cl-blocks');
+    if(/เลขรายการ/.test(msg)) return blk.querySelector('[data-bf="no"]') || blk;
+    const r = /แถว (\d+)/.exec(msg), row = r ? blk.querySelectorAll('[data-row]')[+r[1] - 1] : null;
+    if(row){ const want = /หัวข้อรายละเอียด/.test(msg) ? '[data-rf="a"]' : '[data-rf="b"]'; return row.querySelector(want) || row; }
+    return blk;
+  }
+  return null;
+}
+(function(){
+  const ev = document.getElementById('cl-edit-view'); if(!ev) return;
+  /* ห่อเนื้อหาแต่ละหัวข้อ (ครั้งเดียว) */
+  ev.querySelectorAll('.cl-sec').forEach((sec, i) => {
+    if(sec.classList.contains('ac')) return;
+    const head = sec.querySelector(':scope > .cl-sec-t'); if(!head) return;
+    const body = document.createElement('div'); body.className = 'ac-body'; body.id = 'cl-ac-body-' + (i + 1);
+    const inner = document.createElement('div'); inner.className = 'ac-in';
+    Array.prototype.slice.call(sec.childNodes).forEach(n => { if(n !== head) inner.appendChild(n); });
+    body.appendChild(inner); sec.appendChild(body); sec.classList.add('ac');
+    const arrow = document.createElement('span'); arrow.className = 'ac-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = AC_ARROW; head.appendChild(arrow);
+    head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-controls', body.id);
+  });
+  acCollapseAll(true);
+  /* คลิกได้ตลอดทั้งแถบหัวข้อ · Enter/Space ใช้ได้ */
+  ev.addEventListener('click', e => { const h = e.target.closest ? e.target.closest('.cl-sec.ac > .cl-sec-t') : null; if(!h || e.target.closest('button, a, input, select, textarea')) return; acToggle(h.parentElement); });
+  ev.addEventListener('keydown', e => { const h = e.target.closest ? e.target.closest('.cl-sec.ac > .cl-sec-t') : null; if(!h || e.target !== h || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); acToggle(h.parentElement); });
+  /* เข้าหน้ากรอกข้อมูลทุกครั้ง (เปิดงานใหม่ / แก้ไข / ดูข้อมูล) → พับทั้งหมด */
+  new MutationObserver(() => { if(!ev.hidden && ev._acWasHidden !== false){ acCollapseAll(true); } ev._acWasHidden = ev.hidden; }).observe(ev, {attributes:true, attributeFilter:['hidden']});
+  ev._acWasHidden = ev.hidden;
+  /* บันทึก: เงื่อนไขเดียวกับ clSave เดิม (ต้องมีชื่อบริษัท หรือ เลขใบขน) → เปิดหัวข้อและไปที่ช่องชื่อบริษัท · ไม่เปลี่ยนการบันทึกเดิม */
+  ev.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('#cl-save-btn') : null; if(!b || b.disabled) return;
+    try{ if(CLS && CLM.rec && CLM.rec.mode !== 'view' && !clT(CLS.f.company) && !clT(CLS.f.declNo)) setTimeout(() => acFocusField(document.querySelector('#cl-edit-view [data-f="company"]')), 0); }catch(_){ }
+  }, true);
+  /* EXPORT WORD: กติกาเดิม clValidate → หลังปิดกล่องแจ้งเตือน เปิดหัวข้อของข้อผิดพลาดแรกและไปที่ช่องนั้น */
+  document.getElementById('page-cl').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('#cl-export-btn, #cl-pv-modal [data-act="pv-export"]') : null; if(!b || b.disabled || !CLS || ev.hidden) return;
+    let errs = []; try{ errs = clValidate(); }catch(_){ }
+    if(!errs.length) return;
+    setTimeout(() => { try{ if(!clPvHidden()) clPvClose(); }catch(_){ } acFocusField(acFieldFor(errs[0])); }, 0);
+  }, true);
 })();
 
 </script>
