@@ -3117,7 +3117,7 @@ function CX942(t, k, bx) {
       <input class="inp inp678" data-x941="inv" value="${i(X.inv)}" placeholder="INVOICE NO." title="ค้นหา INVOICE NO. (บางส่วนของข้อความได้)">
       <input class="inp inp678" data-x941="cjob" value="${i(X.cjob)}" placeholder="Customer Job No." title="ค้นหา Customer Job No. (บางส่วนของข้อความได้)">
       <button class="btn btn-o btn-sm" id="cx941-go">ค้นหา</button><button type="button" class="btn btn-o btn-sm clr797" id="cx941-clr" title="คืนค่าตัวกรองทั้งหมดเป็นค่าเริ่มต้น">ล้างค้นหา</button><button type="button" class="btn btn-sm rf881" id="cx941-rf" title="โหลดรายการล่าสุดจากฐานข้อมูล">⟳ รีเฟรช</button></div>
-    <div class="nt941">${i(c.fn)} → ยกเลิก : เฉพาะรายการที่กด CANCEL จาก ${i(c.lb)} (INVOICE NJ ที่ POST แล้ว) · อ่านอย่างเดียว · ไม่อยู่ในรายการรอรับชำระ และ${c.src === "ADVANCE" ? "ออก ADVANCE PDF / PAY / รับชำระไม่ได้" : "ออกใบเสร็จ / รับชำระไม่ได้"}</div>
+    <div class="nt941">${i(c.fn)} → ยกเลิก : รายการ ${i(c.src)} ที่ยกเลิกแล้วทั้งหมดซึ่งเคย POST INVOICE NJ — CANCEL จาก ${i(c.lb)} และรายการเก่าที่ยกเลิก JOB หลัง UNPOST (ดูช่อง ที่มา) · อ่านอย่างเดียว · ไม่อยู่ในรายการรอรับชำระ และ${c.src === "ADVANCE" ? "ออก ADVANCE PDF / PAY / รับชำระไม่ได้" : "ออกใบเสร็จ / รับชำระไม่ได้"}</div>
     <div class="card mt-2" id="cx941-pgn"></div>
     <div class="tbl-wrap lp-scroll"><table class="tbl tbl941"><thead><tr><th>สถานะ</th><th>ประเภทต้นทาง</th><th>เลขงาน</th>${RH522}<th>เหตุผลการยกเลิก</th><th>ผู้ยกเลิก</th><th>วันและเวลาที่ยกเลิก</th></tr></thead>
       <tbody id="cx941-tb"><tr><td colspan="40" class="load-row"><div class="spin"></div></td></tr></tbody></table></div></div>`;
