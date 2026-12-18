@@ -2678,6 +2678,15 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
     @media (max-width: 1400px){ #panel-recheck .rc-chip i{ display:none; } }
     /* [local318] จดหมายตรวจรับกลับคืนเท่านั้น */
     #panel-recheck .rc-rd.rc-rd2{ grid-template-columns:repeat(2,minmax(0,1fr)); } #panel-recheck .rc-pv-title{ font-size:15px; font-weight:700; color:inherit; padding:6px 2px; }
+    /* ══ [local327] Accordion 2 หัวข้อ (ข้อมูลจากใบกำกับ / ข้อมูลจากใบขน) — พื้นฟ้าอ่อน · ตัวอักษรน้ำเงินเข้ม · ลูกศรขวา · กรอบบาง มุมโค้ง · พับ–ขยายทันที · พับแล้วไม่เหลือพื้นที่ ══ */
+    #panel-recheck .rc-fv .rc-sec.rc-acc{ border:0; padding:0; margin:12px 0 0; } #panel-recheck .rc-fv .rc-form > .rc-sec.rc-acc + .rc-sec:not(.rc-acc){ margin-top:14px; }
+    #panel-recheck .rc-fv .rc-sec.rc-acc > h3.rc-acc-h{ display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; margin:0; padding:12px 16px; min-height:50px; box-sizing:border-box; background:#EEF4FD; border:1px solid #CFE0F7; border-radius:10px; color:#123E7C; font-size:17px; font-weight:700; line-height:1.3; cursor:pointer; user-select:none; }
+    #panel-recheck .rc-fv .rc-acc > h3.rc-acc-h:hover{ background:#E2EDFC; border-color:#B7D0F2; } #panel-recheck .rc-fv .rc-acc > h3.rc-acc-h:focus-visible{ outline:2px solid #1F60BA; outline-offset:2px; }
+    #panel-recheck .rc-fv .rc-acc.rc-open > h3.rc-acc-h{ border-radius:10px 10px 0 0; background:#E2EDFC; border-color:#B7D0F2; }
+    #panel-recheck .rc-acc-r{ display:inline-flex; align-items:center; gap:10px; margin-left:auto; } #panel-recheck .rc-acc-ic{ width:20px; height:20px; flex:0 0 20px; color:#1F60BA; } #panel-recheck .rc-acc.rc-open .rc-acc-ic{ transform:rotate(90deg); }
+    #panel-recheck .rc-acc-flag:empty{ display:none; } #panel-recheck .rc-acc-flag{ font-size:12.5px; font-weight:700; padding:2px 10px; border-radius:999px; } #panel-recheck .rc-acc-flag-warn{ background:#FFF4E0; color:#8A5200; border:1px solid #F3D19C; } #panel-recheck .rc-acc-flag-bad{ background:#FDECEC; color:#A32020; border:1px solid #F3B8B8; }
+    #panel-recheck .rc-acc-b{ display:none; } #panel-recheck .rc-acc.rc-open .rc-acc-b{ display:block; }
+    #panel-recheck .rc-acc .rc-acc-b > .rc-g12{ padding:16px 16px 18px; border:1px solid #CFE0F7; border-top:0; border-radius:0 0 10px 10px; background:#FFFFFF; }
     /* ══ [local322] WORD PREVIEW (หน้ารายการ → 👁 ดู) — A4 จาก DOCX จริง · พื้นนอกเทาอ่อน · กระดาษขาวกึ่งกลาง มีเงาบาง · แถบปุ่มล็อกด้านบน ══ */
     #panel-recheck .rc-wp{ position:fixed; inset:0; z-index:100000; background:rgba(18,43,73,.45); align-items:center; justify-content:center; padding:24px; box-sizing:border-box; font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; }
     #panel-recheck .rc-wp-box{ width:min(1400px,100%); height:100%; display:flex; flex-direction:column; background:#FFFFFF; border:1px solid #DFE4E9; border-radius:12px; overflow:hidden; box-shadow:0 24px 60px rgba(18,43,73,.3); }
@@ -3358,7 +3367,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local326';
+const EDCAPL_VERSION = 'local327';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -16429,7 +16438,8 @@ function rcTtfGsubRev(u8, gidMap){
     /* ไฟล์ใหม่อ่านไม่สำเร็จ → ต้องไม่ดูเหมือนงานใหม่จับคู่สำเร็จ: เก็บรายการไว้ และห้าม EXPORT จนกว่าผู้ใช้จะอัปโหลดใหม่ หรือยืนยันใช้ไฟล์เดิม */
     RC.failed = bad; RC.note = null;
     if(got.length){ RC.pick = null; RC.confirmedKey = ''; }
-    pair(); render();
+    RC.acc = '';                                                                 // [local327] หลัง UPLOAD PDF → พับทั้ง 2 หัวข้อ
+    pair(); render(); accApply();
   }
   function removeFile(id){ RC.pool = RC.pool.filter(r => r.id !== id); RC.pick = null; RC.confirmedKey = ''; RC.msg = []; pair(); render(); }
 
@@ -16597,10 +16607,20 @@ function rcTtfGsubRev(u8, gidMap){
   const grow = el => { if(el && el.tagName === 'TEXTAREA'){ el.style.height = 'auto'; el.style.height = Math.max(38, el.scrollHeight + 2) + 'px'; } };   // ช่องข้อความยาว → ขยายความสูงตามข้อความ
   function renderTabs(){} function renderInline(){}                             // (ไม่มี TAB / ตัวอย่างในหน้าแล้ว — ดูตัวอย่างผ่านปุ่ม "ดูตัวอย่าง Word")
   const tabOf = () => RC.tab;
+  /* ── [local327] Accordion 2 หัวข้อ: พับตั้งแต่แรก (เปิดงานใหม่ / แก้ไขงานเดิม / หลัง UPLOAD PDF) · เปิดได้ครั้งละ 1 หัวข้อ · คลิกซ้ำ = พับ · กรอกข้อมูลในหัวข้อไม่พับเอง · พับแล้วข้อมูลยังอยู่ครบ ── */
+  const ACC_SECS = ['permit', 'decl'];
+  const ACC_CHEV = '<svg class="rc-ic rc-acc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
+  function accApply(){ document.querySelectorAll('#rcForm .rc-acc').forEach(s => { const on = s.dataset.sec === RC.acc; s.classList.toggle('rc-open', on); s.querySelector('.rc-acc-h').setAttribute('aria-expanded', on ? 'true' : 'false'); }); }
+  function accSet(c, scroll){ dpClose(); RC.acc = c || ''; accApply(); const s = RC.acc && document.querySelector('#rcForm .rc-acc[data-sec="' + RC.acc + '"]'), st = document.querySelector('#rcFormView .rc-stick');
+    if(s && scroll !== false){ const top = s.getBoundingClientRect().top + window.scrollY - (st ? st.getBoundingClientRect().bottom : 0) - 12, vis = s.getBoundingClientRect().top >= (st ? st.getBoundingClientRect().bottom : 0) && s.getBoundingClientRect().top < window.innerHeight * .6; if(!vis) window.scrollTo(0, Math.max(0, top)); } }
+  /* หัวข้อที่พับอยู่และมีช่องต้องตรวจสอบ → แสดงจำนวนบนแถบหัวข้อ (ไม่ต้องเปิดดูก่อน) */
+  function accFlags(){ document.querySelectorAll('#rcForm .rc-acc').forEach(s => { const n = s.querySelectorAll('.rc-fld.rc-f-miss, .rc-fld.rc-f-bad').length, b = s.querySelector('.rc-acc-flag'), bad = s.querySelectorAll('.rc-fld.rc-f-bad').length; if(b){ b.textContent = n ? 'ต้องตรวจสอบ ' + n + ' ช่อง' : ''; b.className = 'rc-acc-flag' + (n ? (bad ? ' rc-acc-flag-bad' : ' rc-acc-flag-warn') : ''); } }); }
   function renderForm(){ const box = $('rcForm'); if(!box) return;
     if(box.children.length){ refreshFormState(); return; }                      // สร้างครั้งเดียว · หลังจากนั้นอัปเดตค่า / สถานะในช่องเดิม (ไม่ซ่อน ไม่สร้างใหม่เมื่อเปลี่ยนไฟล์)
-    box.innerHTML = SECS.map(([c, t, fs]) => '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + '</h3><div class="rc-g12">' + fs.map(a => fld(a[0], a[1], a[2])).join('') + '</div></section>').join('');
-    refreshFormState();
+    box.innerHTML = SECS.map(([c, t, fs]) => ACC_SECS.includes(c)            // [local327] พับ–ขยาย (Accordion) เฉพาะ 2 หัวข้อ: ข้อมูลจากใบกำกับ / ข้อมูลจากใบขน · หัวข้ออื่นแสดงตามปกติ
+      ? '<section class="rc-sec rc-acc rc-sec-' + c + '" data-sec="' + c + '"><h3 class="rc-acc-h" data-act="acc" data-sec="' + c + '" role="button" tabindex="0" aria-expanded="false" aria-controls="rcAcc_' + c + '">' + t + '<span class="rc-acc-r"><span class="rc-acc-flag" data-flag="' + c + '"></span>' + ACC_CHEV + '</span></h3><div class="rc-acc-b" id="rcAcc_' + c + '"><div class="rc-g12">' + fs.map(a => fld(a[0], a[1], a[2])).join('') + '</div></div></section>'
+      : '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + '</h3><div class="rc-g12">' + fs.map(a => fld(a[0], a[1], a[2])).join('') + '</div></section>').join('');
+    accApply(); refreshFormState();
   }
   function refreshFormState(syncAll, only){ const box = $('rcForm'); if(!box) return; const g = declGuard(), ok = RC.match.st === 'ok';
     for(const f of (only ? [FK[only]] : FIELDS)){ const el = box.querySelector('#rcf_' + f.k), nt = box.querySelector('[data-note="' + f.k + '"]'), lb = box.querySelector('[data-fk="' + f.k + '"]'); if(!el) continue;
@@ -16618,6 +16638,7 @@ function rcTtfGsubRev(u8, gidMap){
       else if(cnFmt) nt.textContent = 'รูปแบบเลขตู้ไม่ถูกต้อง (ตัวอักษร 4 + ตัวเลข 7)';
       else if(cnBad) nt.textContent = 'เลขตู้ไม่ผ่านการตรวจ Check Digit (ISO 6346) — กรุณาตรวจกับเอกสารจริง';
       else nt.textContent = (RC.ack[f.k] ? '✓ ยืนยันแล้ว' : f.k === 'exportDate' && !empty ? 'ในจดหมาย: ' + toBE(RC.f.exportDate) : f.k === 'letterDate' && !empty ? 'ในจดหมาย: ' + dLong(RC.f.letterDate) : ''); }
+      accFlags();
   }
 
   /* ── ตัวอย่างเอกสาร (LIVE PREVIEW) — โครงย่อหน้า / ระยะ / การจัดแนว จาก Template Word เดิม · อ่านอย่างเดียว · ใช้ข้อมูลกลางชุดเดียวกับ Word ── */
@@ -16745,7 +16766,7 @@ function rcTtfGsubRev(u8, gidMap){
       safeDownload(buf, out.name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); return out;
     }catch(e){ alert('ส่งออก Word ไม่สำเร็จ: ' + (e && e.message || e)); return null; }
   }
-  const focusField = k => { const el = document.querySelector('#rcForm [data-rcf="' + k + '"]'); if(el){ el.focus(); el.scrollIntoView({ block:'center' }); } };
+  const focusField = k => { const el = document.querySelector('#rcForm [data-rcf="' + k + '"]'); if(el){ const s = el.closest('.rc-acc'); if(s && RC.acc !== s.dataset.sec) accSet(s.dataset.sec, false); el.focus({ preventScroll:true }); el.scrollIntoView({ block:'center' }); } };   // [local327] ช่องอยู่ในหัวข้อที่พับ → เปิดหัวข้อนั้นก่อน
   async function exportDoc(){ const kind = 'L';                                 // [local318] EXPORT WORD = จดหมายตรวจรับกลับคืนฉบับเดียว ดาวน์โหลดทันที
     closeMenu(); renderStatus();
     /* ตรวจซ้ำก่อน EXPORT ทุกครั้ง: คู่เอกสาร + แถวที่จับคู่ + เลขใบขนที่จะแสดงใน Word (ไม่ดูเพียง RC.match.st) */
@@ -16760,7 +16781,7 @@ function rcTtfGsubRev(u8, gidMap){
 
   /* ── ล้างข้อมูลของงานในหน่วยความจำ (ไฟล์ / ข้อมูลที่อ่านได้ / ข้อมูลที่กรอกเอง รวมข้อมูลส่วนบุคคล / ผลจับคู่) · Template ต้นฉบับไม่ถูกแตะ ── */
   function resetState(){
-    RC.seq++; RC.pool = []; RC.decl = null; RC.permit = null; RC.match = { st:'idle' }; RC.f = blank(); RC.miss = {}; RC.warn = {}; RC.ack = {}; RC.msg = []; RC.failed = []; RC.choose = null; RC.pick = null; RC.job = ''; RC.confirmedKey = ''; RC.lastExport = null; RC.busy = 0;
+    RC.seq++; RC.acc = ''; RC.pool = []; RC.decl = null; RC.permit = null; RC.match = { st:'idle' }; RC.f = blank(); RC.miss = {}; RC.warn = {}; RC.ack = {}; RC.msg = []; RC.failed = []; RC.choose = null; RC.pick = null; RC.job = ''; RC.confirmedKey = ''; RC.lastExport = null; RC.busy = 0;
     RC.jobId = null; RC.rev = null; RC.reqId = ''; RC.editDecl = ''; RC.note = null; RC.saving = false; RC.snap = ''; RC.manual = {}; RC.conf = {}; RC.tab = 'pdf'; RC.asEdit = false; RC.savedId = ''; RC.savedDecl = ''; RC.pv = { open:false, doc:'L', hl:true, zoom:0, full:false }; dlgClose();
     const e = $('rcInput'); if(e) e.value = '';
     const fm = $('rcForm'); if(fm) fm.innerHTML = ''; closeMenu();
@@ -17085,6 +17106,7 @@ function rcTtfGsubRev(u8, gidMap){
       else if(a === 'new') openNew();
       else if(a === 'edit') openEdit(b.dataset.id);
       else if(a === 'view') wpOpen(b.dataset.id);                           // [local322] 👁 ดู = WORD PREVIEW
+      else if(a === 'acc'){ const c = b.dataset.sec; accSet(RC.acc === c ? '' : c); }
       else if(a === 'wp-close') wpClose();
       else if(a === 'wp-zin') wpZoom(1); else if(a === 'wp-zout') wpZoom(-1); else if(a === 'wp-fit') wpZoom(0);
       else if(a === 'wp-full') wpFull();
@@ -17097,6 +17119,7 @@ function rcTtfGsubRev(u8, gidMap){
       else if(a === 'page'){ const p = +b.dataset.p; if(p >= 1 && p !== L.page){ L.page = p; loadList(); const tw = $('rcTW'); if(tw) tw.scrollTop = 0; } }
       else if(a === 'clear'){ L.q = L.from = L.to = L.co = L.st = ''; L.page = 1; syncFilters(); loadList(); }
     });
+    $('rcForm').addEventListener('keydown', e => { const h = e.target.closest && e.target.closest('.rc-acc-h'); if(h && e.target === h && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); const c = h.dataset.sec; accSet(RC.acc === c ? '' : c); } });
     $('rcForm').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.rcf; if(k) setField(k, e.target.value); });
     $('rcQ').addEventListener('input', e => { L.q = e.target.value; clearTimeout(L.qT); L.qT = setTimeout(() => { L.page = 1; loadList(); }, 300); });
     [['rcFCo', 'co'], ['rcFSt', 'st']].forEach(([id, k]) => $(id).addEventListener('change', e => { L[k] = e.target.value; L.page = 1; loadList(); }));
@@ -17120,7 +17143,7 @@ function rcTtfGsubRev(u8, gidMap){
       decl:RC.decl && { name:RC.decl.name, pages:RC.decl.pages, saved:!!RC.decl.saved }, permit:RC.permit && { name:RC.permit.name, pages:RC.permit.pages, saved:!!RC.permit.saved }, pool:RC.pool.map(r => ({ id:r.id, kind:r.kind, name:r.name, used:r === RC.decl || r === RC.permit })), choose:RC.choose ? RC.choose.length : 0, failed:RC.failed.slice(),
       list:{ total:L.total, page:L.page, n:L.rows.length, err:L.err, loading:L.loading, canDel:L.canDel, hl:L.hl, ids:L.rows.map(r => r.id), q:L.q, from:L.from, to:L.to, co:L.co, stf:L.st },
       last:RC.lastExport && { kind:RC.lastExport.kind, name:RC.lastExport.name, size:RC.lastExport.bytes.length } }),
-    __RC_LAST: () => RC.lastExport || L.lastExport || null, __RC_WP: () => ({ id:WP.id, ready:!!WP.job, pages:WP.n, zoom:WP.zoom, full:WP.full }), __RC_DOCXHTML: docxHtml, __RC_ADD: addFiles, __RC_SLOT: slotText, __RC_BUILD: buildDocx, __RC_ISO: iso6346, __RC_SIZE: sizeOf, __RC_TEST: { evalPair, checkRows, TH } });
+    __RC_LAST: () => RC.lastExport || L.lastExport || null, __RC_ACC: () => RC.acc, __RC_WP: () => ({ id:WP.id, ready:!!WP.job, pages:WP.n, zoom:WP.zoom, full:WP.full }), __RC_DOCXHTML: docxHtml, __RC_ADD: addFiles, __RC_SLOT: slotText, __RC_BUILD: buildDocx, __RC_ISO: iso6346, __RC_SIZE: sizeOf, __RC_TEST: { evalPair, checkRows, TH } });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 /* ══════════════════════════════════════════════════════════════════════════════════════
