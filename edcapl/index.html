@@ -119,7 +119,7 @@ body {
 .sb-item[data-mode="custom_fee"].active{ background: rgba(236,72,153,.08); border-left-color: #ec4899; color: #f9a8d4; }
 .sb-item[data-mode="rack"].active{ background: rgba(249,115,22,.08); border-left-color: #f97316; color: #fdba74; }   /* [RACK] โหมดใหม่ */
 .sb-item[data-mode="pdf_excel"].active, .sb-item[data-mode="kdc_convert"].active{ background: rgba(14,165,233,.08); border-left-color: #0ea5e9; color: #7dd3fc; }   /* [PDF→EXCEL] local287 */
-.sb-item[data-mode="recheck"].active{ background: rgba(245,158,11,.08); border-left-color: #f59e0b; color: #fbbf24; }   /* [ตรวจรับกลับคืน] local308 */
+.sb-item[data-mode="recheck"].active, .sb-item[data-mode="poa"].active{ background: rgba(245,158,11,.08); border-left-color: #f59e0b; color: #fbbf24; }   /* [ตรวจรับกลับคืน] local308 · [มอบอำนาจ] local320 */
 .sb-item[data-mode="hscode_permit"].active{ background: rgba(16,185,129,.08); border-left-color: #10b981; color: #6ee7b7; }
 /* [HS CODE ใบอนุญาต] พื้นหน้า = --bg ของ local106 · Content เต็มความกว้าง (เฉพาะโหมดนี้) */
 body:has(#appMain.hspm-light) { background: #f4f6f9; }
@@ -1147,7 +1147,12 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
     <div class="sb-item" data-mode="recheck" onclick="switchMode(this)">
       <span>↩️</span> ตรวจรับกลับคืน <span class="sb-badge" style="background:#f59e0b">NEW</span>
     </div>
-    <div class="sb-item-desc">ใบขน + ใบกำกับ PDF → จดหมาย / มอบอำนาจ (Word)</div>
+    <div class="sb-item-desc">ใบขน + ใบกำกับ PDF → จดหมายตรวจรับกลับคืน (Word)</div>
+
+    <div class="sb-item" data-mode="poa" onclick="switchMode(this)">
+      <span>📝</span> มอบอำนาจ <span class="sb-badge" style="background:#f59e0b">NEW</span>
+    </div>
+    <div class="sb-item-desc">หนังสือมอบอำนาจทุกประเภท (Word)</div>
 
 
     <div class="sb-section-label" style="margin-top:8px">Master</div>
@@ -2743,6 +2748,321 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
     @media (max-width: 1500px){ #panel-recheck .rc-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width: 1100px){ #panel-recheck .rc-docs{ grid-template-columns:minmax(0,1fr); } #panel-recheck .rc-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width: 640px){ #panel-recheck .rc-grid{ grid-template-columns:minmax(0,1fr); } #panel-recheck .rc-fld.rc-long{ grid-column:1 / -1; } }
+    /* ══ [มอบอำนาจ] local320 — scope: #panel-poa (คัดลอกรูปแบบจากโหมดตรวจรับกลับคืน) ══ */
+    #panel-poa{ width:100%; min-width:0; max-width:none; box-sizing:border-box; font-size:14px; }
+    #panel-poa .rc-wrap{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+    #panel-poa .rc-card{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; min-width:0; box-sizing:border-box; }
+    #panel-poa .rc-head{ position:sticky; top:var(--rc-top,0px); z-index:4; box-shadow:0 6px 14px rgba(0,0,0,.28); display:flex; align-items:center; justify-content:space-between; gap:14px 20px; flex-wrap:wrap; border-color:rgba(245,158,11,.30); background:linear-gradient(0deg,rgba(245,158,11,.05),rgba(245,158,11,.05)),var(--surface); }
+    #panel-poa .rc-head-l{ display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 320px; }
+    #panel-poa .rc-ico{ width:40px; height:40px; flex:0 0 40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:19px; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.3); }
+    #panel-poa .rc-title{ font-size:19px; font-weight:700; color:#fbbf24; line-height:1.25; }
+    #panel-poa .rc-desc{ font-size:13px; color:var(--text-2); margin-top:2px; }
+    #panel-poa .rc-head-r{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:0 0 auto; }
+    #panel-poa .rc-btn{ height:38px; box-sizing:border-box; border-radius:8px; font-size:14px; font-weight:700; padding:0 14px; border:1px solid var(--border); background:var(--surface-2,rgba(255,255,255,.04)); color:inherit; font-family:inherit; cursor:pointer; white-space:nowrap; }
+    #panel-poa .rc-btn:hover:not(:disabled){ border-color:#f59e0b; color:#fbbf24; }
+    #panel-poa .rc-b-up{ background:rgba(14,165,233,.16); color:#7dd3fc; border-color:rgba(14,165,233,.45); }
+    #panel-poa .rc-b-ex{ background:rgba(16,185,129,.16); color:#34d399; border-color:rgba(16,185,129,.45); }
+    #panel-poa .rc-btn:disabled{ opacity:.45; cursor:not-allowed; }
+    #panel-poa .rc-exp{ position:relative; }
+    #panel-poa .rc-menu{ position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:270px; background:#0f172a; border:1px solid rgba(16,185,129,.45); border-radius:10px; padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.45); }
+    #panel-poa .rc-menu button{ display:block; width:100%; text-align:left; height:38px; padding:0 12px; border:0; border-radius:7px; background:transparent; color:#e2e8f0; font-family:inherit; font-size:14px; cursor:pointer; }
+    #panel-poa .rc-menu button:hover{ background:rgba(16,185,129,.18); color:#6ee7b7; }
+    #panel-poa .rc-dz{ height:104px; box-sizing:border-box; border:1.5px dashed var(--border2,var(--border)); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; text-align:center; padding:0 12px; }
+    #panel-poa .rc-dz:hover, #panel-poa .rc-dz.over{ border-color:#f59e0b; background:rgba(245,158,11,.06); }
+    #panel-poa .rc-dz-t{ font-size:14px; font-weight:600; } #panel-poa .rc-dz-h{ font-size:12px; color:var(--text-3); }
+    #panel-poa .rc-docs{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
+    #panel-poa .rc-doc{ border:1px solid var(--border); border-left-width:4px; border-radius:9px; padding:10px 12px; min-width:0; }
+    #panel-poa .rc-doc.rc-ok{ border-left-color:#22c55e; } #panel-poa .rc-doc.rc-wait{ border-left-color:#f59e0b; } #panel-poa .rc-doc.rc-bad{ border-left-color:#ef4444; } #panel-poa .rc-doc.rc-empty{ border-left-color:#64748b; }
+    #panel-poa .rc-doc-h{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; } #panel-poa .rc-doc-h b{ flex:1 1 auto; min-width:0; }
+    #panel-poa .rc-num{ width:22px; height:22px; flex:0 0 22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; background:rgba(245,158,11,.15); border:1px solid rgba(245,158,11,.35); color:#fbbf24; }
+    #panel-poa .rc-doc-b{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px 14px; }
+    #panel-poa .rc-doc-b > div{ display:flex; flex-direction:column; min-width:0; } #panel-poa .rc-doc-b span{ font-size:11.5px; color:var(--text-3); } #panel-poa .rc-doc-b b{ font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #panel-poa .rc-doc-e{ font-size:13px; color:var(--text-3); }
+    #panel-poa .rc-t-ok{ color:#4ade80; } #panel-poa .rc-t-bad{ color:#f87171; } #panel-poa .rc-t-wait{ color:#fbbf24; }
+    #panel-poa .rc-mono{ font-family:Consolas,Menlo,monospace; letter-spacing:.3px; }
+    #panel-poa .rc-mini{ height:28px; padding:0 10px; border-radius:6px; border:1px solid var(--border); background:transparent; color:var(--text-2); cursor:pointer; font-size:12px; font-family:inherit; white-space:nowrap; }
+    #panel-poa .rc-mini:hover{ border-color:#f59e0b; color:#fbbf24; } #panel-poa .rc-del:hover{ border-color:#f87171; color:#f87171; }
+    #panel-poa .rc-go{ border-color:rgba(34,197,94,.6); color:#4ade80; font-weight:700; }
+    #panel-poa .rc-unused{ margin-top:10px; display:flex; flex-direction:column; gap:6px; } #panel-poa .rc-unused:empty{ display:none; }
+    #panel-poa .rc-un-h{ font-size:12.5px; font-weight:700; color:var(--text-2); }
+    #panel-poa .rc-un{ display:grid; grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr) auto auto; align-items:center; gap:8px 12px; padding:6px 10px; border:1px dashed rgba(148,163,184,.45); border-radius:8px; font-size:13px; color:var(--text-2); }
+    #panel-poa .rc-un b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #panel-poa .rc-un .rc-mono{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #panel-poa .rc-un-k{ font-size:11.5px; border:1px solid var(--border); border-radius:5px; padding:1px 6px; } #panel-poa .rc-un-w{ white-space:nowrap; color:var(--text-3); }
+    #panel-poa .rc-ch{ display:flex; flex-direction:column; gap:6px; margin-top:8px; } #panel-poa .rc-ch .rc-mini{ height:auto; min-height:30px; padding:5px 10px; text-align:left; white-space:normal; }
+    #panel-poa .rc-f-bad .rc-in{ border-color:#ef4444; background:rgba(239,68,68,.12); } #panel-poa .rc-f-bad .rc-note{ color:#fca5a5; }
+    #panel-poa .rc-note .rc-mini{ height:24px; margin-left:4px; }
+    #panel-poa .rc-alerts{ display:flex; flex-direction:column; gap:6px; margin-top:10px; } #panel-poa .rc-alerts:empty{ display:none; }
+    #panel-poa .rc-al{ border-radius:8px; padding:8px 12px; font-size:13.5px; line-height:1.55; border:1px solid; overflow-wrap:anywhere; }
+    #panel-poa .rc-al-ok{ background:rgba(34,197,94,.10); border-color:rgba(34,197,94,.45); color:#86efac; }
+    #panel-poa .rc-al-wait{ background:rgba(245,158,11,.10); border-color:rgba(245,158,11,.45); color:#fcd34d; }
+    #panel-poa .rc-al-bad{ background:rgba(239,68,68,.10); border-color:rgba(239,68,68,.5); color:#fca5a5; }
+    #panel-poa .rc-al-info{ background:rgba(148,163,184,.08); border-color:rgba(148,163,184,.35); color:var(--text-2); }
+    #panel-poa .rc-check{ margin-top:10px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    #panel-poa .rc-check summary{ cursor:pointer; padding:8px 12px; font-size:13.5px; font-weight:600; color:var(--text-2); user-select:none; }
+    #panel-poa .rc-check details[open] summary{ border-bottom:1px solid var(--border); }
+    #panel-poa .rc-check details > table{ display:block; max-height:320px; overflow:auto; }
+    #panel-poa .rc-check .rc-tbl thead, #panel-poa .rc-check .rc-tbl tbody{ display:table; width:100%; table-layout:fixed; }
+    #panel-poa .rc-tbl{ width:100%; border-collapse:collapse; font-size:13px; }
+    #panel-poa .rc-tbl th{ position:sticky; top:0; background:#0f172a; color:#e2e8f0; text-align:left; padding:7px 10px; font-weight:700; border-bottom:1px solid var(--border); }
+    #panel-poa .rc-tbl td{ padding:6px 10px; border-bottom:1px solid rgba(148,163,184,.14); vertical-align:top; overflow-wrap:anywhere; }
+    #panel-poa .rc-r-ok td:last-child{ color:#4ade80; } #panel-poa .rc-r-warn td:last-child{ color:#fbbf24; } #panel-poa .rc-r-bad td{ color:#fca5a5; } #panel-poa .rc-r-info td:last-child{ color:var(--text-3); }
+    #panel-poa .rc-split{ display:grid; grid-template-columns:minmax(0,1fr); width:100%; max-width:none; min-width:0; gap:0; }
+    #panel-poa .rc-left{ display:flex; flex-direction:column; width:100%; max-width:none; min-width:0; height:auto; min-height:0; padding:0; }
+    #panel-poa .rc-pane-h{ display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--border); }
+    #panel-poa .rc-pane-h > b{ font-size:14.5px; color:#fbbf24; } #panel-poa .rc-pane-h > span{ font-size:12px; color:var(--text-3); }
+    #panel-poa .rc-form{ width:100%; min-width:0; box-sizing:border-box; padding:12px 16px 18px; }
+    #panel-poa .rc-gt{ font-size:12.5px; font-weight:700; margin:12px 0 7px; padding:4px 10px; border-radius:6px; border-left:3px solid; }
+    #panel-poa .rc-gt:first-child{ margin-top:0; }
+    #panel-poa .rc-g-permit{ color:#5eead4; border-color:#14b8a6; background:rgba(20,184,166,.08); } #panel-poa .rc-g-decl{ color:#93c5fd; border-color:#3b82f6; background:rgba(59,130,246,.08); } #panel-poa .rc-g-user{ color:#fcd34d; border-color:#f59e0b; background:rgba(245,158,11,.08); }
+    #panel-poa .rc-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 14px; align-items:start; }
+    #panel-poa .rc-fld{ grid-column:span 1; display:flex; flex-direction:column; gap:3px; min-width:0; } #panel-poa .rc-fld.rc-long{ grid-column:span 2; }
+    #panel-poa .rc-lb{ font-size:12px; color:var(--text-2); line-height:20px; min-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #panel-poa .rc-lb i{ color:#f87171; font-style:normal; } #panel-poa .rc-lb em{ font-style:normal; font-size:10.5px; color:var(--text-3); border:1px solid var(--border); border-radius:4px; padding:0 4px; margin-left:4px; line-height:14px; display:inline-block; vertical-align:middle; }
+    #panel-poa .rc-in{ width:100%; box-sizing:border-box; min-height:34px; border-radius:7px; border:1px solid rgba(250,204,21,.45); background:rgba(250,204,21,.07); color:var(--text-1,#e2e8f0); font-family:inherit; font-size:14px; padding:6px 9px; resize:vertical; }
+    #panel-poa .rc-in:focus{ outline:none; border-color:#facc15; box-shadow:0 0 0 3px rgba(250,204,21,.18); }
+    #panel-poa .rc-f-miss .rc-in{ border-color:rgba(249,115,22,.8); background:rgba(249,115,22,.10); } #panel-poa .rc-f-warn .rc-in{ border-color:rgba(249,115,22,.7); }
+    #panel-poa .rc-note{ font-size:11.5px; color:var(--text-3); min-height:0; overflow-wrap:anywhere; } #panel-poa .rc-f-miss .rc-note, #panel-poa .rc-f-warn .rc-note{ color:#fdba74; }
+    /* ── [local311] หน้ารายการงาน / ปุ่มบันทึก / หน้าต่างรายละเอียด ── */
+    #panel-poa .rc-lhead{ position:static; box-shadow:none; }
+    #panel-poa .rc-b-new{ height:46px; padding:0 26px; font-size:16px; font-weight:800; color:#1f1300; background:linear-gradient(180deg,#fcd34d,#f59e0b); border:1px solid #fbbf24; box-shadow:0 4px 14px rgba(245,158,11,.35); }
+    #panel-poa .rc-b-new:hover{ color:#1f1300 !important; filter:brightness(1.07); }
+    #panel-poa .rc-b-back{ background:rgba(148,163,184,.14); color:#cbd5e1; border-color:rgba(148,163,184,.4); }
+    #panel-poa .rc-b-ex{ background:#166534; color:#dcfce7; border-color:#15803d; }
+    #panel-poa .rc-b-save{ height:42px; padding:0 20px; font-size:15px; font-weight:800; color:#04261b; background:linear-gradient(180deg,#6ee7b7,#34d399); border:1px solid #6ee7b7; box-shadow:0 4px 14px rgba(52,211,153,.35); }
+    #panel-poa .rc-b-save:hover:not(:disabled){ color:#04261b; filter:brightness(1.06); border-color:#a7f3d0; }
+    #panel-poa .rc-msg{ flex:1 1 100%; } #panel-poa .rc-msg:empty, #panel-poa .rc-toast:empty{ display:none; }
+    #panel-poa .rc-toast{ font-size:15px; font-weight:600; padding:11px 14px; }
+    #panel-poa .rc-filters{ display:grid; grid-template-columns:minmax(260px,2.4fr) minmax(140px,.8fr) minmax(140px,.8fr) minmax(180px,1.4fr) minmax(140px,.8fr) auto; gap:10px 12px; align-items:end; }
+    #panel-poa .rc-filters > div{ display:flex; flex-direction:column; gap:3px; min-width:0; } #panel-poa .rc-filters label{ font-size:12px; color:var(--text-2); }
+    #panel-poa .rc-fin{ width:100%; height:38px; box-sizing:border-box; border-radius:8px; border:1px solid var(--border); background:rgba(255,255,255,.04); color:var(--text-1,#e2e8f0); font-family:inherit; font-size:14px; padding:0 10px; color-scheme:dark; }
+    #panel-poa select.rc-fin option{ background:#0f172a; color:#e2e8f0; }
+    #panel-poa .rc-fin:focus{ outline:none; border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
+    #panel-poa .rc-tblcard{ padding:0; overflow:hidden; }
+    #panel-poa .rc-tw{ overflow:auto; max-height:calc(100vh - var(--rc-top,52px) - 300px); min-height:240px; }
+    #panel-poa .rc-jobs{ width:100%; min-width:1280px; border-collapse:separate; border-spacing:0; font-size:13.5px; }
+    #panel-poa .rc-jobs th{ position:sticky; top:0; z-index:3; background:#0b1220; color:#e2e8f0; text-align:left; font-weight:700; font-size:13px; padding:11px 12px; border-bottom:2px solid rgba(245,158,11,.45); white-space:nowrap; }
+    #panel-poa .rc-jobs td{ padding:9px 12px; border-bottom:1px solid rgba(148,163,184,.14); vertical-align:middle; background:#111a2b; }
+    #panel-poa .rc-jobs tbody tr:nth-child(even) td{ background:#152036; }
+    #panel-poa .rc-jobs tbody tr:hover td{ background:#1d2b47; }
+    #panel-poa .rc-jobs tbody tr.rc-hl td{ background:#14432e; transition:background .6s; }
+    #panel-poa .rc-c-no{ width:56px; text-align:center !important; color:var(--text-2); }
+    #panel-poa .rc-c-dt b, #panel-poa .rc-c-by b{ display:block; font-weight:600; white-space:nowrap; } #panel-poa .rc-c-dt span, #panel-poa .rc-c-by span{ display:block; font-size:12px; color:var(--text-3); white-space:nowrap; }
+    #panel-poa .rc-c-decl, #panel-poa .rc-decl{ color:#60a5fa; font-weight:700; }
+    #panel-poa .rc-jobs td.rc-mono{ white-space:nowrap; }
+    #panel-poa .rc-c-co{ min-width:200px; max-width:340px; white-space:normal; overflow-wrap:anywhere; line-height:1.45; }
+    #panel-poa .rc-st{ display:inline-block; border-radius:999px; padding:3px 10px; font-size:12.5px; font-weight:700; white-space:nowrap; border:1px solid; }
+    #panel-poa .rc-st-ok{ color:#86efac; background:rgba(34,197,94,.14); border-color:rgba(34,197,94,.5); } #panel-poa .rc-st-wait{ color:#fdba74; background:rgba(249,115,22,.14); border-color:rgba(249,115,22,.5); }
+    #panel-poa .rc-st-d{ display:flex; gap:8px; margin-top:4px; font-size:11.5px; white-space:nowrap; } #panel-poa i.y{ font-style:normal; color:#4ade80; } #panel-poa i.n{ font-style:normal; color:#fb923c; }
+    #panel-poa .rc-jobs th.rc-c-act, #panel-poa .rc-jobs td.rc-c-act{ position:sticky; right:0; z-index:2; box-shadow:-8px 0 12px -8px rgba(0,0,0,.55); border-left:1px solid rgba(148,163,184,.2); }
+    #panel-poa .rc-jobs th.rc-c-act{ z-index:4; }
+    #panel-poa .rc-c-act > div{ display:flex; gap:6px; flex-wrap:nowrap; } #panel-poa .rc-c-act .rc-mini{ height:30px; }
+    #panel-poa .rc-a-edit{ border-color:rgba(245,158,11,.5); color:#fcd34d; } #panel-poa .rc-a-ex{ border-color:rgba(34,197,94,.5); color:#86efac; }
+    #panel-poa .rc-empty-row td{ text-align:center; padding:38px 12px; color:var(--text-2); font-size:14.5px; }
+    #panel-poa .rc-pager{ display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; padding:10px 14px; border-top:1px solid var(--border); font-size:13px; color:var(--text-2); }
+    #panel-poa .rc-pager > div{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; } #panel-poa .rc-pager b{ padding:0 8px; color:#e2e8f0; } #panel-poa .rc-mini:disabled{ opacity:.4; cursor:not-allowed; }
+    #panel-poa .rc-rowmenu{ position:fixed; right:auto; top:auto; z-index:9100; min-width:300px; } #panel-poa .rc-rowmenu i{ float:right; font-size:11.5px; margin-left:12px; }
+    #panel-poa .rc-modal{ position:fixed; inset:0; z-index:9000; background:rgba(2,6,23,.72); align-items:center; justify-content:center; padding:20px; box-sizing:border-box; }
+    #panel-poa .rc-mbox{ width:min(1500px,100%); max-height:100%; display:flex; flex-direction:column; background:#0f172a; border:1px solid rgba(245,158,11,.4); border-radius:12px; box-shadow:0 24px 60px rgba(0,0,0,.6); overflow:hidden; }
+    #panel-poa .rc-mhead{ display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--border); }
+    #panel-poa .rc-mhead b{ font-size:16px; color:#fbbf24; } #panel-poa .rc-mhead > div > span{ display:block; font-size:12.5px; color:var(--text-2); margin-top:2px; } #panel-poa .rc-mact{ display:flex; gap:6px; flex-wrap:wrap; }
+    #panel-poa .rc-mbody{ overflow:auto; padding:14px 16px 18px; }
+    #panel-poa .rc-rd{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:12px; } #panel-poa .rc-rd > div{ border:1px solid var(--border); border-radius:9px; padding:9px 12px; } #panel-poa .rc-rd b{ display:block; font-size:13px; margin-bottom:5px; }
+    #panel-poa .rc-lack{ font-size:12.5px; color:var(--text-2); margin-top:5px; line-height:1.5; overflow-wrap:anywhere; }
+    #panel-poa .rc-m2{ display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start; }
+    #panel-poa .rc-dl{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 14px; } #panel-poa .rc-dl > div{ min-width:0; } #panel-poa .rc-dl .rc-long{ grid-column:1 / -1; }
+    #panel-poa .rc-dl span{ display:block; font-size:11.5px; color:var(--text-3); } #panel-poa .rc-dl b{ display:block; font-size:13.5px; font-weight:600; overflow-wrap:anywhere; } #panel-poa .rc-dl b i{ color:var(--text-3); font-style:normal; font-weight:400; }
+    #panel-poa .rc-gt small{ font-weight:400; color:var(--text-3); margin-left:6px; }
+    #panel-poa .rc-docp{ background:#f8fafc; color:#0f172a; border-radius:8px; padding:12px 16px; margin-bottom:10px; font-size:13.5px; line-height:1.65; } #panel-poa .rc-docp p{ margin:0 0 4px; overflow-wrap:anywhere; }
+    #panel-poa .rc-docp-h{ font-weight:800; font-size:12.5px; color:#b45309; border-bottom:1px solid #e2e8f0; padding-bottom:5px; margin-bottom:8px; }
+    /* ══ [local316] หน้ารายการงาน — LIGHT MODE โทนเดียวกับหน้าเปิดงาน · scope: #poListView / #poRowMenu / #poModal (Sidebar · แถบบน · โหมดอื่น ไม่เปลี่ยน) ══ */
+    #panel-poa #poListView{ background:#F4F6F9; margin:-16px -18px -24px; padding:24px 24px 32px; min-height:calc(100vh - var(--rc-top,52px)); box-sizing:border-box; gap:16px; color:#35465A; font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; }
+    #panel-poa #poListView .rc-card{ background:#FFFFFF; border:1px solid #E2E6EA; border-radius:12px; box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+    #panel-poa #poListView .rc-lhead{ background:#FFFFFF; border-color:#E2E6EA; padding:16px 20px; }
+    #panel-poa #poListView .rc-title{ font-size:23px; font-weight:700; color:#122B49; }
+    #panel-poa #poListView .rc-desc{ font-size:14px; color:#4A5B6F; margin-top:2px; }
+    #panel-poa #poListView .rc-btn.rc-b-new{ height:40px; padding:0 20px; border-radius:8px; font-size:15px; font-weight:600; color:#FFFFFF; background:#1D62CA; border:1px solid #1D62CA; box-shadow:none; filter:none; }
+    #panel-poa #poListView .rc-btn.rc-b-new:hover{ color:#FFFFFF !important; background:#1955B0; border-color:#1955B0; filter:none; }
+    #panel-poa #poListView .rc-toast{ display:block; font-size:15px; font-weight:500; padding:10px 14px; border-radius:8px; border:1px solid; } #panel-poa #poListView .rc-toast:empty{ display:none; }
+    #panel-poa #poListView .rc-al-ok{ background:#E7F6EC; border-color:#B7E2C6; color:#1E6B3C; } #panel-poa #poListView .rc-al-bad{ background:#FDECEC; border-color:#F3B8B8; color:#A32020; } #panel-poa #poListView .rc-al-wait{ background:#FFF6E6; border-color:#F3D19C; color:#8A5200; } #panel-poa #poListView .rc-al-info{ background:#F5F7FA; border-color:#DFE4E9; color:#35465A; }
+    #panel-poa #poListView .rc-filters{ padding:14px 20px 16px; } #panel-poa #poListView .rc-filters label{ font-size:14px; font-weight:500; color:#35465A; }
+    #panel-poa #poListView .rc-fin{ height:38px; border-radius:7px; border:1px solid #CBD3DB; background:#FFFFFF; color:#122B49; font-size:15px; color-scheme:light; }
+    #panel-poa #poListView .rc-fin::placeholder{ color:#9AA7B5; } #panel-poa #poListView select.rc-fin option{ background:#FFFFFF; color:#122B49; }
+    #panel-poa #poListView .rc-fin:focus{ outline:none; border-color:#1F60BA; box-shadow:0 0 0 3px rgba(31,96,186,.16); }
+    #panel-poa #poListView .rc-btn{ height:38px; border-radius:8px; border:1px solid #CBD3DB; background:#FFFFFF; color:#35465A; font-size:14.5px; font-weight:600; } #panel-poa #poListView .rc-btn:hover:not(:disabled){ border-color:#1F60BA; color:#1F60BA; }
+    #panel-poa #poListView .rc-tblcard{ padding:0; overflow:hidden; }
+    #panel-poa #poListView .rc-jobs{ font-size:14px; color:#24364B; }
+    #panel-poa #poListView .rc-jobs th{ background:#EAF2FF; color:#174A91; font-weight:700; font-size:13.5px; border-bottom:1px solid #E2E8F0; }
+    #panel-poa #poListView .rc-jobs td{ background:#FFFFFF; color:#24364B; border-bottom:1px solid #E2E8F0; }
+    #panel-poa #poListView .rc-jobs tbody tr:nth-child(even) td{ background:#F8FAFC; }
+    #panel-poa #poListView .rc-jobs tbody tr:hover td{ background:#EAF3FF; }
+    #panel-poa #poListView .rc-jobs tbody tr.rc-hl td{ background:#DDF3E4; }
+    #panel-poa #poListView .rc-jobs td.rc-c-no{ color:#6B7A8C; } #panel-poa #poListView .rc-jobs th.rc-c-no{ color:#174A91; }
+    #panel-poa #poListView .rc-c-dt b, #panel-poa #poListView .rc-c-by b{ color:#24364B; } #panel-poa #poListView .rc-c-dt span, #panel-poa #poListView .rc-c-by span{ color:#6B7A8C; }
+    #panel-poa #poListView .rc-jobs td.rc-c-decl{ color:#1F60BA; font-weight:700; } #panel-poa #poListView .rc-jobs td.rc-c-co{ color:#122B49; font-weight:500; }
+    #panel-poa #poListView .rc-st, #panel-poa #poModal .rc-st{ border:1px solid; } #panel-poa #poListView .rc-st-ok, #panel-poa #poModal .rc-st-ok{ color:#1E6B3C; background:#E3F6EA; border-color:#B7E2C6; }
+    #panel-poa #poListView .rc-st-wait, #panel-poa #poModal .rc-st-wait{ color:#9A5200; background:#FFF1DC; border-color:#F3D19C; } #panel-poa #poListView .rc-st-bad, #panel-poa #poModal .rc-st-bad{ color:#A32020; background:#FDE8E8; border-color:#F3B8B8; }
+    #panel-poa #poListView i.y{ color:#1E8449; } #panel-poa #poListView i.n{ color:#B25E00; }
+    #panel-poa #poListView .rc-jobs th.rc-c-act, #panel-poa #poListView .rc-jobs td.rc-c-act{ box-shadow:-6px 0 10px -8px rgba(18,43,73,.25); border-left:1px solid #E2E8F0; }
+    #panel-poa #poListView .rc-mini, #panel-poa #poModal .rc-mini{ border:1px solid #CBD3DB; background:#FFFFFF; color:#35465A; border-radius:7px; font-weight:500; }
+    #panel-poa #poListView .rc-mini:hover, #panel-poa #poModal .rc-mini:hover{ border-color:#1F60BA; color:#1F60BA; }
+    #panel-poa #poListView [data-act="view"]{ border-color:#7FAEEA; color:#1D62CA; } #panel-poa #poListView [data-act="view"]:hover{ background:#EEF4FD; }
+    #panel-poa #poListView .rc-a-edit, #panel-poa #poModal .rc-a-edit{ border-color:#E8A557; color:#B25E00; } #panel-poa #poListView .rc-a-edit:hover, #panel-poa #poModal .rc-a-edit:hover{ background:#FFF4E3; border-color:#D98A2B; color:#9A5200; }
+    #panel-poa #poListView .rc-a-ex, #panel-poa #poModal .rc-a-ex{ border-color:#5DB583; color:#1E8449; } #panel-poa #poListView .rc-a-ex:hover, #panel-poa #poModal .rc-a-ex:hover{ background:#EEF8F2; border-color:#3E9E68; color:#1E6B3C; }
+    #panel-poa #poListView .rc-del{ border-color:#E3A1A1; color:#B3261E; } #panel-poa #poListView .rc-del:hover{ background:#FDECEC; border-color:#D93025; color:#A32020; }
+    #panel-poa #poListView .rc-empty-row td, #panel-poa #poListView .rc-jobs tbody tr.rc-empty-row:hover td{ background:#FFFFFF; color:#6B7A8C; }
+    #panel-poa #poListView .rc-pager{ background:#FFFFFF; border-top:1px solid #E2E8F0; color:#4A5B6F; font-size:14px; }
+    #panel-poa #poListView .rc-pager b{ display:inline-flex; align-items:center; height:28px; padding:0 12px; margin:0 2px; border-radius:7px; background:#1D62CA; color:#FFFFFF; font-weight:600; }
+    #panel-poa #poRowMenu{ background:#FFFFFF; border:1px solid #CBD3DB; box-shadow:0 12px 28px rgba(18,43,73,.18); font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; } #panel-poa #poRowMenu button{ color:#35465A; } #panel-poa #poRowMenu button:hover{ background:#EEF4FD; color:#1D62CA; }
+    #panel-poa #poRowMenu i.y{ color:#1E8449; } #panel-poa #poRowMenu i.n{ color:#B25E00; }
+    #panel-poa #poModal{ background:rgba(18,43,73,.45); font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; color:#35465A; }
+    #panel-poa #poModal .rc-mbox{ background:#FFFFFF; border:1px solid #E2E6EA; box-shadow:0 24px 60px rgba(18,43,73,.3); } #panel-poa #poModal .rc-mhead{ border-bottom:1px solid #DFE4E9; }
+    #panel-poa #poModal .rc-mhead b{ color:#122B49; } #panel-poa #poModal .rc-mhead > div > span{ color:#6B7A8C; } #panel-poa #poModal .rc-decl{ color:#1F60BA; }
+    #panel-poa #poModal .rc-rd > div{ border:1px solid #E2E6EA; background:#FFFFFF; } #panel-poa #poModal .rc-rd b{ color:#122B49; } #panel-poa #poModal .rc-lack{ color:#4A5B6F; }
+    #panel-poa #poModal .rc-gt{ color:#1F60BA; background:transparent; border:0; border-bottom:1px solid #DFE4E9; border-radius:0; padding:0 0 6px; font-size:15px; margin:14px 0 8px; } #panel-poa #poModal .rc-gt small{ color:#6B7A8C; }
+    #panel-poa #poModal .rc-dl span{ color:#6B7A8C; } #panel-poa #poModal .rc-dl b{ color:#122B49; } #panel-poa #poModal .rc-dl b i{ color:#9AA7B5; }
+    #panel-poa #poModal .rc-docp{ background:#F8FAFC; border:1px solid #E2E6EA; color:#122B49; } #panel-poa #poModal .rc-docp-h{ color:#1F60BA; border-bottom-color:#E2E8F0; }
+    #panel-poa #poModal .rc-al-bad{ background:#FDECEC; border-color:#F3B8B8; color:#A32020; }
+    /* ══ [local314] หน้าเปิดงาน / แก้ไขงาน — LIGHT MODE · แบบฟอร์มหน้าเดียว · scope: #poFormView / #poPv / #poDlg เท่านั้น (หน้ารายการงาน / Sidebar / โหมดอื่น ไม่เปลี่ยน) ══ */
+    #panel-poa .rc-fv{ --ink:#122B49; --tx:#35465A; --mut:#6B7A8C; --bd:#CBD3DB; --ln:#DFE4E9; --blue:#1F60BA; background:#F4F6F9; margin:-16px -18px -24px; padding:24px 16px 32px; min-height:calc(100vh - var(--rc-top,52px)); box-sizing:border-box; color:var(--tx); font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; font-size:15px; line-height:1.5; }
+    #panel-poa .rc-ic{ flex:0 0 auto; vertical-align:middle; }
+    /* [local315] แบบฟอร์มกว้างสูงสุด 1420px จัดกึ่งกลางพื้นที่ใช้งาน (หลัง Sidebar) — ไม่ขยายเต็มขอบจอ · ไม่ใช้ Zoom / Scale */
+    #panel-poa .rc-sheet{ width:100%; max-width:1420px; margin-inline:auto; box-sizing:border-box; background:#FFFFFF; border:1px solid #E2E6EA; border-radius:12px; box-shadow:0 2px 12px rgba(0,0,0,0.08); padding:0 20px 20px; min-width:0; }
+    #panel-poa .rc-stick{ position:sticky; top:var(--rc-top,0px); z-index:4; background:#FFFFFF; margin:0 -20px; padding:0 20px; border-bottom:1px solid #DFE4E9; border-radius:11px 11px 0 0; }
+    #panel-poa .rc-hd{ display:flex; align-items:center; justify-content:space-between; gap:10px 20px; flex-wrap:wrap; min-height:72px; box-sizing:border-box; padding:14px 0; }
+    #panel-poa .rc-hd-l{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; min-width:0; }
+    #panel-poa .rc-hd h2{ margin:0; font-size:23px; line-height:1.25; font-weight:700; color:#122B49; letter-spacing:0; }
+    #panel-poa .rc-bdg{ display:inline-flex; align-items:center; height:28px; padding:0 12px; border-radius:999px; font-size:14px; font-weight:600; white-space:nowrap; border:1px solid; }
+    #panel-poa .rc-bdg-wait{ color:#4A5B6F; background:#EEF1F5; border-color:#D5DBE2; }
+    #panel-poa .rc-bdg-warn{ color:#9A5B00; background:#FFF4E0; border-color:#F3D19C; }
+    #panel-poa .rc-bdg-ok{ color:#1E6B3C; background:#E7F6EC; border-color:#B7E2C6; }
+    #panel-poa .rc-bdg-bad{ color:#A32020; background:#FDECEC; border-color:#F3B8B8; }
+    #panel-poa .rc-bdg-info{ color:#1F60BA; background:#EAF2FD; border-color:#BCD5F5; }
+    #panel-poa .rc-hd-r{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    #panel-poa .rc-hb{ display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; box-sizing:border-box; padding:0 16px; border-radius:8px; border:1px solid #CBD3DB; background:#FFFFFF; color:#35465A; font-family:inherit; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background .12s, border-color .12s; }
+    #panel-poa .rc-hb:hover:not(:disabled){ background:#F5F7FA; } #panel-poa .rc-hb:disabled{ opacity:.5; cursor:not-allowed; }
+    #panel-poa .rc-hb:focus-visible, #panel-poa .rc-tab:focus-visible, #panel-poa .rc-tool:focus-visible{ outline:2px solid #1F60BA; outline-offset:2px; }
+    #panel-poa .rc-hb-up{ border-color:#7FAEEA; color:#1D62CA; } #panel-poa .rc-hb-up:hover:not(:disabled){ background:#EEF4FD; }
+    #panel-poa .rc-hb-pv{ border-color:#CBD3DB; color:#35465A; }
+    #panel-poa .rc-hb-ex{ border-color:#5DB583; color:#1E8449; } #panel-poa .rc-hb-ex:hover:not(:disabled){ background:#EEF8F2; }
+    #panel-poa .rc-hb-save{ background:#1D62CA; border-color:#1D62CA; color:#FFFFFF; } #panel-poa .rc-hb-save:hover:not(:disabled){ background:#1955B0; }
+    #panel-poa .rc-hb-close{ width:40px; padding:0; border-color:#CBD3DB; color:#35465A; } #panel-poa .rc-hb-close .rc-ic{ width:20px; height:20px; }
+    #panel-poa .rc-hb-danger{ border-color:#E3A1A1; color:#B3261E; } #panel-poa .rc-hb-cancel{ border-color:#CBD3DB; color:#35465A; }
+    #panel-poa .rc-fv .rc-menu{ background:#FFFFFF; border:1px solid #CBD3DB; box-shadow:0 12px 28px rgba(18,43,73,.16); } #panel-poa .rc-fv .rc-menu button{ color:#35465A; font-size:15px; } #panel-poa .rc-fv .rc-menu button:hover{ background:#EEF4FD; color:#1D62CA; }
+    #panel-poa .rc-fv .rc-msg{ display:flex; gap:10px; align-items:flex-start; font-size:15px; font-weight:500; padding:9px 14px; border-radius:8px; margin:0 0 12px; } #panel-poa .rc-fv .rc-msg:empty{ display:none; }
+    /* หมวด: หัวข้อสีน้ำเงินตัวหนา · เส้นแบ่งเทาอ่อน · ไม่มีแถบพื้นหลัง / กรอบซ้อน */
+    #panel-poa .rc-fv .rc-sec{ background:transparent; border:0; border-top:1px solid #DFE4E9; border-radius:0; padding:18px 0 20px; min-width:0; } #panel-poa .rc-fv .rc-sec-docs{ border-top:0; }
+    #panel-poa .rc-fv .rc-sec h3{ display:flex; align-items:baseline; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; margin:0 0 12px; padding:0; border:0; font-size:18px; line-height:1.3; font-weight:700; color:#1F60BA; }
+    #panel-poa .rc-fv .rc-sec h3 small{ font-size:13px; font-weight:400; color:#6B7A8C; margin:0; }
+    #panel-poa .rc-mok{ display:inline-flex; align-items:center; gap:6px; font-size:15px; font-weight:600; color:#1E8449; } #panel-poa .rc-mok:empty{ display:none; }
+    #panel-poa .rc-fv .rc-sec:last-child{ padding-bottom:0; }
+    /* เอกสารประกอบ: 2 ช่องแนวนอน สูง 70px */
+    #panel-poa .rc-up{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    #panel-poa .rc-fv .rc-doc{ --c:#1D62CA; --cb:#EAF2FD; display:flex; flex-direction:row; align-items:center; gap:12px; min-width:0; height:70px; min-height:70px; box-sizing:border-box; padding:0 14px; border-radius:8px; border:1px solid #CBD3DB; background:#FFFFFF; text-align:left; }
+    #panel-poa .rc-fv .rc-doc-permit{ --c:#17875A; --cb:#E6F5EE; }
+    #panel-poa .rc-fv .rc-doc-drop{ border:1.5px dashed #B9C4D0; background:#FAFBFC; cursor:pointer; } #panel-poa .rc-fv .rc-doc-drop:hover, #panel-poa .rc-fv .rc-doc.over{ border-color:var(--c); background:var(--cb); }
+    #panel-poa .rc-fv .rc-doc-has{ border-left:4px solid var(--c); } #panel-poa .rc-fv .rc-doc-has.rc-bad{ border-color:#E3A1A1; border-left-color:#D93025; }
+    #panel-poa .rc-doc-ic{ width:40px; height:40px; flex:0 0 40px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--c); background:var(--cb); } #panel-poa .rc-doc-ic .rc-ic{ width:21px; height:21px; }
+    #panel-poa .rc-doc-m{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+    #panel-poa .rc-doc-l1{ display:flex; align-items:baseline; gap:10px; min-width:0; } #panel-poa .rc-doc-t{ flex:0 0 auto; font-size:13px; font-weight:600; color:var(--c); }
+    #panel-poa .rc-doc-l1 b{ flex:0 1 auto; min-width:0; font-size:15px; font-weight:600; color:#122B49; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #panel-poa .rc-doc-nm{ font-size:15px; }
+    #panel-poa .rc-doc-s{ font-size:13.5px; color:#6B7A8C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #panel-poa .rc-doc-s i{ font-style:normal; font-weight:600; } #panel-poa .rc-fv .rc-t-ok{ color:#1E8449; }
+    #panel-poa .rc-doc-a{ display:flex; gap:8px; flex:0 0 auto; flex-wrap:nowrap; }
+    #panel-poa .rc-drop-b{ display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--c); background:#FFFFFF; color:var(--c); font-family:inherit; font-size:14.5px; font-weight:600; cursor:pointer; white-space:nowrap; } #panel-poa .rc-drop-b:hover{ background:var(--cb); }
+    #panel-poa .rc-fv .rc-mini{ display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 11px; border-radius:7px; border:1px solid #CBD3DB; background:#FFFFFF; color:#35465A; font-size:13.5px; font-family:inherit; font-weight:500; cursor:pointer; white-space:nowrap; } #panel-poa .rc-fv .rc-mini .rc-ic{ width:15px; height:15px; }
+    #panel-poa .rc-fv .rc-mini:hover{ border-color:#1F60BA; color:#1F60BA; } #panel-poa .rc-fv .rc-del:hover{ border-color:#D93025; color:#B3261E; } #panel-poa .rc-fv .rc-go{ border-color:#5DB583; color:#1E8449; font-weight:600; }
+    #panel-poa .rc-fv .rc-unused{ margin-top:10px; } #panel-poa .rc-fv .rc-un-h{ color:#35465A; } #panel-poa .rc-fv .rc-un{ font-size:14px; color:#35465A; border-color:#CBD3DB; } #panel-poa .rc-fv .rc-un-k{ border-color:#CBD3DB; } #panel-poa .rc-fv .rc-un-w{ color:#6B7A8C; }
+    #panel-poa .rc-fv .rc-alerts{ display:flex; flex-direction:column; gap:8px; margin-top:10px; } #panel-poa .rc-fv .rc-alerts:empty{ display:none; }
+    #panel-poa .rc-fv .rc-al, #panel-poa .rc-fv .rc-msg.rc-al{ display:flex; gap:10px; align-items:flex-start; font-size:14.5px; line-height:1.55; padding:9px 14px; border-radius:8px; border:1px solid; overflow-wrap:anywhere; } #panel-poa .rc-fv .rc-al > div{ flex:1 1 auto; min-width:0; } #panel-poa .rc-fv .rc-al .rc-ic{ margin-top:2px; }
+    #panel-poa .rc-fv .rc-al-ok{ background:#E7F6EC; border-color:#B7E2C6; color:#1E6B3C; } #panel-poa .rc-fv .rc-al-wait{ background:#FFF6E6; border-color:#F3D19C; color:#8A5200; }
+    #panel-poa .rc-fv .rc-al-bad{ background:#FDECEC; border-color:#F3B8B8; color:#A32020; } #panel-poa .rc-fv .rc-al-info{ background:#F5F7FA; border-color:#DFE4E9; color:#35465A; }
+    #panel-poa .rc-fv .rc-ch .rc-mini{ height:auto; min-height:32px; padding:5px 11px; text-align:left; white-space:normal; }
+    /* [local317] แถบสถานะเอกสารแถวเดียวใต้ Header (สูง 44px) + ปุ่ม UPLOAD PDF รับไฟล์ที่ลากมาวาง */
+    #panel-poa .rc-strip{ display:flex; align-items:center; gap:8px 20px; height:44px; box-sizing:border-box; margin:14px 0 0; padding:0 14px; border-radius:8px; border:1px solid; font-size:14.5px; min-width:0; overflow:hidden; white-space:nowrap; } #panel-poa .rc-strip:empty{ display:none; }
+    #panel-poa .rc-strip-ok{ background:#E7F6EC; border-color:#B7E2C6; color:#1E6B3C; } #panel-poa .rc-strip-wait{ background:#FFF4E0; border-color:#F3D19C; color:#8A5200; } #panel-poa .rc-strip-bad{ background:#FDECEC; border-color:#F3B8B8; color:#A32020; } #panel-poa .rc-strip-info{ background:#EEF4FD; border-color:#BCD5F5; color:#1F4E8C; }
+    #panel-poa .rc-chip{ display:inline-flex; align-items:center; gap:6px; min-width:0; flex:0 1 auto; } #panel-poa .rc-chip .rc-ic{ width:17px; height:17px; flex:0 0 17px; }
+    #panel-poa .rc-chip b{ font-weight:600; overflow:hidden; text-overflow:ellipsis; min-width:0; } #panel-poa .rc-chip i{ font-style:normal; font-size:13px; opacity:.85; flex:0 0 auto; }
+    #panel-poa .rc-chip-has{ flex:0 1 auto; min-width:96px; } #panel-poa .rc-chip-miss{ flex:0 0 auto; } #panel-poa .rc-chip-res{ margin-left:auto; flex:0 0 auto; max-width:62%; } #panel-poa .rc-chip-res b{ font-weight:700; }
+    #panel-poa .rc-chip-x{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex:0 0 24px; padding:0; border-radius:6px; border:1px solid transparent; background:transparent; color:inherit; cursor:pointer; opacity:.75; } #panel-poa .rc-chip-x:hover{ opacity:1; background:rgba(0,0,0,.06); border-color:currentColor; } #panel-poa .rc-chip-x:focus-visible{ outline:2px solid #1F60BA; outline-offset:1px; } #panel-poa .rc-chip-x .rc-ic{ width:14px; height:14px; flex:0 0 14px; }
+    #panel-poa .rc-hb-up.rc-dropon{ background:#DCEBFF; border-color:#1D62CA; box-shadow:0 0 0 3px rgba(29,98,202,.22); }
+    #panel-poa .rc-fv .rc-form > .rc-sec:first-child{ border-top:0; }
+    #panel-poa .rc-fv .rc-alerts{ margin-top:10px; } #panel-poa .rc-strip + .rc-unused:empty + .rc-alerts:not(:empty){ margin-top:10px; }
+    @media (max-width: 1400px){ #panel-poa .rc-chip i{ display:none; } }
+    /* [local318] จดหมายตรวจรับกลับคืนเท่านั้น */
+    #panel-poa .rc-rd.rc-rd2{ grid-template-columns:repeat(2,minmax(0,1fr)); } #panel-poa .rc-pv-title{ font-size:15px; font-weight:700; color:inherit; padding:6px 2px; }
+    /* ══ [local319] Date Picker — Light Mode · ใช้ร่วมทุกช่องวันที่ของโหมด (ฟอร์ม + ตัวกรองหน้ารายการ) ══ */
+    #panel-poa .rc-dw{ position:relative; display:block; min-width:0; } #panel-poa .rc-dw > input{ padding-right:40px !important; }
+    #panel-poa .rc-dbtn{ position:absolute; right:3px; top:50%; transform:translateY(-50%); width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:6px; background:transparent; color:#1F60BA; cursor:pointer; } #panel-poa .rc-dbtn:hover{ background:#EAF2FD; } #panel-poa .rc-dbtn .rc-ic{ width:18px; height:18px; }
+    #panel-poa #poListView .rc-fin.rc-in-bad{ border-color:#D93025; box-shadow:0 0 0 3px rgba(217,48,37,.12); }
+    #panel-poa .rc-dp{ position:fixed; z-index:100002; width:300px; box-sizing:border-box; padding:12px; background:#FFFFFF; border:1px solid #CBD3DB; border-radius:12px; box-shadow:0 16px 40px rgba(18,43,73,.24); font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; color:#122B49; font-size:14px; line-height:1.3; }
+    #panel-poa .rc-dp-h{ display:flex; align-items:center; gap:6px; margin-bottom:8px; } #panel-poa .rc-dp-era{ font-size:12px; color:#1F60BA; font-weight:600; white-space:nowrap; }
+    #panel-poa .rc-dp-nav{ flex:0 0 30px; width:30px; height:32px; padding:0; border:1px solid #CBD3DB; border-radius:7px; background:#FFFFFF; color:#1F60BA; font-size:18px; line-height:1; cursor:pointer; } #panel-poa .rc-dp-nav:hover{ background:#EAF2FD; border-color:#1F60BA; }
+    #panel-poa .rc-dp select{ height:32px; min-width:0; border:1px solid #CBD3DB; border-radius:7px; background:#FFFFFF; color:#1F60BA; font-family:inherit; font-size:14px; font-weight:700; padding:0 4px; cursor:pointer; color-scheme:light; } #panel-poa .rc-dp-m{ flex:1 1 auto; } #panel-poa .rc-dp-y{ flex:0 0 74px; } #panel-poa .rc-dp select option{ background:#FFFFFF; color:#122B49; font-weight:400; }
+    #panel-poa .rc-dp select:focus, #panel-poa .rc-dp button:focus-visible{ outline:2px solid #1F60BA; outline-offset:1px; }
+    #panel-poa .rc-dp-w, #panel-poa .rc-dp-g{ display:grid; grid-template-columns:repeat(7,1fr); gap:2px; } #panel-poa .rc-dp-w span{ text-align:center; font-size:12.5px; font-weight:700; color:#1F60BA; padding:4px 0; }
+    #panel-poa .rc-dp-d{ height:34px; padding:0; border:1px solid transparent; border-radius:8px; background:transparent; color:#122B49; font-family:inherit; font-size:14px; cursor:pointer; } #panel-poa .rc-dp-d:hover{ background:#EAF2FD; }
+    #panel-poa .rc-dp-d.rc-dp-out{ color:#A9B4C0; } #panel-poa .rc-dp-d.rc-dp-today{ border:2px solid #1F60BA; font-weight:700; } #panel-poa .rc-dp-d.rc-dp-sel, #panel-poa .rc-dp-d.rc-dp-sel:hover{ background:#1F60BA; border-color:#1F60BA; color:#FFFFFF; font-weight:700; }
+    #panel-poa .rc-dp-f{ display:flex; justify-content:space-between; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #E2E6EA; }
+    #panel-poa .rc-dp-b{ height:32px; padding:0 14px; border:1px solid #CBD3DB; border-radius:7px; background:#FFFFFF; color:#35465A; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; } #panel-poa .rc-dp-b:hover{ background:#F5F7FA; } #panel-poa .rc-dp-b1{ border-color:#1F60BA; color:#1F60BA; } #panel-poa .rc-dp-b1:hover{ background:#EAF2FD; }
+    /* แบบฟอร์ม: ตาราง 12 ส่วน · ชื่อฟิลด์อยู่เหนือช่อง · ช่องขาว ขอบเทาอ่อน */
+    #panel-poa .rc-fv .rc-form{ padding:0; width:100%; box-sizing:border-box; }
+    #panel-poa .rc-g12{ display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:14px 16px; align-items:start; }
+    #panel-poa .rc-fv .rc-fld{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+    #panel-poa .rc-w2{ grid-column:span 2; } #panel-poa .rc-w3{ grid-column:span 3; } #panel-poa .rc-w4{ grid-column:span 4; } #panel-poa .rc-w6{ grid-column:span 6; } #panel-poa .rc-w12{ grid-column:span 12; }
+    #panel-poa .rc-fv .rc-lb{ font-size:14px; line-height:20px; min-height:20px; font-weight:500; color:#35465A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #panel-poa .rc-fv .rc-lb i{ color:#D93025; font-style:normal; }
+    #panel-poa .rc-fv .rc-in{ width:100%; box-sizing:border-box; height:38px; min-height:38px; border-radius:7px; border:1px solid #CBD3DB; background:#FFFFFF; color:#122B49; font-family:inherit; font-size:15px; line-height:1.45; padding:0 11px; box-shadow:none; }
+    #panel-poa .rc-fv textarea.rc-in{ padding:7px 11px; resize:none; overflow:hidden; display:block; } #panel-poa .rc-fv .rc-in.rc-mono{ font-family:Consolas,Menlo,monospace; font-size:14.5px; letter-spacing:.2px; }
+    #panel-poa .rc-fv .rc-in::placeholder{ color:#9AA7B5; }
+    #panel-poa .rc-fv .rc-in:focus{ outline:none; border-color:#1F60BA; box-shadow:0 0 0 3px rgba(31,96,186,.16); }
+    #panel-poa .rc-fv .rc-in-ro{ background:#F5F7FA; color:#35465A; cursor:default; } #panel-poa .rc-fv .rc-in-ro:focus{ border-color:#CBD3DB; box-shadow:none; }
+    #panel-poa .rc-fv .rc-f-miss .rc-in{ border-color:#E8870E; background:#FFFFFF; } #panel-poa .rc-fv .rc-f-bad .rc-in{ border-color:#D93025; background:#FFFFFF; }
+    #panel-poa .rc-fv .rc-note{ font-size:13px; line-height:1.4; min-height:0; color:#6B7A8C; overflow-wrap:anywhere; } #panel-poa .rc-fv .rc-note:empty{ display:none; } #panel-poa .rc-fv .rc-f-miss .rc-note{ color:#A85F00; } #panel-poa .rc-fv .rc-f-bad .rc-note{ color:#B3261E; } #panel-poa .rc-fv .rc-note b{ color:#122B49; } #panel-poa .rc-fv .rc-note .rc-mini{ height:26px; margin-left:4px; }
+    /* หมวดรายละเอียดการจับคู่และผลตรวจสอบ */
+    #panel-poa .rc-fv .rc-check{ margin:0; border:0; border-radius:0; overflow:visible; display:flex; flex-direction:column; gap:12px; }
+    #panel-poa .rc-emp{ margin:0; font-size:14.5px; color:#6B7A8C; }
+    #panel-poa .rc-sumline{ display:flex; gap:8px; flex-wrap:wrap; } #panel-poa .rc-sumline span{ display:inline-flex; align-items:center; height:26px; padding:0 11px; border-radius:999px; font-size:13.5px; font-weight:600; border:1px solid; }
+    #panel-poa .rc-ch-ok{ color:#1E6B3C; background:#E7F6EC; border-color:#B7E2C6; } #panel-poa .rc-ch-w{ color:#8A5200; background:#FFF6E6; border-color:#F3D19C; } #panel-poa .rc-ch-b{ color:#A32020; background:#FDECEC; border-color:#F3B8B8; }
+    #panel-poa .rc-kv{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 20px; } #panel-poa .rc-kv span{ display:block; font-size:13px; color:#6B7A8C; } #panel-poa .rc-kv b{ display:block; font-size:14.5px; font-weight:600; color:#122B49; overflow-wrap:anywhere; }
+    #panel-poa .rc-wl{ margin:0; padding-left:20px; font-size:14px; color:#8A5200; line-height:1.6; }
+    #panel-poa .rc-fv .rc-tbl{ display:table; width:100%; border-collapse:collapse; font-size:14px; border:1px solid #DFE4E9; border-radius:8px; }
+    #panel-poa .rc-fv .rc-check .rc-tbl thead, #panel-poa .rc-fv .rc-check .rc-tbl tbody{ display:table-row-group; width:auto; }
+    #panel-poa .rc-fv .rc-tbl th{ position:static; background:#F5F7FA; color:#35465A; text-align:left; padding:8px 12px; font-weight:600; border-bottom:1px solid #DFE4E9; }
+    #panel-poa .rc-fv .rc-tbl td{ padding:7px 12px; border-bottom:1px solid #EEF1F4; color:#35465A; vertical-align:top; overflow-wrap:anywhere; }
+    #panel-poa .rc-fv .rc-r-ok td:last-child{ color:#1E8449; } #panel-poa .rc-fv .rc-r-warn td:last-child{ color:#A85F00; } #panel-poa .rc-fv .rc-r-bad td{ color:#B3261E; } #panel-poa .rc-fv .rc-r-info td:last-child{ color:#6B7A8C; }
+    #panel-poa .rc-fv .rc-mono{ font-family:Consolas,Menlo,monospace; } #panel-poa .rc-fv .rc-decl{ color:#1F60BA; }
+    /* หน้าต่างดูตัวอย่าง Word + กล่องยืนยันปิดหน้าต่าง (Light) · หน้ากระดาษ A4 ตาม Template */
+    #panel-poa .rc-pages{ width:794px; margin:0 auto; }
+    #panel-poa .rc-page{ width:794px; min-height:1123px; box-sizing:border-box; background:#fff; color:#000; padding:115.3px 75.6px 62.3px 75.6px; box-shadow:0 2px 12px rgba(18,43,73,.18); font-family:'TH SarabunPSK','TH Sarabun New','THSarabunNew','Sarabun','Angsana New','Cordia New','Leelawadee UI','Loma',sans-serif; font-size:16pt; line-height:22pt; }
+    #panel-poa .rc-page p{ margin:0; white-space:pre-wrap; overflow-wrap:break-word; word-break:normal; }
+    #panel-poa .rc-y{ background:#ffff00; border-radius:2px; -webkit-box-decoration-break:clone; box-decoration-break:clone; } #panel-poa .rc-y.rc-miss{ background:#fed7aa; color:#9a3412; font-size:.8em; }
+    #panel-poa .rc-nohl .rc-y:not(.rc-miss){ background:transparent; }
+    #panel-poa .rc-pv{ position:fixed; inset:0; z-index:100000; background:rgba(18,43,73,.45); align-items:center; justify-content:center; padding:24px; box-sizing:border-box; font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; }
+    #panel-poa .rc-pv-box{ width:min(1400px,100%); height:100%; display:flex; flex-direction:column; background:#FFFFFF; border:1px solid #DFE4E9; border-radius:12px; overflow:hidden; box-shadow:0 24px 60px rgba(18,43,73,.3); }
+    #panel-poa .rc-pv-full{ padding:0; } #panel-poa .rc-pv-full .rc-pv-box{ width:100%; border-radius:0; border:0; }
+    #panel-poa .rc-pv-bar{ display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; padding:2px 18px 0; border-bottom:1px solid #DFE4E9; }
+    #panel-poa .rc-pv-tabs{ display:flex; gap:6px; flex-wrap:wrap; } #panel-poa .rc-pv-tl{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 0; }
+    #panel-poa .rc-tab{ display:inline-flex; align-items:center; gap:10px; height:48px; padding:0 14px; border:0; border-bottom:3px solid transparent; background:transparent; color:#35465A; font-family:inherit; font-size:15.5px; font-weight:500; cursor:pointer; white-space:nowrap; }
+    #panel-poa .rc-tab:hover{ color:#122B49; } #panel-poa .rc-tab.on{ color:#1F60BA; font-weight:700; border-bottom-color:#1F60BA; }
+    #panel-poa .rc-tool{ display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border-radius:8px; border:1px solid #CBD3DB; background:#FFFFFF; color:#35465A; font-family:inherit; font-size:14px; cursor:pointer; white-space:nowrap; }
+    #panel-poa .rc-tool:hover{ border-color:#1F60BA; color:#1F60BA; } #panel-poa .rc-tool.on{ border-color:#D9A400; background:#FFF9DB; color:#7A5B00; } #panel-poa .rc-tool-x{ border-color:#CBD3DB; }
+    #panel-poa .rc-zl{ min-width:48px; text-align:center; font-size:14px; color:#35465A; font-variant-numeric:tabular-nums; }
+    #panel-poa .rc-pv-body{ flex:1 1 auto; overflow:auto; background:#E9EDF2; padding:20px; }
+    #panel-poa #poDlg{ z-index:100001; background:rgba(18,43,73,.45); font-family:'Noto Sans Thai','Sarabun','Leelawadee UI',sans-serif; }
+    #panel-poa .rc-dlg{ width:min(560px,100%); background:#FFFFFF; border:1px solid #DFE4E9; border-radius:12px; padding:24px; box-shadow:0 24px 60px rgba(18,43,73,.3); color:#35465A; }
+    #panel-poa .rc-dlg h3{ margin:0 0 8px; font-size:20px; color:#122B49; } #panel-poa .rc-dlg p{ margin:0 0 20px; font-size:15px; color:#35465A; } #panel-poa .rc-dlg-b{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+    @media (max-width: 1500px){ #panel-poa .rc-hb{ padding:0 12px; font-size:14px; gap:6px; } #panel-poa .rc-hd h2{ font-size:22px; } #panel-poa .rc-hd-r{ gap:8px; } #panel-poa .rc-hd-l{ gap:10px; } }
+    @media (max-width: 1150px){ #panel-poa .rc-w3, #panel-poa .rc-w4{ grid-column:span 6; } #panel-poa .rc-w2{ grid-column:span 4; } #panel-poa .rc-w5.rc-w3{ grid-column:span 4; } #panel-poa .rc-w6{ grid-column:span 12; }
+      #panel-poa .rc-up{ gap:10px; } #panel-poa .rc-fv .rc-doc{ padding:0 10px; gap:10px; } #panel-poa .rc-doc-a .rc-mini span{ display:none; } #panel-poa .rc-doc-a .rc-mini{ padding:0 9px; } #panel-poa .rc-doc-l1{ flex-direction:column; gap:0; align-items:flex-start; } #panel-poa .rc-doc-l1 b{ max-width:100%; } #panel-poa .rc-doc-ic{ display:none; } }
+    @media (max-width: 760px){ #panel-poa .rc-up{ grid-template-columns:minmax(0,1fr); } #panel-poa .rc-g12 > .rc-fld{ grid-column:span 12; } }
+    @media (prefers-reduced-motion: reduce){ #panel-poa .rc-fv *{ transition:none !important; } }
+    @media (max-width: 1500px){ #panel-poa .rc-filters{ grid-template-columns:repeat(3,minmax(0,1fr)); } #panel-poa .rc-fq{ grid-column:1 / -1; } }
+    @media (max-width: 1100px){ #panel-poa .rc-m2, #panel-poa .rc-rd{ grid-template-columns:minmax(0,1fr); } }
+    @media (max-width: 1500px){ #panel-poa .rc-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width: 1100px){ #panel-poa .rc-docs{ grid-template-columns:minmax(0,1fr); } #panel-poa .rc-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 640px){ #panel-poa .rc-grid{ grid-template-columns:minmax(0,1fr); } #panel-poa .rc-fld.rc-long{ grid-column:1 / -1; } }
+    /* [มอบอำนาจ] local320 — ส่วนเฉพาะโหมด */
+    #panel-poa .po-filters{ grid-template-columns:minmax(260px,2.4fr) minmax(150px,.8fr) minmax(150px,.8fr) minmax(200px,1.4fr) auto; }
+    @media (max-width: 1500px){ #panel-poa .po-filters{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    #panel-poa .rc-w9{ grid-column:span 9; } @media (max-width: 1150px){ #panel-poa .rc-w9{ grid-column:span 12; } }
+    #panel-poa .po-c-sub{ min-width:160px; max-width:280px; white-space:normal; }
 </style>
     <div id="panel-pdf_excel" style="display:none">
       <div class="pdfx-wrap">
@@ -2895,6 +3215,56 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
       <div id="rcDlg" class="rc-modal" style="display:none"></div>
     </div><!-- /panel-recheck -->
 
+    <!-- ══ [มอบอำนาจ] local320 — panel แยกอิสระ (รูปแบบเดียวกับโหมดตรวจรับกลับคืน) ══ -->
+    <div id="panel-poa" style="display:none">
+      <div class="rc-wrap" id="poListView">
+        <div class="rc-card rc-head rc-lhead">
+          <div class="rc-head-l"><div style="min-width:0"><div class="rc-title">รายการงานหนังสือมอบอำนาจ</div><div class="rc-desc" id="poListSub">กำลังโหลดรายการ…</div></div></div>
+          <div class="rc-head-r"><button type="button" class="rc-btn rc-b-new" data-act="new">＋ เปิดงาน</button></div>
+        </div>
+        <div id="poToast" class="rc-toast"></div>
+        <div class="rc-card rc-filters po-filters">
+          <div class="rc-fq"><label for="poQ">ค้นหา</label><input type="search" id="poQ" class="rc-fin" placeholder="🔍 ชื่อบริษัท · เลขใบขน / เลขอ้างอิง · เรื่องที่มอบอำนาจ · ผู้มอบอำนาจ · ผู้รับมอบอำนาจ · ผู้เปิดงาน" autocomplete="off" spellcheck="false"></div>
+          <div><label for="poFrom">วันที่เอกสาร จาก</label><span class="rc-dw"><input type="text" id="poFrom" class="rc-fin" data-dp="CE" placeholder="วว/ดด/ปปปป" inputmode="numeric" autocomplete="off" spellcheck="false"><button type="button" class="rc-dbtn" data-dpb="poFrom" tabindex="-1" title="เปิดปฏิทิน" aria-label="เปิดปฏิทิน"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button></span></div>
+          <div><label for="poTo">ถึงวันที่</label><span class="rc-dw"><input type="text" id="poTo" class="rc-fin" data-dp="CE" placeholder="วว/ดด/ปปปป" inputmode="numeric" autocomplete="off" spellcheck="false"><button type="button" class="rc-dbtn" data-dpb="poTo" tabindex="-1" title="เปิดปฏิทิน" aria-label="เปิดปฏิทิน"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button></span></div>
+          <div class="rc-fco"><label for="poFCo">บริษัท</label><select id="poFCo" class="rc-fin"><option value="">ทุกบริษัท</option></select></div>
+          <div class="rc-fbtn"><button type="button" class="rc-btn" data-act="clear">✕ ล้างตัวกรอง</button></div>
+        </div>
+        <div class="rc-card rc-tblcard">
+          <div class="rc-tw" id="poTW">
+            <table class="rc-jobs">
+              <thead><tr><th class="rc-c-no">ลำดับ</th><th>วันที่เอกสาร</th><th>ชื่อบริษัท</th><th>เลขใบขน / เลขอ้างอิง</th><th>เรื่องที่มอบอำนาจ</th><th>ผู้มอบอำนาจ</th><th>ผู้รับมอบอำนาจ</th><th>ผู้เปิดงาน</th><th>วันที่แก้ไขล่าสุด</th><th class="rc-c-act">จัดการ</th></tr></thead>
+              <tbody id="poRows"></tbody>
+            </table>
+          </div>
+          <div class="rc-pager" id="poPager"></div>
+        </div>
+      </div>
+      <div id="poModal" class="rc-modal" style="display:none"></div>
+      <div class="rc-fv" id="poFormView" style="display:none">
+        <div class="rc-sheet">
+          <div class="rc-stick">
+            <div class="rc-hd">
+              <div class="rc-hd-l"><h2 id="poTitle">เปิดงานหนังสือมอบอำนาจ</h2><span id="poBadge" class="rc-bdg rc-bdg-wait">ยังไม่ได้บันทึก</span></div>
+              <div class="rc-hd-r">
+                <button type="button" class="rc-hb rc-hb-up" id="poUpBtn" data-act="upload" title="เลือกไฟล์ PDF ใบขนสินค้า เพื่อดึงชื่อบริษัท / ที่อยู่ / เลขผู้เสียภาษี / เลขใบขน (ไม่บังคับ — กรอกเองได้ทั้งหมด · ลากไฟล์มาวางที่ปุ่มนี้ได้)"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>UPLOAD PDF</span></button>
+                <button type="button" class="rc-hb rc-hb-pv" id="poPvBtn" data-act="pv-open"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>ดูตัวอย่าง Word</span></button>
+                <button type="button" class="rc-hb rc-hb-ex" id="poExportBtn" data-act="export" title="ดาวน์โหลดหนังสือมอบอำนาจ (Word)"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span>EXPORT WORD</span></button>
+                <button type="button" class="rc-hb rc-hb-save" id="poSaveBtn" data-act="save"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>บันทึก</span></button>
+                <button type="button" class="rc-hb rc-hb-close" data-act="close" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              </div>
+            </div>
+            <div id="poMsg" class="rc-msg"></div>
+          </div>
+          <input type="file" id="poInput" accept=".pdf,application/pdf" multiple style="display:none" />
+          <div id="poStrip" class="rc-strip" role="status" aria-live="polite"></div>
+          <div id="poForm" class="rc-form"></div>
+        </div>
+      </div>
+      <div id="poPv" class="rc-pv" style="display:none"></div>
+      <div id="poDlg" class="rc-modal" style="display:none"></div>
+    </div><!-- /panel-poa -->
+
   
   <!-- Hidden buttons required by JS — do not remove -->
   <div style="display:none" aria-hidden="true">
@@ -2918,7 +3288,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local319';
+const EDCAPL_VERSION = 'local320';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -3107,8 +3477,15 @@ const MODES_CONFIG = {
   recheck: {   /* [ตรวจรับกลับคืน] local308 */
     title: 'ตรวจรับกลับคืน',
     badge: 'WORD',
-    label: 'ใบขนสินค้าขาออก + ใบกำกับการขนย้ายสินค้า (PDF) → จดหมายขอตรวจรับกลับคืน / หนังสือมอบอำนาจ → EXPORT WORD',
+    label: 'ใบขนสินค้าขาออก + ใบกำกับการขนย้ายสินค้า (PDF) → จดหมายขอตรวจรับกลับคืน → EXPORT WORD',
     exportName: 'ตรวจรับกลับคืน',
+    rules: []
+  },
+  poa: {   /* [มอบอำนาจ] local320 */
+    title: 'มอบอำนาจ',
+    badge: 'WORD',
+    label: 'หนังสือมอบอำนาจทุกประเภท → EXPORT WORD',
+    exportName: 'หนังสือมอบอำนาจ',
     rules: []
   }
 };
@@ -3244,7 +3621,7 @@ function switchMode(el){
   const isPermitChk= currentMode === 'permit_chk';   // ตรวจใบกำกับ — panel แยก
   const isHscode   = currentMode === 'hscode_permit'; // HS CODE ใบอนุญาต — panel แยก (Clone local106)
   const isTrf      = currentMode === 'tariff_master'; // [📘 พิกัด] MASTER พิกัดกลาง — panel แยก
-  const isRack     = currentMode === 'rack' || currentMode === 'pdf_excel' || currentMode === 'kdc_convert' || currentMode === 'recheck';   // [RACK] / [PDF→EXCEL] local287 — panel แยก (ไม่ใช้ Flow ตรวจใบขน)
+  const isRack     = currentMode === 'rack' || currentMode === 'pdf_excel' || currentMode === 'kdc_convert' || currentMode === 'recheck' || currentMode === 'poa';   // [RACK] / [PDF→EXCEL] local287 — panel แยก (ไม่ใช้ Flow ตรวจใบขน)
 
   const isSingle   = !isEdc8 && !isEdc1fz && !isInvMap && !isMasterB && !isCustomFee && !isPermitChk && !isHscode && !isTrf && !isRack;
 
@@ -3266,11 +3643,12 @@ function switchMode(el){
     const pxPanel = document.getElementById('panel-pdf_excel');   /* [PDF→EXCEL] local287 */
     if(pxPanel) pxPanel.style.display = currentMode === 'pdf_excel' ? 'block' : 'none';
     { const kxPanel = document.getElementById('panel-kdc_convert'); if(kxPanel) kxPanel.style.display = currentMode === 'kdc_convert' ? 'block' : 'none'; }   /* [แปลง KDC] local291 */
-    { const rcPanel = document.getElementById('panel-recheck'); if(rcPanel){ rcPanel.style.display = currentMode === 'recheck' ? 'block' : 'none'; { const am = document.getElementById('appMain'); if(am) am.classList.toggle('rc-wide', currentMode === 'recheck'); } if(currentMode === 'recheck' && typeof rcOpen === 'function') rcOpen(); } }   /* [ตรวจรับกลับคืน] local308 */
+    { const rcPanel = document.getElementById('panel-recheck'); if(rcPanel){ rcPanel.style.display = currentMode === 'recheck' ? 'block' : 'none'; { const am = document.getElementById('appMain'); if(am) am.classList.toggle('rc-wide', currentMode === 'recheck' || currentMode === 'poa'); } if(currentMode === 'recheck' && typeof rcOpen === 'function') rcOpen(); } }   /* [ตรวจรับกลับคืน] local308 */
+    { const poPanel = document.getElementById('panel-poa'); if(poPanel){ poPanel.style.display = currentMode === 'poa' ? 'block' : 'none'; if(currentMode === 'poa' && typeof poOpen === 'function') poOpen(); } }   /* [มอบอำนาจ] local320 */
     { const am = document.getElementById('appMain'); if(am) am.classList.toggle('pdfx-wide', currentMode === 'pdf_excel' || currentMode === 'kdc_convert'); }   /* local289: Layout เต็มความกว้าง เฉพาะโหมดนี้ */
   }
   if((currentMode==='rack' || prevMode==='rack') && typeof rackReset==='function') rackReset();   // [RACK] เข้า/ออก → ล้าง State (ไฟล์ไม่ข้ามโหมด)
-  if(isRack && currentMode !== 'recheck' && typeof hspmEnsureExcel==='function') hspmEnsureExcel();               // [RACK] เตรียม ExcelJS ล่วงหน้า
+  if(isRack && currentMode !== 'recheck' && currentMode !== 'poa' && typeof hspmEnsureExcel==='function') hspmEnsureExcel();               // [RACK] เตรียม ExcelJS ล่วงหน้า
   {
     const pcPanel = document.getElementById('panel-permit_chk');
     if(pcPanel) pcPanel.style.display = isPermitChk ? 'block' : 'none';
@@ -16474,13 +16852,13 @@ function rcTtfGsubRev(u8, gidMap){
   }
 
   /* ── Date Picker (ใช้ร่วมทุกช่องวันที่ของโหมด: ฟอร์ม + ตัวกรองหน้ารายการ) — position:fixed เหนือ Modal / ตาราง · เลือกวันแล้วปิดเอง · พิมพ์เองได้ ── */
-  const DP = { el:null, era:'CE', y:0, m:0 };
-  function dpClose(){ const p = $('rcDp'); if(p){ p.style.display = 'none'; p.innerHTML = ''; } DP.el = null; }
-  function dpPlace(){ const p = $('rcDp'), el = DP.el; if(!p || !el) return; const r = el.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  const DP = { el:null, era:'CE', y:0, m:0, box:null };
+  function dpClose(){ const p = DP.box; if(p){ p.style.display = 'none'; p.innerHTML = ''; } DP.el = null; }
+  function dpPlace(){ const p = DP.box, el = DP.el; if(!p || !el) return; const r = el.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
     if(r.bottom < 0 || r.top > window.innerHeight){ dpClose(); return; }
     p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
     p.style.top = (r.bottom + 6 + h <= window.innerHeight - 4 ? r.bottom + 6 : r.top - h - 6 >= 4 ? r.top - h - 6 : Math.max(4, window.innerHeight - h - 4)) + 'px'; }
-  function dpRender(){ const p = $('rcDp'), el = DP.el; if(!p || !el) return; const be = DP.era === 'BE', sel = dParse(el.value), td = dToday(), yy = v => be ? v + 543 : v;
+  function dpRender(){ const p = DP.box, el = DP.el; if(!p || !el) return; const be = DP.era === 'BE', sel = dParse(el.value), td = dToday(), yy = v => be ? v + 543 : v;
     const y0 = Math.min(td.y - 100, DP.y), y1 = Math.max(td.y + 30, DP.y); let yo = ''; for(let y = y1; y >= y0; y--) yo += '<option value="' + y + '"' + (y === DP.y ? ' selected' : '') + '>' + yy(y) + '</option>';
     const first = new Date(DP.y, DP.m - 1, 1).getDay(), n = dim(DP.y, DP.m), pm = DP.m === 1 ? 12 : DP.m - 1, py = DP.m === 1 ? DP.y - 1 : DP.y, pn = dim(py, pm), nm = DP.m === 12 ? 1 : DP.m + 1, ny = DP.m === 12 ? DP.y + 1 : DP.y; let g = '';
     for(let i = 0; i < 42; i++){ let d = i - first + 1, mo = DP.m, y = DP.y, out = false; if(d < 1){ d = pn + d; mo = pm; y = py; out = true; } else if(d > n){ d = d - n; mo = nm; y = ny; out = true; }
@@ -16490,10 +16868,10 @@ function rcTtfGsubRev(u8, gidMap){
       + '<div class="rc-dp-w">' + ['อา','จ','อ','พ','พฤ','ศ','ส'].map(x => '<span>' + x + '</span>').join('') + '</div><div class="rc-dp-g">' + g + '</div>'
       + '<div class="rc-dp-f"><button type="button" class="rc-dp-b rc-dp-b1" data-dp-act="today">วันนี้</button><button type="button" class="rc-dp-b" data-dp-act="clear">ล้างวันที่</button></div>';
     p.style.display = 'block'; dpPlace(); }
-  function dpOpen(el){ if(!el || el.readOnly || el.disabled) return; if(DP.el === el) return; const o = dParse(el.value) || dToday(); DP.el = el; DP.era = el.dataset.dp === 'BE' ? 'BE' : 'CE'; DP.y = o.y; DP.m = o.m; dpRender(); }
+  function dpOpen(el){ if(!el || el.readOnly || el.disabled) return; if(DP.el === el) return; if(DP.el) dpClose(); const host = el.closest('[data-dp-box]'), bx = host && $(host.dataset.dpBox); if(!bx) return; const o = dParse(el.value) || dToday(); DP.box = bx; DP.el = el; DP.era = el.dataset.dp === 'BE' ? 'BE' : 'CE'; DP.y = o.y; DP.m = o.m; dpRender(); }
   function dpSet(v){ const el = DP.el; if(!el) return; dpClose(); if(el.value !== v){ el.value = v; el.dispatchEvent(new Event('input', { bubbles:true })); } el.dispatchEvent(new Event('change', { bubbles:true })); try{ el.focus({ preventScroll:true }); }catch(_){} DP.skip = el; setTimeout(() => { DP.skip = null; }, 0); }
-  function dpInit(panel){
-    let p = $('rcDp'); if(!p){ p = document.createElement('div'); p.id = 'rcDp'; p.className = 'rc-dp'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'เลือกวันที่'); p.style.display = 'none'; panel.appendChild(p); }
+  function dpInit(panel, id){ id = id || 'rcDp'; panel.dataset.dpBox = id;
+    let p = $(id); if(!p){ p = document.createElement('div'); p.id = id; p.className = 'rc-dp'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'เลือกวันที่'); p.style.display = 'none'; panel.appendChild(p); }
     panel.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.rc-dbtn'); if(b){ const el = $(b.dataset.dpb); if(el){ if(DP.el === el) dpClose(); else { try{ el.focus({ preventScroll:true }); }catch(_){} dpOpen(el); } } return; }
       const el = e.target.closest && e.target.closest('input[data-dp]'); if(el && DP.skip !== el) dpOpen(el); });
     panel.addEventListener('input', e => { if(DP.el && e.target === DP.el){ const o = dParse(DP.el.value); if(o){ DP.y = o.y; DP.m = o.m; } dpRender(); } });                 // พิมพ์เอง → ปฏิทินตามค่าที่พิมพ์
@@ -16505,10 +16883,29 @@ function rcTtfGsubRev(u8, gidMap){
       else { DP.m += a === 'prev' ? -1 : 1; if(DP.m < 1){ DP.m = 12; DP.y--; } else if(DP.m > 12){ DP.m = 1; DP.y++; } dpRender(); } });
     p.addEventListener('change', e => { const s = e.target.dataset && e.target.dataset.dpSel; if(!s || !DP.el) return; e.stopPropagation(); if(s === 'm') DP.m = +e.target.value; else DP.y = +e.target.value; dpRender(); });
     p.addEventListener('input', e => e.stopPropagation());
-    document.addEventListener('mousedown', e => { if(!DP.el) return; const t = e.target; if(t === DP.el || (t.closest && (t.closest('#rcDp') || (t.closest('.rc-dbtn') && $(t.closest('.rc-dbtn').dataset.dpb) === DP.el)))) return; dpClose(); }, true);
+    if(DP.bound) return; DP.bound = true;                                       // ตัวฟังระดับหน้า ผูกครั้งเดียว (ใช้ร่วมทุกโหมดที่มี Date Picker)
+    document.addEventListener('mousedown', e => { if(!DP.el) return; const t = e.target; if(t === DP.el || (t.closest && (t.closest('.rc-dp') || (t.closest('.rc-dbtn') && $(t.closest('.rc-dbtn').dataset.dpb) === DP.el)))) return; dpClose(); }, true);
     document.addEventListener('keydown', e => { if(!DP.el) return; if(e.key === 'Escape'){ e.stopPropagation(); dpClose(); } else if(e.key === 'Tab' || e.key === 'Enter'){ if(e.target === DP.el) dpClose(); } }, true);
     window.addEventListener('scroll', () => { if(DP.el) dpPlace(); }, true); window.addEventListener('resize', () => { if(DP.el) dpPlace(); });
   }
+
+  /* ── [local320] ชุดเครื่องมือที่โหมด "มอบอำนาจ" ใช้ร่วม (Template Word เดียวกัน · ตัวอ่าน PDF เดิม · Date Picker เดียวกัน) — โหมดตรวจรับกลับคืนไม่เรียกใช้ส่วนนี้ ── */
+  async function buildFromTpl(pick, textOf){
+    if(typeof JSZip === 'undefined') throw new Error('ไม่พบ JSZip');
+    const bin = atob(RC_TPL_B64), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const zip = await JSZip.loadAsync(u8); const x = await zip.file('word/document.xml').async('string');
+    const b0 = x.indexOf('<w:body>') + 8, b1 = x.lastIndexOf('<w:sectPr'); const paras = x.slice(b0, b1).match(/<w:p(?: [^>]*)?>[\s\S]*?<\/w:p>/g) || [];
+    if(paras.length !== RC_NP || paras.join('') !== x.slice(b0, b1)) throw new Error('Template ไม่ตรงโครงสร้างที่คาดไว้');
+    const body0 = pick(paras).join(''); let nSlot = 0;
+    let body = body0.replace(/<w:r><w:rPr>((?:(?!<\/w:rPr>)[\s\S])*)<\/w:rPr><w:t xml:space="preserve">\{\{(\w+)\}\}<\/w:t><\/w:r>/g, (m, rpr, k) => { nSlot++;
+      return (one(textOf(k)).match(/[\u0E00-\u0E7F]+|[^\u0E00-\u0E7F]+/g) || []).map(seg => '<w:r><w:rPr>' + rpr + (/[\u0E00-\u0E7F]/.test(seg) ? '<w:lang w:bidi="th-TH"/>' : '') + '</w:rPr><w:t xml:space="preserve">' + xesc(seg) + '</w:t></w:r>').join(''); });
+    if(nSlot !== (body0.match(/\{\{\w+\}\}/g) || []).length) throw new Error('แทนค่าช่องข้อมูลไม่ครบ');
+    body = body.replace(/<w:highlight w:val="yellow"\/>/g, '');
+    if(/\{\{|\}\}|w:highlight/.test(body)) throw new Error('ยังมี Placeholder / Highlight ค้างในเอกสาร');
+    zip.file('word/document.xml', x.slice(0, b0) + body + x.slice(b1));
+    return await zip.generateAsync({ type:'uint8array', compression:'DEFLATE', compressionOptions:{ level:6 }, mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  window.__RCX = { $, esc, S, one, d13, is13, key, IC, DP_BTN, dParse, dFmt, dBad, dNorm, dLong, dToday, TH_MS, dpInit, dpClose, readPdf, buildFromTpl, safeDownload, rpc, errText, fmtDT, newId, addrText, CL_LEAD, CL_TAX, LETTER_N, paras: RC_PARAS };
 
   /* ── Event (ผูกครั้งเดียว) ── */
   function init(){
@@ -16582,6 +16979,291 @@ function rcTtfGsubRev(u8, gidMap){
       last:RC.lastExport && { kind:RC.lastExport.kind, name:RC.lastExport.name, size:RC.lastExport.bytes.length } }),
     __RC_LAST: () => RC.lastExport || L.lastExport || null, __RC_ADD: addFiles, __RC_SLOT: slotText, __RC_BUILD: buildDocx, __RC_ISO: iso6346, __RC_SIZE: sizeOf, __RC_TEST: { evalPair, checkRows, TH } });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   [มอบอำนาจ] local320 — โหมดหลักแยกอิสระ: รายการงาน → เปิดงาน / แก้ไขงาน → EXPORT WORD (Template หนังสือมอบอำนาจต้นฉบับ)
+   · กรอกเองได้ทั้งหมด · UPLOAD PDF ใบขน (ไม่บังคับ) ใช้ตัวอ่านเดิมของระบบ เติมเฉพาะช่องที่ยังว่าง
+   · Supabase เดิม + Session ของระบบ Login เดิม (RPC edcapl_poa_* · SQL: RUN-04_edcapl_poa_jobs.sql)
+   · ไม่เก็บข้อมูลใน LocalStorage · ไม่เขียนข้อมูลลง Console · หน้ารายการไม่มีเลขบัตรประชาชน (Server ไม่ส่งมา)
+   · ไม่มีชื่อบุคคล / บริษัท / ที่อยู่ ฝังใน Source (พยานเริ่มต้น = ข้อความคงที่ใน Template ต้นฉบับ แก้ไขได้)
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+  const X = window.__RCX; if(!X) return;
+  const { $, esc, S, one, d13, is13, IC, DP_BTN, dParse, dFmt, dBad, dNorm, dLong, dToday, TH_MS, addrText, fmtDT, newId } = X;
+  const PARAS = X.paras, N0 = X.LETTER_N;
+  const DNUM = /^\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}$/;
+  const dShort = v => { const o = DNUM.test(one(v)) ? dParse(v) : null; return o ? o.d + ' ' + TH_MS[o.m - 1] + ' ' + (o.y + 543) : one(v); };   // รูปแบบวันที่บัตรใน Template: 21 พ.ย. 2568
+  const tplName = i => one(PARAS[i].r.map(r => r[0] === 't' ? r[1] : '').join('').replace(/^\s*\(\s*|\s*\)\s*$/g, ''));                      // ชื่อพยานตามข้อความคงที่ของ Template
+  const SUBJ0 = 'ในการยื่นคำร้องขอตรวจรับกลับคืน', REF0 = 'ตามใบขนสินค้าขาออกเลขที่';                                                        // ข้อความคงที่ของ Template ที่เปิดให้แก้ไขได้ในโหมดนี้
+
+  /* ── ช่องข้อมูล (w = ความกว้าง 12 คอลัมน์ · req = ต้องมีก่อน EXPORT · date = ยุคของปีที่แสดง) ── */
+  const SECS = [
+    ['doc', 'ข้อมูลหนังสือมอบอำนาจ', [
+      { k:'docDate', label:'วันที่ออกหนังสือมอบอำนาจ', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
+      { k:'writeAt', label:'เขียนที่', w:6, ph:'เว้นว่าง = ใช้ชื่อบริษัท' },
+      { k:'refNo', label:'เลขใบขน / เลขอ้างอิง', w:3, mono:1, ph:'เว้นว่างได้' },
+      { k:'subject', label:'เรื่องที่มอบอำนาจ', w:6, req:1, ph:'เช่น ยื่นคำร้องขอตรวจรับกลับคืน' },
+      { k:'refLabel', label:'ข้อความนำหน้าเลขใบขน / เลขอ้างอิง', w:6, def:REF0 },
+      { k:'detail', label:'รายละเอียดการมอบอำนาจ (ต่อท้ายในหนังสือ)', w:12, long:1, ph:'เว้นว่างได้ — ข้อความเพิ่มเติมก่อนคำว่า “และกระทำการอื่นใดจนเสร็จการ”' } ]],
+    ['co', 'ผู้มอบอำนาจ', [
+      { k:'company', label:'ชื่อบริษัท', w:6, req:1 },
+      { k:'taxId', label:'เลขประจำตัวผู้เสียภาษี (13 หลัก)', w:3, req:1, n13:1, mono:1 },
+      { k:'grantor', label:'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', w:3, req:1, ph:'คำนำหน้า ชื่อ นามสกุล' },
+      { k:'address', label:'ที่อยู่บริษัท', w:12, req:1, long:1 },
+      { k:'clauseLead', label:'ข้อความรายละเอียดบริษัท (ก่อนที่อยู่)', w:6, long:1, def:X.CL_LEAD },
+      { k:'clauseTax', label:'ข้อความนำหน้าเลขผู้เสียภาษี', w:6, def:X.CL_TAX } ]],
+    ['att', 'ผู้รับมอบอำนาจ', [
+      { k:'attTitle', label:'คำนำหน้าชื่อ', w:2, ph:'นาย / นาง / นางสาว' },
+      { k:'attName', label:'ชื่อและนามสกุลผู้รับมอบอำนาจ', w:4, req:1 },
+      { k:'idNo', label:'เลขบัตรประชาชน (13 หลัก)', w:3, req:1, n13:1, mono:1, ph:'13 หลัก' },
+      { k:'idIssue', label:'วันที่ออกบัตร', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
+      { k:'idExpire', label:'วันที่บัตรหมดอายุ', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
+      { k:'attAddr', label:'ที่อยู่ผู้รับมอบอำนาจ', w:9, req:1, long:1, ph:'เลขที่ … หมู่ที่ … ตำบล … อำเภอ … จังหวัด …' } ]],
+    ['wit', 'พยาน', [
+      { k:'witness1', label:'พยานคนที่ 1', w:6, def:tplName(N0 + 10), ph:'คำนำหน้า ชื่อ นามสกุล' },
+      { k:'witness2', label:'พยานคนที่ 2', w:6, def:tplName(N0 + 12), ph:'คำนำหน้า ชื่อ นามสกุล' } ]] ];
+  const FIELDS = [].concat.apply([], SECS.map(s => s[2])), FK = {}; FIELDS.forEach(f => { FK[f.k] = f; });
+  const blank = () => { const o = {}; FIELDS.forEach(f => { o[f.k] = f.def || ''; }); return o; };
+
+  const PO = { view:'list', f:blank(), jobId:null, rev:null, reqId:'', snap:'', saving:false, note:null, files:[], busy:0, seq:0, savedId:'', pv:{ open:false, hl:true, zoom:0, full:false }, last:null, inited:false };
+  const L = { rows:[], total:0, page:1, size:30, q:'', from:'', to:'', co:'', cos:[], loading:false, err:'', canDel:false, hl:'', busyId:'', qT:0, toastT:0, seq:0, exporting:false };
+  const rpc = X.rpc, errText = r => S(r && r.error) === 'http_404' ? 'ยังไม่ได้ติดตั้งฐานข้อมูลของโหมดนี้ (ต้องรัน SQL: RUN-04_edcapl_poa_jobs.sql)' : X.errText(r);
+
+  /* ── ข้อความของแต่ละตำแหน่งในหนังสือ (ใช้ทั้ง Word และตัวอย่าง) ── */
+  const SLOT_OF = f => ({
+    COMPANY: one(f.writeAt) || one(f.company),
+    X_DATE: one(f.docDate) ? 'วันที่ ' + dLong(f.docDate) : '',
+    P_COMPANY: [f.company, f.clauseLead, addrText(f.address), f.clauseTax, d13(f.taxId)].map(one).filter(Boolean).join(' '),
+    P_ATT: [f.attTitle, f.attName, 'บัตรประชาชน', d13(f.idNo), 'วันออกบัตร', dShort(f.idIssue), 'วันบัตรหมดอายุ', dShort(f.idExpire), f.attAddr].map(one).filter(Boolean).join(' '),
+    X_SUBJ: one(f.subject) ? (/^ในการ/.test(one(f.subject)) ? '' : 'ในการ') + one(f.subject) : '',
+    X_REF: [one(f.refNo) ? one(f.refLabel) : '', one(f.refNo), one(f.detail)].filter(Boolean).join(' '),
+    SIGNER: one(f.grantor), P_ATTNAME: one(f.attTitle) + one(f.attName), X_W1: one(f.witness1), X_W2: one(f.witness2) });
+  const SLOT_USE = { COMPANY:['company'], X_DATE:['docDate'], P_COMPANY:['company', 'address', 'taxId'], P_ATT:['attName', 'idNo', 'idIssue', 'idExpire', 'attAddr'], X_SUBJ:['subject'], X_REF:[], SIGNER:['grantor'], P_ATTNAME:['attName'], X_W1:['witness1'], X_W2:['witness2'] };
+
+  /* ── ตรวจข้อมูลก่อน EXPORT ── */
+  const problemOf = (k, f) => { const d = FK[k], v = one(f[k]); if(!v) return d.req ? 'ยังไม่ได้กรอก' : ''; if(d.n13 && !is13(v)) return 'ต้องเป็นตัวเลข 13 หลัก'; if(d.date && dBad(v)) return 'วันที่ไม่ถูกต้อง (ไม่มีวันนี้ในปฏิทิน)'; return ''; };
+  const problems = f => FIELDS.map(d => ({ k:d.k, label:d.label, why:problemOf(d.k, f) })).filter(x => x.why);
+
+  /* ── Word: ย่อหน้าหนังสือมอบอำนาจของ Template ต้นฉบับ (รูปแบบ / ตำแหน่งลายเซ็นเดิม) · Highlight สีเหลืองถูกเอาออกโดยตัวสร้างเดิม ── */
+  const W_SLOT = k => '<w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">{{' + k + '}}</w:t></w:r>';
+  const W_TH = t => '<w:r><w:rPr><w:lang w:bidi="th-TH"/></w:rPr><w:t>' + t + '</w:t></w:r>', W_SP = '<w:r><w:t xml:space="preserve"> </w:t></w:r>';
+  function pickParas(paras, f){
+    const p = paras.slice(N0), bad = () => { throw new Error('Template หนังสือมอบอำนาจไม่ตรงโครงสร้างที่คาดไว้'); }, sw = (s, a, b) => s.indexOf(a) < 0 ? bad() : s.replace(a, b);
+    p[0] = sw(p[0], '<w:pageBreakBefore/>', '');                                                                           // ฉบับเดียว = เริ่มหน้าแรก
+    const dm = p[0].match(/^(<w:p)(?: [^>]*)?(>[\s\S]*?<\/w:pPr>)[\s\S]*(<\/w:p>)$/); if(!dm) bad();
+    p[3] = sw(p[3], W_SP + W_TH(SUBJ0) + W_SP + W_TH(REF0) + W_SP + W_SLOT('DECLNO'), W_SP + W_SLOT('X_SUBJ') + (SLOT_OF(f).X_REF ? W_SP + W_SLOT('X_REF') : ''));   // เรื่องที่มอบอำนาจ + เลขอ้างอิง = ช่องข้อมูล (รองรับทุกประเภท)
+    [10, 12].forEach((i, n) => { const m = p[i].match(/^([\s\S]*?<\/w:pPr><w:r><w:t[^>]*>\(\s?<\/w:t><\/w:r>)[\s\S]*(<w:r><w:t[^>]*>\s?\)<\/w:t><\/w:r><\/w:p>)$/); if(!m) bad(); p[i] = m[1] + W_SLOT('X_W' + (n + 1)) + m[2]; });
+    if(one(f.docDate)) p.splice(1, 0, dm[1] + dm[2] + W_SLOT('X_DATE') + dm[3]);                                           // บรรทัดวันที่ (ชิดขวา รูปแบบเดียวกับ "เขียนที่")
+    return p;
+  }
+  async function buildDocx(f){ const T = SLOT_OF(f); return X.buildFromTpl(paras => pickParas(paras, f), k => { if(!(k in T)) throw new Error('ไม่รู้จักช่อง ' + k); return T[k]; }); }
+  const fileName = f => 'หนังสือมอบอำนาจ_' + [one(f.company), one(f.refNo)].filter(Boolean).join('_').replace(/[\\/:*?"<>|\u0000-\u001F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + '.docx';
+  async function exportF(f, focus, hint){
+    const pr = problems(f);
+    if(pr.length){ alert('ยังส่งออก "หนังสือมอบอำนาจ" ไม่ได้ — กรุณาตรวจข้อมูลต่อไปนี้:\n\n• ' + pr.map(x => x.label + ' — ' + x.why).join('\n• ') + (hint ? '\n\n' + hint : '')); if(focus) focus(pr[0].k); return null; }
+    try{ const buf = await buildDocx(f), out = { name: fileName(f), bytes: buf };
+      safeDownload(buf, out.name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); return out;
+    }catch(e){ alert('ส่งออก Word ไม่สำเร็จ: ' + (e && e.message || e)); return null; }
+  }
+
+  /* ── โครงย่อหน้าสำหรับ "ดูตัวอย่าง Word" (จากโครง Template เดียวกัน) ── */
+  function model(f){
+    const ps = PARAS.slice(N0).map(p => Object.assign({}, p, { r:p.r.slice() }));
+    const r3 = ps[3].r, i = r3.findIndex(r => r[0] === 't' && r[1] === SUBJ0); if(i > 0) r3.splice.apply(r3, [i - 1, 6, ['t', ' '], ['s', 'X_SUBJ']].concat(SLOT_OF(f).X_REF ? [['t', ' '], ['s', 'X_REF']] : []));
+    [10, 12].forEach((n, j) => { const r = ps[n].r; ps[n].r = [r[0], ['s', 'X_W' + (j + 1)], r[r.length - 1]]; });
+    if(one(f.docDate)) ps.splice(1, 0, Object.assign({}, ps[0], { r:[['s', 'X_DATE']] }));
+    return ps;
+  }
+  function pageHtml(f){ const T = SLOT_OF(f); let h = '';
+    for(const p of model(f)){
+      h += '<p style="margin:' + p.b + 'pt ' + (p.ri || 0) + 'pt ' + p.a + 'pt ' + p.l + 'pt;text-indent:' + p.fl + 'pt;text-align:' + (p.j === 'r' ? 'right' : p.j === 'c' ? 'center' : p.j === 'l' ? 'left' : 'justify') + '">';
+      for(const r of p.r){ if(r[0] === 't'){ h += r[2] ? '<b>' + esc(r[1]) + '</b>' : esc(r[1]); continue; }
+        const use = SLOT_USE[r[1]] || [], miss = use.some(u => FK[u].req && problemOf(u, f)), t = T[r[1]], empty = use.length && use.every(u => !one(f[u]));
+        if(!t && !use.some(u => FK[u].req)) continue;
+        h += '<span class="rc-y' + (miss ? ' rc-miss' : '') + '">' + (!empty && t ? esc(t) : '⟨' + esc(use.filter(u => FK[u].req).map(u => FK[u].label.replace(/\s*\(.*$/, '')).join(' · ')) + '⟩') + '</span>'; }
+      h += '</p>'; }
+    return '<div class="rc-page">' + h + '</div>'; }
+  const fitOf = body => { const w = body ? body.clientWidth - 48 : 800; return Math.max(.3, Math.min(1.6, Math.round(w / 794 * 100) / 100)); };
+  function pvRender(){ const m = $('poPv'); if(!m) return; const pv = PO.pv; if(!pv.open){ m.style.display = 'none'; m.innerHTML = ''; return; }
+    const b0 = m.querySelector('.rc-pv-body'), keep = b0 ? b0.scrollTop : 0;
+    m.style.display = 'flex'; m.className = 'rc-pv' + (pv.full ? ' rc-pv-full' : '');
+    m.innerHTML = '<div class="rc-pv-box"><div class="rc-pv-bar"><div class="rc-pv-tabs"><b class="rc-pv-title">หนังสือมอบอำนาจ</b></div>'
+      + '<div class="rc-pv-tl"><button type="button" class="rc-tool' + (pv.hl ? ' on' : '') + '" data-act="pv-hl" title="เปิด / ปิด Highlight สีเหลือง (ไฟล์ Word ไม่มี Highlight)">' + IC.pen + ' Highlight ' + (pv.hl ? 'เปิด' : 'ปิด') + '</button><button type="button" class="rc-tool" data-act="pv-zout" title="ย่อ">' + IC.minus + '</button><span class="rc-zl" id="poPvZ">100%</span><button type="button" class="rc-tool" data-act="pv-zin" title="ขยาย">' + IC.plus + '</button><button type="button" class="rc-tool" data-act="pv-fit">พอดี</button><button type="button" class="rc-tool" data-act="pv-full">' + IC.max + ' ' + (pv.full ? 'ย่อหน้าต่าง' : 'เต็มหน้าจอ') + '</button><button type="button" class="rc-tool rc-tool-x" data-act="pv-close">' + IC.x + ' ปิด</button></div></div>'
+      + '<div class="rc-pv-body' + (pv.hl ? '' : ' rc-nohl') + '"><div class="rc-pages" id="poPvPages">' + pageHtml(PO.f) + '</div></div></div>';
+    const body = m.querySelector('.rc-pv-body'), z = pv.zoom || fitOf(body); $('poPvPages').style.zoom = z; $('poPvZ').textContent = Math.round(z * 100) + '%'; body.scrollTop = keep; }
+  function pvZoom(dir){ const pv = PO.pv, body = document.querySelector('#poPv .rc-pv-body'), cur = pv.zoom || fitOf(body); pv.zoom = dir === 0 ? 0 : Math.max(.3, Math.min(2.5, Math.round((cur + dir * .1) * 10) / 10)); pvRender(); }
+  function pvClose(){ PO.pv.open = false; PO.pv.full = false; pvRender(); }
+
+  /* ── หน้าเปิดงาน / แก้ไขงาน ── */
+  const fld = d => { const v = PO.f[d.k], cls = 'rc-in' + (d.mono ? ' rc-mono' : ''), id = 'pof_' + d.k, at = ' data-pof="' + d.k + '" placeholder="' + esc(d.ph || '') + '" autocomplete="off"';
+    return '<div class="rc-fld rc-w' + d.w + '" data-fk="' + d.k + '" data-req="' + (d.req ? 1 : 0) + '"><label class="rc-lb" for="' + id + '" title="' + esc(d.label) + '">' + esc(d.label) + (d.req ? ' <i>*</i>' : '') + '</label>'
+      + (d.long ? '<textarea id="' + id + '" class="' + cls + '" rows="1"' + at + '>' + esc(v) + '</textarea>'
+        : d.date ? '<span class="rc-dw"><input id="' + id + '" class="' + cls + '" type="text" data-dp="' + d.date + '" value="' + esc(v) + '" inputmode="numeric" spellcheck="false"' + at + '>' + DP_BTN(id) + '</span>'
+        : '<input id="' + id + '" class="' + cls + '" type="text" value="' + esc(v) + '" spellcheck="false"' + (d.n13 ? ' inputmode="numeric"' : '') + at + '>')
+      + '<span class="rc-note" data-note="' + d.k + '"></span></div>'; };
+  const grow = el => { if(el && el.tagName === 'TEXTAREA'){ el.style.height = 'auto'; el.style.height = Math.max(38, el.scrollHeight + 2) + 'px'; } };
+  function renderForm(sync){ const box = $('poForm'); if(!box) return;
+    if(!box.children.length) box.innerHTML = SECS.map(([c, t, fs]) => '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + '</h3><div class="rc-g12">' + fs.map(fld).join('') + '</div></section>').join('');
+    for(const d of FIELDS){ const el = $('pof_' + d.k), nt = box.querySelector('[data-note="' + d.k + '"]'), lb = box.querySelector('[data-fk="' + d.k + '"]'); if(!el) continue;
+      if((sync || document.activeElement !== el) && el.value !== PO.f[d.k]) el.value = PO.f[d.k]; grow(el);
+      const v = one(PO.f[d.k]), why = v ? problemOf(d.k, PO.f) : ''; lb.classList.toggle('rc-f-bad', !!why);
+      nt.textContent = why ? (d.n13 ? 'ต้องเป็นตัวเลข 13 หลัก (ตอนนี้ ' + d13(v).replace(/\D/g, '').length + ' หลัก)' : 'วันที่ไม่ถูกต้อง — ไม่มีวันนี้ในปฏิทิน (วว/ดด/ปปปป)')
+        : !v ? '' : d.k === 'docDate' ? 'ในหนังสือ: ' + dLong(v) : (d.k === 'idIssue' || d.k === 'idExpire') ? 'ในหนังสือ: ' + dShort(v) : ''; } }
+  const snapNow = () => JSON.stringify(PO.f);
+  const isDirty = () => PO.view === 'form' && snapNow() !== PO.snap;
+  function renderHead(){ const t = $('poTitle'), b = $('poSaveBtn'), bd = $('poBadge'); if(t) t.textContent = PO.jobId ? 'แก้ไขงานหนังสือมอบอำนาจ' : 'เปิดงานหนังสือมอบอำนาจ';
+    if(b){ b.disabled = PO.saving; b.querySelector('span').textContent = PO.saving ? 'กำลังบันทึก…' : 'บันทึก'; }
+    if(bd){ const s = PO.jobId ? (isDirty() ? ['warn', 'มีการแก้ไขที่ยังไม่ได้บันทึก'] : ['ok', 'บันทึกเรียบร้อยแล้ว']) : ['wait', 'ยังไม่ได้บันทึก']; bd.className = 'rc-bdg rc-bdg-' + s[0]; bd.textContent = s[1]; } }
+  function renderNote(){ const el = $('poMsg'); if(!el) return; const n = PO.note; el.className = 'rc-msg' + (n ? ' rc-al rc-al-' + n.type : ''); el.innerHTML = n ? (n.type === 'ok' ? IC.check : n.type === 'bad' ? IC.x : IC.clock) + '<div>' + n.html + '</div>' : ''; }
+  const note = (type, html) => { PO.note = html ? { type, html } : null; renderNote(); };
+  function renderStrip(){ const sp = $('poStrip'); if(!sp) return; let h = '', cls = '';
+    if(PO.busy){ cls = 'info'; h = '<span class="rc-chip rc-chip-res">' + IC.clock + '<b>กำลังอ่าน PDF…</b></span>'; }
+    else if(PO.files.length){ const bad = PO.files.filter(x => x.err), ok = PO.files.filter(x => !x.err); cls = bad.length ? 'bad' : 'ok';
+      h = PO.files.map(x => '<span class="rc-chip rc-chip-has" title="' + esc(x.name + (x.err ? ' — ' + x.err : ' · ' + x.pages + ' หน้า')) + '">' + (x.err ? IC.x : IC.check) + '<b>' + esc(x.name) + '</b>' + (x.err ? '' : '<i>' + esc(x.kind) + ' · ' + esc(x.pages) + ' หน้า</i>') + '</span>').join('')
+        + '<span class="rc-chip rc-chip-res">' + (bad.length ? IC.x + '<b title="' + esc(bad[0].err) + '">อ่านไม่สำเร็จ ' + bad.length + ' ไฟล์ — ' + esc(bad[0].err) + '</b>' : IC.check + '<b>' + esc(PO.fillMsg || 'อ่านข้อมูลจาก PDF แล้ว ' + ok.length + ' ไฟล์') + '</b>') + '</span>'; }
+    sp.className = 'rc-strip' + (cls ? ' rc-strip-' + cls : ''); sp.innerHTML = h; }
+  function render(sync){ renderStrip(); renderForm(sync); renderHead(); renderNote(); if(PO.pv.open) pvRender(); }
+  function setField(k, v){ if(!FK[k]) return; PO.f[k] = FK[k].long ? S(v).replace(/[\r\n]+/g, ' ') : S(v); PO.last = null; if(PO.note){ PO.note = null; renderNote(); } renderForm(); renderHead(); if(PO.pv.open) pvRender(); }
+  const focusField = k => { const el = $('pof_' + k); if(el){ el.focus(); el.scrollIntoView({ block:'center' }); } };
+
+  /* UPLOAD PDF (ไม่บังคับ): ใบขนสินค้า → ชื่อบริษัท / ที่อยู่ / เลขผู้เสียภาษี / เลขใบขน · เติมเฉพาะช่องที่ยังว่าง (ไม่เขียนทับค่าที่กรอกไว้) */
+  async function addFiles(list){
+    const files = Array.from(list || []); if(!files.length || PO.view !== 'form') return; const my = PO.seq; PO.busy++; renderStrip();
+    const res = []; for(const f of files){ try{ const r = await X.readPdf(f); res.push({ name:f.name, pages:r.pages, kind: r.kind === 'decl' ? 'ใบขนสินค้าขาออก' : 'ใบกำกับการขนย้ายสินค้า', r }); }catch(e){ res.push({ name:f.name, err:S(e && e.message || e) }); } }
+    if(my !== PO.seq) return; PO.busy--; const filled = [], kept = [];
+    const put = (k, v) => { v = one(v); if(!v) return; if(!one(PO.f[k])){ PO.f[k] = v; filled.push(FK[k].label.replace(/\s*\(.*$/, '')); } else if(one(PO.f[k]) !== v) kept.push(FK[k].label.replace(/\s*\(.*$/, '')); };
+    for(const x of res){ if(x.err) continue; const r = x.r;
+      if(r.kind === 'decl'){ const e = r.D.exporter || {}; put('company', e.nameTh); put('address', e.address); put('taxId', e.taxId); put('refNo', r.D.declNo); }
+      else { const row = (r.P.rows || [])[0] || {}; put('company', row.nameTh); put('taxId', row.taxId); } }
+    PO.files = res.map(x => ({ name:x.name, pages:x.pages, kind:x.kind, err:x.err }));
+    PO.fillMsg = filled.length ? 'เติมจาก PDF: ' + filled.join(' · ') + (kept.length ? ' — คงค่าที่กรอกไว้: ' + kept.join(' · ') : '') : res.some(x => !x.err) ? 'ไม่มีช่องว่างให้เติม — คงค่าที่กรอกไว้ทั้งหมด' : '';
+    PO.last = null; render(true);
+  }
+
+  function resetState(){ PO.seq++; PO.f = blank(); PO.jobId = null; PO.rev = null; PO.reqId = ''; PO.snap = ''; PO.saving = false; PO.note = null; PO.files = []; PO.fillMsg = ''; PO.busy = 0; PO.savedId = ''; PO.last = null; PO.pv = { open:false, hl:true, zoom:0, full:false };
+    dlgClose(); X.dpClose(); const e = $('poInput'); if(e) e.value = ''; const fm = $('poForm'); if(fm) fm.innerHTML = ''; const pv = $('poPv'); if(pv){ pv.style.display = 'none'; pv.innerHTML = ''; } }
+  function view(v){ X.dpClose(); PO.view = v; const a = $('poListView'), b = $('poFormView'); if(a) a.style.display = v === 'list' ? '' : 'none'; if(b) b.style.display = v === 'form' ? '' : 'none'; closeModal(); dlgClose(); if(PO.pv.open) pvClose(); try{ window.scrollTo(0, 0); }catch(_){} }
+  function openNew(){ resetState(); PO.reqId = newId(); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
+  function loadJob(job){ resetState(); PO.jobId = job.id; PO.rev = job.rev; PO.f = Object.assign(blank(), (job.data && job.data.f) || {}); FIELDS.forEach(d => { PO.f[d.k] = S(PO.f[d.k]); }); }
+  async function openEdit(id){ L.busyId = id; renderList(); const r = await rpc('edcapl_poa_get', { p_id:id }); L.busyId = '';
+    if(!r.success){ toast('bad', '❌ เปิดงานไม่สำเร็จ — ' + esc(errText(r))); renderList(); return; }
+    loadJob(r.job); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
+  function dlgClose(){ const m = $('poDlg'); if(m){ m.style.display = 'none'; m.innerHTML = ''; } }
+  function leave(){ const id = PO.savedId, co = PO.savedCo; resetState(); view('list'); if(id){ toast('ok', '✅ บันทึกเรียบร้อยแล้ว — ' + esc(co)); L.hl = id; L.q = L.from = L.to = L.co = ''; L.page = 1; syncFilters(); } loadList(); }
+  function closeForm(){ if(PO.saving) return; if(!isDirty()){ leave(); return; } const m = $('poDlg'); if(!m){ leave(); return; }
+    m.style.display = 'flex';
+    m.innerHTML = '<div class="rc-dlg" role="dialog" aria-modal="true"><h3>มีข้อมูลที่ยังไม่ได้บันทึก</h3><p>' + (PO.jobId ? 'มีการแก้ไขที่ยังไม่ได้บันทึกในงานนี้' : 'งานนี้ยังไม่ได้บันทึก') + ' — ต้องการทำอย่างไร?</p><div class="rc-dlg-b"><button type="button" class="rc-hb rc-hb-save" data-act="dlg-save">' + IC.save + '<span>บันทึกและปิด</span></button><button type="button" class="rc-hb rc-hb-danger" data-act="dlg-discard">' + IC.x + '<span>ปิดโดยไม่บันทึก</span></button><button type="button" class="rc-hb rc-hb-cancel" data-act="dlg-cancel"><span>ยกเลิก</span></button></div></div>';
+    const b = m.querySelector('[data-act="dlg-save"]'); if(b) b.focus(); }
+  function payload(){ const f = PO.f, o = dParse(f.docDate), p2 = n => String(n).padStart(2, '0');
+    return { doc_date: one(f.docDate), doc_day: o ? String(o.y).padStart(4, '0') + '-' + p2(o.m) + '-' + p2(o.d) : '', company: one(f.company), ref_no: one(f.refNo), subject: one(f.subject), grantor: one(f.grantor), attorney: one(f.attTitle) + one(f.attName), data: { v:1, f: Object.assign({}, f) } }; }
+  /* บันทึก — คงหน้าต่างเดิม (ไม่กลับหน้ารายการ) · กดซ้ำ = อัปเดตงานเดิมตาม ID · บันทึกได้แม้ข้อมูลยังไม่ครบ (ต้องมีชื่อบริษัท) */
+  async function saveJob(){
+    if(PO.saving) return false; if(PO.busy){ note('wait', 'กำลังอ่านไฟล์ — กรุณารอสักครู่แล้วกดบันทึกอีกครั้ง'); return false; }
+    if(!one(PO.f.company)){ note('bad', 'ยังบันทึกไม่ได้ — กรุณากรอกชื่อบริษัท'); focusField('company'); return false; }
+    const my = PO.seq, snap = snapNow(); PO.saving = true; note('info', 'กำลังบันทึก...'); renderHead();
+    const r = await rpc('edcapl_poa_save', { p_id: PO.jobId, p_req_id: PO.jobId ? null : PO.reqId, p_rev: PO.jobId ? PO.rev : null, p_job: payload() });
+    if(my !== PO.seq) return false; PO.saving = false;
+    if(r.success){ PO.jobId = r.id; PO.rev = r.rev; PO.savedId = r.id; PO.savedCo = S(r.company); PO.snap = snap; note('ok', '<b>บันทึกเรียบร้อยแล้ว</b> — ' + esc(r.company)); renderHead(); return true; }
+    note('bad', r.error === 'conflict' ? 'บันทึกไม่ได้ — งานนี้ถูกแก้ไขโดย <b>' + esc(r.updated_by) + '</b> หลังจากที่เปิด กรุณาปิดแล้วเปิดงานใหม่อีกครั้ง' : 'บันทึกไม่สำเร็จ — ' + esc(errText(r)) + ' (ข้อมูลในหน้านี้ยังอยู่ กดบันทึกอีกครั้งได้)'); renderHead(); return false;
+  }
+
+  /* ── หน้ารายการงาน ── */
+  function toast(type, html){ const el = $('poToast'); if(el){ el.className = 'rc-toast' + (html ? ' rc-al rc-al-' + type : ''); el.innerHTML = html || ''; } clearTimeout(L.toastT); if(html && type === 'ok') L.toastT = setTimeout(() => toast('', ''), 6000); }
+  const isoShow = v => { const x = S(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); return x ? x[3] + '/' + x[2] + '/' + x[1] : ''; };
+  function syncFilters(){ const set = (id, v) => { const e = $(id); if(e && e.value !== v) e.value = v; }; set('poQ', L.q); set('poFrom', isoShow(L.from)); set('poTo', isoShow(L.to)); set('poFCo', L.co); ['poFrom', 'poTo'].forEach(id => { const e = $(id); if(e) e.classList.remove('rc-in-bad'); }); }
+  async function loadList(){ const my = ++L.seq; L.loading = true; L.err = ''; renderList();
+    const r = await rpc('edcapl_poa_list', { p_q: L.q.trim() || null, p_from: L.from || null, p_to: L.to || null, p_company: L.co || null, p_limit: L.size, p_offset: (L.page - 1) * L.size });
+    if(my !== L.seq) return; L.loading = false;
+    if(r.success){ L.rows = r.rows || []; L.total = +r.total || 0; L.cos = r.companies || []; L.canDel = !!r.can_delete; if(!L.rows.length && L.total > 0 && L.page > 1){ L.page = Math.max(1, Math.ceil(L.total / L.size)); return loadList(); } }
+    else { L.rows = []; L.total = 0; L.err = errText(r); }
+    renderList(); }
+  function renderList(){ const tb = $('poRows'); if(!tb) return; const flt = L.q || L.from || L.to || L.co;
+    const co = $('poFCo'); if(co){ const want = '<option value="">ทุกบริษัท</option>' + L.cos.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join(''); if(co.dataset.sig !== want){ co.innerHTML = want; co.dataset.sig = want; } co.value = L.cos.includes(L.co) ? L.co : ''; }
+    const base = (L.page - 1) * L.size; let h = '';
+    if(L.err) h = '<tr class="rc-empty-row"><td colspan="10"><div class="rc-al rc-al-bad">❌ โหลดรายการไม่สำเร็จ — ' + esc(L.err) + ' <button type="button" class="rc-mini" data-act="reload">ลองใหม่</button></div></td></tr>';
+    else if(!L.rows.length) h = '<tr class="rc-empty-row"><td colspan="10">' + (L.loading ? '⏳ กำลังโหลดรายการ…' : flt ? 'ไม่พบงานที่ตรงกับการค้นหา / ตัวกรอง' : 'ยังไม่มีงานที่บันทึก — กด “＋ เปิดงาน” เพื่อเริ่มงานแรก') + '</td></tr>';
+    else h = L.rows.map((r, i) => { const dt = fmtDT(r.updated_at), ed = r.updated_by && r.updated_by !== r.created_by;
+      return '<tr data-id="' + esc(r.id) + '"' + (r.id === L.hl ? ' class="rc-hl"' : '') + '><td class="rc-c-no">' + (base + i + 1) + '</td><td>' + esc(r.doc_date || '—') + '</td><td class="rc-c-co">' + esc(r.company) + '</td><td class="rc-c-decl rc-mono">' + esc(r.ref_no || '—') + '</td><td class="po-c-sub">' + esc(r.subject || '—') + '</td><td>' + esc(r.grantor || '—') + '</td><td>' + esc(r.attorney || '—') + '</td><td class="rc-c-by"><b>' + esc(r.created_by) + '</b>' + (ed ? '<span>แก้ไขล่าสุด: ' + esc(r.updated_by) + '</span>' : '') + '</td><td class="rc-c-dt"><b>' + esc(dt[0]) + '</b><span>' + esc(dt[1]) + ' น.</span></td>'
+        + '<td class="rc-c-act"><div><button type="button" class="rc-mini" data-act="view" data-id="' + esc(r.id) + '" title="ดูรายละเอียด">👁 ดู</button><button type="button" class="rc-mini rc-a-edit" data-act="edit" data-id="' + esc(r.id) + '" title="แก้ไข"' + (L.busyId === r.id ? ' disabled' : '') + '>✏️ แก้ไข</button><button type="button" class="rc-mini rc-a-ex" data-act="row-export" data-id="' + esc(r.id) + '" title="ดาวน์โหลดหนังสือมอบอำนาจ (Word)">📄 EXPORT WORD</button>' + (L.canDel ? '<button type="button" class="rc-mini rc-del" data-act="del" data-id="' + esc(r.id) + '" title="ลบ (SUPER_ADMIN)">🗑 ลบ</button>' : '') + '</div></td></tr>'; }).join('');
+    tb.innerHTML = h;
+    const pages = Math.max(1, Math.ceil(L.total / L.size)), pg = $('poPager');
+    if(pg) pg.innerHTML = '<span>' + (L.loading ? '⏳ กำลังโหลด…' : L.total ? 'แสดง ' + (base + 1) + '–' + (base + L.rows.length) + ' จาก ' + L.total + ' รายการ' : '0 รายการ') + '</span><div><button type="button" class="rc-mini" data-act="page" data-p="1"' + (L.page <= 1 ? ' disabled' : '') + '>« หน้าแรก</button><button type="button" class="rc-mini" data-act="page" data-p="' + (L.page - 1) + '"' + (L.page <= 1 ? ' disabled' : '') + '>‹ ก่อนหน้า</button><b>หน้า ' + L.page + ' / ' + pages + '</b><button type="button" class="rc-mini" data-act="page" data-p="' + (L.page + 1) + '"' + (L.page >= pages ? ' disabled' : '') + '>ถัดไป ›</button><button type="button" class="rc-mini" data-act="page" data-p="' + pages + '"' + (L.page >= pages ? ' disabled' : '') + '>หน้าสุดท้าย »</button></div>';
+    const sub = $('poListSub'); if(sub) sub.textContent = L.err ? 'โหลดรายการไม่สำเร็จ' : 'ทั้งหมด ' + L.total + ' งาน' + (flt ? ' (ตามการค้นหา / ตัวกรอง)' : '') + ' · เรียงตามงานที่บันทึกหรือแก้ไขล่าสุด'; }
+  async function exportSaved(id){ if(L.exporting) return; L.exporting = true;
+    try{ const r = await rpc('edcapl_poa_get', { p_id:id }); if(!r.success){ toast('bad', '❌ EXPORT ไม่สำเร็จ — ' + esc(errText(r))); return; }
+      const f = Object.assign(blank(), (r.job.data && r.job.data.f) || {}); L.last = await exportF(f, null, 'กด “✏️ แก้ไข” เพื่อกรอกข้อมูลให้ครบ แล้วบันทึกก่อนส่งออก'); }
+    finally{ L.exporting = false; } }
+  async function delJob(id){ const r0 = L.rows.find(x => x.id === id); if(!r0 || !L.canDel) return;
+    if(!confirm('ลบงานนี้?\n\nบริษัท: ' + r0.company + '\nเลขใบขน / เลขอ้างอิง: ' + (r0.ref_no || '—') + '\nผู้รับมอบอำนาจ: ' + (r0.attorney || '—') + '\n\nงานจะถูกนำออกจากรายการ (เฉพาะ SUPER_ADMIN)')) return;
+    const r = await rpc('edcapl_poa_delete', { p_id:id });
+    if(r.success) toast('ok', '🗑 ลบงานของ <b>' + esc(r.company) + '</b> แล้ว'); else toast('bad', '❌ ลบไม่สำเร็จ — ' + esc(errText(r)));
+    loadList(); }
+  const maskId = v => { const t = d13(v); return t.length >= 4 ? 'X'.repeat(Math.max(0, t.length - 4)) + t.slice(-4) : t; };
+  function closeModal(){ const m = $('poModal'); if(m){ m.style.display = 'none'; m.innerHTML = ''; } }
+  /* 👁 ดูรายละเอียด — เลขบัตรประชาชนปิดบางส่วน (ทั้งในข้อมูลและในตัวอย่างข้อความ) */
+  async function viewJob(id){ const m = $('poModal'); if(!m) return; m.style.display = 'flex'; m.innerHTML = '<div class="rc-mbox"><div class="rc-mbody">⏳ กำลังโหลด…</div></div>';
+    const r = await rpc('edcapl_poa_get', { p_id:id }); if(m.style.display === 'none') return;
+    if(!r.success){ m.innerHTML = '<div class="rc-mbox"><div class="rc-mhead"><b>ดูรายละเอียด</b><button type="button" class="rc-mini" data-act="modal-close">✕ ปิด</button></div><div class="rc-mbody"><div class="rc-al rc-al-bad">❌ ' + esc(errText(r)) + '</div></div></div>'; return; }
+    const job = r.job, f = Object.assign(blank(), (job.data && job.data.f) || {}), pr = problems(f), cdt = fmtDT(job.created_at).join(' '), udt = fmtDT(job.updated_at).join(' '), fm = Object.assign({}, f, { idNo: maskId(f.idNo) });
+    const fh = SECS.map(([c, t, fs]) => '<div class="rc-gt rc-g-user">' + esc(t) + '</div><div class="rc-dl">' + fs.map(d => { const v = one(fm[d.k]); return '<div' + (d.long ? ' class="rc-long"' : '') + '><span>' + esc(d.label) + '</span><b' + (d.mono ? ' class="rc-mono"' : '') + '>' + (v ? esc(v) : '<i>—</i>') + '</b></div>'; }).join('') + '</div>').join('');
+    const T = SLOT_OF(fm), doc = '<div class="rc-docp"><div class="rc-docp-h">หนังสือมอบอำนาจ</div>' + model(fm).map(p => '<p>' + (esc(p.r.map(x => x[0] === 't' ? x[1] : (T[x[1]] || '')).join('')) || '&nbsp;') + '</p>').join('') + '</div>';
+    m.innerHTML = '<div class="rc-mbox"><div class="rc-mhead"><div><b>รายละเอียดงาน — <span class="rc-decl">' + esc(job.company) + '</span></b><span>เปิดงานโดย ' + esc(job.created_by) + ' · ' + esc(cdt) + ' น. &nbsp;|&nbsp; แก้ไขล่าสุดโดย ' + esc(job.updated_by) + ' · ' + esc(udt) + ' น.</span></div>'
+      + '<div class="rc-mact"><button type="button" class="rc-mini rc-a-edit" data-act="edit" data-id="' + esc(job.id) + '">✏️ แก้ไข</button><button type="button" class="rc-mini rc-a-ex" data-act="row-export" data-id="' + esc(job.id) + '">📄 EXPORT WORD</button><button type="button" class="rc-mini" data-act="modal-close">✕ ปิด</button></div></div>'
+      + '<div class="rc-mbody"><div class="rc-rd rc-rd2"><div><b>หนังสือมอบอำนาจ</b>' + (pr.length ? '<span class="rc-st rc-st-wait">🟠 ยังไม่ครบ</span><div class="rc-lack">' + pr.map(x => esc(x.label.replace(/\s*\(.*$/, '')) + ' — ' + esc(x.why)).join(' · ') + '</div>' : '<span class="rc-st rc-st-ok">🟢 พร้อมส่งออก</span>') + '</div><div><b>เรื่องที่มอบอำนาจ</b><div class="rc-lack">' + esc(one(f.subject) || '—') + (one(f.refNo) ? ' · ' + esc(one(f.refNo)) : '') + '</div></div></div>'
+      + '<div class="rc-m2"><div>' + fh + '</div><div><div class="rc-gt rc-g-user">ตัวอย่างข้อความเอกสาร <small>(เลขบัตรประชาชนปิดบางส่วน · รูปแบบจริงดูในไฟล์ Word)</small></div>' + doc + '</div></div></div></div>'; }
+
+  /* ── Event (ผูกครั้งเดียว) ── */
+  function init(){ const panel = $('panel-poa'); if(!panel || PO.inited) return; PO.inited = true;
+    const inp = $('poInput'), fvw = $('poFormView'), ub = $('poUpBtn');
+    inp.addEventListener('change', () => { const fl = Array.from(inp.files || []); inp.value = ''; addFiles(fl); });
+    const hasFiles = e => { const ty = e.dataTransfer && e.dataTransfer.types; return !!ty && Array.from(ty).includes('Files'); };
+    ['dragenter', 'dragover'].forEach(ev => fvw.addEventListener(ev, e => { if(!hasFiles(e)) return; e.preventDefault(); ub.classList.add('rc-dropon'); }));
+    fvw.addEventListener('dragleave', e => { if(!e.relatedTarget || !fvw.contains(e.relatedTarget)) ub.classList.remove('rc-dropon'); });
+    fvw.addEventListener('drop', e => { if(!hasFiles(e)) return; e.preventDefault(); ub.classList.remove('rc-dropon'); addFiles(e.dataTransfer.files); });
+    panel.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]');
+      if(!b){ if(e.target.id === 'poModal') closeModal(); if(e.target.id === 'poPv') pvClose(); return; }
+      const a = b.dataset.act;
+      if(a === 'upload') inp.click();
+      else if(a === 'export'){ if(PO.busy){ alert('กำลังอ่านไฟล์ — กรุณารอสักครู่'); return; } exportF(Object.assign({}, PO.f), focusField).then(o => { PO.last = o; }); }
+      else if(a === 'save') saveJob();
+      else if(a === 'close') closeForm();
+      else if(a === 'dlg-cancel') dlgClose();
+      else if(a === 'dlg-discard'){ dlgClose(); PO.snap = snapNow(); leave(); }
+      else if(a === 'dlg-save'){ dlgClose(); saveJob().then(ok => { if(ok) leave(); }); }
+      else if(a === 'pv-open'){ PO.pv.open = true; PO.pv.zoom = 0; pvRender(); }
+      else if(a === 'pv-hl'){ PO.pv.hl = !PO.pv.hl; pvRender(); }
+      else if(a === 'pv-zin') pvZoom(1); else if(a === 'pv-zout') pvZoom(-1); else if(a === 'pv-fit') pvZoom(0);
+      else if(a === 'pv-full'){ PO.pv.full = !PO.pv.full; PO.pv.zoom = 0; pvRender(); }
+      else if(a === 'pv-close') pvClose();
+      else if(a === 'new') openNew();
+      else if(a === 'edit') openEdit(b.dataset.id);
+      else if(a === 'view') viewJob(b.dataset.id);
+      else if(a === 'row-export') exportSaved(b.dataset.id);
+      else if(a === 'del') delJob(b.dataset.id);
+      else if(a === 'modal-close') closeModal();
+      else if(a === 'reload') loadList();
+      else if(a === 'page'){ L.page = Math.max(1, +b.dataset.p || 1); loadList(); }
+      else if(a === 'clear'){ L.q = L.from = L.to = L.co = ''; L.page = 1; syncFilters(); loadList(); } });
+    $('poForm').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pof; if(k) setField(k, e.target.value); });
+    $('poForm').addEventListener('change', e => { const el = e.target, k = el.dataset && el.dataset.pof; if(k && FK[k].date){ const v = dNorm(el.value, FK[k].date); if(v !== el.value){ el.value = v; setField(k, v); } } });
+    $('poQ').addEventListener('input', e => { L.q = e.target.value; clearTimeout(L.qT); L.qT = setTimeout(() => { L.page = 1; loadList(); }, 300); });
+    $('poFCo').addEventListener('change', e => { L.co = e.target.value; L.page = 1; loadList(); });
+    [['poFrom', 'from'], ['poTo', 'to']].forEach(([id, k]) => $(id).addEventListener('change', e => { const el = e.target, raw = one(el.value), o = raw ? dParse(raw) : null;
+      if(raw && !o){ el.classList.add('rc-in-bad'); el.title = 'วันที่ไม่ถูกต้อง (วว/ดด/ปปปป)'; return; }
+      el.classList.remove('rc-in-bad'); el.title = ''; const iso = o ? String(o.y).padStart(4, '0') + '-' + String(o.m).padStart(2, '0') + '-' + String(o.d).padStart(2, '0') : '';
+      if(o) el.value = dFmt(o, 'CE'); if(iso === L[k]) return; L[k] = iso; L.page = 1; loadList(); }));
+    document.addEventListener('keydown', e => { if(e.key !== 'Escape' || $('panel-poa').style.display === 'none') return; if($('poDlg').style.display === 'flex') dlgClose(); else if(PO.pv.open) pvClose(); else if($('poModal').style.display === 'flex') closeModal(); });
+    X.dpInit(panel, 'poDp');
+  }
+  function open(){ init(); const p = $('panel-poa'), tb = document.querySelector('#appMain .top-bar'); if(p) p.style.setProperty('--rc-top', (tb && getComputedStyle(tb).position === 'sticky' ? tb.offsetHeight : 0) + 'px');
+    if(PO.view === 'form' && (isDirty() || PO.saving)) return;
+    if(PO.view === 'form') resetState();
+    view('list'); L.page = 1; loadList(); }
+  Object.assign(window, { poOpen: open,
+    __PO_STATE: () => ({ view:PO.view, f:Object.assign({}, PO.f), jobId:PO.jobId, rev:PO.rev, dirty:isDirty(), saving:PO.saving, note:PO.note && PO.note.type, busy:PO.busy, files:PO.files.slice(), pv:Object.assign({}, PO.pv),
+      list:{ total:L.total, page:L.page, n:L.rows.length, err:L.err, loading:L.loading, canDel:L.canDel, hl:L.hl, q:L.q, from:L.from, to:L.to, co:L.co } }),
+    __PO_LAST: () => PO.last || L.last || null, __PO_BUILD: f => buildDocx(Object.assign(blank(), f || PO.f)) });
 })();
 </script>
 </body>
