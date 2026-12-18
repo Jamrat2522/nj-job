@@ -797,6 +797,19 @@ function SERE785(t, rows) {
 /* ═══ V.1009 · Excel Ser / Excel Adv : เงื่อนไขชื่อลูกค้าของแบบฟอร์ม SCHENKER เดิม
    SCHENKER เปลี่ยนชื่อเป็น DSV → DSV ทุกบริษัท / ทุกสาขา (DSV เป็นคำของชื่อ · ไม่จับ DSV ที่เป็นส่วนของคำอื่น) + ข้อมูลเก่าชื่อ SCHENKER
    แก้เฉพาะเงื่อนไขชื่อ 4 จุด (SER785 / ADV786 : w.customer_name + v.customer.name) · แบบฟอร์ม / สูตร / การดึงข้อมูล / Checkbox เดิมไม่เปลี่ยน ═══ */
+/* ═══ V.1016 · Excel Ser / Excel Adv : DSV 3 บริษัท — ยกเลิกข้อจำกัด Customer Job No. ทั้งหมด (ไม่บังคับ BKKOI / LCHOI · ว่าง / N/A / - ส่งออกได้ · ไม่ตัดรายการเพราะระบุสาขาไม่ได้)
+   ลูกค้า = MASTER ลูกค้าของ INVOICE จริง (njacc_invoice_view → customer : tax_id + branch_code + ชื่อ) :
+     DSV AIR & SEA LTD. 0105530026922 · DSV CONTRACT LOGISTICS (THAILAND) LTD. 0105517008975 · DSV ROAD LTD. 0105569086071 — สาขา 00000 และชื่อเป็น DSV
+     (ชื่อ SCHENKER เดิมที่ใช้เลขภาษีเดียวกัน / สาขาอื่น / ลูกค้าอื่น = เงื่อนไขเดิมทุกข้อ)
+   รหัสสาขา : BKKOI / LCHOI = Mapping เดิม (SERB785) · รูปแบบอื่นไม่มี Mapping ในระบบ = เว้นว่าง SCHENKER BRANCH CODE + TANGO RECEIVING DEPARTMENT ID (ไม่เดา · ไม่ใช้สาขาภาษี 00000) → ไฟล์ "DSV SER / DSV ADV"
+   SHIPMENT REFERENCE NO. = Customer Job No. จริงของ JOB (ข้อความ · คงเลขศูนย์นำหน้า) · ไม่มี = ว่าง · แบบฟอร์ม / สูตร / VAT / WHT เดิมไม่เปลี่ยน ═══ */
+var TX1016 = { "0105530026922": 1, "0105517008975": 1, "0105569086071": 1 }, BR1016 = { b: "", q: "" };
+function DSV1016(c) {
+  if (!c || typeof c !== "object") return false;
+  var tx = String(c.tax_id == null ? "" : c.tax_id).replace(/[^0-9]/g, ""), br = String(c.branch_code == null ? "" : c.branch_code).replace(/[^0-9]/g, ""), nm = String(c.name == null ? "" : c.name).normalize("NFKC").toUpperCase();
+  return TX1016[tx] === 1 && br === "00000" && /(^|[^A-Z0-9])DSV(?=$|[^A-Z0-9])/.test(nm);
+}
+function FN1016(b) { return b === "OTHER" ? "DSV" : b; }
 function DSV1009(n) { var v = String(n == null ? "" : n).normalize("NFKC").replace(/\s+/g, " ").trim().toUpperCase(); return /SCHENKER/.test(v) || /(^|[^A-Z0-9])DSV(?=$|[^A-Z0-9])/.test(v); }
 async function SER785(t) {
   if (SERB_785) return; SERB_785 = true;
@@ -832,7 +845,7 @@ async function SER785(t) {
         done += part.length; e.set(done, all1008.length);
       }
     } finally { e.close(); }
-    var grp = { BKKOI: [], LCHOI: [] };
+    var grp = { BKKOI: [], LCHOI: [], OTHER: [] };
     got.forEach(function (g) {
       var v = g.v, w = g.w, no = String(v && v.invoice_no || w.invoice_no || "").trim(), jb = v && v.job || {}, jn = String(jb.job_no || w.job_no || "").trim();
       var tag = "INVOICE " + (no || "-") + (jn ? " · JOB " + jn : "") + " : ";
@@ -841,8 +854,9 @@ async function SER785(t) {
       if (!no) { errs.push(tag + "ไม่มีเลขที่ INVOICE"); return; }
       var dt = SERD785(v.invoice_date); if (!dt) { errs.push(tag + "ไม่มีวันที่ INVOICE"); return; }
       var ref = String(jb.customer_job_no == null ? "" : jb.customer_job_no).trim();
-      if (!ref || /^(N\/?A|-+)$/i.test(ref)) { errs.push(tag + "ไม่มี Customer Job No. (" + (ref || "ว่าง") + ") — ไม่ Export JOB นี้"); return; }
-      var bk = /^BKKOI/i.test(ref) ? "BKKOI" : /^LCHOI/i.test(ref) ? "LCHOI" : "";
+      var d16 = DSV1016(v.customer);   /* V.1016 : DSV 3 บริษัท — ไม่ใช้ Customer Job No. เป็นเงื่อนไขตัดรายการ */
+      if (!d16 && (!ref || /^(N\/?A|-+)$/i.test(ref))) { errs.push(tag + "ไม่มี Customer Job No. (" + (ref || "ว่าง") + ") — ไม่ Export JOB นี้"); return; }
+      var bk = /^BKKOI/i.test(ref) ? "BKKOI" : /^LCHOI/i.test(ref) ? "LCHOI" : d16 ? "OTHER" : "";
       if (!bk) { errs.push(tag + "Customer Job No. \"" + ref + "\" ไม่ขึ้นต้นด้วย BKKOI หรือ LCHOI — ระบุสาขาไม่ได้"); return; }
       var it = Array.isArray(v.items) ? v.items.slice() : [];
       if (!it.length) { errs.push(tag + "ไม่มีรายการค่าใช้จ่าย"); return; }
@@ -862,16 +876,16 @@ async function SER785(t) {
         lines: it.map(function (x) { return { ref: ref, amt: SERN785n(x.amount), g: SERG785(x.code), rem: String(x.description == null ? "" : x.description) }; }) });
     });
     var JZ = null, dn = new Date(), ds = dn.getFullYear() + "-" + String(dn.getMonth() + 1).padStart(2, "0") + "-" + String(dn.getDate()).padStart(2, "0"), files = [];
-    for (var b of ["BKKOI", "LCHOI"]) {
+    for (var b of ["BKKOI", "LCHOI", "OTHER"]) {
       var vs = grp[b]; if (!vs.length) continue;
       vs.sort(function (x, y) { return x.no < y.no ? -1 : x.no > y.no ? 1 : 0; });
       JZ = JZ || await G();
-      var o = SERW785(vs, SERB785[b]), z = new JZ();
+      var o = SERW785(vs, SERB785[b] || BR1016), z = new JZ();
       Object.keys(SERP785).forEach(function (n) { if (n.indexOf("__") !== 0) z.file(n, SERP785[n]); });
       z.file("xl/worksheets/sheet1.xml", o.sheet); z.file("xl/sharedStrings.xml", o.sst);
       var blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      H(blob, b + " SER (" + ds + ").xlsx");
-      files.push(b + " SER " + vs.length + " Voucher · " + vs.reduce(function (q, v) { return q + v.lines.length; }, 0) + " รายการ");
+      H(blob, FN1016(b) + " SER (" + ds + ").xlsx");
+      files.push(FN1016(b) + " SER " + vs.length + " Voucher · " + vs.reduce(function (q, v) { return q + v.lines.length; }, 0) + " รายการ");
     }
     var std = await ST1008(t, sv1008, errs, all);   /* V.1008 */
     std.forEach(function (x) { files.push("ไฟล์ SERVICE มาตรฐาน (ไม่มีแบบฟอร์ม SER เฉพาะของลูกค้านี้) : " + x.cust + " " + x.n + " INVOICE · " + x.r + " JOB"); });
@@ -969,7 +983,7 @@ async function ADV786(t) {
         done += part.length; e.set(done, invs.length);
       }
     } finally { e.close(); }
-    var grp = { BKKOI: [], LCHOI: [] };
+    var grp = { BKKOI: [], LCHOI: [], OTHER: [] };
     got.forEach(function (g) {
       var v = g.v, w = g.w, no = String(v && v.invoice_no || w.invoice_no || "").trim(), jb = v && v.job || {}, jn = String(jb.job_no || w.job_no || "").trim();
       var tag = "INVOICE " + (no || "-") + (jn ? " · JOB " + jn : "") + " : ";
@@ -978,8 +992,9 @@ async function ADV786(t) {
       if (!no) { errs.push(tag + "ไม่มีเลขที่ INVOICE ADV"); return; }
       var dt = SERD785(v.invoice_date); if (!dt) { errs.push(tag + "ไม่มีวันที่ INVOICE ADV"); return; }
       var ref = String(jb.customer_job_no == null ? "" : jb.customer_job_no).trim();
-      if (!ref || /^(N\/?A|-+)$/i.test(ref)) { errs.push(tag + "ไม่มี Customer Job No. (" + (ref || "ว่าง") + ") — ไม่ Export JOB นี้"); return; }
-      var bk = /^BKKOI/i.test(ref) ? "BKKOI" : /^LCHOI/i.test(ref) ? "LCHOI" : "";
+      var d16 = DSV1016(v.customer);   /* V.1016 : DSV 3 บริษัท — ไม่ใช้ Customer Job No. เป็นเงื่อนไขตัดรายการ */
+      if (!d16 && (!ref || /^(N\/?A|-+)$/i.test(ref))) { errs.push(tag + "ไม่มี Customer Job No. (" + (ref || "ว่าง") + ") — ไม่ Export JOB นี้"); return; }
+      var bk = /^BKKOI/i.test(ref) ? "BKKOI" : /^LCHOI/i.test(ref) ? "LCHOI" : d16 ? "OTHER" : "";
       if (!bk) { errs.push(tag + "Customer Job No. \"" + ref + "\" ไม่ขึ้นต้นด้วย BKKOI หรือ LCHOI — ระบุสาขาไม่ได้"); return; }
       var it = Array.isArray(v.items) ? v.items.slice() : [];
       if (!it.length) { errs.push(tag + "ไม่มีรายการค่าใช้จ่าย"); return; }
@@ -1000,16 +1015,16 @@ async function ADV786(t) {
         lines: it.map(function (x) { return { ref: ref, amt: SERV785(SERS785(x.amount)), rem: String(x.description == null ? "" : x.description) }; }) });
     });
     var JZ = null, dn = new Date(), ds = dn.getFullYear() + "-" + String(dn.getMonth() + 1).padStart(2, "0") + "-" + String(dn.getDate()).padStart(2, "0"), files = [];
-    for (var b of ["BKKOI", "LCHOI"]) {
+    for (var b of ["BKKOI", "LCHOI", "OTHER"]) {
       var vs = grp[b]; if (!vs.length) continue;
       vs.sort(function (x, y) { return x.no < y.no ? -1 : x.no > y.no ? 1 : 0; });
       JZ = JZ || await G();
-      var o = ADVW786(vs, SERB785[b]), z = new JZ();
+      var o = ADVW786(vs, SERB785[b] || BR1016), z = new JZ();
       Object.keys(SERP785).forEach(function (n) { if (n.indexOf("__") !== 0) z.file(n, ADVP786[n] != null ? ADVP786[n] : SERP785[n]); });
       z.file("xl/worksheets/sheet1.xml", o.sheet); z.file("xl/sharedStrings.xml", o.sst);
       var blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      H(blob, b + " ADV (" + ds + ").xlsx");
-      files.push(b + " ADV " + vs.length + " Voucher · " + vs.reduce(function (q, v) { return q + v.lines.length; }, 0) + " รายการ");
+      H(blob, FN1016(b) + " ADV (" + ds + ").xlsx");
+      files.push(FN1016(b) + " ADV " + vs.length + " Voucher · " + vs.reduce(function (q, v) { return q + v.lines.length; }, 0) + " รายการ");
     }
     if (files.length) p("ส่งออก Excel Adv : " + files.join(" | ") + (errs.length ? " · ข้าม " + errs.length + " INVOICE (ดูรายการ Error)" : ""), errs.length ? "warn" : "ok");
     else p("❌ Excel Adv : ไม่มี INVOICE ADV ที่ส่งออกได้" + (errs.length ? " — พบ Error " + errs.length + " รายการ" : ""), "err");

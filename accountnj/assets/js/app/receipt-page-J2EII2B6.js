@@ -3117,9 +3117,9 @@ function CX942(t, k, bx) {
       <input class="inp inp678" data-x941="inv" value="${i(X.inv)}" placeholder="INVOICE NO." title="ค้นหา INVOICE NO. (บางส่วนของข้อความได้)">
       <input class="inp inp678" data-x941="cjob" value="${i(X.cjob)}" placeholder="Customer Job No." title="ค้นหา Customer Job No. (บางส่วนของข้อความได้)">
       <button class="btn btn-o btn-sm" id="cx941-go">ค้นหา</button><button type="button" class="btn btn-o btn-sm clr797" id="cx941-clr" title="คืนค่าตัวกรองทั้งหมดเป็นค่าเริ่มต้น">ล้างค้นหา</button><button type="button" class="btn btn-sm rf881" id="cx941-rf" title="โหลดรายการล่าสุดจากฐานข้อมูล">⟳ รีเฟรช</button></div>
-    <div class="nt941">${i(c.fn)} → ยกเลิก : รายการ ${i(c.src)} ที่ยกเลิกแล้วทั้งหมดซึ่งเคย POST INVOICE NJ — CANCEL จาก ${i(c.lb)} และรายการเก่าที่ยกเลิก JOB หลัง UNPOST (ดูช่อง ที่มา) · อ่านอย่างเดียว · ไม่อยู่ในรายการรอรับชำระ และ${c.src === "ADVANCE" ? "ออก ADVANCE PDF / PAY / รับชำระไม่ได้" : "ออกใบเสร็จ / รับชำระไม่ได้"}</div>
+    <div class="nt941">${i(c.fn)} → ยกเลิก : รายการ ${i(c.src)} ที่ยกเลิกแล้วทั้งหมด — CANCEL จาก ${i(c.lb)} ทุกสถานะ (มี / ไม่มี INVOICE NJ · POST / ยังไม่ POST · INVOICE รวม) และรายการเก่าที่ยกเลิก JOB หลัง UNPOST (ดูช่อง ประเภทต้นทาง) · อ่านอย่างเดียว · ไม่อยู่ในรายการรอรับชำระ และ${c.src === "ADVANCE" ? "ออก ADVANCE PDF / PAY / รับชำระไม่ได้" : "ออกใบเสร็จ / รับชำระไม่ได้"}</div>
     <div class="card mt-2" id="cx941-pgn"></div>
-    <div class="tbl-wrap lp-scroll"><table class="tbl tbl941"><thead><tr><th>สถานะ</th><th>ประเภทต้นทาง</th><th>เลขงาน</th>${RH522}<th>เหตุผลการยกเลิก</th><th>ผู้ยกเลิก</th><th>วันและเวลาที่ยกเลิก</th></tr></thead>
+    <div class="tbl-wrap lp-scroll"><table class="tbl tbl941"><thead><tr><th>สถานะ</th><th>ประเภทต้นทาง</th><th>สถานะก่อนยกเลิก</th><th>เลขงาน</th>${RH522}<th>เหตุผลการยกเลิก</th><th>ผู้ยกเลิก</th><th>วันและเวลาที่ยกเลิก</th></tr></thead>
       <tbody id="cx941-tb"><tr><td colspan="40" class="load-row"><div class="spin"></div></td></tr></tbody></table></div></div>`;
   let rd = () => { box.querySelectorAll("[data-x941]").forEach((x) => { X[x.dataset.x941] = String(x.value || "").trim(); }); };
   let go = () => { rd(); X.page = 1; LD942(t, box, k); };
@@ -3142,9 +3142,10 @@ async function LD942(t, box, k, quiet) {
       let h = `<option value="">${all}</option>` + L.map((x) => `<option value="${i(x)}">${i(x)}</option>`).join(""); if (sel.__h941 !== h) { sel.__h941 = h; sel.innerHTML = h; } sel.value = L.includes(cur) ? cur : ""; };
       fill("cust", "ลูกค้าทั้งหมด"); fill("comp", "บริษัททั้งหมด"); }
     let rows = (r && r.rows || []).filter((o) => String(o.charge_type || "").toUpperCase() === c.src);   /* กันรายการข้ามประเภท (ฐานข้อมูลที่ยังไม่รัน RUN-1011 ก็กรอง src941 อยู่แล้ว) */
-    tb.innerHTML = rows.map((o) => `<tr data-inv941="${i(o.invoice_id)}" data-job941="${i(o.job_id || "")}"><td class="center"><span class="st941">CANCELLED</span></td>`
+    tb.innerHTML = rows.map((o) => `<tr data-inv941="${i(o.invoice_id || "")}" data-job941="${i(o.job_id || "")}"><td class="center"><span class="st941">CANCELLED</span></td>`
       + `<td><span class="sr941 ${o.charge_type === "ADVANCE" ? "a" : "s"}">${i(o.source_label || (o.charge_type === "ADVANCE" ? "ACCOUNTING — ADVANCE" : "ACCOUNTING — SERVICE"))}</span></td>`
-      + `<td class="nowrap t-b">${i(o.job_no || "-")}</td>${RR522(o)}`
+      + `<td class="sb1017">${i(o.status_before || "-")}</td>`   /* V.1017 : สถานะก่อนยกเลิก */
+      + `<td class="nowrap t-b">${i(o.job_no || "-")}</td>${RR522(o).replace(/<span class="t-3">[^<]*<\/span>/, (m) => o.invoice_no ? m : '<span class="t-3">-</span>')}`   /* V.1017 : ไม่มี INVOICE NJ = "-" */
       + `<td class="rs941">${i(o.cancel_reason || "-")}</td><td class="nowrap">${i(o.cancelled_by_name || "-")}</td><td class="dt941">${DT942(o.cancelled_at)}</td></tr>`).join("")
       || `<tr><td colspan="${nc}" class="empty">ไม่มีรายการที่ยกเลิก</td></tr>`;
     B(box.querySelector("#cx941-pgn"), { page: r && r.page || 1, size: r && r.size || X.size, total: r && r.total || 0 }, ({ page: pg, size: sz }) => { X.page = pg; X.size = sz; LD942(t, box, k); }, { lp: !0 });
