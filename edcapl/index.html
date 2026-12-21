@@ -3367,7 +3367,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local329';
+const EDCAPL_VERSION = 'local331';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -17167,14 +17167,14 @@ function rcTtfGsubRev(u8, gidMap){
     subject: 'ยื่นเรื่องเอกสารเดินพิธีการตรวจรับกลับคืนสินค้า',
     refLabel: 'ตามใบขนสินค้าขาออกเลขที่',
     detail: 'การกระทำของผู้รับมอบอำนาจดังกล่าว ให้ถือว่าเสมือนตัวข้าพเจ้า ผู้มอบอำนาจได้กระทำเองทุกประการ หากเกิดความเสียหายแก่กรมศุลกากร ข้าพเจ้ายอมรับผิดชดใช้ค่าเสียหายตามที่กรมศุลกากรเรียกร้องทุกประการ โดยไม่โต้แย้งใด ๆ ทั้งสิ้น เพื่อเป็นหลักฐาน ข้าพเจ้าได้ลงลายมือชื่อไว้เป็นสำคัญต่อหน้าพยานแล้ว' };
-  const fixF = f => { Object.keys(FIX).forEach(k => { f[k] = FIX[k]; }); return f; };                                                        // ข้อความคงที่ของ Template ที่เปิดให้แก้ไขได้ในโหมดนี้
+  const fixF = f => { Object.keys(FIX).forEach(k => { f[k] = FIX[k]; }); f.writeAt = one(f.company); return f; };   // [local330] เขียนที่ = ชื่อบริษัท (ตรงกัน 100%)                                                        // ข้อความคงที่ของ Template ที่เปิดให้แก้ไขได้ในโหมดนี้
 
   /* ── ช่องข้อมูล (w = ความกว้าง 12 คอลัมน์ · req = ต้องมีก่อน EXPORT · date = ยุคของปีที่แสดง) ── */
   const SECS = [
     ['doc', 'ข้อมูลหนังสือมอบอำนาจ', [
-      { k:'docDate', label:'วันที่ออกหนังสือมอบอำนาจ', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
-      { k:'writeAt', label:'เขียนที่', w:6, ph:'เว้นว่าง = ใช้ชื่อบริษัท' },
-      { k:'refNo', label:'เลขใบขน / เลขอ้างอิง', w:3, mono:1, ph:'เว้นว่างได้' },
+      { k:'docDate', label:'วันที่ออกหนังสือมอบอำนาจ', w:6, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
+      { k:'writeAt', label:'เขียนที่', w:6, ro:1, hide:1, ph:'ใช้ชื่อบริษัทอัตโนมัติ' },   // [local330] Read Only · ยึดชื่อบริษัท · [local331] ซ่อนจากหน้าฟอร์ม (ยังบันทึก/ใช้ใน WORD) · วันที่ + เลขใบขน เรียงแถวเดียว 6+6
+      { k:'refNo', label:'เลขใบขน / เลขอ้างอิง', w:6, mono:1, ph:'เว้นว่างได้' },
       { k:'subject', label:'เรื่องที่มอบอำนาจ', w:6, req:1, hide:1, fix:1, def:FIX.subject, ph:'เช่น ยื่นคำร้องขอตรวจรับกลับคืน' },
       { k:'refLabel', label:'ข้อความนำหน้าเลขใบขน / เลขอ้างอิง', w:6, hide:1, fix:1, def:FIX.refLabel },
       { k:'detail', label:'รายละเอียดการมอบอำนาจ (ต่อท้ายในหนังสือ)', w:12, long:1, hide:1, fix:1, def:FIX.detail, ph:'เว้นว่างได้ — ข้อความเพิ่มเติมก่อนคำว่า “และกระทำการอื่นใดจนเสร็จการ”' } ]],
@@ -17202,7 +17202,7 @@ function rcTtfGsubRev(u8, gidMap){
   const TITLES = ['นางสาว', 'น.ส.', 'นาง', 'นาย'];
   const attDisp = f => [one(f.attTitle), one(f.attName)].filter(Boolean).join(' ');
   const attSplit = v => { const s = S(v).replace(/^\s+/, ''); for(const t of TITLES){ if(s.startsWith(t)){ const rest = s.slice(t.length); if(/^\s+\S/.test(rest) || (t === 'นางสาว' && /^\S/.test(rest))) return { attTitle:t, attName:rest.replace(/^\s+/, '') }; } } return { attTitle:'', attName:s }; };
-  const fVal = (f, k) => k === 'attName' ? attDisp(f) : f[k];
+  const fVal = (f, k) => k === 'attName' ? attDisp(f) : k === 'writeAt' ? one(f.company) : f[k];
   const FIELDS = [].concat.apply([], SECS.map(s => s[2])), FK = {}; FIELDS.forEach(f => { FK[f.k] = f; });
   const blank = () => { const o = {}; FIELDS.forEach(f => { o[f.k] = f.def || ''; }); return o; };
 
@@ -17212,7 +17212,7 @@ function rcTtfGsubRev(u8, gidMap){
 
   /* ── ข้อความของแต่ละตำแหน่งในหนังสือ (ใช้ทั้ง Word และตัวอย่าง) ── */
   const SLOT_OF = f => ({
-    COMPANY: one(f.writeAt) || one(f.company),
+    COMPANY: one(f.company),                                                                                // [local330] เขียนที่ = ชื่อบริษัท
     X_DATE: one(f.docDate) ? 'วันที่ ' + dLong(f.docDate) : '',
     P_COMPANY: [f.company, f.clauseLead, addrText(f.address), f.clauseTax, d13(f.taxId)].map(one).filter(Boolean).join(' '),
     P_ATT: [f.attTitle, f.attName, 'บัตรประชาชน', d13(f.idNo), 'วันออกบัตร', dShort(f.idIssue), 'วันบัตรหมดอายุ', dShort(f.idExpire), f.attAddr].map(one).filter(Boolean).join(' '),
@@ -17283,6 +17283,7 @@ function rcTtfGsubRev(u8, gidMap){
       + (d.long ? '<textarea id="' + id + '" class="' + cls + '" rows="1"' + at + '>' + esc(v) + '</textarea>'
         : d.date ? '<span class="rc-dw"><input id="' + id + '" class="' + cls + '" type="text" data-dp="' + d.date + '" value="' + esc(v) + '" inputmode="numeric" spellcheck="false"' + at + '>' + DP_BTN(id) + '</span>'
         : d.k === 'attName' ? '<span class="rc-dw po-cbw"><input id="' + id + '" class="' + cls + '" type="text" value="' + esc(v) + '" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="poCb"' + at.replace(esc(d.ph || ''), 'คลิกเพื่อเลือกจากรายชื่อ หรือพิมพ์ค้นหา / พิมพ์เอง') + '><button type="button" class="rc-dbtn po-cbbtn" data-act="cb-toggle" tabindex="-1" title="แสดงรายชื่อทั้งหมด" aria-label="แสดงรายชื่อทั้งหมด"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></span>'
+        : d.ro ? '<input id="' + id + '" class="' + cls + ' rc-in-ro" type="text" value="' + esc(v) + '" readonly tabindex="-1" aria-readonly="true" spellcheck="false"' + at + '>'
         : '<input id="' + id + '" class="' + cls + '" type="text" value="' + esc(v) + '" spellcheck="false"' + (d.n13 ? ' inputmode="numeric"' : '') + at + '>')
       + '<span class="rc-note" data-note="' + d.k + '"></span></div>'; };
   const grow = el => { if(el && el.tagName === 'TEXTAREA'){ el.style.height = 'auto'; el.style.height = Math.max(38, el.scrollHeight + 2) + 'px'; } };
@@ -17311,7 +17312,7 @@ function rcTtfGsubRev(u8, gidMap){
         + '<span class="rc-chip rc-chip-res">' + (bad.length ? IC.x + '<b title="' + esc(bad[0].err) + '">อ่านไม่สำเร็จ ' + bad.length + ' ไฟล์ — ' + esc(bad[0].err) + '</b>' : IC.check + '<b>' + esc(PO.fillMsg || 'อ่านข้อมูลจาก PDF แล้ว ' + ok.length + ' ไฟล์') + '</b>') + '</span>'; }
     sp.className = 'rc-strip' + (cls ? ' rc-strip-' + cls : ''); sp.innerHTML = h; }
   function render(sync){ renderStrip(); renderForm(sync); renderHead(); renderNote(); if(PO.pv.open) pvRender(); }
-  function setField(k, v){ if(!FK[k]) return; PO.f[k] = FK[k].long ? S(v).replace(/[\r\n]+/g, ' ') : S(v); PO.last = null; if(PO.note){ PO.note = null; renderNote(); } renderForm(); renderHead(); if(PO.pv.open) pvRender(); }
+  function setField(k, v){ if(!FK[k] || FK[k].ro) return; PO.f[k] = FK[k].long ? S(v).replace(/[\r\n]+/g, ' ') : S(v); PO.f.writeAt = one(PO.f.company); PO.last = null; if(PO.note){ PO.note = null; renderNote(); } renderForm(); renderHead(); if(PO.pv.open) pvRender(); }
   /* ── [local325] พับ–ขยายเฉพาะหัวข้อ "ผู้มอบอำนาจ" (พับไว้ทุกครั้งที่เปิดงานใหม่ / แก้ไขงานเดิม · คลิกเพื่อขยาย / คลิกซ้ำเพื่อพับ) · พับแล้วข้อมูลในช่องยังอยู่ครบ ── */
   const ACC_SEC = 'co';
   const ACC_CHEV = '<svg class="rc-ic po-acc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
@@ -17330,6 +17331,7 @@ function rcTtfGsubRev(u8, gidMap){
     for(const x of res){ if(x.err) continue; const r = x.r;
       if(r.kind === 'decl'){ const e = r.D.exporter || {}; put('company', e.nameTh); put('address', e.address); put('taxId', e.taxId); put('refNo', r.D.declNo); }
       else { const row = (r.P.rows || [])[0] || {}; put('company', row.nameTh); put('taxId', row.taxId); } }
+    PO.f.writeAt = one(PO.f.company);                                                                       // [local330] UPLOAD PDF ได้ชื่อบริษัท → เขียนที่ตามทันที
     PO.files = res.map(x => ({ name:x.name, pages:x.pages, kind:x.kind, err:x.err }));
     PO.fillMsg = filled.length ? 'เติมจาก PDF: ' + filled.join(' · ') + (kept.length ? ' — คงค่าที่กรอกไว้: ' + kept.join(' · ') : '') : res.some(x => !x.err) ? 'ไม่มีช่องว่างให้เติม — คงค่าที่กรอกไว้ทั้งหมด' : '';
     PO.last = null; render(true);
