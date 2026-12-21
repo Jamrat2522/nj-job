@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="njl-deploy" content="local114">
+<meta name="njl-deploy" content="local119">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1852,6 +1852,168 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
 #page-cl #cl-edit-view .cl-sec.ac.open .ac-in{padding:14px 0 10px}
 #page-cl #cl-edit-view .cl-sec.ac.open.ac-done .ac-in{overflow:visible}
 #page-cl #cl-edit-view.ac-instant .ac-body,#page-cl #cl-edit-view.ac-instant .ac-arrow,#page-cl #cl-edit-view.ac-instant .cl-sec-t{transition:none}
+/* [AC local118] หัวข้อตารางรายการแก้ไข: แสดงตลอด สีเดิมของหัวข้อที่เปิดอยู่ · ไม่มีลูกศร ไม่ใช่ปุ่มพับ */
+#page-cl #cl-edit-view .cl-sec.ac.ac-fixed > .cl-sec-t{cursor:default;user-select:auto}
+#page-cl #cl-edit-view .cl-sec.ac.ac-fixed > .cl-sec-t:hover{background:#EFF6FF;border-color:#BFDBFE}
+
+/* ════ [PC] ผู้รับมอบอำนาจ — หัวข้อ + ปุ่ม 3 ปุ่ม + ช่อง 2 แถว (scope #page-pa เท่านั้น) ════ */
+#page-pa #pa-edit-view .pa-att-sec .cl-sec-t{align-items:center;flex-wrap:wrap;row-gap:8px}
+#page-pa .pa-att-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+#page-pa .pa-tb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;background:#FFFFFF;border:1px solid #D1D5DB;border-radius:7px;color:#1F2937;font:500 13px 'IBM Plex Sans Thai',sans-serif;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+#page-pa .pa-tb:hover:not(:disabled){background:#F8FAFC;border-color:#9CA3AF}
+#page-pa .pa-tb:disabled{opacity:.5;cursor:not-allowed}
+#page-pa .pa-tb-i{font-size:14px;line-height:1;color:#374151}
+#page-pa .pa-tb-svg{width:14px;height:14px;fill:#F97316}
+#page-pa #pa-edit-view .cl-g.pa-att-r1{grid-template-columns:minmax(168px,.65fr) minmax(0,1.44fr) minmax(0,1.02fr) minmax(0,1fr)}
+#page-pa #pa-edit-view .cl-g.pa-att-r2{grid-template-columns:minmax(0,1fr) minmax(0,3.1fr)}
+#page-pa #pa-edit-view .pa-att-sec .cl-g + .cl-g{margin-top:12px}
+/* ช่องชื่อแบบ Dropdown: ลูกศรด้านขวา · ปุ่มล้าง ✕ แสดงเมื่อมีข้อความ */
+#page-pa .pa-combo{position:relative}
+#page-pa #pa-edit-view .pa-combo input.cl-in{width:100%;padding-right:64px;box-sizing:border-box}
+#page-pa .pa-combo-arrow,#page-pa .pa-combo-x{position:absolute;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;border-radius:6px}
+#page-pa .pa-combo-arrow{right:6px;width:28px;height:28px}
+#page-pa .pa-combo-arrow svg{width:16px;height:16px;fill:none;stroke:#374151;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+#page-pa .pa-combo.open .pa-combo-arrow svg{transform:rotate(180deg)}
+#page-pa .pa-combo-x{right:34px;width:24px;height:24px;color:#9CA3AF;font-size:13px}
+#page-pa .pa-combo-x:hover{background:#F3F4F6;color:#DC2626}
+#page-pa .pa-combo-x[hidden]{display:none}
+#page-pa .pa-combo input:disabled ~ .pa-combo-arrow,#page-pa .pa-combo input:disabled ~ .pa-combo-x{display:none}
+
+/* ════ [PC] Dropdown รายชื่อ (อยู่ใต้ body · position:fixed · เปิดบน/ล่างอัตโนมัติ) ════ */
+.pcd{position:fixed;z-index:8500;background:#FFFFFF;border:1px solid #D1D5DB;border-radius:10px;box-shadow:0 12px 28px rgba(16,24,40,.16),0 2px 6px rgba(16,24,40,.06);overflow:hidden;font-family:'IBM Plex Sans Thai',sans-serif;box-sizing:border-box}
+.pcd[hidden]{display:none}
+.pcd-head{padding:8px 14px;font-size:12.5px;font-weight:600;color:#475569;background:#F8FAFC;border-bottom:1px solid #EEF1F5}
+.pcd-head span{font-weight:500;color:#64748B}
+.pcd-list{overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
+.pcd-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;cursor:pointer;color:#1F2937;font-size:14px;font-weight:600}
+.pcd-opt:hover,.pcd-opt.active{background:#EFF6FF}
+.pcd-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcd-n mark{background:#FEF3C7;color:inherit;border-radius:3px;padding:0 1px}
+.pcd-r{display:flex;align-items:center;gap:6px;flex:none}
+.pcd-team{font-size:12px;font-weight:600;color:#1E40AF;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.pcd-opt.active .pcd-team,.pcd-opt:hover .pcd-team{background:#FFFFFF}
+.pcd-exp{font-size:11px;font-weight:700;color:#B91C1C;background:#FEF2F2;border:1px solid #FECACA;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.pcd-empty{padding:14px;color:#6B7280;font-size:13px;line-height:1.6;text-align:center}
+
+/* ════ [PC] หน้าต่างจัดการ / เพิ่ม / แก้ไขรายชื่อ ════ */
+.pcm-back{position:fixed;inset:0;z-index:8000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:'IBM Plex Sans Thai',sans-serif;color:#111827}
+.pcm-back.pcm-top{z-index:8100}
+.pcm-back[hidden]{display:none}
+.pcm{background:#FFFFFF;border-radius:12px;box-shadow:0 24px 60px rgba(15,23,42,.28);display:flex;flex-direction:column;max-height:calc(100vh - 48px);min-height:0;box-sizing:border-box}
+.pcm-lg{width:min(1280px,100%)}
+.pcm-md{width:min(900px,100%)}
+.pcm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #EEF0F3;flex:none}
+.pcm-title{font-size:17px;font-weight:700;color:#111827}
+.pcm-title small{font-size:13px;font-weight:400;color:#6B7280;margin-left:8px}
+.pcm-x{width:36px;height:36px;border:1.5px solid #DC2626;border-radius:8px;background:#FFFFFF;color:#DC2626;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.pcm-x:hover{background:#FEF2F2}
+.pcm-tools{display:flex;gap:10px;padding:14px 20px 12px;flex:none}
+.pcm-in{width:100%;height:38px;border:1px solid #D1D5DB;border-radius:8px;background:#FFFFFF;color:#111827;font:400 14px 'IBM Plex Sans Thai',sans-serif;padding:0 12px;box-sizing:border-box;outline:none;color-scheme:light}
+.pcm-in:focus{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.pcm-in::placeholder{color:#9CA3AF}
+textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;line-height:1.5}
+.pcm-search{flex:1;padding-left:38px;background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563EB' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 12px center/17px}
+.pcm-btn{height:38px;padding:0 16px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;color:#1F2937;font:600 14px 'IBM Plex Sans Thai',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.pcm-btn:hover:not(:disabled){background:#F8FAFC}
+.pcm-btn.primary{background:#1D5FD1;border-color:#1D5FD1;color:#FFFFFF}
+.pcm-btn.primary:hover:not(:disabled){background:#1A54BA}
+.pcm-btn:disabled{opacity:.55;cursor:not-allowed}
+.pcm-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pcm-twrap{margin:0 20px 16px;overflow:auto;min-height:0;flex:1 1 auto;border:1px solid #EEF0F3;border-radius:8px}
+.pcm-table{width:100%;min-width:1080px;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.pcm-table th{position:sticky;top:0;z-index:2;background:#EAF2FE;color:#1E3A8A;font-weight:700;text-align:left;padding:11px 12px;white-space:nowrap;border-bottom:1px solid #D6E4FB}
+.pcm-table td{padding:9px 12px;border-bottom:1px solid #EEF0F3;color:#1F2937;white-space:nowrap;background:#FFFFFF}
+.pcm-table tbody tr:nth-child(even) td{background:#F8FAFC}
+.pcm-table tbody tr:hover td,.pcm-table tbody tr.cur td{background:#EFF6FF}
+.pcm-table .c-no{width:56px;text-align:center;color:#6B7280}
+.pcm-table th.c-no{color:#1E3A8A}
+.pcm-table .c-name{font-weight:700;color:#111827}
+.pcm-table .c-id{font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.3px}
+.pcm-table .c-exp{color:#DC2626;font-weight:700}
+.pcm-table .c-act{width:1%}
+.pcm-acts{display:flex;gap:6px}
+.pcm-empty{text-align:center;color:#6B7280;padding:26px 12px!important}
+.pcm-ab{height:30px;padding:0 10px;border-radius:6px;border:1px solid;background:#FFFFFF;font:600 12.5px 'IBM Plex Sans Thai',sans-serif;cursor:pointer;white-space:nowrap}
+.pcm-ab.sel{color:#15803D;border-color:#86EFAC}.pcm-ab.sel:hover{background:#F0FDF4}
+.pcm-ab.edit{color:#EA580C;border-color:#FDBA74}.pcm-ab.edit:hover{background:#FFF7ED}
+.pcm-ab.del{color:#DC2626;border-color:#FCA5A5}.pcm-ab.del:hover{background:#FEF2F2}
+.pcm-note{padding:0 20px 12px;font-size:12.5px;color:#B45309;flex:none}
+.pcm-note:empty{display:none}
+.pcm-body{padding:18px 20px 16px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:16px}
+.pcm-g{display:grid;gap:14px}
+.pcm-g.g1{grid-template-columns:minmax(0,.62fr) minmax(0,1.42fr) minmax(0,1.02fr) minmax(0,1fr)}
+.pcm-g.g2{grid-template-columns:repeat(2,minmax(0,202px))}
+.pcm-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pcm-f > span{font-size:13px;font-weight:500;color:#374151}
+.pcm-f > span b{color:#DC2626}
+.pcm-date{padding-right:36px;background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563EB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='17' rx='2'/%3E%3Cpath d='M16 2.5v4M8 2.5v4M3 10h18'/%3E%3Cpath d='M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2'/%3E%3C/svg%3E") no-repeat right 11px center/17px}
+.pcm-err{background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;border-radius:8px;padding:9px 12px;font-size:13px}
+.pcm-err[hidden]{display:none}
+.pcm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-top:1px solid #EEF0F3;flex:none}
+.pcm-foot-note{font-size:12.5px;color:#6B7280}
+.pcm-foot-r{display:flex;gap:10px}
+@media (max-width:760px){
+  .pcm-g.g1{grid-template-columns:1fr 1fr}
+  #page-pa #pa-edit-view .cl-g.pa-att-r1{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  #page-pa #pa-edit-view .cl-g.pa-att-r2{grid-template-columns:1fr}
+  .pcm-foot{flex-direction:column;align-items:stretch}
+}
+
+/* ════ [PAC] หัวข้อพับ/ขยาย — โหมดมอบอำนาจ 5 หัวข้อ (#pa-edit-view เท่านั้น) · สี/ตัวอักษร/ลำดับหัวข้อเดิม ════ */
+#page-pa #pa-edit-view .cl-sec.pac{gap:0}
+#page-pa #pa-edit-view .cl-sec.pac > .cl-sec-t{cursor:pointer;user-select:none}
+#page-pa #pa-edit-view .cl-sec.pac > .cl-sec-t:focus-visible{outline:2px solid #2563EB;outline-offset:3px;border-radius:4px}
+#page-pa #pa-edit-view .pac-arrow{margin-left:auto;flex:0 0 22px;width:22px;height:22px;align-self:center;display:flex;align-items:center;justify-content:center;color:#2563EB;transition:transform .25s ease}
+#page-pa #pa-edit-view .pa-att-tools + .pac-arrow{margin-left:0}
+#page-pa #pa-edit-view .pac-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#page-pa #pa-edit-view .cl-sec.pac.open .pac-arrow{transform:rotate(90deg)}
+#page-pa #pa-edit-view .pac-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+#page-pa #pa-edit-view .cl-sec.pac.open > .pac-body{grid-template-rows:1fr}
+#page-pa #pa-edit-view .pac-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding-top:0;transition:padding-top .28s ease}
+#page-pa #pa-edit-view .cl-sec.pac.open .pac-in{padding-top:12px}
+#page-pa #pa-edit-view .cl-sec.pac.open.pac-done .pac-in{overflow:visible}
+#page-pa #pa-edit-view.pac-instant .pac-body,#page-pa #pa-edit-view.pac-instant .pac-in,#page-pa #pa-edit-view.pac-instant .pac-arrow{transition:none}
+
+/* ════ [PLF] หน้ารายการโหมดมอบอำนาจ — ค้นหา + ตัวกรอง + ปุ่ม แถวเดียว เต็มความกว้าง (Layout เท่านั้น · สีปุ่มเดิม) ════ */
+#page-pa #pa-list-view .cl-l-filters.plf{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:10px 12px;min-width:0}
+#page-pa #pa-list-view .plf > *{flex:0 0 auto;margin:0}
+#page-pa #pa-list-view .plf .cl-in,#page-pa #pa-list-view .plf .cl-btn{height:36px;min-height:36px;box-sizing:border-box}
+#page-pa #pa-list-view .plf .cl-l-search{flex:1 1 auto;width:auto;min-width:150px;max-width:none;padding:0 12px;font-size:13.5px;text-overflow:ellipsis}
+#page-pa #pa-list-view .plf label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;min-width:0}
+#page-pa #pa-list-view .plf label .cl-in{min-width:0;padding:0 8px;font-size:13px}
+#page-pa #pa-list-view .plf .plf-t{white-space:nowrap;flex:0 0 auto}
+#page-pa #pa-list-view .plf input[type="date"]{width:132px}
+#page-pa #pa-list-view .plf select{width:150px;flex:0 1 150px;text-overflow:ellipsis}
+#page-pa #pa-list-view .plf #pa-l-user{width:128px;flex-basis:128px}
+#page-pa #pa-list-view .plf .cl-btn{display:inline-flex;align-items:center;justify-content:center;padding:0 12px;font-size:13px;border-radius:8px;line-height:1}
+/* จอแคบกว่า 1680px: ข้อความกำกับขึ้นได้ 2 บรรทัดตัวเล็ก (ความสูงคงที่ 36px) → ช่องวันที่/รายชื่อยังกว้างพอแสดงค่า · ช่องค้นหาใช้พื้นที่ที่เหลือ */
+@media (max-width:1680px){
+  #page-pa #pa-list-view .cl-l-filters.plf{gap:6px;padding:10px}
+  #page-pa #pa-list-view .plf label{gap:5px}
+  #page-pa #pa-list-view .plf .plf-t{white-space:normal;max-width:76px;font-size:11.5px;line-height:1.2;max-height:36px;overflow:hidden;flex:0 0 auto}
+  #page-pa #pa-list-view .plf label .cl-in{font-size:12.5px;padding:0 6px}
+  #page-pa #pa-list-view .plf input[type="date"]{width:116px;flex:0 0 116px}
+  #page-pa #pa-list-view .plf select{width:120px;flex:0 0 120px}
+  #page-pa #pa-list-view .plf #pa-l-user{width:104px;flex-basis:104px}
+  #page-pa #pa-list-view .plf .cl-btn{padding:0 9px;font-size:12.5px}
+  #page-pa #pa-list-view .plf .cl-l-search{min-width:96px;font-size:13px;padding:0 10px}
+}
+/* จอ 1280–1400px: กระชับขึ้นอีกขั้น ยังแถวเดียว */
+@media (max-width:1400px){
+  #page-pa #pa-list-view .cl-l-filters.plf{gap:5px;padding:8px 8px}
+  #page-pa #pa-list-view .plf label{gap:4px}
+  #page-pa #pa-list-view .plf .plf-t{max-width:62px;font-size:11px}
+  #page-pa #pa-list-view .plf input[type="date"]{width:110px;flex-basis:110px;padding:0 4px}
+  #page-pa #pa-list-view .plf select{width:104px;flex-basis:104px;padding:0 4px}
+  #page-pa #pa-list-view .plf #pa-l-user{width:92px;flex-basis:92px}
+  #page-pa #pa-list-view .plf .cl-btn{padding:0 7px;font-size:12px}
+  #page-pa #pa-list-view .plf .cl-l-search{min-width:80px}
+}
+/* แท็บเล็ต / มือถือ: ให้ขึ้นบรรทัดได้เพื่อไม่ล้นจอ (ช่องค้นหาเต็มแถวแรก) */
+@media (max-width:900px){
+  #page-pa #pa-list-view .cl-l-filters.plf{flex-wrap:wrap}
+  #page-pa #pa-list-view .plf .cl-l-search{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -2500,18 +2662,17 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
             <div class="pv-title">📝 มอบอำนาจ</div>
             <div class="pv-sub">รายการงานที่บันทึกไว้ทั้งหมด <b id="pa-l-total">0</b> รายการ<span id="pa-l-shown"></span></div>
           </div>
-          <div class="cl-bar">
-            <input class="cl-in cl-l-search" id="pa-l-q" type="search" placeholder="🔍 ค้นหา บริษัท / เลขใบขน / ผู้มอบอำนาจ / ผู้รับมอบอำนาจ / ผู้เปิดงาน" autocomplete="off">
-            <button type="button" class="cl-btn blue" data-act="l-new" title="เปิดงานหนังสือมอบอำนาจใหม่">+ เปิดงาน</button>
-          </div>
         </div>
-        <div class="cl-l-filters">
-          <label>วันที่เปิดงาน ตั้งแต่ <input class="cl-in" type="date" id="pa-l-from"></label>
-          <label>ถึง <input class="cl-in" type="date" id="pa-l-to"></label>
-          <label>ผู้รับมอบอำนาจ <select class="cl-in" id="pa-l-att"></select></label>
-          <label>ผู้เปิดงาน <select class="cl-in" id="pa-l-user"></select></label>
+        <!-- [PLF] แถบค้นหา + ตัวกรอง + ปุ่ม อยู่แถวเดียวกัน (ย้ายช่องค้นหาและปุ่มเปิดงานจากหัวหน้ามาไว้ที่นี่ · id / data-act เดิม) -->
+        <div class="cl-l-filters plf">
+          <input class="cl-in cl-l-search" id="pa-l-q" type="search" placeholder="🔍 ค้นหา บริษัท / เลขใบขน / ผู้มอบอำนาจ / ผู้รับมอบอำนาจ / ผู้เปิดงาน" title="ค้นหา บริษัท / เลขใบขน / ผู้มอบอำนาจ / ผู้รับมอบอำนาจ / ผู้เปิดงาน" autocomplete="off">
+          <label><span class="plf-t">วันที่เปิดงาน ตั้งแต่</span> <input class="cl-in" type="date" id="pa-l-from"></label>
+          <label><span class="plf-t">ถึง</span> <input class="cl-in" type="date" id="pa-l-to"></label>
+          <label><span class="plf-t">ผู้รับมอบอำนาจ</span> <select class="cl-in" id="pa-l-att"></select></label>
+          <label><span class="plf-t">ผู้เปิดงาน</span> <select class="cl-in" id="pa-l-user"></select></label>
           <button type="button" class="cl-btn ghost sm" data-act="l-clear" title="ล้างคำค้นหาและตัวกรองทั้งหมด">ล้างตัวกรอง</button>
           <button type="button" class="cl-btn ghost sm" data-act="l-reload" title="โหลดรายการล่าสุดจากฐานข้อมูล">↻ โหลดใหม่</button>
+          <button type="button" class="cl-btn blue" data-act="l-new" title="เปิดงานหนังสือมอบอำนาจใหม่">+ เปิดงาน</button>
         </div>
         <div class="cl-l-wrap" id="pa-l-wrap">
           <table class="cl-l-table">
@@ -2586,20 +2747,27 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
                   <div class="cl-add-bar"><button type="button" class="cl-add" data-act="g-add">+ เพิ่มผู้มอบอำนาจ</button></div>
                 </div>
 
-                <!-- 9. ข้อมูลผู้รับมอบอำนาจ (ชิปปิ้ง) -->
-                <div class="cl-sec">
-                  <div class="cl-sec-t"><span>ข้อมูลผู้รับมอบอำนาจ (ชิปปิ้ง)</span><small><button type="button" class="cl-mini add" data-act="att-pick" title="เลือกจากฐานข้อมูล MASTER ชิปปิ้ง (ผู้รับมอบอำนาจ)">👤 เลือกรายชื่อชิปปิ้ง</button></small></div>
-                  <div class="cl-g c121">
+                <!-- 9. ผู้รับมอบอำนาจ [PC] — ช่องชื่อค้นหาจาก MASTER ชิปปิ้ง + ปุ่มเพิ่ม / แก้ไข / จัดการรายชื่อ -->
+                <div class="cl-sec pa-att-sec">
+                  <div class="cl-sec-t"><span>ผู้รับมอบอำนาจ</span><span class="pa-att-tools">
+                    <button type="button" class="pa-tb" id="pa-att-add" title="เพิ่มรายชื่อผู้รับมอบอำนาจเข้าฐานข้อมูล MASTER"><span class="pa-tb-i">+</span> เพิ่มรายชื่อ</button>
+                    <button type="button" class="pa-tb" id="pa-att-edit" disabled title="แก้ไขรายชื่อที่เลือกจาก MASTER (เลือกชื่อจากรายชื่อก่อน)"><svg class="pa-tb-svg" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg> แก้ไขรายชื่อ</button>
+                    <button type="button" class="pa-tb" id="pa-att-manage" title="จัดการรายชื่อผู้รับมอบอำนาจทั้งหมด"><span class="pa-tb-i">☰</span> จัดการรายชื่อ</button>
+                  </span></div>
+                  <div class="cl-g pa-att-r1">
                     <div class="cl-fld"><label>คำนำหน้าชื่อ</label><input class="cl-in" data-a="prefix" list="pa-prefix-list" placeholder="นาย / นาง / นางสาว" autocomplete="off"></div>
-                    <div class="cl-fld"><label><span>ชื่อและนามสกุลผู้รับมอบอำนาจ <b class="cl-req">*</b></span></label><input class="cl-in" data-a="name" placeholder="กรอกชื่อและนามสกุล" autocomplete="off"></div>
-                    <div class="cl-fld"><label><span>เลขบัตรประชาชน 13 หลัก</span><span class="cl-lbl-r" id="pa-warn-attid"></span></label><input class="cl-in" data-a="idNo" placeholder="13 หลัก" inputmode="numeric" autocomplete="off"></div>
+                    <div class="cl-fld"><label for="pa-att-name"><span>ชื่อและนามสกุลผู้รับมอบอำนาจ <b class="cl-req">*</b></span></label>
+                      <div class="pa-combo" id="pa-att-combo">
+                        <input class="cl-in" id="pa-att-name" data-a="name" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pa-att-pop" autocomplete="off" spellcheck="false" placeholder="">
+                        <button type="button" class="pa-combo-x" id="pa-att-clear" title="ล้างข้อมูลผู้รับมอบอำนาจ" aria-label="ล้าง" tabindex="-1" hidden>✕</button>
+                        <button type="button" class="pa-combo-arrow" id="pa-att-arrow" title="แสดงรายชื่อทั้งหมด" aria-label="แสดงรายชื่อ" tabindex="-1"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+                      </div></div>
+                    <div class="cl-fld"><label><span>เลขบัตรประชาชน (13 หลัก) <b class="cl-req">*</b></span><span class="cl-lbl-r" id="pa-warn-attid"></span></label><input class="cl-in" data-a="idNo" placeholder="13  หลัก" inputmode="numeric" autocomplete="off"></div>
+                    <div class="cl-fld"><label><span>วันที่ออกบัตร <b class="cl-req">*</b></span></label><input class="cl-in" data-a="issue" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off"></div>
                   </div>
-                  <div class="cl-g c2">
-                    <div class="cl-fld"><label>วันที่ออกบัตร</label><input class="cl-in" data-a="issue" placeholder="เช่น 30 ก.ย. 2568" autocomplete="off"></div>
-                    <div class="cl-fld"><label><span>วันที่บัตรหมดอายุ</span><span class="cl-lbl-r" id="pa-warn-exp"></span></label><input class="cl-in" data-a="expire" placeholder="เช่น 19 ก.ย. 2577" autocomplete="off"></div>
-                  </div>
-                  <div class="cl-g c1">
-                    <div class="cl-fld"><label>ที่อยู่ผู้รับมอบอำนาจ</label><textarea class="cl-in" data-a="address" rows="1" placeholder="บ้านเลขที่ หมู่ที่ ตำบล อำเภอ จังหวัด"></textarea></div>
+                  <div class="cl-g pa-att-r2">
+                    <div class="cl-fld"><label><span>วันที่บัตรหมดอายุ <b class="cl-req">*</b></span><span class="cl-lbl-r" id="pa-warn-exp"></span></label><input class="cl-in" data-a="expire" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off"></div>
+                    <div class="cl-fld"><label><span>ที่อยู่ผู้รับมอบอำนาจ <b class="cl-req">*</b></span></label><textarea class="cl-in" data-a="address" rows="1" placeholder="เลขที่ ... หมู่ที่ ... ตำบล ... อำเภอ ... จังหวัด ..."></textarea></div>
                   </div>
                   <datalist id="pa-prefix-list"><option value="นาย"></option><option value="นาง"></option><option value="นางสาว"></option></datalist>
                 </div>
@@ -2664,6 +2832,41 @@ body.nsb-collapsed .nsb-item{justify-content:center;padding:0;margin:2px 12px;wi
             <div class="pa-pick-list" id="pa-pick-list"></div>
             <div class="pa-pick-note" id="pa-pick-note">รายชื่อมาจากงานมอบอำนาจที่เคยบันทึกไว้ในระบบนี้เท่านั้น · ไม่พบชื่อที่ต้องการ ให้ปิดหน้าต่างแล้วกรอกเองได้</div>
           </div>
+        </section>
+      </div>
+      <!-- ───── [PC] Dropdown รายชื่อผู้รับมอบอำนาจ (ลอยเหนือฟอร์ม ไม่ถูกกรอบตัด) ───── -->
+      <div class="pcd" id="pa-att-pop" role="listbox" aria-label="รายชื่อผู้รับมอบอำนาจ" hidden><div class="pcd-head" id="pa-att-pop-head"></div><div class="pcd-list" id="pa-att-list"></div></div>
+
+      <!-- ───── [PC] หน้าต่างจัดการรายชื่อผู้รับมอบอำนาจ ───── -->
+      <div class="pcm-back" id="pa-mg-modal" hidden>
+        <section class="pcm pcm-lg" role="dialog" aria-modal="true" aria-labelledby="pa-mg-title">
+          <div class="pcm-head"><div class="pcm-title" id="pa-mg-title">จัดการรายชื่อผู้รับมอบอำนาจ <small id="pa-mg-count"></small></div><button type="button" class="pcm-x" data-pcm="mg-close" title="ปิด (Esc)" aria-label="ปิด">✕</button></div>
+          <div class="pcm-tools"><input class="pcm-in pcm-search" id="pa-mg-q" type="search" placeholder="ค้นหาชื่อ · นามสกุล · ทีม · เลขบัตร 4 ตัวท้าย" autocomplete="off"><button type="button" class="pcm-btn primary" data-pcm="mg-add">+ เพิ่มรายชื่อ</button></div>
+          <div class="pcm-twrap" id="pa-mg-wrap"><table class="pcm-table"><thead><tr><th class="c-no">ลำดับ</th><th>ชื่อและนามสกุล</th><th>เลขบัตรประชาชน</th><th>วันที่ออกบัตร</th><th>วันที่บัตรหมดอายุ</th><th>ทีม</th><th class="c-act">จัดการ</th></tr></thead><tbody id="pa-mg-body"></tbody></table></div>
+          <div class="pcm-note" id="pa-mg-note"></div>
+        </section>
+      </div>
+
+      <!-- ───── [PC] หน้าต่างเพิ่ม / แก้ไขรายชื่อผู้รับมอบอำนาจ ───── -->
+      <div class="pcm-back pcm-top" id="pa-ed-modal" hidden>
+        <section class="pcm pcm-md" role="dialog" aria-modal="true" aria-labelledby="pa-ed-title">
+          <div class="pcm-head"><div class="pcm-title" id="pa-ed-title">เพิ่มรายชื่อผู้รับมอบอำนาจ</div><button type="button" class="pcm-x" data-pcm="ed-close" title="ปิด (Esc)" aria-label="ปิด">✕</button></div>
+          <form class="pcm-body" id="pa-ed-form" autocomplete="off" novalidate>
+            <div class="pcm-g g1">
+              <label class="pcm-f"><span>คำนำหน้าชื่อ</span><input class="pcm-in" name="prefix" list="pa-prefix-list" placeholder="นาย / นาง / นางสาว"></label>
+              <label class="pcm-f"><span>ชื่อและนามสกุล <b>*</b></span><input class="pcm-in" name="full_name"></label>
+              <label class="pcm-f"><span>เลขบัตรประชาชน (13 หลัก) <b>*</b></span><input class="pcm-in" name="id_no" inputmode="numeric" placeholder="13 หลัก" maxlength="17"></label>
+              <label class="pcm-f"><span>ทีม</span><input class="pcm-in" name="team" list="pa-team-list"></label>
+            </div>
+            <div class="pcm-g g2">
+              <label class="pcm-f"><span>วันที่ออกบัตร</span><input class="pcm-in pcm-date" name="issue_date" placeholder="วว/ดด/ปปปป (พ.ศ.)"></label>
+              <label class="pcm-f"><span>วันที่บัตรหมดอายุ</span><input class="pcm-in pcm-date" name="expire_date" placeholder="วว/ดด/ปปปป (พ.ศ.)"></label>
+            </div>
+            <label class="pcm-f"><span>ที่อยู่ผู้รับมอบอำนาจ</span><textarea class="pcm-in" name="address" rows="2" placeholder="เลขที่ ... หมู่ที่ ... ตำบล ... อำเภอ ... จังหวัด ..."></textarea></label>
+            <div class="pcm-err" id="pa-ed-err" hidden></div>
+            <datalist id="pa-team-list"></datalist>
+          </form>
+          <div class="pcm-foot"><span class="pcm-foot-note">บันทึกเข้าฐานข้อมูลถาวร · ไม่เปลี่ยนงานมอบอำนาจที่บันทึกไว้แล้ว</span><span class="pcm-foot-r"><button type="button" class="pcm-btn" data-pcm="ed-close">ยกเลิก</button><button type="button" class="pcm-btn primary" id="pa-ed-save" data-pcm="ed-save"><svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg> บันทึกรายชื่อ</button></span></div>
         </section>
       </div>
       <div id="pa-measure" class="pa-doc"></div>
@@ -9905,7 +10108,9 @@ async function dvCheck(){
    · บันทึก / EXPORT แล้วพบข้อมูลจำเป็นไม่ครบ → เปิดหัวข้อนั้นและเลื่อนไปยังช่องที่ต้องแก้ไข
    ════════════════════════════════════════════════════════════════════ */
 const AC_ARROW = '<svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>';
-function acSecs(){ return Array.prototype.slice.call(document.querySelectorAll('#cl-edit-view .cl-sec.ac')); }
+/* [AC local118] หัวข้อ "ตารางรายการแก้ไข และตารางยอดรวมทั้งหมด" แสดงตลอด (ac-fixed) — ไม่อยู่ในระบบพับ/ขยาย */
+const AC_FIXED_TITLES = ['ตารางรายการแก้ไข และตารางยอดรวมทั้งหมด'];
+function acSecs(){ return Array.prototype.slice.call(document.querySelectorAll('#cl-edit-view .cl-sec.ac:not(.ac-fixed)')); }
 function acSet(sec, open){
   if(!sec) return;
   const body = sec.querySelector(':scope > .ac-body'), head = sec.querySelector(':scope > .cl-sec-t');
@@ -9965,13 +10170,15 @@ function acFieldFor(msg){
     const inner = document.createElement('div'); inner.className = 'ac-in';
     Array.prototype.slice.call(sec.childNodes).forEach(n => { if(n !== head) inner.appendChild(n); });
     body.appendChild(inner); sec.appendChild(body); sec.classList.add('ac');
+    const tt = head.querySelector(':scope > span');
+    if(tt && AC_FIXED_TITLES.indexOf(tt.textContent.trim()) >= 0){ sec.classList.add('ac-fixed', 'open', 'ac-done'); body.setAttribute('aria-hidden', 'false'); return; }   /* แสดงตลอด: ไม่มีลูกศร ไม่คลิกพับ */
     const arrow = document.createElement('span'); arrow.className = 'ac-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = AC_ARROW; head.appendChild(arrow);
     head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-controls', body.id);
   });
   acCollapseAll(true);
   /* คลิกได้ตลอดทั้งแถบหัวข้อ · Enter/Space ใช้ได้ */
-  ev.addEventListener('click', e => { const h = e.target.closest ? e.target.closest('.cl-sec.ac > .cl-sec-t') : null; if(!h || e.target.closest('button, a, input, select, textarea')) return; acToggle(h.parentElement); });
-  ev.addEventListener('keydown', e => { const h = e.target.closest ? e.target.closest('.cl-sec.ac > .cl-sec-t') : null; if(!h || e.target !== h || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); acToggle(h.parentElement); });
+  ev.addEventListener('click', e => { const h = e.target.closest ? e.target.closest('.cl-sec.ac:not(.ac-fixed) > .cl-sec-t') : null; if(!h || e.target.closest('button, a, input, select, textarea')) return; acToggle(h.parentElement); });
+  ev.addEventListener('keydown', e => { const h = e.target.closest ? e.target.closest('.cl-sec.ac:not(.ac-fixed) > .cl-sec-t') : null; if(!h || e.target !== h || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); acToggle(h.parentElement); });
   /* เข้าหน้ากรอกข้อมูลทุกครั้ง (เปิดงานใหม่ / แก้ไข / ดูข้อมูล) → พับทั้งหมด */
   new MutationObserver(() => { if(!ev.hidden && ev._acWasHidden !== false){ acCollapseAll(true); } ev._acWasHidden = ev.hidden; }).observe(ev, {attributes:true, attributeFilter:['hidden']});
   ev._acWasHidden = ev.hidden;
@@ -9986,6 +10193,450 @@ function acFieldFor(msg){
     let errs = []; try{ errs = clValidate(); }catch(_){ }
     if(!errs.length) return;
     setTimeout(() => { try{ if(!clPvHidden()) clPvClose(); }catch(_){ } acFocusField(acFieldFor(errs[0])); }, 0);
+  }, true);
+})();
+/* ════════════════════════════════════════════════════════════════════
+   [PC] ผู้รับมอบอำนาจ — โหมด "มอบอำนาจ" เท่านั้น
+   · ช่องชื่อ = Searchable Dropdown จาก MASTER ชิปปิ้ง (ชื่อ / นามสกุล / ทีม) · ช่องคำนำหน้าแยกเหมือนเดิม
+   · ภายในยังเก็บ PAS.att 6 ค่าเดิม (prefix / name / idNo / issue / expire / address) → บันทึก / Preview / EXPORT WORD ไม่เปลี่ยน
+   · รายชื่อ = ชื่อ ทีม เลขบัตร 4 หลักท้าย วันที่บัตร (amend_ship_list_v2 · ไม่มี RUN-04 → ใช้ amend_ship_list เดิม)
+     ข้อมูลเต็มโหลดเฉพาะคนที่เลือก (amend_ship_get) · ไม่ฝังข้อมูลบุคคลใน HTML/JS · ไม่เขียนเลขบัตรลง Console
+   · เพิ่ม / แก้ไขรายชื่อ = amend_ship_save (RUN-04 · UPDATE ตาม ID เดิม · ตรวจเลขบัตรซ้ำฝั่ง Server)
+     ลบ = amend_ship_delete (RUN-03 · เฉพาะ SUPER_ADMIN · ตรวจสิทธิ์ฝั่ง Server · นำออกจากรายชื่อ ไม่ลบแถว)
+   · แก้ไขข้อมูลในฟอร์มงาน = เฉพาะงานนี้ ไม่เขียนทับ MASTER · แก้ MASTER ไม่เปลี่ยนงานที่บันทึกไว้แล้ว
+   ════════════════════════════════════════════════════════════════════ */
+const PC_PREFIX = ['นางสาว', 'น.ส.', 'นาง', 'นาย', 'ดร.', 'Mrs.', 'Miss', 'Mr.', 'Ms.'];
+let PC = {typed:false, items:null, v2:false, loading:false, err:'', open:false, active:-1, view:[], picked:null, busy:false, mg:null, ed:null};
+function pcEl(id){ return document.getElementById(id); }
+function pcSplit(text){
+  const t = String(text == null ? '' : text).replace(/\s+/g, ' ').replace(/^\s+/, '');
+  /* ตัวถัดจากคำนำหน้าต้องเป็นช่องว่าง / พยัญชนะ / สระหน้า (กันชื่ออย่าง "นายิกา" ถูกตัดผิด) */
+  for(const p of PC_PREFIX){ if(t.toLowerCase().indexOf(p.toLowerCase()) === 0 && (t.length === p.length || /\.$/.test(p) || /[\s\u0E01-\u0E2E\u0E40-\u0E44A-Za-z]/.test(t[p.length]))) return {prefix:t.slice(0, p.length), name:t.slice(p.length).trim()}; }
+  return {prefix:'', name:t.trim()};
+}
+function pcNorm(s){ return paT(s).toLowerCase().replace(/\s+/g, ''); }
+function pcEditable(){ return !!(PAS && PAM.rec && PAM.rec.mode !== 'view'); }
+function pcIsoBE(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(paT(iso)); return m ? m[3] + '/' + m[2] + '/' + (+m[1] + 543) : ''; }
+function pcTodayIso(){ const t = ndpToday(), p = n => ('0' + n).slice(-2); return t.y + '-' + p(t.m + 1) + '-' + p(t.d); }
+function pcExpired(iso){ return !!paT(iso) && paT(iso) < pcTodayIso(); }
+function pcIsSA(){ return typeof isSuperAdminStrict === 'function' && isSuperAdminStrict(); }
+function pcMissingFn(e){ const m = String((e && (e.message || e.details)) || ''), c = String((e && e.code) || ''); return c === 'PGRST202' || c === '42883' || /Could not find the function|does not exist|schema cache/i.test(m); }
+/* เรียก RPC แล้วคืนค่าดิบ (อ่านรหัสข้อผิดพลาดเองได้) */
+async function pcRpc(fn, extra){
+  const sb = initSupabase(); if(!sb) throw new Error('Supabase ไม่พร้อม');
+  const {data, error} = await sb.rpc(fn, Object.assign(paCred(), extra || {}));
+  if(error) throw error;
+  if(!data) throw new Error('ฐานข้อมูลไม่ตอบกลับตามที่คาดไว้');
+  if(data.ok !== true && data.error === 'AUTH') throw new Error('ยืนยันตัวตนไม่ผ่าน — กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่');
+  return data;
+}
+
+/* ════ รายชื่อ (โหลดครั้งเดียวต่อการเปิดใช้งาน · บันทึก/ลบแล้วโหลดใหม่) ════ */
+async function pcLoad(force){
+  if(PC.loading || (PC.items && !force)) return;
+  PC.loading = true; PC.err = ''; pcDraw(); pcMgRender();
+  try{
+    let data, v2 = true;
+    try{ data = await pcRpc('amend_ship_list_v2'); }
+    catch(e){ if(!pcMissingFn(e)) throw e; v2 = false; data = await pcRpc('amend_ship_list'); }   /* ยังไม่ได้รัน RUN-04 → ใช้รายชื่อเดิม (ไม่มีวันออกบัตร) */
+    if(data.ok !== true) throw new Error('ฐานข้อมูลไม่ตอบกลับตามที่คาดไว้');
+    PC.v2 = v2;
+    PC.items = (Array.isArray(data.rows) ? data.rows : []).filter(r => r && paT(r.full_name))
+      .map(r => ({mid:r.id, prefix:paT(r.prefix), name:paT(r.full_name), team:paT(r.team), last4:paT(r.id_last4), issue:paT(r.issue_date), expire:paT(r.expire_date)}))
+      .sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  }catch(e){ paLog('ship-list', e); PC.err = paDbErr(e); PC.items = null; }
+  PC.loading = false; pcDraw(); pcMgRender(); pcTeams();
+}
+function pcTeams(){ const dl = pcEl('pa-team-list'); if(!dl) return; const t = [...new Set((PC.items || []).map(x => x.team).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')); dl.innerHTML = t.map(x => '<option value="' + esc(x) + '"></option>').join(''); }
+function pcMatch(it, q){
+  const s = pcSplit(q), qn = pcNorm(s.name || q); if(!qn) return true;
+  return pcNorm(it.name).indexOf(qn) >= 0 || pcNorm(it.prefix + it.name).indexOf(pcNorm(q)) >= 0 || pcNorm(it.team).indexOf(qn) >= 0;
+}
+
+/* ════ Dropdown ════ */
+function pcMark(text, q){
+  const qn = pcSplit(q).name.replace(/\s+/g, ''); if(!qn) return esc(text);
+  const plain = text.replace(/\s+/g, ''), i = plain.toLowerCase().indexOf(qn.toLowerCase()); if(i < 0) return esc(text);
+  let a = -1, b = -1, k = 0;
+  for(let j = 0; j < text.length; j++){ if(/\s/.test(text[j])) continue; if(k === i) a = j; if(k === i + qn.length - 1){ b = j + 1; break; } k++; }
+  if(a < 0 || b < 0) return esc(text);
+  return esc(text.slice(0, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>' + esc(text.slice(b));
+}
+function pcClose(){ const p = pcEl('pa-att-pop'), inp = pcEl('pa-att-name'); PC.open = false; PC.active = -1; PC.typed = false; if(p){ p.hidden = true; } if(inp){ inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); } const w = pcEl('pa-att-combo'); if(w) w.classList.remove('open'); }
+function pcPlace(){
+  const p = pcEl('pa-att-pop'), w = pcEl('pa-att-combo'); if(!p || p.hidden || !w) return;
+  if(w.offsetParent === null){ pcClose(); return; }
+  const r = w.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth, gap = 4;
+  const list = pcEl('pa-att-list'), head = pcEl('pa-att-pop-head');
+  const below = vh - r.bottom - gap - 8, above = r.top - gap - 8;
+  const up = below < 240 && above > below;               /* เปิดด้านบนเมื่อพื้นที่ด้านล่างไม่พอและด้านบนมากกว่า */
+  const room = Math.max(120, up ? above : below);
+  list.style.maxHeight = Math.max(80, Math.min(320, room - (head ? head.offsetHeight : 0) - 2)) + 'px';
+  const width = Math.max(260, r.width), left = Math.min(Math.max(8, r.left), vw - width - 8);
+  p.style.width = width + 'px'; p.style.left = Math.round(left) + 'px';
+  if(up){ p.style.top = 'auto'; p.style.bottom = Math.round(vh - r.top + gap) + 'px'; } else { p.style.bottom = 'auto'; p.style.top = Math.round(r.bottom + gap) + 'px'; }
+  p.classList.toggle('up', up);
+}
+function pcDraw(){
+  const p = pcEl('pa-att-pop'), list = pcEl('pa-att-list'), head = pcEl('pa-att-pop-head'), inp = pcEl('pa-att-name');
+  if(!p || !PC.open) return;
+  p.hidden = false; inp.setAttribute('aria-expanded', 'true'); pcEl('pa-att-combo').classList.add('open');
+  const total = (PC.items || []).length;
+  if(PC.loading){ head.textContent = 'รายชื่อผู้รับมอบอำนาจ'; list.innerHTML = '<div class="pcd-empty">กำลังโหลดรายชื่อ…</div>'; pcPlace(); return; }
+  if(PC.err){ head.textContent = 'รายชื่อผู้รับมอบอำนาจ'; list.innerHTML = '<div class="pcd-empty">⚠️ โหลดรายชื่อไม่สำเร็จ — ' + esc(PC.err) + '<br>พิมพ์ชื่อผู้รับมอบอำนาจเองได้</div>'; pcPlace(); return; }
+  /* กรองตามข้อความเฉพาะเมื่อผู้ใช้กำลังพิมพ์ · คลิกช่องที่มีชื่ออยู่แล้ว (เลือกไว้ / งานเดิม) = แสดงทั้งหมด และไฮไลต์ชื่อนั้น */
+  const q = PC.typed ? inp.value : '';
+  PC.view = (PC.items || []).filter(it => pcMatch(it, q));
+  if(!PC.typed && PC.active < 0 && paT(inp.value)){ const cur = pcNorm(inp.value); PC.active = PC.view.findIndex(it => pcNorm(it.name) === cur); }
+  if(PC.active >= PC.view.length) PC.active = PC.view.length - 1;
+  head.innerHTML = 'รายชื่อผู้รับมอบอำนาจ ' + total + ' คน' + (paT(q) ? ' <span>· พบ ' + PC.view.length + ' คน</span>' : '');
+  if(!PC.view.length){
+    list.innerHTML = '<div class="pcd-empty">' + (total ? 'ไม่พบชื่อในรายชื่อ — ใช้ชื่อที่พิมพ์เป็นบุคคลอื่นได้ (กรอกข้อมูลช่องอื่นเอง)' : 'ยังไม่มีรายชื่อในฐานข้อมูล MASTER ชิปปิ้ง') + '</div>'; pcPlace(); return;
+  }
+  list.innerHTML = PC.view.map((it, i) => '<div class="pcd-opt' + (i === PC.active ? ' active' : '') + '" role="option" id="pa-att-opt-' + i + '" data-i="' + i + '" aria-selected="' + (i === PC.active) + '">'
+    + '<span class="pcd-n">' + esc(it.prefix) + ' ' + pcMark(it.name, q) + '</span>'
+    + '<span class="pcd-r">' + (pcExpired(it.expire) ? '<span class="pcd-exp">บัตรหมดอายุ</span>' : '') + (it.team ? '<span class="pcd-team">' + esc(it.team) + '</span>' : '') + '</span></div>').join('');
+  pcPlace();
+  if(PC.active >= 0){ inp.setAttribute('aria-activedescendant', 'pa-att-opt-' + PC.active); const a = list.querySelector('.active'); if(a) a.scrollIntoView({block:'nearest'}); } else inp.removeAttribute('aria-activedescendant');
+}
+function pcOpen(){ const inp = pcEl('pa-att-name'); if(!inp || inp.matches(':disabled') || !pcEditable()) return; if(PC.open) return; PC.typed = false; PC.open = true; pcDraw(); pcLoad(); }
+
+/* ════ เติมข้อมูลลงฟอร์ม (แทนที่ครบ 6 ค่า — ไม่เหลือข้อมูลของคนก่อนหน้า) ════ */
+function pcFill(){
+  document.querySelectorAll('#page-pa [data-a]').forEach(el => { el.value = PAS.att[el.getAttribute('data-a')] || ''; if(el.tagName === 'TEXTAREA') try{ clGrow(el); }catch(_){ } });
+  paRenderTags(); paRenderChecks(); paSchedulePreview(); pcSync();
+}
+function pcApply(row, mid){
+  if(!PAS) return;
+  const v = {prefix:paT(row.prefix), name:paT(row.full_name), idNo:paT(row.id_no), issue:paIsoTh(row.issue_date), expire:paIsoTh(row.expire_date), address:paT(row.address)};
+  PA_ATT.forEach(k => { PAS.att[k] = v[k] || ''; });
+  PC.picked = {mid:mid, pas:PAS, name:v.name};
+  pcFill();
+  if(paExpiry(PAS.att.expire).k === 'expired') toast('⚠ บัตรประชาชนของผู้รับมอบอำนาจที่เลือกหมดอายุแล้ว — โปรดตรวจสอบ', 'warn');
+}
+async function pcChooseMid(mid){
+  if(!mid || !pcEditable() || PC.busy) return false;
+  PC.busy = true;
+  try{
+    const data = await pcRpc('amend_ship_get', {p_id:mid});
+    if(data.ok !== true) throw new Error(data.error === 'NOT_FOUND' ? 'ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)' : 'ฐานข้อมูลไม่ตอบกลับตามที่คาดไว้');
+    if(!PAS) return false;
+    pcClose(); pcApply(data.row || {}, mid); return true;
+  }catch(e){ paLog('ship-get', e); toast('โหลดข้อมูลผู้รับมอบอำนาจไม่สำเร็จ: ' + paDbErr(e), 'err'); return false; }
+  finally{ PC.busy = false; }
+}
+function pcClear(){
+  if(!pcEditable()) return;
+  PA_ATT.forEach(k => { PAS.att[k] = ''; }); PC.picked = null; pcFill();
+  const inp = pcEl('pa-att-name'); if(inp){ inp.focus(); }
+  if(PC.open){ PC.typed = false; PC.active = -1; pcDraw(); } else pcOpen();
+}
+/* สถานะปุ่ม / ✕ / ช่อง ตามข้อมูลปัจจุบัน */
+function pcSync(){
+  const inp = pcEl('pa-att-name'), x = pcEl('pa-att-clear'), eb = pcEl('pa-att-edit'), ab = pcEl('pa-att-add'), mb = pcEl('pa-att-manage');
+  if(PC.picked && (PC.picked.pas !== PAS || !PAS || paT(PAS.att.name) !== PC.picked.name)) PC.picked = null;
+  const ed = pcEditable();
+  if(x) x.hidden = !ed || !paT(inp && inp.value);
+  if(eb) eb.disabled = !ed || !PC.picked;
+  if(ab) ab.disabled = !ed; if(mb) mb.disabled = !ed;
+  const w = pcEl('pa-att-combo'); if(w) w.classList.toggle('picked', !!PC.picked);
+}
+/* ช่องวันที่ในฟอร์มงาน: พิมพ์ วว/ดด/ปปปป → แปลงเป็นรูปแบบเดิมของช่อง (เช่น 30 ก.ย. 2568) ครั้งเดียว → Word รูปแบบเดิม */
+function pcNormDate(el){
+  const v = paT(el.value); if(!/^\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}$/.test(v)) return;
+  const d = ndpParse(v); if(!d) return;
+  el.value = ndpFormat(d, 'thAbbr'); el.dispatchEvent(new Event('input', {bubbles:true}));
+}
+/* พิมพ์คำนำหน้าในช่องชื่อ → ย้ายไปช่องคำนำหน้า (ไม่ให้คำนำหน้าซ้ำในเอกสาร) */
+function pcNormName(){
+  if(!pcEditable()) return;
+  const inp = pcEl('pa-att-name'), s = pcSplit(inp.value); if(!s.prefix || !s.name) return;
+  PAS.att.prefix = s.prefix; PAS.att.name = s.name; pcFill();
+}
+
+/* ════ หน้าต่างจัดการรายชื่อ ════ */
+function pcMgOpen(){
+  if(!pcEditable()) return;
+  PC.mg = {q:''}; const m = pcEl('pa-mg-modal'), q = pcEl('pa-mg-q');
+  if(q) q.value = ''; m.hidden = false; pcMgRender(); pcLoad(true);
+  setTimeout(() => { try{ q.focus(); }catch(_){ } }, 30);
+}
+function pcMgClose(){ const m = pcEl('pa-mg-modal'); if(m) m.hidden = true; PC.mg = null; }
+function pcMgRows(){
+  const q = PC.mg ? paT(PC.mg.q) : ''; const items = PC.items || [];
+  if(!q) return items;
+  const dq = q.replace(/[^0-9]/g, '');
+  return items.filter(it => pcMatch(it, q) || (dq && dq === q.replace(/\s/g, '') && it.last4.indexOf(dq) >= 0));
+}
+function pcMgRender(){
+  if(!PC.mg) return;
+  const body = pcEl('pa-mg-body'), cnt = pcEl('pa-mg-count'), note = pcEl('pa-mg-note'); if(!body) return;
+  cnt.textContent = PC.items ? PC.items.length + ' คน' : '';
+  note.textContent = PC.items && !PC.v2 ? 'ยังไม่ได้รัน RUN-04 บน Supabase — แสดงรายชื่อได้ แต่ยังไม่แสดงวันที่ออกบัตร และยังเพิ่ม / แก้ไขรายชื่อไม่ได้' : '';
+  if(PC.loading && !PC.items){ body.innerHTML = '<tr><td colspan="7" class="pcm-empty">กำลังโหลดรายชื่อ…</td></tr>'; return; }
+  if(PC.err){ body.innerHTML = '<tr><td colspan="7" class="pcm-empty">⚠️ โหลดรายชื่อไม่สำเร็จ — ' + esc(PC.err) + '</td></tr>'; return; }
+  const rows = pcMgRows(), sa = pcIsSA();
+  if(!rows.length){ body.innerHTML = '<tr><td colspan="7" class="pcm-empty">' + ((PC.items || []).length ? 'ไม่พบรายชื่อที่ค้นหา' : 'ยังไม่มีรายชื่อ — กด + เพิ่มรายชื่อ') + '</td></tr>'; return; }
+  body.innerHTML = rows.map((it, i) => '<tr data-mid="' + esc(it.mid) + '"' + (PC.picked && PC.picked.mid === it.mid && PC.picked.pas === PAS ? ' class="cur"' : '') + '>'
+    + '<td class="c-no">' + (i + 1) + '</td>'
+    + '<td class="c-name">' + esc(it.prefix) + ' ' + esc(it.name) + '</td>'
+    + '<td class="c-id">' + (it.last4 ? 'XXXXXXXXX' + esc(it.last4) : '—') + '</td>'
+    + '<td>' + (it.issue ? esc(pcIsoBE(it.issue)) : '—') + '</td>'
+    + '<td' + (pcExpired(it.expire) ? ' class="c-exp" title="บัตรหมดอายุแล้ว"' : '') + '>' + (it.expire ? esc(pcIsoBE(it.expire)) : '—') + '</td>'
+    + '<td>' + (it.team ? esc(it.team) : '—') + '</td>'
+    + '<td class="c-act"><div class="pcm-acts"><button type="button" class="pcm-ab sel" data-pcm="mg-sel">✓ เลือกใช้</button><button type="button" class="pcm-ab edit" data-pcm="mg-edit">✏ แก้ไข</button>'
+    + (sa ? '<button type="button" class="pcm-ab del" data-pcm="mg-del">🗑 ลบ</button>' : '') + '</div></td></tr>').join('');
+}
+async function pcMgDelete(mid){
+  if(!pcIsSA()){ toast('🚫 ลบได้เฉพาะ SUPER_ADMIN', 'err'); return; }
+  const it = (PC.items || []).find(x => x.mid === mid); if(!it) return;
+  if(!confirm('ยืนยันนำรายชื่อนี้ออกจากรายชื่อผู้รับมอบอำนาจ?\n\n' + it.prefix + ' ' + it.name + (it.team ? '\nทีม: ' + it.team : '') + '\n\nงานมอบอำนาจที่เคยบันทึกไว้จะไม่ได้รับผลกระทบ')) return;
+  try{
+    const d = await pcRpc('amend_ship_delete', {p_id:mid});
+    if(d.ok !== true) throw new Error(d.error === 'FORBIDDEN' ? 'บัญชีนี้ไม่มีสิทธิ์ลบ (เฉพาะ SUPER_ADMIN)' : d.error === 'NOT_FOUND' ? 'ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)' : 'ฐานข้อมูลไม่ตอบกลับตามที่คาดไว้');
+    if(PC.picked && PC.picked.mid === mid) PC.picked = null;     /* ข้อมูลในงานนี้ยังอยู่ (เป็นข้อมูลเฉพาะงาน) */
+    toast('นำรายชื่อออกเรียบร้อยแล้ว', 'ok'); pcSync();
+  }catch(e){ paLog('ship-delete', e); toast('ลบไม่สำเร็จ: ' + paDbErr(e), 'err'); }
+  await pcLoad(true);
+}
+
+/* ════ หน้าต่างเพิ่ม / แก้ไขรายชื่อ ════ */
+function pcEdForm(){ return pcEl('pa-ed-form'); }
+function pcEdErr(msg){ const b = pcEl('pa-ed-err'); if(!b) return; b.hidden = !msg; b.textContent = msg || ''; }
+function pcEdSet(v){ const f = pcEdForm(); ['prefix', 'full_name', 'id_no', 'team', 'issue_date', 'expire_date', 'address'].forEach(k => { f.elements[k].value = v[k] || ''; }); }
+async function pcEdOpen(mode, origin, mid){
+  if(!pcEditable()) return;
+  PC.ed = {mode:mode, origin:origin, mid:mid || null, saving:false};
+  pcEl('pa-ed-title').textContent = mode === 'edit' ? 'แก้ไขรายชื่อผู้รับมอบอำนาจ' : 'เพิ่มรายชื่อผู้รับมอบอำนาจ';
+  pcEdErr(''); pcEdSet({}); pcEl('pa-ed-save').disabled = false;
+  pcClose(); pcEl('pa-ed-modal').hidden = false; pcTeams();
+  if(mode === 'edit'){
+    pcEl('pa-ed-save').disabled = true;
+    try{
+      const d = await pcRpc('amend_ship_get', {p_id:mid});
+      if(d.ok !== true) throw new Error(d.error === 'NOT_FOUND' ? 'ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)' : 'ฐานข้อมูลไม่ตอบกลับตามที่คาดไว้');
+      if(!PC.ed || PC.ed.mid !== mid) return;
+      const r = d.row || {};
+      pcEdSet({prefix:r.prefix, full_name:r.full_name, id_no:r.id_no, team:r.team, issue_date:pcIsoBE(r.issue_date), expire_date:pcIsoBE(r.expire_date), address:r.address});
+      pcEl('pa-ed-save').disabled = false;
+    }catch(e){ paLog('ship-get', e); pcEdErr('โหลดข้อมูลเดิมไม่สำเร็จ: ' + paDbErr(e)); }
+  } else if(origin === 'form' && PAS && !PC.picked && paT(PAS.att.name)){
+    /* เพิ่มจากหน้ากรอกงาน: นำข้อมูลที่พิมพ์ไว้ในฟอร์มมาเป็นค่าเริ่มต้น */
+    const dmy = s => { const d = ndpParse(s); return d ? ndpDMY(d, 'dmyBE') : paT(s); };
+    pcEdSet({prefix:PAS.att.prefix, full_name:PAS.att.name, id_no:paDigits(PAS.att.idNo), issue_date:dmy(PAS.att.issue), expire_date:dmy(PAS.att.expire), address:PAS.att.address});
+  }
+  setTimeout(() => { try{ pcEdForm().elements.full_name.focus(); }catch(_){ } }, 30);
+}
+function pcEdClose(){ const m = pcEl('pa-ed-modal'); if(m) m.hidden = true; PC.ed = null; try{ ndpClose(); }catch(_){ } }
+function pcIsoOf(s){ const d = ndpParse(s), p = n => ('0' + n).slice(-2); return d ? d.y + '-' + p(d.m + 1) + '-' + p(d.d) : null; }
+async function pcEdSave(){
+  const ed = PC.ed; if(!ed || ed.saving) return;
+  const f = pcEdForm(), g = k => paT(f.elements[k].value);
+  const name = g('full_name').replace(/\s+/g, ' '), idno = g('id_no').replace(/[^0-9]/g, '');
+  let pre = g('prefix'); const sp = pcSplit(name), fin = sp.prefix ? sp.name : name;   /* พิมพ์คำนำหน้าในช่องชื่อ → ย้ายไปช่องคำนำหน้า (ไม่ซ้ำในเอกสาร) */
+  if(sp.prefix && !pre) pre = sp.prefix;
+  if(!fin){ pcEdErr('กรุณากรอกชื่อและนามสกุล'); f.elements.full_name.focus(); return; }
+  if(!/^\d{13}$/.test(idno)){ pcEdErr('เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลัก'); f.elements.id_no.focus(); return; }
+  if(!paIdChecksum(idno)){ pcEdErr('เลขบัตรประชาชนไม่ถูกต้อง (หลักตรวจสอบไม่ผ่าน) — โปรดตรวจทานตัวเลข'); f.elements.id_no.focus(); return; }
+  const iss = g('issue_date'), exp = g('expire_date'), isoI = iss ? pcIsoOf(iss) : null, isoE = exp ? pcIsoOf(exp) : null;
+  if(iss && !isoI){ pcEdErr('วันที่ออกบัตรไม่ถูกต้อง — ใช้รูปแบบ วว/ดด/ปปปป (พ.ศ.)'); f.elements.issue_date.focus(); return; }
+  if(exp && !isoE){ pcEdErr('วันที่บัตรหมดอายุไม่ถูกต้อง — ใช้รูปแบบ วว/ดด/ปปปป (พ.ศ.)'); f.elements.expire_date.focus(); return; }
+  if(isoI && isoE && isoE < isoI){ pcEdErr('วันที่บัตรหมดอายุต้องไม่ก่อนวันที่ออกบัตร'); f.elements.expire_date.focus(); return; }
+  pcEdErr(''); ed.saving = true; const btn = pcEl('pa-ed-save'); btn.disabled = true;
+  try{
+    const d = await pcRpc('amend_ship_save', {p_id:ed.mode === 'edit' ? ed.mid : null,
+      p_row:{prefix:pre, full_name:fin, id_no:idno, team:g('team'), issue_date:isoI || '', expire_date:isoE || '', address:g('address')}});
+    if(d.ok !== true){
+      const c = d.error, M = {DUP_ID:'เลขบัตรประชาชนนี้มีอยู่แล้วในรายชื่อ' + (d.dup_name ? ' (' + d.dup_name + ')' : '') + ' — ไม่บันทึกซ้ำ',
+        DUP_ID_REMOVED:'เลขบัตรประชาชนนี้เคยถูกนำออกจากรายชื่อแล้ว' + (d.dup_name ? ' (' + d.dup_name + ')' : '') + ' — ติดต่อ SUPER_ADMIN',
+        BAD_NAME:'กรุณากรอกชื่อและนามสกุล', BAD_ID:'เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลัก', BAD_DATE:'วันที่ไม่ถูกต้อง', NOT_FOUND:'ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)', BAD_REQUEST:'ข้อมูลที่ส่งไม่ครบถ้วน'};
+      pcEdErr(M[c] || 'บันทึกไม่สำเร็จ'); return;
+    }
+    const mid = d.id, row = d.row || {}, origin = ed.origin, mode = ed.mode;
+    toast(mode === 'edit' ? 'บันทึกการแก้ไขรายชื่อเรียบร้อยแล้ว' : 'บันทึกรายชื่อใหม่เรียบร้อยแล้ว', 'ok');
+    pcEdClose();
+    /* เพิ่มจากหน้ากรอกงาน → ใช้ชื่อใหม่ทันที · แก้ไขคนที่เลือกอยู่ในงานนี้ → อัปเดตฟอร์มงานนี้ (งานที่บันทึกแล้วไม่เปลี่ยน) */
+    if(pcEditable() && ((mode === 'add' && origin === 'form') || (mode === 'edit' && PC.picked && PC.picked.mid === mid && PC.picked.pas === PAS))) pcApply(row, mid);
+    await pcLoad(true);
+  }catch(e){
+    paLog('ship-save', e);
+    pcEdErr(pcMissingFn(e) ? 'ยังไม่มีระบบเพิ่ม / แก้ไขรายชื่อบน Supabase — ต้องรัน RUN-04 ก่อน' : 'บันทึกไม่สำเร็จ: ' + paDbErr(e));
+  }finally{ if(PC.ed === ed){ ed.saving = false; btn.disabled = false; } }
+}
+
+function pcCloseAll(){ pcClose(); pcEdClose(); pcMgClose(); }
+(function(){
+  const inp = pcEl('pa-att-name'); if(!inp) return;
+  /* ย้าย Dropdown / หน้าต่าง ไปไว้ใต้ body → ไม่ถูกกรอบฟอร์มบังหรือตัด */
+  ['pa-att-pop', 'pa-mg-modal', 'pa-ed-modal'].forEach(id => { const e = pcEl(id); if(e) document.body.appendChild(e); });
+  /* ช่องวันที่ในหน้าต่างเพิ่ม/แก้ไข: ปฏิทินเดิม แสดง วว/ดด/ปปปป พ.ศ. */
+  NDP_FIELDS.push(['#pa-ed-modal input.pcm-date', 'dmyBE']);
+
+  const _render = paRenderAll;
+  paRenderAll = function(){ const r = _render.apply(this, arguments); try{ pcSync(); if(!pcEditable()) pcCloseAll(); }catch(_){ } return r; };
+  const _back = paBackToList;
+  paBackToList = function(){ pcCloseAll(); return _back.apply(this, arguments); };
+  const _goCL = goCL, _goPA = goPA;
+  goCL = function(){ pcCloseAll(); return _goCL.apply(this, arguments); };
+  goPA = function(){ pcCloseAll(); return _goPA.apply(this, arguments); };
+  const _clear = clearCurrentUser;
+  clearCurrentUser = function(){ try{ PC.items = null; PC.picked = null; pcCloseAll(); pcEdSet({}); }catch(_){ } return _clear.apply(this, arguments); };
+
+  inp.addEventListener('focus', pcOpen);
+  inp.addEventListener('click', pcOpen);
+  inp.addEventListener('input', () => {        /* pa.js เดิมบันทึก PAS.att.name จาก data-a="name" แล้ว */
+    if(!pcEditable()) return;
+    if(PC.picked && PC.picked.pas === PAS && paT(inp.value) !== PC.picked.name){
+      /* พิมพ์ชื่ออื่นแทนคนที่เลือก → ล้างข้อมูลส่วนบุคคลของคนก่อนหน้า */
+      PC.picked = null; ['prefix', 'idNo', 'issue', 'expire', 'address'].forEach(k => { PAS.att[k] = ''; });
+      PAS.att.name = inp.value; pcFill();
+    }
+    PC.typed = true; PC.active = paT(inp.value) ? 0 : -1; PC.open = true; pcDraw(); pcLoad(); pcSync();
+  });
+  inp.addEventListener('change', pcNormName);
+  inp.addEventListener('keydown', ev => {
+    if(ev.key === 'ArrowDown' || ev.key === 'ArrowUp'){
+      ev.preventDefault(); if(!PC.open){ pcOpen(); return; }
+      const n = PC.view.length; if(!n) return;
+      PC.active = ev.key === 'ArrowDown' ? (PC.active + 1) % n : (PC.active <= 0 ? n - 1 : PC.active - 1); pcDraw();
+    } else if(ev.key === 'Enter'){
+      if(PC.open && PC.active >= 0 && PC.view[PC.active]){ ev.preventDefault(); pcChooseMid(PC.view[PC.active].mid); }
+      else if(PC.open){ ev.preventDefault(); pcClose(); }
+    } else if(ev.key === 'Escape'){ if(PC.open){ ev.preventDefault(); ev.stopImmediatePropagation(); pcClose(); } }
+    else if(ev.key === 'Tab') pcClose();
+  });
+  const pop = pcEl('pa-att-pop'), list = pcEl('pa-att-list');
+  pop.addEventListener('mousedown', ev => ev.preventDefault());             /* คงโฟกัสในช่องขณะคลิก/เลื่อนรายชื่อ */
+  list.addEventListener('click', ev => { const o = ev.target.closest ? ev.target.closest('.pcd-opt') : null; if(o && PC.view[+o.getAttribute('data-i')]) pcChooseMid(PC.view[+o.getAttribute('data-i')].mid); });
+  list.addEventListener('mousemove', ev => { const o = ev.target.closest ? ev.target.closest('.pcd-opt') : null; if(!o) return; const i = +o.getAttribute('data-i'); if(i !== PC.active){ const a = list.querySelector('.active'); if(a) a.classList.remove('active'); o.classList.add('active'); PC.active = i; } });
+  const arrow = pcEl('pa-att-arrow');
+  arrow.addEventListener('mousedown', ev => ev.preventDefault());
+  arrow.addEventListener('click', () => { if(PC.open) pcClose(); else { inp.focus(); pcOpen(); } });
+  const x = pcEl('pa-att-clear');
+  x.addEventListener('mousedown', ev => ev.preventDefault());
+  x.addEventListener('click', pcClear);
+  document.addEventListener('mousedown', ev => { if(PC.open && !pcEl('pa-att-combo').contains(ev.target) && !pop.contains(ev.target)) pcClose(); }, true);
+  window.addEventListener('resize', pcPlace);
+  document.addEventListener('scroll', ev => { if(PC.open && !pop.contains(ev.target)) pcPlace(); }, true);
+  /* ช่องวันที่ของฟอร์มงาน: พิมพ์ วว/ดด/ปปปป เอง → แปลงเป็นรูปแบบเดิมของช่อง */
+  document.addEventListener('change', ev => { const el = ev.target; if(el && el.matches && el.matches('#page-pa #pa-edit-view input[data-a="issue"], #page-pa #pa-edit-view input[data-a="expire"]') && pcEditable()) pcNormDate(el); });
+
+  pcEl('pa-att-add').addEventListener('click', () => pcEdOpen('add', 'form'));
+  pcEl('pa-att-edit').addEventListener('click', () => { if(PC.picked && PC.picked.pas === PAS) pcEdOpen('edit', 'form', PC.picked.mid); });
+  pcEl('pa-att-manage').addEventListener('click', pcMgOpen);
+
+  const mg = pcEl('pa-mg-modal'), ed = pcEl('pa-ed-modal');
+  pcEl('pa-mg-q').addEventListener('input', ev => { if(PC.mg){ PC.mg.q = ev.target.value; pcMgRender(); } });
+  mg.addEventListener('click', async ev => {
+    const b = ev.target.closest ? ev.target.closest('[data-pcm]') : null; if(!b || b.disabled) return;
+    const a = b.getAttribute('data-pcm'), tr = b.closest('tr'), mid = tr ? tr.getAttribute('data-mid') : null;
+    if(a === 'mg-close') pcMgClose();
+    else if(a === 'mg-add') pcEdOpen('add', 'manage');
+    else if(a === 'mg-sel'){ if(await pcChooseMid(mid)) pcMgClose(); }
+    else if(a === 'mg-edit') pcEdOpen('edit', 'manage', mid);
+    else if(a === 'mg-del') pcMgDelete(mid);
+  });
+  ed.addEventListener('click', ev => { const b = ev.target.closest ? ev.target.closest('[data-pcm]') : null; if(!b || b.disabled) return; const a = b.getAttribute('data-pcm'); if(a === 'ed-close') pcEdClose(); else if(a === 'ed-save') pcEdSave(); });
+  pcEdForm().addEventListener('submit', ev => { ev.preventDefault(); pcEdSave(); });
+  pcEdForm().addEventListener('keydown', ev => { if(ev.key === 'Enter' && ev.target.tagName === 'INPUT' && !ndpOpenNow()){ ev.preventDefault(); pcEdSave(); } });
+  document.addEventListener('keydown', ev => {
+    if(ev.key !== 'Escape') return;
+    if(!ed.hidden){ ev.preventDefault(); ev.stopImmediatePropagation(); pcEdClose(); }
+    else if(!mg.hidden){ ev.preventDefault(); ev.stopImmediatePropagation(); pcMgClose(); }
+  }, true);
+})();
+/* ════════════════════════════════════════════════════════════════════
+   [PAC] หัวข้อพับ/ขยาย (Accordion) — หน้ากรอกข้อมูลโหมด "มอบอำนาจ" (เปิดงานใหม่ / แก้ไข / ดูข้อมูล)
+   · เฉพาะ 5 หัวข้อ: ข้อมูลบริษัท · ข้อมูลผู้มอบอำนาจ · ผู้รับมอบอำนาจ · ขอบเขตการมอบอำนาจ · ข้อมูลพยาน
+     (ข้อมูลหนังสือมอบอำนาจ และ ข้อมูลใบขนสินค้า แสดงตลอดเหมือนเดิม)
+   · เข้าหน้าทุกครั้ง = พับทั้งหมด · ไม่จำสถานะครั้งก่อน · เปิดได้ครั้งละ 1 หัวข้อ · คลิกหัวข้อที่เปิดอยู่ = พับ
+   · ไม่แก้โค้ดโหมดมอบอำนาจเดิม: ห่อเนื้อหาแต่ละหัวข้อด้วย .pac-body ครั้งเดียวตอนเริ่มระบบ (ลำดับ/ช่อง/สีเดิม)
+   · ช่องทั้งหมดอยู่ใน DOM ตลอด → ข้อมูลที่กรอกไม่หาย · อ่าน PDF / บันทึก / Preview / EXPORT WORD ทำงานได้แม้หัวข้อพับ
+   ════════════════════════════════════════════════════════════════════ */
+const PAC_TITLES = ['ข้อมูลบริษัท', 'ข้อมูลผู้มอบอำนาจ', 'ผู้รับมอบอำนาจ', 'ขอบเขตการมอบอำนาจ', 'ข้อมูลพยาน'];
+const PAC_ARROW = '<svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>';
+function pacSecs(){ return Array.prototype.slice.call(document.querySelectorAll('#pa-edit-view .cl-sec.pac')); }
+function pacSet(sec, open){
+  if(!sec) return;
+  const body = sec.querySelector(':scope > .pac-body'), head = sec.querySelector(':scope > .cl-sec-t');
+  sec.classList.toggle('open', !!open); sec.classList.remove('pac-done');
+  if(head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(body){ if(open) body.removeAttribute('inert'); else body.setAttribute('inert', ''); body.setAttribute('aria-hidden', open ? 'false' : 'true'); }
+  if(!open && sec.classList.contains('pa-att-sec')){ try{ pcClose(); }catch(_){ } }          /* พับหัวข้อผู้รับมอบอำนาจ → ปิดรายชื่อ */
+  if(!open){ try{ if(NDP.el && sec.contains(NDP.el)) ndpClose(); }catch(_){ } }              /* ปฏิทินของช่องในหัวข้อที่พับ → ปิด */
+  if(open){
+    clearTimeout(sec._pacT);
+    sec._pacT = setTimeout(() => { if(sec.classList.contains('open')){ sec.classList.add('pac-done'); sec.querySelectorAll('textarea.cl-in').forEach(t => { try{ clGrow(t); }catch(_){ } }); } }, 300);
+  }
+}
+function pacCollapseAll(instant){
+  const ev = document.getElementById('pa-edit-view'); if(!ev) return;
+  if(instant) ev.classList.add('pac-instant');
+  pacSecs().forEach(s => pacSet(s, false));
+  if(instant){ void ev.offsetHeight; ev.classList.remove('pac-instant'); }
+}
+function pacOpen(sec, then){
+  if(!sec) return;
+  pacSecs().forEach(s => { if(s !== sec) pacSet(s, false); });                          /* เปิดได้ครั้งละ 1 หัวข้อ */
+  const was = sec.classList.contains('open');
+  pacSet(sec, true);
+  if(then) setTimeout(then, was && sec.classList.contains('pac-done') ? 0 : 310);
+}
+function pacToggle(sec){ if(sec.classList.contains('open')) pacSet(sec, false); else pacOpen(sec); }
+/* เปิดหัวข้อของช่องที่ต้องแก้ไข แล้วเลื่อนไปยังช่องนั้น (ช่องที่อยู่นอก 5 หัวข้อ = เลื่อนไปเลย) */
+function pacFocusField(el){
+  if(!el) return;
+  const sec = el.closest('.cl-sec.pac');
+  const go = () => { try{ el.scrollIntoView({behavior:'smooth', block:'center'}); el.focus({preventScroll:true}); }catch(_){ } };
+  if(sec) pacOpen(sec, go); else go();
+}
+/* ข้อความข้อผิดพลาดจาก paIssues (โค้ดเดิม) → ช่องในฟอร์ม */
+function pacFieldFor(msg){
+  const q = s => document.querySelector('#pa-edit-view ' + s);
+  if(/ชื่อบริษัท/.test(msg)) return q('[data-f="company"]');
+  if(/เลขที่ใบขนสินค้า/.test(msg)) return q('#pa-decls [data-df]');
+  if(/^พยานคนที่ 2/.test(msg)) return q('[data-f="w2"]');
+  if(/พยาน/.test(msg)) return q('[data-f="w1"]');
+  if(/ผู้มอบอำนาจและผู้รับมอบอำนาจ/.test(msg)) return q('#pa-grantors [data-gf="name"]');
+  if(/ผู้รับมอบอำนาจ/.test(msg)) return q('[data-a="name"]');
+  return null;
+}
+(function(){
+  const ev = document.getElementById('pa-edit-view'); if(!ev) return;
+  /* ห่อเนื้อหาของ 5 หัวข้อ (ครั้งเดียว) — ใช้ชื่อหัวข้อ ไม่ใช้ลำดับ */
+  ev.querySelectorAll('.cl-sec').forEach((sec, i) => {
+    const head = sec.querySelector(':scope > .cl-sec-t'); if(!head || sec.classList.contains('pac')) return;
+    const t = head.querySelector(':scope > span'); if(!t || PAC_TITLES.indexOf(t.textContent.trim()) < 0) return;
+    const body = document.createElement('div'); body.className = 'pac-body'; body.id = 'pa-ac-body-' + (i + 1);
+    const inner = document.createElement('div'); inner.className = 'pac-in';
+    Array.prototype.slice.call(sec.childNodes).forEach(n => { if(n !== head) inner.appendChild(n); });
+    body.appendChild(inner); sec.appendChild(body); sec.classList.add('pac');
+    const arrow = document.createElement('span'); arrow.className = 'pac-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = PAC_ARROW; head.appendChild(arrow);
+    head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-controls', body.id);
+  });
+  pacCollapseAll(true);
+  /* คลิกได้ทั้งแถบหัวข้อ (ยกเว้นปุ่ม/ช่องในหัวข้อ) · Enter / Space ใช้ได้ */
+  ev.addEventListener('click', e => {
+    const h = e.target.closest ? e.target.closest('.cl-sec.pac > .cl-sec-t') : null; if(!h) return;
+    const b = e.target.closest('button, a, input, select, textarea');
+    if(b){ if(b.tagName === 'BUTTON' && !b.disabled && !h.parentElement.classList.contains('open')) pacOpen(h.parentElement); return; }   /* ปุ่มในหัวข้อ (เพิ่ม/แก้ไข/จัดการรายชื่อ) ทำงานตามเดิม + เปิดหัวข้อนั้นให้เห็นผล */
+    pacToggle(h.parentElement);
+  });
+  ev.addEventListener('keydown', e => { const h = e.target.closest ? e.target.closest('.cl-sec.pac > .cl-sec-t') : null; if(!h || e.target !== h || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); pacToggle(h.parentElement); });
+  /* เข้าหน้ากรอกข้อมูลทุกครั้ง (เปิดงานใหม่ / แก้ไข / ดูข้อมูล) → พับทั้งหมด ไม่จำสถานะครั้งก่อน */
+  new MutationObserver(() => { if(!ev.hidden && ev._pacWasHidden !== false) pacCollapseAll(true); ev._pacWasHidden = ev.hidden; }).observe(ev, {attributes:true, attributeFilter:['hidden']});
+  ev._pacWasHidden = ev.hidden;
+  /* บันทึก: เงื่อนไขเดียวกับ paSave เดิม (ต้องมีชื่อบริษัท หรือ เลขใบขน) → เปิดหัวข้อข้อมูลบริษัทและไปที่ช่องชื่อบริษัท · ไม่แก้ฟังก์ชันเดิม */
+  document.getElementById('page-pa').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('#pa-save-btn') : null; if(!b || b.disabled) return;
+    try{ if(PAS && PAM.rec && PAM.rec.mode !== 'view' && !PAM.saving && !paT(PAS.company) && !paDeclList().length) setTimeout(() => pacFocusField(document.querySelector('#pa-edit-view [data-f="company"]')), 0); }catch(_){ }
+  }, true);
+  /* EXPORT WORD: กติกาเดิม paIssues → หลังปิดกล่องแจ้งเตือน เปิดหัวข้อของข้อผิดพลาดแรกและไปที่ช่องนั้น */
+  document.getElementById('page-pa').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('#pa-export-btn, #pa-pv-modal [data-act="pv-export"]') : null; if(!b || b.disabled || !PAS || ev.hidden) return;
+    let errs = []; try{ errs = paIssues().errs; }catch(_){ }
+    if(!errs.length) return;
+    setTimeout(() => { try{ if(!paPvHidden()) paPvClose(); }catch(_){ } pacFocusField(pacFieldFor(errs[0])); }, 0);
   }, true);
 })();
 
