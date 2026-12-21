@@ -3367,7 +3367,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local327';
+const EDCAPL_VERSION = 'local329';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -17161,7 +17161,13 @@ function rcTtfGsubRev(u8, gidMap){
   const DNUM = /^\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}$/;
   const dShort = v => { const o = DNUM.test(one(v)) ? dParse(v) : null; return o ? o.d + ' ' + TH_MS[o.m - 1] + ' ' + (o.y + 543) : one(v); };   // รูปแบบวันที่บัตรใน Template: 21 พ.ย. 2568
   const tplName = i => one(PARAS[i].r.map(r => r[0] === 't' ? r[1] : '').join('').replace(/^\s*\(\s*|\s*\)\s*$/g, ''));                      // ชื่อพยานตามข้อความคงที่ของ Template
-  const SUBJ0 = 'ในการยื่นคำร้องขอตรวจรับกลับคืน', REF0 = 'ตามใบขนสินค้าขาออกเลขที่';                                                        // ข้อความคงที่ของ Template ที่เปิดให้แก้ไขได้ในโหมดนี้
+  const SUBJ0 = 'ในการยื่นคำร้องขอตรวจรับกลับคืน', REF0 = 'ตามใบขนสินค้าขาออกเลขที่';
+  /* [local328] ข้อความ FIX 3 รายการ — ระบบกำหนดเอง · ซ่อนจากหน้าจอ · ใช้ทั้งงานใหม่ / แก้ไขงานเดิม / ดูตัวอย่าง / EXPORT WORD (ไม่แก้ข้อมูลเก่าในฐานข้อมูลอัตโนมัติ) */
+  const FIX = {
+    subject: 'ยื่นเรื่องเอกสารเดินพิธีการตรวจรับกลับคืนสินค้า',
+    refLabel: 'ตามใบขนสินค้าขาออกเลขที่',
+    detail: 'การกระทำของผู้รับมอบอำนาจดังกล่าว ให้ถือว่าเสมือนตัวข้าพเจ้า ผู้มอบอำนาจได้กระทำเองทุกประการ หากเกิดความเสียหายแก่กรมศุลกากร ข้าพเจ้ายอมรับผิดชดใช้ค่าเสียหายตามที่กรมศุลกากรเรียกร้องทุกประการ โดยไม่โต้แย้งใด ๆ ทั้งสิ้น เพื่อเป็นหลักฐาน ข้าพเจ้าได้ลงลายมือชื่อไว้เป็นสำคัญต่อหน้าพยานแล้ว' };
+  const fixF = f => { Object.keys(FIX).forEach(k => { f[k] = FIX[k]; }); return f; };                                                        // ข้อความคงที่ของ Template ที่เปิดให้แก้ไขได้ในโหมดนี้
 
   /* ── ช่องข้อมูล (w = ความกว้าง 12 คอลัมน์ · req = ต้องมีก่อน EXPORT · date = ยุคของปีที่แสดง) ── */
   const SECS = [
@@ -17169,26 +17175,34 @@ function rcTtfGsubRev(u8, gidMap){
       { k:'docDate', label:'วันที่ออกหนังสือมอบอำนาจ', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
       { k:'writeAt', label:'เขียนที่', w:6, ph:'เว้นว่าง = ใช้ชื่อบริษัท' },
       { k:'refNo', label:'เลขใบขน / เลขอ้างอิง', w:3, mono:1, ph:'เว้นว่างได้' },
-      { k:'subject', label:'เรื่องที่มอบอำนาจ', w:6, req:1, ph:'เช่น ยื่นคำร้องขอตรวจรับกลับคืน' },
-      { k:'refLabel', label:'ข้อความนำหน้าเลขใบขน / เลขอ้างอิง', w:6, def:REF0 },
-      { k:'detail', label:'รายละเอียดการมอบอำนาจ (ต่อท้ายในหนังสือ)', w:12, long:1, ph:'เว้นว่างได้ — ข้อความเพิ่มเติมก่อนคำว่า “และกระทำการอื่นใดจนเสร็จการ”' } ]],
+      { k:'subject', label:'เรื่องที่มอบอำนาจ', w:6, req:1, hide:1, fix:1, def:FIX.subject, ph:'เช่น ยื่นคำร้องขอตรวจรับกลับคืน' },
+      { k:'refLabel', label:'ข้อความนำหน้าเลขใบขน / เลขอ้างอิง', w:6, hide:1, fix:1, def:FIX.refLabel },
+      { k:'detail', label:'รายละเอียดการมอบอำนาจ (ต่อท้ายในหนังสือ)', w:12, long:1, hide:1, fix:1, def:FIX.detail, ph:'เว้นว่างได้ — ข้อความเพิ่มเติมก่อนคำว่า “และกระทำการอื่นใดจนเสร็จการ”' } ]],
     ['co', 'ผู้มอบอำนาจ', [
-      { k:'company', label:'ชื่อบริษัท', w:6, req:1 },
+      { k:'company', label:'ชื่อบริษัท', w:9, req:1 },                                   // [local329] ย้ายชื่อผู้ลงนามไปหัวข้อของตัวเอง → ขยายชื่อบริษัทเต็มแถว
       { k:'taxId', label:'เลขประจำตัวผู้เสียภาษี (13 หลัก)', w:3, req:1, n13:1, mono:1 },
-      { k:'grantor', label:'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', w:3, req:1, ph:'คำนำหน้า ชื่อ นามสกุล' },
       { k:'address', label:'ที่อยู่บริษัท', w:12, req:1, long:1 },
       { k:'clauseLead', label:'ข้อความรายละเอียดบริษัท (ก่อนที่อยู่)', w:6, long:1, def:X.CL_LEAD },
       { k:'clauseTax', label:'ข้อความนำหน้าเลขผู้เสียภาษี', w:6, def:X.CL_TAX } ]],
-    ['att', 'ผู้รับมอบอำนาจ', [
-      { k:'attTitle', label:'คำนำหน้าชื่อ', w:2, ph:'นาย / นาง / นางสาว' },
-      { k:'attName', label:'ชื่อและนามสกุลผู้รับมอบอำนาจ', w:4, req:1 },
-      { k:'idNo', label:'เลขบัตรประชาชน (13 หลัก)', w:3, req:1, n13:1, mono:1, ph:'13 หลัก' },
-      { k:'idIssue', label:'วันที่ออกบัตร', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
-      { k:'idExpire', label:'วันที่บัตรหมดอายุ', w:3, req:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
-      { k:'attAddr', label:'ที่อยู่ผู้รับมอบอำนาจ', w:9, req:1, long:1, ph:'เลขที่ … หมู่ที่ … ตำบล … อำเภอ … จังหวัด …' } ]],
+    /* [local329] เรียงหน้าจอ: ชื่อผู้มอบอำนาจ (ผู้ลงนาม) → ผู้รับมอบอำนาจ (ชิปปิ้ง) → พยาน · แสดงทันที (ไม่พับ) · เต็มความกว้าง */
+    ['sign', 'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', [
+      { k:'grantor', label:'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', w:12, req:1, ph:'คำนำหน้า ชื่อ นามสกุล' } ]],
+    /* [local329] ซ่อน 5 ช่องเฉพาะหน้าฟอร์ม (hide) · ข้อมูลยังเก็บ/บันทึก/ใช้ใน WORD ตามเดิม · เลือกชื่อ → ดึงจากฐานข้อมูลรายชื่ออัตโนมัติ · ยกเลิกบังคับกรอกเฉพาะช่องที่ซ่อน */
+    ['att', 'ผู้รับมอบอำนาจ (ชิปปิ้ง)', [
+      { k:'attTitle', label:'คำนำหน้าชื่อ', w:2, hide:1, ph:'นาย / นาง / นางสาว' },
+      { k:'attName', label:'ชื่อผู้รับมอบอำนาจ (คำนำหน้า ชื่อ นามสกุล)', w:12, req:1 },
+      { k:'idNo', label:'เลขบัตรประชาชน (13 หลัก)', w:3, hide:1, n13:1, mono:1, ph:'13 หลัก' },
+      { k:'idIssue', label:'วันที่ออกบัตร', w:3, hide:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
+      { k:'idExpire', label:'วันที่บัตรหมดอายุ', w:3, hide:1, date:'BE', ph:'วว/ดด/ปปปป (พ.ศ.)' },
+      { k:'attAddr', label:'ที่อยู่ผู้รับมอบอำนาจ', w:9, hide:1, long:1, ph:'เลขที่ … หมู่ที่ … ตำบล … อำเภอ … จังหวัด …' } ]],
     ['wit', 'พยาน', [
       { k:'witness1', label:'พยานคนที่ 1', w:6, def:tplName(N0 + 10), ph:'คำนำหน้า ชื่อ นามสกุล' },
       { k:'witness2', label:'พยานคนที่ 2', w:6, def:tplName(N0 + 12), ph:'คำนำหน้า ชื่อ นามสกุล' } ]] ];
+  /* [local329] ผู้รับมอบอำนาจ: แสดงคำนำหน้า + ชื่อ–นามสกุลรวมในช่องเดียว · พิมพ์เอง → แยกคำนำหน้าเก็บใน attTitle ตามเดิม (WORD เดิม) */
+  const TITLES = ['นางสาว', 'น.ส.', 'นาง', 'นาย'];
+  const attDisp = f => [one(f.attTitle), one(f.attName)].filter(Boolean).join(' ');
+  const attSplit = v => { const s = S(v).replace(/^\s+/, ''); for(const t of TITLES){ if(s.startsWith(t)){ const rest = s.slice(t.length); if(/^\s+\S/.test(rest) || (t === 'นางสาว' && /^\S/.test(rest))) return { attTitle:t, attName:rest.replace(/^\s+/, '') }; } } return { attTitle:'', attName:s }; };
+  const fVal = (f, k) => k === 'attName' ? attDisp(f) : f[k];
   const FIELDS = [].concat.apply([], SECS.map(s => s[2])), FK = {}; FIELDS.forEach(f => { FK[f.k] = f; });
   const blank = () => { const o = {}; FIELDS.forEach(f => { o[f.k] = f.def || ''; }); return o; };
 
@@ -17202,14 +17216,14 @@ function rcTtfGsubRev(u8, gidMap){
     X_DATE: one(f.docDate) ? 'วันที่ ' + dLong(f.docDate) : '',
     P_COMPANY: [f.company, f.clauseLead, addrText(f.address), f.clauseTax, d13(f.taxId)].map(one).filter(Boolean).join(' '),
     P_ATT: [f.attTitle, f.attName, 'บัตรประชาชน', d13(f.idNo), 'วันออกบัตร', dShort(f.idIssue), 'วันบัตรหมดอายุ', dShort(f.idExpire), f.attAddr].map(one).filter(Boolean).join(' '),
-    X_SUBJ: one(f.subject) ? (/^ในการ/.test(one(f.subject)) ? '' : 'ในการ') + one(f.subject) : '',
-    X_REF: [one(f.refNo) ? one(f.refLabel) : '', one(f.refNo), one(f.detail)].filter(Boolean).join(' '),
+    X_SUBJ: 'ในการ' + FIX.subject,                                                                         // [local328] FIX
+    X_REF: one(f.refNo) ? FIX.refLabel + ' ' + one(f.refNo) : '',                                          // [local328] FIX + เลขใบขนจริงของงาน · รายละเอียด FIX ไปแทนย่อหน้าท้าย (ไม่ซ้ำซ้อน)
     SIGNER: one(f.grantor), P_ATTNAME: one(f.attTitle) + one(f.attName), X_W1: one(f.witness1), X_W2: one(f.witness2) });
   const SLOT_USE = { COMPANY:['company'], X_DATE:['docDate'], P_COMPANY:['company', 'address', 'taxId'], P_ATT:['attName', 'idNo', 'idIssue', 'idExpire', 'attAddr'], X_SUBJ:['subject'], X_REF:[], SIGNER:['grantor'], P_ATTNAME:['attName'], X_W1:['witness1'], X_W2:['witness2'] };
 
   /* ── ตรวจข้อมูลก่อน EXPORT ── */
   const problemOf = (k, f) => { const d = FK[k], v = one(f[k]); if(!v) return d.req ? 'ยังไม่ได้กรอก' : ''; if(d.n13 && !is13(v)) return 'ต้องเป็นตัวเลข 13 หลัก'; if(d.date && dBad(v)) return 'วันที่ไม่ถูกต้อง (ไม่มีวันนี้ในปฏิทิน)'; return ''; };
-  const problems = f => FIELDS.map(d => ({ k:d.k, label:d.label, why:problemOf(d.k, f) })).filter(x => x.why);
+  const problems = f => FIELDS.filter(d => !d.hide).map(d => ({ k:d.k, label:d.label, why:problemOf(d.k, f) })).filter(x => x.why);
 
   /* ── Word: ย่อหน้าหนังสือมอบอำนาจของ Template ต้นฉบับ (รูปแบบ / ตำแหน่งลายเซ็นเดิม) · Highlight สีเหลืองถูกเอาออกโดยตัวสร้างเดิม ── */
   const W_SLOT = k => '<w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">{{' + k + '}}</w:t></w:r>';
@@ -17219,6 +17233,7 @@ function rcTtfGsubRev(u8, gidMap){
     p[0] = sw(p[0], '<w:pageBreakBefore/>', '');                                                                           // ฉบับเดียว = เริ่มหน้าแรก
     const dm = p[0].match(/^(<w:p)(?: [^>]*)?(>[\s\S]*?<\/w:pPr>)[\s\S]*(<\/w:p>)$/); if(!dm) bad();
     p[3] = sw(p[3], W_SP + W_TH(SUBJ0) + W_SP + W_TH(REF0) + W_SP + W_SLOT('DECLNO'), W_SP + W_SLOT('X_SUBJ') + (SLOT_OF(f).X_REF ? W_SP + W_SLOT('X_REF') : ''));   // เรื่องที่มอบอำนาจ + เลขอ้างอิง = ช่องข้อมูล (รองรับทุกประเภท)
+    { const m4 = p[4].match(/^([\s\S]*?<\/w:pPr>)[\s\S]*(<\/w:p>)$/); if(!m4 || p[4].indexOf('การใดที่ผู้รับมอบอำนาจได้กระทำไปในขอบอำนาจ') < 0) bad(); p[4] = m4[1] + FIX.detail.split(' ').map(W_TH).join(W_SP) + m4[2]; }   // [local328] ย่อหน้าท้าย = รายละเอียด FIX (แทนข้อความเดิม · รูปแบบย่อหน้า / ฟอนต์ / ระยะห่างเดิม)
     [10, 12].forEach((i, n) => { const m = p[i].match(/^([\s\S]*?<\/w:pPr><w:r><w:t[^>]*>\(\s?<\/w:t><\/w:r>)[\s\S]*(<w:r><w:t[^>]*>\s?\)<\/w:t><\/w:r><\/w:p>)$/); if(!m) bad(); p[i] = m[1] + W_SLOT('X_W' + (n + 1)) + m[2]; });
     if(one(f.docDate)) p.splice(1, 0, dm[1] + dm[2] + W_SLOT('X_DATE') + dm[3]);                                           // บรรทัดวันที่ (ชิดขวา รูปแบบเดียวกับ "เขียนที่")
     return p;
@@ -17237,6 +17252,7 @@ function rcTtfGsubRev(u8, gidMap){
   function model(f){
     const ps = PARAS.slice(N0).map(p => Object.assign({}, p, { r:p.r.slice() }));
     const r3 = ps[3].r, i = r3.findIndex(r => r[0] === 't' && r[1] === SUBJ0); if(i > 0) r3.splice.apply(r3, [i - 1, 6, ['t', ' '], ['s', 'X_SUBJ']].concat(SLOT_OF(f).X_REF ? [['t', ' '], ['s', 'X_REF']] : []));
+    ps[4].r = [].concat.apply([], FIX.detail.split(' ').map((w, j) => j ? [['t', ' '], ['t', w]] : [['t', w]]));   // [local328]
     [10, 12].forEach((n, j) => { const r = ps[n].r; ps[n].r = [r[0], ['s', 'X_W' + (j + 1)], r[r.length - 1]]; });
     if(one(f.docDate)) ps.splice(1, 0, Object.assign({}, ps[0], { r:[['s', 'X_DATE']] }));
     return ps;
@@ -17262,7 +17278,7 @@ function rcTtfGsubRev(u8, gidMap){
   function pvClose(){ PO.pv.open = false; PO.pv.full = false; pvRender(); }
 
   /* ── หน้าเปิดงาน / แก้ไขงาน ── */
-  const fld = d => { const v = PO.f[d.k], cls = 'rc-in' + (d.mono ? ' rc-mono' : ''), id = 'pof_' + d.k, at = ' data-pof="' + d.k + '" placeholder="' + esc(d.ph || '') + '" autocomplete="off"';
+  const fld = d => { const v = fVal(PO.f, d.k), cls = 'rc-in' + (d.mono ? ' rc-mono' : ''), id = 'pof_' + d.k, at = ' data-pof="' + d.k + '" placeholder="' + esc(d.ph || '') + '" autocomplete="off"';
     return '<div class="rc-fld rc-w' + d.w + '" data-fk="' + d.k + '" data-req="' + (d.req ? 1 : 0) + '"><label class="rc-lb" for="' + id + '" title="' + esc(d.label) + '">' + esc(d.label) + (d.req ? ' <i>*</i>' : '') + '</label>'
       + (d.long ? '<textarea id="' + id + '" class="' + cls + '" rows="1"' + at + '>' + esc(v) + '</textarea>'
         : d.date ? '<span class="rc-dw"><input id="' + id + '" class="' + cls + '" type="text" data-dp="' + d.date + '" value="' + esc(v) + '" inputmode="numeric" spellcheck="false"' + at + '>' + DP_BTN(id) + '</span>'
@@ -17273,12 +17289,12 @@ function rcTtfGsubRev(u8, gidMap){
   function renderForm(sync){ const box = $('poForm'); if(!box) return;
     if(!box.children.length) box.innerHTML = SECS.map(([c, t, fs]) => c === ACC_SEC   // [local325] พับ–ขยายได้เฉพาะหัวข้อ "ผู้มอบอำนาจ" · หัวข้ออื่นแสดงตลอดเวลา (รูปแบบเดิม)
       ? '<section class="rc-sec po-acc rc-sec-' + c + '" data-sec="' + c + '"><h3 class="po-acc-h" data-act="acc" data-sec="' + c + '" role="button" tabindex="0" aria-expanded="false" aria-controls="poAcc_' + c + '">' + t + '<span class="po-acc-r">' + ACC_CHEV + '</span></h3><div class="po-acc-b" id="poAcc_' + c + '" inert><div class="po-acc-in"><div class="rc-g12">' + fs.map(fld).join('') + '</div></div></div></section>'
-      : '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + (c === 'att' ? ATT_ACTS : '') + '</h3><div class="rc-g12">' + fs.map(fld).join('') + '</div></section>').join('');
+      : '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + (c === 'att' ? ATT_ACTS : '') + '</h3><div class="rc-g12">' + fs.filter(d => !d.hide).map(fld).join('') + '</div></section>').join('');
     accApply();
     for(const d of FIELDS){ const el = $('pof_' + d.k), nt = box.querySelector('[data-note="' + d.k + '"]'), lb = box.querySelector('[data-fk="' + d.k + '"]'); if(!el) continue;
-      if((sync || document.activeElement !== el) && el.value !== PO.f[d.k]) el.value = PO.f[d.k]; grow(el);
-      const v = one(PO.f[d.k]), why = v ? problemOf(d.k, PO.f) : '', xs = d.k === 'idExpire' && !why ? expState(v) : null; lb.classList.toggle('rc-f-bad', !!why || (!!xs && xs.st === 'bad')); lb.classList.toggle('po-f-warn', !!xs && xs.st === 'warn');
-      if(xs){ nt.textContent = xs.msg + ' · ในหนังสือ: ' + dShort(v); continue; }
+      if((sync || document.activeElement !== el) && el.value !== fVal(PO.f, d.k)) el.value = fVal(PO.f, d.k); grow(el);
+      const v = one(PO.f[d.k]), why = v ? problemOf(d.k, PO.f) : '', xs = d.k === 'attName' && !why ? expState(PO.f.idExpire) : null;   /* [local329] คำเตือนบัตรหมดอายุ/ใกล้หมด แสดงใต้ชื่อผู้รับมอบอำนาจ (ช่องวันหมดอายุถูกซ่อน) */ lb.classList.toggle('rc-f-bad', !!why || (!!xs && xs.st === 'bad')); lb.classList.toggle('po-f-warn', !!xs && xs.st === 'warn');
+      if(xs){ nt.textContent = xs.msg + ' (วันหมดอายุ ' + dShort(PO.f.idExpire) + ')'; continue; }
       nt.textContent = why ? (d.n13 ? 'ต้องเป็นตัวเลข 13 หลัก (ตอนนี้ ' + d13(v).replace(/\D/g, '').length + ' หลัก)' : 'วันที่ไม่ถูกต้อง — ไม่มีวันนี้ในปฏิทิน (วว/ดด/ปปปป)')
         : !v ? '' : d.k === 'docDate' ? 'ในหนังสือ: ' + dLong(v) : (d.k === 'idIssue' || d.k === 'idExpire') ? 'ในหนังสือ: ' + dShort(v) : ''; } }
   const snapNow = () => JSON.stringify(PO.f);
@@ -17323,7 +17339,7 @@ function rcTtfGsubRev(u8, gidMap){
     dlgClose(); X.dpClose(); const e = $('poInput'); if(e) e.value = ''; const fm = $('poForm'); if(fm) fm.innerHTML = ''; const pv = $('poPv'); if(pv){ pv.style.display = 'none'; pv.innerHTML = ''; } }
   function view(v){ X.dpClose(); cbClose(); attClose(); PO.view = v; const a = $('poListView'), b = $('poFormView'); if(a) a.style.display = v === 'list' ? '' : 'none'; if(b) b.style.display = v === 'form' ? '' : 'none'; closeModal(); dlgClose(); if(PO.pv.open) pvClose(); try{ window.scrollTo(0, 0); }catch(_){} }
   function openNew(){ attLoad(); resetState(); PO.reqId = newId(); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
-  function loadJob(job){ resetState(); PO.jobId = job.id; PO.rev = job.rev; PO.f = Object.assign(blank(), (job.data && job.data.f) || {}); FIELDS.forEach(d => { PO.f[d.k] = S(PO.f[d.k]); }); }
+  function loadJob(job){ resetState(); PO.jobId = job.id; PO.rev = job.rev; PO.f = fixF(Object.assign(blank(), (job.data && job.data.f) || {})); FIELDS.forEach(d => { PO.f[d.k] = S(PO.f[d.k]); }); }
   async function openEdit(id){ L.busyId = id; renderList(); const r = await rpc('edcapl_poa_get', { p_id:id }); L.busyId = '';
     if(!r.success){ toast('bad', '❌ เปิดงานไม่สำเร็จ — ' + esc(errText(r))); renderList(); return; }
     attLoad(); loadJob(r.job); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
@@ -17370,7 +17386,7 @@ function rcTtfGsubRev(u8, gidMap){
     const sub = $('poListSub'); if(sub) sub.textContent = L.err ? 'โหลดรายการไม่สำเร็จ' : 'ทั้งหมด ' + L.total + ' งาน' + (flt ? ' (ตามการค้นหา / ตัวกรอง)' : '') + ' · เรียงตามงานที่บันทึกหรือแก้ไขล่าสุด'; }
   async function exportSaved(id){ if(L.exporting) return; L.exporting = true;
     try{ const r = await rpc('edcapl_poa_get', { p_id:id }); if(!r.success){ toast('bad', '❌ EXPORT ไม่สำเร็จ — ' + esc(errText(r))); return; }
-      const f = Object.assign(blank(), (r.job.data && r.job.data.f) || {}); L.last = await exportF(f, null, 'กด “✏️ แก้ไข” เพื่อกรอกข้อมูลให้ครบ แล้วบันทึกก่อนส่งออก'); }
+      const f = fixF(Object.assign(blank(), (r.job.data && r.job.data.f) || {})); L.last = await exportF(f, null, 'กด “✏️ แก้ไข” เพื่อกรอกข้อมูลให้ครบ แล้วบันทึกก่อนส่งออก'); }
     finally{ L.exporting = false; } }
   async function delJob(id){ const r0 = L.rows.find(x => x.id === id); if(!r0 || !L.canDel) return;
     if(!confirm('ลบงานนี้?\n\nบริษัท: ' + r0.company + '\nเลขใบขน / เลขอ้างอิง: ' + (r0.ref_no || '—') + '\nผู้รับมอบอำนาจ: ' + (r0.attorney || '—') + '\n\nงานจะถูกนำออกจากรายการ (เฉพาะ SUPER_ADMIN)')) return;
@@ -17383,12 +17399,12 @@ function rcTtfGsubRev(u8, gidMap){
   async function viewJob(id){ const m = $('poModal'); if(!m) return; m.style.display = 'flex'; m.innerHTML = '<div class="rc-mbox"><div class="rc-mbody">⏳ กำลังโหลด…</div></div>';
     const r = await rpc('edcapl_poa_get', { p_id:id }); if(m.style.display === 'none') return;
     if(!r.success){ m.innerHTML = '<div class="rc-mbox"><div class="rc-mhead"><b>ดูรายละเอียด</b><button type="button" class="rc-mini" data-act="modal-close">✕ ปิด</button></div><div class="rc-mbody"><div class="rc-al rc-al-bad">❌ ' + esc(errText(r)) + '</div></div></div>'; return; }
-    const job = r.job, f = Object.assign(blank(), (job.data && job.data.f) || {}), pr = problems(f), cdt = fmtDT(job.created_at).join(' '), udt = fmtDT(job.updated_at).join(' '), fm = Object.assign({}, f, { idNo: maskId(f.idNo) });
-    const fh = SECS.map(([c, t, fs]) => '<div class="rc-gt rc-g-user">' + esc(t) + '</div><div class="rc-dl">' + fs.map(d => { const v = one(fm[d.k]); return '<div' + (d.long ? ' class="rc-long"' : '') + '><span>' + esc(d.label) + '</span><b' + (d.mono ? ' class="rc-mono"' : '') + '>' + (v ? esc(v) : '<i>—</i>') + '</b></div>'; }).join('') + '</div>').join('');
+    const job = r.job, f = fixF(Object.assign(blank(), (job.data && job.data.f) || {})), pr = problems(f), cdt = fmtDT(job.created_at).join(' '), udt = fmtDT(job.updated_at).join(' '), fm = Object.assign({}, f, { idNo: maskId(f.idNo) });
+    const fh = SECS.map(([c, t, fs]) => '<div class="rc-gt rc-g-user">' + esc(t) + '</div><div class="rc-dl">' + fs.filter(d => !d.fix).map(d => { const v = one(fm[d.k]); return '<div' + (d.long ? ' class="rc-long"' : '') + '><span>' + esc(d.label) + '</span><b' + (d.mono ? ' class="rc-mono"' : '') + '>' + (v ? esc(v) : '<i>—</i>') + '</b></div>'; }).join('') + '</div>').join('');
     const T = SLOT_OF(fm), doc = '<div class="rc-docp"><div class="rc-docp-h">หนังสือมอบอำนาจ</div>' + model(fm).map(p => '<p>' + (esc(p.r.map(x => x[0] === 't' ? x[1] : (T[x[1]] || '')).join('')) || '&nbsp;') + '</p>').join('') + '</div>';
     m.innerHTML = '<div class="rc-mbox"><div class="rc-mhead"><div><b>รายละเอียดงาน — <span class="rc-decl">' + esc(job.company) + '</span></b><span>เปิดงานโดย ' + esc(job.created_by) + ' · ' + esc(cdt) + ' น. &nbsp;|&nbsp; แก้ไขล่าสุดโดย ' + esc(job.updated_by) + ' · ' + esc(udt) + ' น.</span></div>'
       + '<div class="rc-mact"><button type="button" class="rc-mini rc-a-edit" data-act="edit" data-id="' + esc(job.id) + '">✏️ แก้ไข</button><button type="button" class="rc-mini rc-a-ex" data-act="row-export" data-id="' + esc(job.id) + '">📄 EXPORT WORD</button><button type="button" class="rc-mini" data-act="modal-close">✕ ปิด</button></div></div>'
-      + '<div class="rc-mbody"><div class="rc-rd rc-rd2"><div><b>หนังสือมอบอำนาจ</b>' + (pr.length ? '<span class="rc-st rc-st-wait">🟠 ยังไม่ครบ</span><div class="rc-lack">' + pr.map(x => esc(x.label.replace(/\s*\(.*$/, '')) + ' — ' + esc(x.why)).join(' · ') + '</div>' : '<span class="rc-st rc-st-ok">🟢 พร้อมส่งออก</span>') + '</div><div><b>เรื่องที่มอบอำนาจ</b><div class="rc-lack">' + esc(one(f.subject) || '—') + (one(f.refNo) ? ' · ' + esc(one(f.refNo)) : '') + '</div></div></div>'
+      + '<div class="rc-mbody"><div class="rc-rd rc-rd2"><div><b>หนังสือมอบอำนาจ</b>' + (pr.length ? '<span class="rc-st rc-st-wait">🟠 ยังไม่ครบ</span><div class="rc-lack">' + pr.map(x => esc(x.label.replace(/\s*\(.*$/, '')) + ' — ' + esc(x.why)).join(' · ') + '</div>' : '<span class="rc-st rc-st-ok">🟢 พร้อมส่งออก</span>') + '</div><div><b>เลขใบขน / เลขอ้างอิง</b><div class="rc-lack">' + esc(one(f.refNo) || '—') + '</div></div></div>'   /* [local328] เรื่องที่มอบอำนาจ = FIX ซ่อนจากหน้าจอ */
       + '<div class="rc-m2"><div>' + fh + '</div><div><div class="rc-gt rc-g-user">ตัวอย่างข้อความเอกสาร <small>(เลขบัตรประชาชนปิดบางส่วน · รูปแบบจริงดูในไฟล์ Word)</small></div>' + doc + '</div></div></div></div>'; }
 
 
@@ -17409,7 +17425,7 @@ function rcTtfGsubRev(u8, gidMap){
     if(ATT.cbOpen) cbRender(); if(ATT.view) attRender(); }
   const curAtt = () => { const n = d13(PO.f.idNo); return n ? ATT.rows.find(r => r.id_no === n) || null : null; };
   /* เลือกผู้รับมอบอำนาจ → แทนค่าทุกช่องของผู้รับมอบอำนาจด้วยข้อมูลคนที่เลือก (ช่องที่คนใหม่ไม่มีข้อมูล = ว่าง · ไม่มีข้อมูลคนเดิมค้าง) */
-  function attPick(r){ if(!r) return; Object.assign(PO.f, { attTitle:S(r.title), attName:S(r.full_name), idNo:S(r.id_no), idIssue:S(r.id_issue), idExpire:S(r.id_expire), attAddr:S(r.address) });
+  function attPick(r){ if(!r) return; const nv = { attTitle:S(r.title), attName:S(r.full_name), idNo:S(r.id_no), idIssue:S(r.id_issue), idExpire:S(r.id_expire), attAddr:S(r.address) }; Object.keys(nv).forEach(k => { if(one(nv[k])) PO.f[k] = nv[k]; });   /* [local329] ห้ามนำค่าว่างไปเขียนทับข้อมูลเดิม */
     PO.last = null; if(PO.note){ PO.note = null; renderNote(); } cbClose(); renderForm(true); renderHead(); if(PO.pv.open) pvRender(); }
   /* ── Searchable Dropdown ── */
   const nk = s => S(s).toLowerCase().replace(/\s+/g, '');
@@ -17518,7 +17534,7 @@ function rcTtfGsubRev(u8, gidMap){
       else if(a === 'reload') loadList();
       else if(a === 'page'){ L.page = Math.max(1, +b.dataset.p || 1); loadList(); }
       else if(a === 'clear'){ L.q = L.from = L.to = L.co = ''; L.page = 1; syncFilters(); loadList(); } });
-    $('poForm').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pof; if(k) setField(k, e.target.value); if(k === 'attName'){ ATT.cbAll = false; ATT.cbAct = -1; cbOpen(false); } });
+    $('poForm').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pof; if(k === 'attName'){ const sp = attSplit(e.target.value); PO.f.attTitle = sp.attTitle; setField('attName', sp.attName); } else if(k) setField(k, e.target.value); if(k === 'attName'){ ATT.cbAll = false; ATT.cbAct = -1; cbOpen(false); } });
     $('poForm').addEventListener('keydown', e => { const h = e.target.closest && e.target.closest('.po-acc-h'); if(h && e.target === h && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); accSet(PO.acc === ACC_SEC ? '' : ACC_SEC); } });
     /* [local326] คลิกหัวข้ออื่น (ข้อมูลหนังสือมอบอำนาจ / ผู้รับมอบอำนาจ / พยาน) → พับหัวข้อผู้มอบอำนาจทันที · คลิกช่องกรอกข้อมูล / ปุ่มบนหัวข้อ ไม่พับ */
     $('poForm').addEventListener('click', e => { const h = e.target.closest && e.target.closest('.rc-sec:not(.po-acc) > h3'); if(h && !e.target.closest('button') && PO.acc) accSet('', false); });
