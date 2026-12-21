@@ -3106,6 +3106,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
     #panel-poa .po-c-sub{ min-width:160px; max-width:280px; white-space:normal; }
     /* [local323] ฐานข้อมูลผู้รับมอบอำนาจ — ปุ่มหัวข้อ / Dropdown ค้นหา / หน้าต่างจัดการรายชื่อ / แจ้งเตือนบัตร */
     #panel-poa .rc-sec-att h3{ display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; }
+    #panel-poa .rc-sec-co > h3{ display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; }   /* [local333] ปุ่มจัดการรายชื่อผู้มอบอำนาจ ด้านขวาของหัวข้อ */
     #panel-poa .po-att-acts{ display:inline-flex; gap:8px; flex-wrap:wrap; } #panel-poa .po-att-b{ height:32px; padding:0 12px; border:1px solid #CBD3DB; border-radius:7px; background:#FFFFFF; color:#1F60BA; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; } #panel-poa .po-att-b:hover{ background:#EAF2FD; border-color:#1F60BA; } #panel-poa .po-att-add{ background:#1F60BA; border-color:#1F60BA; color:#FFFFFF; } #panel-poa .po-att-add:hover{ background:#174E99; }
     #panel-poa .po-f-warn .rc-in{ border-color:#E8870E !important; } #panel-poa .po-f-warn .rc-note{ color:#B25E00 !important; font-weight:600; } #panel-poa .rc-fv .rc-f-bad .rc-note, #panel-poa .po-att .rc-f-bad .rc-note{ color:#C5221F; font-weight:600; }
     #panel-poa .po-cbbtn{ color:#35465A; }
@@ -3367,7 +3368,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local331';
+const EDCAPL_VERSION = 'local333';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -17183,10 +17184,9 @@ function rcTtfGsubRev(u8, gidMap){
       { k:'taxId', label:'เลขประจำตัวผู้เสียภาษี (13 หลัก)', w:3, req:1, n13:1, mono:1 },
       { k:'address', label:'ที่อยู่บริษัท', w:12, req:1, long:1 },
       { k:'clauseLead', label:'ข้อความรายละเอียดบริษัท (ก่อนที่อยู่)', w:6, long:1, def:X.CL_LEAD },
-      { k:'clauseTax', label:'ข้อความนำหน้าเลขผู้เสียภาษี', w:6, def:X.CL_TAX } ]],
+      { k:'clauseTax', label:'ข้อความนำหน้าเลขผู้เสียภาษี', w:6, def:X.CL_TAX },
+      { k:'grantor', label:'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', w:12, req:1, ph:'คำนำหน้า ชื่อ นามสกุล' } ]],   // [local333] รวมหัวข้อผู้ลงนามเข้าหัวข้อผู้มอบอำนาจ (แถวที่ 4)
     /* [local329] เรียงหน้าจอ: ชื่อผู้มอบอำนาจ (ผู้ลงนาม) → ผู้รับมอบอำนาจ (ชิปปิ้ง) → พยาน · แสดงทันที (ไม่พับ) · เต็มความกว้าง */
-    ['sign', 'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', [
-      { k:'grantor', label:'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', w:12, req:1, ph:'คำนำหน้า ชื่อ นามสกุล' } ]],
     /* [local329] ซ่อน 5 ช่องเฉพาะหน้าฟอร์ม (hide) · ข้อมูลยังเก็บ/บันทึก/ใช้ใน WORD ตามเดิม · เลือกชื่อ → ดึงจากฐานข้อมูลรายชื่ออัตโนมัติ · ยกเลิกบังคับกรอกเฉพาะช่องที่ซ่อน */
     ['att', 'ผู้รับมอบอำนาจ (ชิปปิ้ง)', [
       { k:'attTitle', label:'คำนำหน้าชื่อ', w:2, hide:1, ph:'นาย / นาง / นางสาว' },
@@ -17282,6 +17282,7 @@ function rcTtfGsubRev(u8, gidMap){
     return '<div class="rc-fld rc-w' + d.w + '" data-fk="' + d.k + '" data-req="' + (d.req ? 1 : 0) + '"><label class="rc-lb" for="' + id + '" title="' + esc(d.label) + '">' + esc(d.label) + (d.req ? ' <i>*</i>' : '') + '</label>'
       + (d.long ? '<textarea id="' + id + '" class="' + cls + '" rows="1"' + at + '>' + esc(v) + '</textarea>'
         : d.date ? '<span class="rc-dw"><input id="' + id + '" class="' + cls + '" type="text" data-dp="' + d.date + '" value="' + esc(v) + '" inputmode="numeric" spellcheck="false"' + at + '>' + DP_BTN(id) + '</span>'
+        : d.k === 'company' ? '<span class="rc-dw po-cbw po-cocbw"><input id="' + id + '" class="' + cls + '" type="text" value="' + esc(v) + '" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="poCoCb"' + at.replace('placeholder=""', 'placeholder="คลิกเพื่อเลือกจากรายชื่อ หรือพิมพ์ค้นหา / พิมพ์เอง"') + '><button type="button" class="rc-dbtn po-cbbtn" data-act="cocb-toggle" tabindex="-1" title="แสดงรายชื่อทั้งหมด" aria-label="แสดงรายชื่อทั้งหมด"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></span>'   /* [local333] */
         : d.k === 'attName' ? '<span class="rc-dw po-cbw"><input id="' + id + '" class="' + cls + '" type="text" value="' + esc(v) + '" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="poCb"' + at.replace(esc(d.ph || ''), 'คลิกเพื่อเลือกจากรายชื่อ หรือพิมพ์ค้นหา / พิมพ์เอง') + '><button type="button" class="rc-dbtn po-cbbtn" data-act="cb-toggle" tabindex="-1" title="แสดงรายชื่อทั้งหมด" aria-label="แสดงรายชื่อทั้งหมด"><svg class="rc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></span>'
         : d.ro ? '<input id="' + id + '" class="' + cls + ' rc-in-ro" type="text" value="' + esc(v) + '" readonly tabindex="-1" aria-readonly="true" spellcheck="false"' + at + '>'
         : '<input id="' + id + '" class="' + cls + '" type="text" value="' + esc(v) + '" spellcheck="false"' + (d.n13 ? ' inputmode="numeric"' : '') + at + '>')
@@ -17290,7 +17291,7 @@ function rcTtfGsubRev(u8, gidMap){
   function renderForm(sync){ const box = $('poForm'); if(!box) return;
     if(!box.children.length) box.innerHTML = SECS.map(([c, t, fs]) => c === ACC_SEC   // [local325] พับ–ขยายได้เฉพาะหัวข้อ "ผู้มอบอำนาจ" · หัวข้ออื่นแสดงตลอดเวลา (รูปแบบเดิม)
       ? '<section class="rc-sec po-acc rc-sec-' + c + '" data-sec="' + c + '"><h3 class="po-acc-h" data-act="acc" data-sec="' + c + '" role="button" tabindex="0" aria-expanded="false" aria-controls="poAcc_' + c + '">' + t + '<span class="po-acc-r">' + ACC_CHEV + '</span></h3><div class="po-acc-b" id="poAcc_' + c + '" inert><div class="po-acc-in"><div class="rc-g12">' + fs.map(fld).join('') + '</div></div></div></section>'
-      : '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + (c === 'att' ? ATT_ACTS : '') + '</h3><div class="rc-g12">' + fs.filter(d => !d.hide).map(fld).join('') + '</div></section>').join('');
+      : '<section class="rc-sec rc-sec-' + c + '" data-sec="' + c + '"><h3>' + t + (c === 'att' ? ATT_ACTS : c === 'co' ? CO_ACTS : '') + '</h3><div class="rc-g12">' + fs.filter(d => !d.hide).map(fld).join('') + '</div></section>').join('');
     accApply();
     for(const d of FIELDS){ const el = $('pof_' + d.k), nt = box.querySelector('[data-note="' + d.k + '"]'), lb = box.querySelector('[data-fk="' + d.k + '"]'); if(!el) continue;
       if((sync || document.activeElement !== el) && el.value !== fVal(PO.f, d.k)) el.value = fVal(PO.f, d.k); grow(el);
@@ -17314,7 +17315,7 @@ function rcTtfGsubRev(u8, gidMap){
   function render(sync){ renderStrip(); renderForm(sync); renderHead(); renderNote(); if(PO.pv.open) pvRender(); }
   function setField(k, v){ if(!FK[k] || FK[k].ro) return; PO.f[k] = FK[k].long ? S(v).replace(/[\r\n]+/g, ' ') : S(v); PO.f.writeAt = one(PO.f.company); PO.last = null; if(PO.note){ PO.note = null; renderNote(); } renderForm(); renderHead(); if(PO.pv.open) pvRender(); }
   /* ── [local325] พับ–ขยายเฉพาะหัวข้อ "ผู้มอบอำนาจ" (พับไว้ทุกครั้งที่เปิดงานใหม่ / แก้ไขงานเดิม · คลิกเพื่อขยาย / คลิกซ้ำเพื่อพับ) · พับแล้วข้อมูลในช่องยังอยู่ครบ ── */
-  const ACC_SEC = 'co';
+  const ACC_SEC = '';   // [local332] ยกเลิกระบบพับ/ขยายทั้งหมด — ไม่มีหัวข้อที่พับได้ · ทุกหัวข้อแสดงพร้อมกันตั้งแต่เปิดหน้าจอ (หัวข้อสีน้ำเงิน + เส้นแบ่งเดิม)
   const ACC_CHEV = '<svg class="rc-ic po-acc-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
   const secOf = k => { const s = SECS.find(x => x[2].some(d => d.k === k)); return s ? s[0] : ''; };
   function accApply(){ document.querySelectorAll('#poForm .po-acc').forEach(s => { const on = s.dataset.sec === PO.acc, b = s.querySelector('.po-acc-b'); s.classList.toggle('po-open', on); s.querySelector('.po-acc-h').setAttribute('aria-expanded', on ? 'true' : 'false'); if(on) b.removeAttribute('inert'); else b.setAttribute('inert', ''); }); }
@@ -17339,12 +17340,12 @@ function rcTtfGsubRev(u8, gidMap){
 
   function resetState(){ PO.seq++; PO.acc = ''; PO.f = blank(); PO.jobId = null; PO.rev = null; PO.reqId = ''; PO.snap = ''; PO.saving = false; PO.note = null; PO.files = []; PO.fillMsg = ''; PO.busy = 0; PO.savedId = ''; PO.last = null; PO.pv = { open:false, hl:true, zoom:0, full:false };
     dlgClose(); X.dpClose(); const e = $('poInput'); if(e) e.value = ''; const fm = $('poForm'); if(fm) fm.innerHTML = ''; const pv = $('poPv'); if(pv){ pv.style.display = 'none'; pv.innerHTML = ''; } }
-  function view(v){ X.dpClose(); cbClose(); attClose(); PO.view = v; const a = $('poListView'), b = $('poFormView'); if(a) a.style.display = v === 'list' ? '' : 'none'; if(b) b.style.display = v === 'form' ? '' : 'none'; closeModal(); dlgClose(); if(PO.pv.open) pvClose(); try{ window.scrollTo(0, 0); }catch(_){} }
-  function openNew(){ attLoad(); resetState(); PO.reqId = newId(); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
+  function view(v){ X.dpClose(); cbClose(); attClose(); ccClose(); coClose(); PO.view = v; const a = $('poListView'), b = $('poFormView'); if(a) a.style.display = v === 'list' ? '' : 'none'; if(b) b.style.display = v === 'form' ? '' : 'none'; closeModal(); dlgClose(); if(PO.pv.open) pvClose(); try{ window.scrollTo(0, 0); }catch(_){} }
+  function openNew(){ attLoad(); coLoad(); resetState(); PO.reqId = newId(); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
   function loadJob(job){ resetState(); PO.jobId = job.id; PO.rev = job.rev; PO.f = fixF(Object.assign(blank(), (job.data && job.data.f) || {})); FIELDS.forEach(d => { PO.f[d.k] = S(PO.f[d.k]); }); }
   async function openEdit(id){ L.busyId = id; renderList(); const r = await rpc('edcapl_poa_get', { p_id:id }); L.busyId = '';
     if(!r.success){ toast('bad', '❌ เปิดงานไม่สำเร็จ — ' + esc(errText(r))); renderList(); return; }
-    attLoad(); loadJob(r.job); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
+    attLoad(); coLoad(); loadJob(r.job); view('form'); render(true); PO.snap = snapNow(); renderHead(); }
   function dlgClose(){ const m = $('poDlg'); if(m){ m.style.display = 'none'; m.innerHTML = ''; } }
   function leave(){ const id = PO.savedId, co = PO.savedCo; resetState(); view('list'); if(id){ toast('ok', '✅ บันทึกเรียบร้อยแล้ว — ' + esc(co)); L.hl = id; L.q = L.from = L.to = L.co = ''; L.page = 1; syncFilters(); } loadList(); }
   function closeForm(){ if(PO.saving) return; if(!isDirty()){ leave(); return; } const m = $('poDlg'); if(!m){ leave(); return; }
@@ -17493,6 +17494,110 @@ function rcTtfGsubRev(u8, gidMap){
     const r = await rpc('edcapl_poa_att_delete', { p_id:id }); ATT.msg = r.success ? { t:'ok', h:'🗑 ลบรายชื่อ <b>' + esc(r.full_name) + '</b> แล้ว' } : { t:'bad', h:'ลบไม่สำเร็จ — ' + esc(attErr(r)) }; await attLoad(); attRender(); }
   function attFromForm(){ const f = PO.f; return one(f.attName) && !curAtt() ? { title:f.attTitle, full_name:f.attName, id_no:d13(f.idNo), id_issue:f.idIssue, id_expire:f.idExpire, address:f.attAddr, fill:true } : null; }
 
+  /* ══ [local333] ฐานข้อมูลผู้มอบอำนาจ (บริษัท + ผู้ลงนาม) — แยกจากฐานข้อมูลผู้รับมอบอำนาจ · Supabase เดิม (RPC edcapl_poa_co_* · SQL: RUN-06)
+     · พิมพ์ชื่อบริษัท → แสดงรายการทันที · เลือก → เติม ชื่อบริษัท / เลขผู้เสียภาษี / ที่อยู่ / ข้อความรายละเอียด / ข้อความนำหน้าเลขภาษี / ผู้ลงนาม (ค่าว่างไม่เขียนทับ) · เขียนที่ = ชื่อบริษัท
+     · ปุ่ม / หน้าต่างรูปแบบเดียวกับผู้รับมอบอำนาจ · ลบได้เฉพาะ SUPER_ADMIN (ซ่อนรายการ ไม่ลบข้อมูลจริง) ══ */
+  const CM = { rows:[], loaded:false, loading:false, err:'', canDel:false, seq:0, cbOpen:false, cbAct:-1, cbList:[], cbAll:false, view:'', edit:null, from:'', msg:null, q:'', saving:false, tried:false, orig:'', qFocus:false };
+  const CO_ACTS = '<span class="po-att-acts"><button type="button" class="rc-mini po-att-b po-att-add" data-act="co-add">＋ เพิ่มรายชื่อ</button><button type="button" class="rc-mini po-att-b" data-act="co-edit">✏️ แก้ไขรายชื่อ</button><button type="button" class="rc-mini po-att-b" data-act="co-manage">☰ จัดการรายชื่อ</button></span>';
+  const CO_F = [['company', 'ชื่อบริษัท', 9, ''], ['tax_id', 'เลขประจำตัวผู้เสียภาษี (13 หลัก)', 3, '13 หลัก'], ['address', 'ที่อยู่บริษัท', 12, ''], ['clause_lead', 'ข้อความรายละเอียดบริษัท (ก่อนที่อยู่)', 6, X.CL_LEAD], ['clause_tax', 'ข้อความนำหน้าเลขผู้เสียภาษี', 6, X.CL_TAX], ['grantor', 'ชื่อผู้มอบอำนาจ (ผู้ลงนาม)', 12, 'คำนำหน้า ชื่อ นามสกุล']];
+  const coLabel = r => one(r.company) + (one(r.grantor) ? ' — ' + one(r.grantor) : '');
+  const coErr = r => S(r && r.error) === 'http_404' ? 'ยังไม่ได้ติดตั้งฐานข้อมูลผู้มอบอำนาจ (ต้องรัน SQL: RUN-06_edcapl_poa_companies.sql)' : ({ duplicate:'บริษัท + ผู้ลงนามนี้มีอยู่ในฐานข้อมูลแล้ว' + (r && r.company ? ' (' + r.company + (r.grantor ? ' — ' + r.grantor : '') + ')' : ''), bad_tax:'เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก', no_company:'กรุณากรอกชื่อบริษัท', not_allowed:'ลบได้เฉพาะ SUPER_ADMIN', conflict:'รายชื่อนี้ถูกแก้ไขโดยผู้อื่นแล้ว กรุณาเปิดใหม่' })[S(r && r.error)] || errText(r);
+  async function coLoad(){ const my = ++CM.seq; CM.loading = true; const r = await rpc('edcapl_poa_co_list', {}); if(my !== CM.seq) return; CM.loading = false;
+    if(r.success){ CM.rows = (r.rows || []).slice().sort((a, b) => S(a.company).localeCompare(S(b.company), 'th') || S(a.grantor).localeCompare(S(b.grantor), 'th')); CM.canDel = !!r.can_delete; CM.err = ''; CM.loaded = true; } else { CM.err = coErr(r); }
+    if(CM.cbOpen) ccRender(); if(CM.view) coRender(); }
+  const curCo = () => { const t = d13(PO.f.taxId); if(!t) return null; const g = one(PO.f.grantor); return CM.rows.find(r => r.tax_id === t && one(r.grantor) === g) || CM.rows.find(r => r.tax_id === t) || null; };
+  /* เลือกบริษัท → เติมทุกช่องของผู้มอบอำนาจ · ค่าว่างในรายชื่อไม่เขียนทับข้อมูลเดิม */
+  function coPick(r){ if(!r) return; const nv = { company:S(r.company), taxId:S(r.tax_id), address:S(r.address), clauseLead:S(r.clause_lead), clauseTax:S(r.clause_tax), grantor:S(r.grantor) };
+    Object.keys(nv).forEach(k => { if(one(nv[k])) PO.f[k] = nv[k]; }); PO.f.writeAt = one(PO.f.company);
+    PO.last = null; if(PO.note){ PO.note = null; renderNote(); } ccClose(); renderForm(true); renderHead(); if(PO.pv.open) pvRender(); }
+  function ccFilter(q){ const k = nk(q); return !k ? CM.rows.slice() : CM.rows.filter(r => nk(r.company).includes(k) || nk(r.grantor).includes(k) || S(r.tax_id).startsWith(k) || S(r.company).split(/\s+/).some(w => nk(w).startsWith(k))); }
+  function ccPlace(){ const p = $('poCoCb'), el = $('pof_company'); if(!p || !el || !CM.cbOpen) return; const r = el.getBoundingClientRect();
+    if(r.bottom < 0 || r.top > window.innerHeight){ ccClose(); return; } p.style.width = Math.max(360, r.width) + 'px'; p.style.left = Math.max(8, Math.min(window.innerWidth - p.offsetWidth - 8, r.left)) + 'px';
+    const h = p.offsetHeight; p.style.top = (r.bottom + 4 + h <= window.innerHeight - 4 || r.top - h - 4 < 4 ? r.bottom + 4 : r.top - h - 4) + 'px'; }
+  function ccRender(){ const p = $('poCoCb'), el = $('pof_company'); if(!p || !el) return; const q = CM.cbAll ? '' : el.value, list = CM.cbList = ccFilter(q);
+    if(CM.cbAct >= list.length) CM.cbAct = list.length - 1; const cur = curCo();
+    let h = '<div class="po-cb-h">' + (CM.err ? '<span class="po-cb-err">' + esc(CM.err) + '</span>' : CM.loading && !CM.loaded ? '⏳ กำลังโหลดรายชื่อ…' : 'รายชื่อผู้มอบอำนาจ ' + list.length + (list.length !== CM.rows.length ? ' / ' + CM.rows.length : '') + ' รายการ') + '</div><div class="po-cb-l" role="listbox">';
+    h += list.map((r, i) => '<div class="po-cb-i' + (i === CM.cbAct ? ' on' : '') + (cur && cur.id === r.id ? ' sel' : '') + '" role="option" data-cc="' + i + '"' + (i === CM.cbAct ? ' aria-selected="true"' : '') + '><b>' + esc(one(r.company)) + '</b><span class="po-cb-m">' + (r.grantor ? '<i class="po-team">' + esc(r.grantor) + '</i>' : '') + '</span></div>').join('');
+    if(!list.length && CM.loaded) h += '<div class="po-cb-e">' + (CM.rows.length ? 'ไม่พบบริษัท “' + esc(one(q)) + '” — พิมพ์เองได้ หรือกด “＋ เพิ่มรายชื่อ”' : 'ยังไม่มีรายชื่อในฐานข้อมูล — กด “＋ เพิ่มรายชื่อ”') + '</div>';
+    p.innerHTML = h + '</div>'; p.style.display = 'block'; CM.cbOpen = true; el.setAttribute('aria-expanded', 'true'); ccPlace();
+    const on = p.querySelector('.po-cb-i.on'); if(on) on.scrollIntoView({ block:'nearest' }); }
+  function ccOpen(all){ X.dpClose(); cbClose(); CM.cbAll = !!all; CM.cbAct = -1; if(!CM.loaded && !CM.loading) coLoad(); ccRender(); }
+  function ccClose(){ const p = $('poCoCb'), el = $('pof_company'); CM.cbOpen = false; if(p){ p.style.display = 'none'; p.innerHTML = ''; } if(el) el.setAttribute('aria-expanded', 'false'); }
+  function coOpen(view, row, from){ ccClose(); cbClose(); CM.view = view; CM.from = from || ''; CM.msg = null; CM.tried = false; CM.edit = view === 'edit' ? Object.assign({ id:null, rev:null, company:'', tax_id:'', address:'', clause_lead:X.CL_LEAD, clause_tax:X.CL_TAX, grantor:'' }, row || {}) : null; CM.orig = row && row.id || ''; coRender(); if(!CM.loaded) coLoad(); }
+  function coClose(){ CM.view = ''; CM.edit = null; const m = $('poCoM'); if(m){ m.style.display = 'none'; m.innerHTML = ''; } }
+  function coRender(){ const m = $('poCoM'); if(!m || !CM.view) return; m.style.display = 'flex'; const msg = CM.msg ? '<div class="rc-al rc-al-' + CM.msg.t + ' po-att-msg">' + CM.msg.h + '</div>' : '';
+    if(CM.view === 'edit'){ const e = CM.edit;
+      m.innerHTML = '<div class="po-att-box po-att-ed" role="dialog" aria-modal="true"><div class="po-att-hd"><b>' + (e.id ? 'แก้ไขรายชื่อผู้มอบอำนาจ' : 'เพิ่มรายชื่อผู้มอบอำนาจ') + '</b><button type="button" class="rc-tool rc-tool-x" data-act="co-close" aria-label="ปิดหน้าต่าง">' + IC.x + '</button></div>' + msg
+        + '<div class="rc-g12 po-att-g">' + CO_F.map(([k, l, w, ph]) => '<div class="rc-fld rc-w' + w + '" data-ck="' + k + '"><label class="rc-lb" for="poc_' + k + '">' + l + (k === 'company' || k === 'tax_id' ? ' <i>*</i>' : '') + '</label>'
+          + (k === 'address' || k === 'clause_lead' ? '<textarea id="poc_' + k + '" class="rc-in" rows="2" data-co="' + k + '" placeholder="' + esc(ph) + '">' + esc(e[k]) + '</textarea>'
+            : '<input id="poc_' + k + '" class="rc-in' + (k === 'tax_id' ? ' rc-mono' : '') + '" type="text" data-co="' + k + '" value="' + esc(e[k]) + '" placeholder="' + esc(ph) + '" autocomplete="off"' + (k === 'tax_id' ? ' inputmode="numeric" maxlength="17"' : '') + '>')
+          + '<span class="rc-note" data-cn="' + k + '"></span></div>').join('') + '</div>'
+        + '<div class="po-att-ft"><span>บันทึกเข้าฐานข้อมูลถาวร · ไม่เปลี่ยนงานมอบอำนาจที่บันทึกไว้แล้ว</span><div><button type="button" class="rc-hb rc-hb-cancel" data-act="' + (CM.from === 'manage' ? 'co-manage' : 'co-close') + '"><span>ยกเลิก</span></button><button type="button" class="rc-hb rc-hb-save" data-act="co-save"' + (CM.saving ? ' disabled' : '') + '>' + IC.save + '<span>' + (CM.saving ? 'กำลังบันทึก…' : 'บันทึกรายชื่อ') + '</span></button></div></div></div>';
+      coNotes(); return; }
+    const q = nk(CM.q), list = CM.rows.filter(r => !q || nk(r.company + r.grantor).includes(q) || S(r.tax_id).includes(q));
+    m.innerHTML = '<div class="po-att-box" role="dialog" aria-modal="true"><div class="po-att-hd"><b>จัดการรายชื่อผู้มอบอำนาจ <small>' + CM.rows.length + ' รายการ</small></b><button type="button" class="rc-tool rc-tool-x" data-act="co-close" aria-label="ปิดหน้าต่าง">' + IC.x + '</button></div>' + msg
+      + '<div class="po-att-bar"><input type="search" id="poCoQ" class="rc-fin" placeholder="🔍 ค้นหาชื่อบริษัท · ผู้ลงนาม · เลขผู้เสียภาษี" value="' + esc(CM.q) + '" autocomplete="off"><button type="button" class="rc-btn rc-b-new" data-act="co-new">＋ เพิ่มรายชื่อ</button></div>'
+      + '<div class="po-att-tw"><table class="rc-jobs po-att-t"><thead><tr><th class="rc-c-no">ลำดับ</th><th>ชื่อบริษัท</th><th>เลขประจำตัวผู้เสียภาษี</th><th>ผู้ลงนาม</th><th class="rc-c-act">จัดการ</th></tr></thead><tbody>'
+      + (CM.err ? '<tr class="rc-empty-row"><td colspan="5"><div class="rc-al rc-al-bad">❌ ' + esc(CM.err) + '</div></td></tr>' : !list.length ? '<tr class="rc-empty-row"><td colspan="5">' + (CM.loading ? '⏳ กำลังโหลด…' : CM.rows.length ? 'ไม่พบรายชื่อที่ค้นหา' : 'ยังไม่มีรายชื่อ — กด “＋ เพิ่มรายชื่อ”') + '</td></tr>'
+        : list.map((r, i) => '<tr data-cid="' + esc(r.id) + '"><td class="rc-c-no">' + (i + 1) + '</td><td><b>' + esc(one(r.company)) + '</b></td><td class="rc-mono">' + esc(r.tax_id) + '</td><td>' + esc(r.grantor || '—') + '</td>'
+          + '<td class="rc-c-act"><div>' + (PO.view === 'form' ? '<button type="button" class="rc-mini rc-a-ex" data-act="co-use" data-cid="' + esc(r.id) + '">✓ เลือกใช้</button>' : '') + '<button type="button" class="rc-mini rc-a-edit" data-act="co-edit-id" data-cid="' + esc(r.id) + '">✏️ แก้ไข</button>' + (CM.canDel ? '<button type="button" class="rc-mini rc-del" data-act="co-del" data-cid="' + esc(r.id) + '">🗑 ลบ</button>' : '') + '</div></td></tr>').join(''))
+      + '</tbody></table></div></div>';
+    const qi = $('poCoQ'); if(qi && CM.qFocus){ qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+  function coVal(e){ const out = {}, tx = d13(e.tax_id);
+    if(!one(e.company)) out.company = 'กรุณากรอกชื่อบริษัท';
+    if(!/^\d{13}$/.test(tx)) out.tax_id = 'ต้องเป็นตัวเลข 13 หลัก (ตอนนี้ ' + tx.replace(/\D/g, '').length + ' หลัก)';
+    else { const dup = CM.rows.find(r => r.tax_id === tx && one(r.grantor) === one(e.grantor) && r.id !== e.id); if(dup) out.grantor = 'บริษัท + ผู้ลงนามนี้มีอยู่แล้ว: ' + coLabel(dup); }
+    return out; }
+  function coNotes(){ const e = CM.edit; if(!e) return; const bad = CM.tried ? coVal(e) : {};
+    CO_F.forEach(([k]) => { const n = document.querySelector('#poCoM [data-cn="' + k + '"]'), f = document.querySelector('#poCoM [data-ck="' + k + '"]'); if(!n) return; n.textContent = bad[k] || ''; f.classList.toggle('rc-f-bad', !!bad[k]); }); }
+  async function coSave(){ const e = CM.edit; if(!e || CM.saving) return; CM.tried = true; e.tax_id = d13(e.tax_id);
+    const bad = coVal(e); if(Object.keys(bad).length){ CM.msg = { t:'bad', h:'ยังบันทึกไม่ได้ — ' + esc(Object.values(bad)[0]) }; coRender(); const el = $('poc_' + Object.keys(bad)[0]); if(el) el.focus(); return; }
+    CM.saving = true; CM.msg = { t:'info', h:'กำลังบันทึก…' }; coRender();
+    const r = await rpc('edcapl_poa_co_save', { p_id: e.id || null, p_rev: e.id ? e.rev : null, p_row: { company:one(e.company), tax_id:e.tax_id, address:one(e.address), clause_lead:one(e.clause_lead), clause_tax:one(e.clause_tax), grantor:one(e.grantor) } });
+    CM.saving = false;
+    if(!r.success){ CM.msg = { t:'bad', h:'บันทึกไม่สำเร็จ — ' + esc(coErr(r)) }; coRender(); return; }
+    const c0 = curCo(), wasCur = PO.view === 'form' && ((CM.orig && c0 && c0.id === CM.orig) || (CM.edit && CM.edit.fill)); await coLoad(); const row = CM.rows.find(x => x.id === r.id);
+    if(wasCur && row) coPick(row);                                               // รายชื่อที่ใช้อยู่ในงานที่เปิด → ใช้ข้อมูลที่แก้ไขในงานนี้ (งานที่บันทึกไว้แล้วไม่เปลี่ยน)
+    const back = CM.from === 'manage'; CM.tried = false;
+    if(back){ coOpen('manage'); CM.msg = { t:'ok', h:'✅ บันทึกรายชื่อ <b>' + esc(coLabel(r)) + '</b> แล้ว' }; coRender(); }
+    else { coClose(); if(PO.view === 'form') note('ok', 'บันทึกรายชื่อ <b>' + esc(coLabel(r)) + '</b> เข้าฐานข้อมูลแล้ว' + (wasCur ? ' — ใช้ข้อมูลล่าสุดในงานนี้' : '')); } }
+  async function coDel(id){ const r0 = CM.rows.find(x => x.id === id); if(!r0 || !CM.canDel) return;
+    if(!confirm('ลบรายชื่อนี้ออกจากฐานข้อมูล?\n\n' + coLabel(r0) + '\n\nงานมอบอำนาจที่บันทึกไว้แล้วจะไม่เปลี่ยน (เฉพาะ SUPER_ADMIN)')) return;
+    const r = await rpc('edcapl_poa_co_delete', { p_id:id }); CM.msg = r.success ? { t:'ok', h:'🗑 ลบรายชื่อ <b>' + esc(r.company) + '</b> แล้ว' } : { t:'bad', h:'ลบไม่สำเร็จ — ' + esc(coErr(r)) }; await coLoad(); coRender(); }
+  function coFromForm(){ const f = PO.f; return one(f.company) && !curCo() ? { company:f.company, tax_id:d13(f.taxId), address:f.address, clause_lead:f.clauseLead, clause_tax:f.clauseTax, grantor:f.grantor, fill:true } : null; }
+  function coInit(panel){
+    const cc = document.createElement('div'); cc.id = 'poCoCb'; cc.className = 'po-cb'; cc.style.display = 'none'; panel.appendChild(cc);
+    const cm = document.createElement('div'); cm.id = 'poCoM'; cm.className = 'rc-modal po-att'; cm.style.display = 'none'; panel.appendChild(cm);
+    cc.addEventListener('mousedown', e => e.preventDefault());
+    cc.addEventListener('click', e => { const it = e.target.closest('[data-cc]'); if(it) coPick(CM.cbList[+it.dataset.cc]); });
+    cm.addEventListener('click', e => { if(e.target === cm && CM.view) coClose(); });
+    panel.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if(!b) return; const a = b.dataset.act; if(a.indexOf('co') !== 0) return;
+      if(a === 'cocb-toggle'){ if(CM.cbOpen) ccClose(); else { const el = $('pof_company'); if(el) el.focus({ preventScroll:true }); ccOpen(true); } }
+      else if(a === 'co-add'){ const ff = coFromForm(); coOpen('edit', ff, ''); if(ff){ CM.edit.fill = true; CM.msg = { t:'info', h:'นำข้อมูลผู้มอบอำนาจในฟอร์มมาใส่ให้แล้ว — ตรวจสอบแล้วกดบันทึกรายชื่อ' }; coRender(); } }
+      else if(a === 'co-new') coOpen('edit', null, 'manage');
+      else if(a === 'co-edit'){ const c = curCo(); if(c) coOpen('edit', c, ''); else { CM.q = ''; coOpen('manage'); CM.msg = { t:'info', h:one(PO.f.company) ? 'ผู้มอบอำนาจในงานนี้ยังไม่อยู่ในฐานข้อมูล — กด “＋ เพิ่มรายชื่อ” เพื่อบันทึก หรือเลือกรายการที่ต้องการแก้ไข' : 'ยังไม่ได้เลือกบริษัท — เลือกรายการที่ต้องการแก้ไข' }; coRender(); } }
+      else if(a === 'co-manage'){ if(!(CM.view === 'edit' && CM.from === 'manage')) CM.q = ''; coOpen('manage'); }
+      else if(a === 'co-edit-id'){ const r = CM.rows.find(x => x.id === b.dataset.cid); if(r) coOpen('edit', r, 'manage'); }
+      else if(a === 'co-use'){ const r = CM.rows.find(x => x.id === b.dataset.cid); if(r){ coClose(); coPick(r); } }
+      else if(a === 'co-del') coDel(b.dataset.cid);
+      else if(a === 'co-save') coSave();
+      else if(a === 'co-close') coClose(); });
+    cm.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.co; if(k && CM.edit){ CM.edit[k] = e.target.value; coNotes(); } if(e.target.id === 'poCoQ'){ CM.q = e.target.value; CM.qFocus = true; coRender(); CM.qFocus = false; } });
+    const form = $('poForm');
+    form.addEventListener('input', e => { if(e.target.id === 'pof_company'){ CM.cbAll = false; CM.cbAct = -1; ccOpen(false); } });
+    form.addEventListener('click', e => { if(e.target.id === 'pof_company' && !CM.cbOpen) ccOpen(true); });
+    form.addEventListener('focusin', e => { if(e.target.id === 'pof_company' && !CM.cbOpen) ccOpen(true); });
+    form.addEventListener('keydown', e => { if(e.target.id !== 'pof_company') return; const n = CM.cbList.length;
+      if(e.key === 'ArrowDown'){ e.preventDefault(); if(!CM.cbOpen) ccOpen(true); else { CM.cbAct = Math.min(n - 1, CM.cbAct + 1); ccRender(); } }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); if(CM.cbOpen){ CM.cbAct = Math.max(0, CM.cbAct - 1); ccRender(); } }
+      else if(e.key === 'Enter'){ if(CM.cbOpen && CM.cbAct >= 0 && CM.cbList[CM.cbAct]){ e.preventDefault(); coPick(CM.cbList[CM.cbAct]); } }
+      else if(e.key === 'Escape'){ if(CM.cbOpen){ e.preventDefault(); e.stopPropagation(); ccClose(); } }
+      else if(e.key === 'Tab') ccClose(); });
+    document.addEventListener('mousedown', e => { if(!CM.cbOpen) return; const t = e.target; if(t.closest && (t.closest('#poCoCb') || t.closest('.po-cocbw'))) return; ccClose(); }, true);
+    document.addEventListener('keydown', e => { if(e.key === 'Escape' && CM.view && !CM.cbOpen){ coClose(); } });
+    window.addEventListener('scroll', () => { if(CM.cbOpen) ccPlace(); }, true); window.addEventListener('resize', () => { if(CM.cbOpen) ccPlace(); });
+  }
+
   /* ── Event (ผูกครั้งเดียว) ── */
   function init(){ const panel = $('panel-poa'); if(!panel || PO.inited) return; PO.inited = true;
     const inp = $('poInput'), fvw = $('poFormView'), ub = $('poUpBtn');
@@ -17548,6 +17653,7 @@ function rcTtfGsubRev(u8, gidMap){
       else if(e.key === 'Enter'){ if(ATT.cbOpen && ATT.cbAct >= 0 && ATT.cbList[ATT.cbAct]){ e.preventDefault(); attPick(ATT.cbList[ATT.cbAct]); } }
       else if(e.key === 'Escape'){ if(ATT.cbOpen){ e.preventDefault(); e.stopPropagation(); cbClose(); } }
       else if(e.key === 'Tab') cbClose(); });
+    coInit(panel);                                                               // [local333] ฐานข้อมูลผู้มอบอำนาจ
     const cb = document.createElement('div'); cb.id = 'poCb'; cb.className = 'po-cb'; cb.style.display = 'none'; panel.appendChild(cb);
     cb.addEventListener('mousedown', e => e.preventDefault());
     cb.addEventListener('click', e => { const it = e.target.closest('[data-cb]'); if(it) attPick(ATT.cbList[+it.dataset.cb]); });
@@ -17572,7 +17678,7 @@ function rcTtfGsubRev(u8, gidMap){
   Object.assign(window, { poOpen: open,
     __PO_STATE: () => ({ view:PO.view, f:Object.assign({}, PO.f), jobId:PO.jobId, rev:PO.rev, dirty:isDirty(), saving:PO.saving, note:PO.note && PO.note.type, busy:PO.busy, files:PO.files.slice(), pv:Object.assign({}, PO.pv),
       list:{ total:L.total, page:L.page, n:L.rows.length, err:L.err, loading:L.loading, canDel:L.canDel, hl:L.hl, q:L.q, from:L.from, to:L.to, co:L.co } }),
-    __PO_LAST: () => PO.last || L.last || null, __PO_ACC: () => PO.acc, __PO_ATT: () => ({ n:ATT.rows.length, loaded:ATT.loaded, err:ATT.err, cbOpen:ATT.cbOpen, view:ATT.view, canDel:ATT.canDel, names:ATT.rows.map(r => r.full_name) }), __PO_BUILD: f => buildDocx(Object.assign(blank(), f || PO.f)) });
+    __PO_LAST: () => PO.last || L.last || null, __PO_ACC: () => PO.acc, __PO_CO: () => ({ n:CM.rows.length, loaded:CM.loaded, err:CM.err, cbOpen:CM.cbOpen, view:CM.view, canDel:CM.canDel }), __PO_ATT: () => ({ n:ATT.rows.length, loaded:ATT.loaded, err:ATT.err, cbOpen:ATT.cbOpen, view:ATT.view, canDel:ATT.canDel, names:ATT.rows.map(r => r.full_name) }), __PO_BUILD: f => buildDocx(Object.assign(blank(), f || PO.f)) });
 })();
 </script>
 </body>
