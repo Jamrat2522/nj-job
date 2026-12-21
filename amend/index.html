@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="njl-deploy" content="local125">
+<meta name="njl-deploy" content="local127">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1979,6 +1979,29 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
 .pcm-table.pm-table{min-width:980px}
 @media (max-width:760px){ .pcm-g.pm-co1,.pcm-g.pm-gr1,.pcm-g.pm-co2,.pcm-g.pm-gr2{grid-template-columns:1fr} }
 
+/* ════ [PCA] หน้าต่างเพิ่ม/แก้ไขบริษัท: ผู้รับมอบอำนาจคนที่ 1–3 ════ */
+.pm-att{display:flex;flex-direction:column;gap:10px;padding-top:14px;border-top:1px solid #EEF1F5}
+.pm-att-t{font-size:14px;font-weight:700;color:#1E40AF}
+.pm-att-t small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#64748B}
+.pcm-g.pm-att-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pm-ac{position:relative}
+.pm-ac .pcm-in{padding-right:34px}
+.pm-ac.picked .pcm-in{border-color:#93C5FD;background:#F8FBFF}
+.pm-ac-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#9CA3AF;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.pm-ac-x:hover{background:#F3F4F6;color:#DC2626}
+.pm-ac-x[hidden]{display:none}
+.pm-ac-info{min-height:16px;font-size:12px;color:#64748B}
+.pm-ac-info .pcd-exp{margin-left:6px}
+.pcd .pcd-team.pm-slot{background:#DCFCE7;border-color:#86EFAC;color:#166534}
+#pa-ac-pop{z-index:8600}
+@media (max-width:760px){ .pcm-g.pm-att-g{grid-template-columns:1fr} }
+
+/* ════ [PCH] ผู้รับมอบอำนาจ: แสดงเฉพาะช่องชื่อ (คำนำหน้า + ชื่อ-นามสกุลรวมช่องเดียว) · ช่องอื่นซ่อนการแสดงผลเท่านั้น ════ */
+body:not(.pch-off) #page-pa #pa-edit-view .pa-att-sec .pch-hide{display:none !important}
+body:not(.pch-off) #page-pa #pa-edit-view .pa-att-sec .cl-g.pa-att-r1{grid-template-columns:minmax(0,1fr) !important}
+#page-pa #pa-warn-att-name:empty{display:none}
+/* body.pch-off = สวิตช์สำหรับชุดทดสอบเดิมเท่านั้น (window.PCH_TEST_OFF) · หน้าเว็บจริงไม่มีการตั้งค่านี้ */
+
 /* ════ [PLF] หน้ารายการโหมดมอบอำนาจ — ค้นหา + ตัวกรอง + ปุ่ม แถวเดียว เต็มความกว้าง (Layout เท่านั้น · สีปุ่มเดิม) ════ */
 #page-pa #pa-list-view .cl-l-filters.plf{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:10px 12px;min-width:0}
 #page-pa #pa-list-view .plf > *{flex:0 0 auto;margin:0}
@@ -2849,17 +2872,17 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
                     <button type="button" class="pa-tb" id="pa-att-manage" title="จัดการรายชื่อผู้รับมอบอำนาจทั้งหมด"><span class="pa-tb-i">☰</span> จัดการรายชื่อ</button>
                   </span></div>
                   <div class="cl-g pa-att-r1">
-                    <div class="cl-fld"><label>คำนำหน้าชื่อ</label><input class="cl-in" data-a="prefix" list="pa-prefix-list" placeholder="นาย / นาง / นางสาว" autocomplete="off"></div>
-                    <div class="cl-fld"><label for="pa-att-name"><span>ชื่อและนามสกุลผู้รับมอบอำนาจ <b class="cl-req">*</b></span></label>
+                    <div class="cl-fld pch-hide"><label>คำนำหน้าชื่อ</label><input class="cl-in" data-a="prefix" list="pa-prefix-list" placeholder="นาย / นาง / นางสาว" autocomplete="off"></div>
+                    <div class="cl-fld"><label for="pa-att-name"><span>ชื่อและนามสกุลผู้รับมอบอำนาจ <b class="cl-req">*</b></span><span class="cl-lbl-r" id="pa-warn-att-name"></span></label>
                       <div class="pa-combo" id="pa-att-combo">
                         <input class="cl-in" id="pa-att-name" data-a="name" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pa-att-pop" autocomplete="off" spellcheck="false" placeholder="">
                         <button type="button" class="pa-combo-x" id="pa-att-clear" title="ล้างข้อมูลผู้รับมอบอำนาจ" aria-label="ล้าง" tabindex="-1" hidden>✕</button>
                         <button type="button" class="pa-combo-arrow" id="pa-att-arrow" title="แสดงรายชื่อทั้งหมด" aria-label="แสดงรายชื่อ" tabindex="-1"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
                       </div></div>
-                    <div class="cl-fld"><label><span>เลขบัตรประชาชน (13 หลัก) <b class="cl-req">*</b></span><span class="cl-lbl-r" id="pa-warn-attid"></span></label><input class="cl-in" data-a="idNo" placeholder="13  หลัก" inputmode="numeric" autocomplete="off"></div>
-                    <div class="cl-fld"><label><span>วันที่ออกบัตร <b class="cl-req">*</b></span></label><input class="cl-in" data-a="issue" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off"></div>
+                    <div class="cl-fld pch-hide"><label><span>เลขบัตรประชาชน (13 หลัก) <b class="cl-req">*</b></span><span class="cl-lbl-r" id="pa-warn-attid"></span></label><input class="cl-in" data-a="idNo" placeholder="13  หลัก" inputmode="numeric" autocomplete="off"></div>
+                    <div class="cl-fld pch-hide"><label><span>วันที่ออกบัตร <b class="cl-req">*</b></span></label><input class="cl-in" data-a="issue" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off"></div>
                   </div>
-                  <div class="cl-g pa-att-r2">
+                  <div class="cl-g pa-att-r2 pch-hide">   <!-- [PCH] ซ่อนการแสดงผล (ข้อมูลยังอยู่ครบ → ตัวอย่าง / WORD ตามเดิม) -->
                     <div class="cl-fld"><label><span>วันที่บัตรหมดอายุ <b class="cl-req">*</b></span><span class="cl-lbl-r" id="pa-warn-exp"></span></label><input class="cl-in" data-a="expire" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off"></div>
                     <div class="cl-fld"><label><span>ที่อยู่ผู้รับมอบอำนาจ <b class="cl-req">*</b></span></label><textarea class="cl-in" data-a="address" rows="1" placeholder="เลขที่ ... หมู่ที่ ... ตำบล ... อำเภอ ... จังหวัด ..."></textarea></div>
                   </div>
@@ -2999,6 +3022,7 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
         </section>
       </div>
       <!-- ───── [PCO]/[PGR] Dropdown + หน้าต่างจัดการ / เพิ่ม / แก้ไข — บริษัท และ ผู้มอบอำนาจ ───── -->
+      <div class="pcd" id="pa-ac-pop" role="listbox" aria-label="รายชื่อผู้รับมอบอำนาจของบริษัท" hidden><div class="pcd-head" id="pa-ac-pop-head"></div><div class="pcd-list" id="pa-ac-list"></div></div>
       <div class="pcd" id="pa-co-pop" role="listbox" aria-label="รายชื่อบริษัท" hidden><div class="pcd-head" id="pa-co-pop-head"></div><div class="pcd-list" id="pa-co-list"></div></div>
       <div class="pcd" id="pa-gr-pop" role="listbox" aria-label="รายชื่อผู้มอบอำนาจ" hidden><div class="pcd-head" id="pa-gr-pop-head"></div><div class="pcd-list" id="pa-gr-list"></div></div>
       <div class="pcm-back" id="pa-com-modal" hidden>
@@ -3023,6 +3047,15 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
             <div class="pcm-g pm-co2">
               <label class="pcm-f"><span>เลขหนังสือรับรองการจดทะเบียนนิติบุคคล</span><input class="pcm-in" name="reg_no"></label>
               <label class="pcm-f"><span>สำนักงานใหญ่ / สาขา</span><input class="pcm-in" name="office" list="pa-office-list" placeholder="สำนักงานใหญ่ หรือ สาขาที่ ..."></label>
+            </div>
+            <!-- [PCA] ผู้รับมอบอำนาจคนที่ 1–3 ของบริษัท/สาขานี้ (เลือกจาก MASTER ชิปปิ้ง) · บันทึกพร้อมข้อมูลบริษัทด้วยปุ่ม บันทึกรายชื่อ -->
+            <div class="pm-att" id="pa-coe-att">
+              <div class="pm-att-t">ผู้รับมอบอำนาจ <small>เลือกจาก MASTER ชิปปิ้ง · ไม่บังคับครบ 3 คน · ห้ามเลือกซ้ำ · เลือกบริษัทในหน้าเปิดงานแล้ว คนที่ 1 จะเติมลงหัวข้อผู้รับมอบอำนาจอัตโนมัติ</small></div>
+              <div class="pcm-g pm-att-g">
+                <div class="pcm-f"><span>ผู้รับมอบอำนาจ คนที่ 1</span><div class="pm-ac" data-slot="1"><input class="pcm-in" data-slot="1" placeholder="ค้นหาและเลือกชื่อผู้รับมอบอำนาจ" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pa-ac-list"><button type="button" class="pm-ac-x" data-ac="clear" data-slot="1" title="ล้างรายชื่อ" aria-label="ล้างรายชื่อ คนที่ 1" hidden>✕</button></div><small class="pm-ac-info" data-slot="1"></small></div>
+                <div class="pcm-f"><span>ผู้รับมอบอำนาจ คนที่ 2</span><div class="pm-ac" data-slot="2"><input class="pcm-in" data-slot="2" placeholder="ค้นหาและเลือกชื่อผู้รับมอบอำนาจ" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pa-ac-list"><button type="button" class="pm-ac-x" data-ac="clear" data-slot="2" title="ล้างรายชื่อ" aria-label="ล้างรายชื่อ คนที่ 2" hidden>✕</button></div><small class="pm-ac-info" data-slot="2"></small></div>
+                <div class="pcm-f"><span>ผู้รับมอบอำนาจ คนที่ 3</span><div class="pm-ac" data-slot="3"><input class="pcm-in" data-slot="3" placeholder="ค้นหาและเลือกชื่อผู้รับมอบอำนาจ" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pa-ac-list"><button type="button" class="pm-ac-x" data-ac="clear" data-slot="3" title="ล้างรายชื่อ" aria-label="ล้างรายชื่อ คนที่ 3" hidden>✕</button></div><small class="pm-ac-info" data-slot="3"></small></div>
+              </div>
             </div>
             <div class="pcm-err" id="pa-coe-err" hidden></div>
           </form>
@@ -10465,15 +10498,18 @@ function pcDraw(){
   /* กรองตามข้อความเฉพาะเมื่อผู้ใช้กำลังพิมพ์ · คลิกช่องที่มีชื่ออยู่แล้ว (เลือกไว้ / งานเดิม) = แสดงทั้งหมด และไฮไลต์ชื่อนั้น */
   const q = PC.typed ? inp.value : '';
   PC.view = (PC.items || []).filter(it => pcMatch(it, q));
-  if(!PC.typed && PC.active < 0 && paT(inp.value)){ const cur = pcNorm(inp.value); PC.active = PC.view.findIndex(it => pcNorm(it.name) === cur); }
+  /* [PCA] ผู้รับมอบอำนาจคนที่ 1–3 ของบริษัทที่เลือก ขึ้นบนสุด (คลิกเดียวสลับคนได้) */
+  const coA = (typeof pcaOf === 'function' && typeof pmCurCo === 'function') ? pcaOf(pmCurCo()) : [];
+  if(coA.some(Boolean)){ const rk = it => { const j = coA.indexOf(it.mid); return j < 0 ? 9 : j; }; PC.view = PC.view.map((it, j) => [it, j]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(x => x[0]); }
+  if(!PC.typed && PC.active < 0 && paT(inp.value)){ const cur = pcNorm(pcSplit(inp.value).name || inp.value);   /* [PCH] ช่องแสดงคำนำหน้า+ชื่อ */ PC.active = PC.view.findIndex(it => pcNorm(it.name) === cur); }
   if(PC.active >= PC.view.length) PC.active = PC.view.length - 1;
-  head.innerHTML = 'รายชื่อผู้รับมอบอำนาจ ' + total + ' คน' + (paT(q) ? ' <span>· พบ ' + PC.view.length + ' คน</span>' : '');
+  head.innerHTML = 'รายชื่อผู้รับมอบอำนาจ ' + total + ' คน' + (paT(q) ? ' <span>· พบ ' + PC.view.length + ' คน</span>' : '') + (coA.some(Boolean) ? ' <span>· บริษัทนี้ ' + coA.filter(Boolean).length + ' คน</span>' : '');
   if(!PC.view.length){
     list.innerHTML = '<div class="pcd-empty">' + (total ? 'ไม่พบชื่อในรายชื่อ — ใช้ชื่อที่พิมพ์เป็นบุคคลอื่นได้ (กรอกข้อมูลช่องอื่นเอง)' : 'ยังไม่มีรายชื่อในฐานข้อมูล MASTER ชิปปิ้ง') + '</div>'; pcPlace(); return;
   }
   list.innerHTML = PC.view.map((it, i) => '<div class="pcd-opt' + (i === PC.active ? ' active' : '') + '" role="option" id="pa-att-opt-' + i + '" data-i="' + i + '" aria-selected="' + (i === PC.active) + '">'
     + '<span class="pcd-n">' + esc(it.prefix) + ' ' + pcMark(it.name, q) + '</span>'
-    + '<span class="pcd-r">' + (pcExpired(it.expire) ? '<span class="pcd-exp">บัตรหมดอายุ</span>' : '') + (it.team ? '<span class="pcd-team">' + esc(it.team) + '</span>' : '') + '</span></div>').join('');
+    + '<span class="pcd-r">' + (coA.indexOf(it.mid) >= 0 ? '<span class="pcd-team pm-slot">บริษัทนี้ คนที่ ' + (coA.indexOf(it.mid) + 1) + '</span>' : '') + (pcExpired(it.expire) ? '<span class="pcd-exp">บัตรหมดอายุ</span>' : '') + (it.team ? '<span class="pcd-team">' + esc(it.team) + '</span>' : '') + '</span></div>').join('');
   pcPlace();
   if(PC.active >= 0){ inp.setAttribute('aria-activedescendant', 'pa-att-opt-' + PC.active); const a = list.querySelector('.active'); if(a) a.scrollIntoView({block:'nearest'}); } else inp.removeAttribute('aria-activedescendant');
 }
@@ -10989,6 +11025,7 @@ async function pmLoad(k, force){
     S.items = k === 'co'
       ? rows.filter(r => r && paT(r.company_name)).map(r => ({mid:r.id, name:paT(r.company_name), tax:paT(r.tax_id), branch:paT(r.branch), address:paT(r.address), reg:paT(r.reg_no), office:paT(r.office), count:+r.grantors || 0})).sort((a, b) => a.name.localeCompare(b.name, 'th'))
       : rows.filter(r => r && paT(r.full_name)).map(r => ({mid:r.id, prefix:paT(r.prefix), name:paT(r.full_name), position:paT(r.position), coId:r.company_id || null, coName:paT(r.company_name), last4:paT(r.id_last4)})).sort((a, b) => a.name.localeCompare(b.name, 'th'));
+    if(k === 'co') await pcaLoad();   /* [PCA] ผู้รับมอบอำนาจคนที่ 1–3 ของแต่ละบริษัท */
   }catch(e){ paLog(k + '-list', e); S.missing = pcMissingFn(e); S.err = pmErr(e); S.items = null; }
   S.loading = false; pmDraw(k); pmMgRender(); pmSync();
 }
@@ -11058,12 +11095,13 @@ function pmOpen(k, row){
   S.typed = false; S.active = -1; S.open = true; pmDraw(k); pmLoad(k); if(k === 'gr') pmLoad('co');
 }
 /* ── เลือกบริษัท → เติมทุกช่อง ── */
-function pmApplyCo(it){
+function pmApplyCo(it, opt){
   if(!PAS || !pcEditable()) return;
   PAS.company = it.name; PAS.taxId = it.tax; PAS.branch = it.branch; PAS.address = it.address; PAS.regNo = it.reg; PAS.office = it.office; PAS.officeAuto = !it.office;
   try{ paSyncAuto(); }catch(_){ }
   PM.co.picked = {mid:it.mid, pas:PAS, name:it.name};
   paRenderAll();
+  if(!opt || opt.att !== false) pcaApplyCo(it.mid);   /* [PCA] เติมผู้รับมอบอำนาจคนที่ 1 ของบริษัทนี้ */
 }
 /* ── เลือกผู้มอบอำนาจ → เติม คำนำหน้า / ชื่อ / เลขบัตร / ตำแหน่ง ของแถวนั้น ── */
 async function pmApplyGr(rowId, mid){
@@ -11144,12 +11182,12 @@ function pmEdErr(k, m){ const b = pcEl('pa-' + k + 'e-err'); b.hidden = !m; b.te
 function pmCoOptions(sel){ const s = pmForm('gr').elements.company_id; s.innerHTML = '<option value="">— ไม่ระบุบริษัท —</option>' + (PM.co.items || []).map(c => '<option value="' + esc(c.mid) + '">' + esc(c.name) + (c.branch ? ' (สาขา ' + esc(c.branch) + ')' : '') + '</option>').join(''); s.value = sel || ''; }
 function pmEdSet(k, v){
   const f = pmForm(k).elements;
-  if(k === 'co') ['company_name', 'tax_id', 'branch', 'address', 'reg_no', 'office'].forEach(n => { f[n].value = v[n] || ''; });
+  if(k === 'co'){ ['company_name', 'tax_id', 'branch', 'address', 'reg_no', 'office'].forEach(n => { f[n].value = v[n] || ''; }); pcaSet(v.att); }
   else { ['prefix', 'full_name', 'id_no', 'position'].forEach(n => { f[n].value = v[n] || ''; }); pmCoOptions(v.company_id); }
 }
 async function pmEdLoad(k, mid){
   const it = (PM[k].items || []).find(x => x.mid === mid); if(!it){ pmEdSet(k, {}); return; }
-  if(k === 'co'){ pmEdSet('co', {company_name:it.name, tax_id:it.tax, branch:it.branch, address:it.address, reg_no:it.reg, office:it.office}); return; }
+  if(k === 'co'){ pmEdSet('co', {company_name:it.name, tax_id:it.tax, branch:it.branch, address:it.address, reg_no:it.reg, office:it.office, att:pcaOf(mid)}); return; }
   pmEdSet('gr', {prefix:it.prefix, full_name:it.name, position:it.position, company_id:it.coId}); pcEl('pa-gre-save').disabled = true;
   try{ const d = await pcRpc(PM_RPC.gr.get, {p_id:mid}); if(d.ok !== true) throw new Error('ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)'); if(PM.ed && PM.ed.mid === mid){ const r = d.row || {}; pmEdSet('gr', {prefix:r.prefix, full_name:r.full_name, id_no:r.id_no, position:r.position, company_id:r.company_id}); pcEl('pa-gre-save').disabled = false; } }
   catch(e){ paLog('gr-get', e); pmEdErr('gr', 'โหลดข้อมูลเดิมไม่สำเร็จ: ' + pmErr(e)); }
@@ -11161,6 +11199,7 @@ async function pmEdOpen(k, mode, mid, origin){
   PM.ed = {k:k, mode:mode, mid:mid || null, origin:origin || 'form', row:null, saving:false};
   pcEl('pa-' + k + 'e-title').textContent = (mode === 'edit' ? 'แก้ไข' : 'เพิ่ม') + 'รายชื่อ' + PM_LBL[k];
   pmEdErr(k, ''); pmEdSet(k, {}); pcEl('pa-' + k + 'e-save').disabled = false;
+  if(k === 'co') pcLoad().then(() => { try{ pcaPaint(); }catch(_){ } });   /* [PCA] รายชื่อ MASTER ชิปปิ้งสำหรับช่องคนที่ 1–3 */
   const pf = pmForm(k).querySelector('.pm-pick'), ps = pcEl('pa-' + k + 'e-pick');
   if(mode === 'edit'){
     const items = PM[k].items || [];
@@ -11171,14 +11210,14 @@ async function pmEdOpen(k, mode, mid, origin){
   } else {
     pf.hidden = true;
     if(origin === 'form' && PAS){
-      if(k === 'co') pmEdSet('co', {company_name:PAS.company, tax_id:pmDigits(PAS.taxId), branch:pmDigits(PAS.branch), address:PAS.address, reg_no:PAS.regNo, office:PAS.office});   /* ข้อมูลในฟอร์ม (เช่น จาก PDF) เป็นค่าเริ่มต้น — บันทึกเมื่อกดเท่านั้น */
+      if(k === 'co') pmEdSet('co', {company_name:PAS.company, tax_id:pmDigits(PAS.taxId), branch:pmDigits(PAS.branch), address:PAS.address, reg_no:PAS.regNo, office:PAS.office, att:(PC.picked && PC.picked.pas === PAS) ? [PC.picked.mid] : []});   /* ข้อมูลในฟอร์ม (เช่น จาก PDF) เป็นค่าเริ่มต้น — บันทึกเมื่อกดเท่านั้น */
       else { const g = PAS.grantors.find(x => paT(x.name) && !PM.gr.picked[x.id]); if(g){ PM.ed.row = g.id; pmEdSet('gr', {prefix:g.prefix, full_name:g.name, id_no:pmDigits(g.idNo) || g.idNo, position:g.position, company_id:pmCurCo()}); } else pmEdSet('gr', {company_id:pmCurCo()}); }
     } else if(k === 'gr') pmEdSet('gr', {company_id:pmCurCo()});
   }
   pcEl('pa-' + k + 'e-modal').hidden = false;
   setTimeout(() => { try{ (mode === 'edit' ? ps : pmForm(k).elements[k === 'co' ? 'company_name' : 'full_name']).focus(); }catch(_){ } }, 30);
 }
-function pmEdClose(){ if(!PM.ed) return; const m = pcEl('pa-' + PM.ed.k + 'e-modal'); if(m) m.hidden = true; PM.ed = null; }
+function pmEdClose(){ try{ pcaClose(); }catch(_){ } if(!PM.ed) return; const m = pcEl('pa-' + PM.ed.k + 'e-modal'); if(m) m.hidden = true; PM.ed = null; }
 async function pmEdSave(){
   const ed = PM.ed; if(!ed || ed.saving) return; const k = ed.k, f = pmForm(k).elements, g = n => paT(f[n].value);
   let row;
@@ -11196,10 +11235,16 @@ async function pmEdSave(){
   if(ed.mode === 'edit' && !ed.mid){ pmEdErr(k, 'กรุณาเลือกรายชื่อที่ต้องการแก้ไข'); return; }
   pmEdErr(k, ''); ed.saving = true; const btn = pcEl('pa-' + k + 'e-save'); btn.disabled = true;
   try{
-    const d = await pcRpc(PM_RPC[k].save, {p_id:ed.mode === 'edit' ? ed.mid : null, p_row:row});
+    /* [PCA] บริษัท: บันทึกข้อมูลบริษัท + ผู้รับมอบอำนาจคนที่ 1–3 ในคำสั่งเดียว (RUN-07) · ยังไม่รัน RUN-07 และไม่ได้เลือกใคร → ใช้คำสั่งเดิม */
+    const att = k === 'co' ? PCA.sel.slice() : null, attBefore = k === 'co' && ed.mode === 'edit' ? JSON.stringify(pcaOf(ed.mid)) : null;
+    let d;
+    if(k === 'co' && (!PCA.missing || att.some(Boolean))){
+      try{ d = await pcRpc('amend_co_save_att', {p_id:ed.mode === 'edit' ? ed.mid : null, p_row:row, p_att:att}); }
+      catch(e){ if(!pcMissingFn(e)) throw e; PCA.missing = true; if(att.some(Boolean)){ pmEdErr(k, pcaErr(e)); return; } d = await pcRpc(PM_RPC[k].save, {p_id:ed.mode === 'edit' ? ed.mid : null, p_row:row}); }
+    } else d = await pcRpc(PM_RPC[k].save, {p_id:ed.mode === 'edit' ? ed.mid : null, p_row:row});
     if(d.ok !== true){
       const M = {DUP_COMPANY:'มีบริษัทนี้อยู่แล้วในรายชื่อ' + (d.dup_name ? ' (' + d.dup_name + ')' : '') + ' — ไม่บันทึกซ้ำ', DUP_GRANTOR:'มีผู้มอบอำนาจนี้อยู่แล้วในรายชื่อ' + (d.dup_name ? ' (' + d.dup_name + ')' : '') + ' — ไม่บันทึกซ้ำ',
-        BAD_NAME:'กรุณากรอกชื่อ', BAD_TAX:'เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก', BAD_COMPANY:'ไม่พบบริษัทที่เลือก (อาจถูกนำออกไปแล้ว)', NOT_FOUND:'ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)', BAD_REQUEST:'ข้อมูลที่ส่งไม่ครบถ้วน'};
+        DUP_ATT:'เลือกผู้รับมอบอำนาจซ้ำกัน' + (d.slot ? ' (คนที่ ' + d.slot + ')' : '') + ' — กรุณาเลือกคนอื่น', BAD_ATT:'ไม่พบผู้รับมอบอำนาจที่เลือกใน MASTER ชิปปิ้ง' + (d.slot ? ' (คนที่ ' + d.slot + ')' : '') + ' — อาจถูกนำออกไปแล้ว', BAD_NAME:'กรุณากรอกชื่อ', BAD_TAX:'เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก', BAD_COMPANY:'ไม่พบบริษัทที่เลือก (อาจถูกนำออกไปแล้ว)', NOT_FOUND:'ไม่พบรายชื่อนี้ (อาจถูกนำออกไปแล้ว)', BAD_REQUEST:'ข้อมูลที่ส่งไม่ครบถ้วน'};
       pmEdErr(k, M[d.error] || 'บันทึกไม่สำเร็จ'); return;
     }
     const r = d.row || {}, mid = d.id, mode = ed.mode, origin = ed.origin, rowId = ed.row;
@@ -11209,7 +11254,8 @@ async function pmEdSave(){
     if(!pcEditable()) return;
     if(k === 'co'){
       const it = (PM.co.items || []).find(x => x.mid === mid);
-      if(it && ((mode === 'add' && origin === 'form') || (mode === 'edit' && pmCurCo() === mid))) pmApplyCo(it);
+      const attChanged = mode === 'edit' && attBefore !== JSON.stringify(pcaOf(mid));
+      if(it && ((mode === 'add' && origin === 'form') || (mode === 'edit' && pmCurCo() === mid))) pmApplyCo(it, {att:(mode === 'add') || attChanged});   /* แก้ไขเฉพาะข้อมูลบริษัท → ไม่เปลี่ยนผู้รับมอบอำนาจที่เลือกไว้ */
     } else {
       if(mode === 'add' && origin === 'form') await pmApplyGr(rowId && PAS.grantors.some(x => x.id === rowId) ? rowId : pmTargetRow(), mid);
       else if(mode === 'edit'){ const rows = Object.keys(PM.gr.picked).filter(id => PM.gr.picked[id].mid === mid); for(const id of rows) await pmApplyGr(id, mid); }
@@ -11217,7 +11263,7 @@ async function pmEdSave(){
   }catch(e){ paLog(k + '-save', e); pmEdErr(k, 'บันทึกไม่สำเร็จ: ' + pmErr(e)); }
   finally{ if(PM.ed === ed){ ed.saving = false; btn.disabled = false; } }
 }
-function pmCloseAll(){ pmClose('co'); pmClose('gr'); pmEdClose(); pmMgClose(); }
+function pmCloseAll(){ pmClose('co'); pmClose('gr'); pmEdClose(); pmMgClose(); try{ pcaClose(); }catch(_){ } }
 
 (function(){
   const coInp = pcEl('pa-co-name'), host = pcEl('pa-grantors'); if(!coInp || !host) return;
@@ -11225,7 +11271,7 @@ function pmCloseAll(){ pmClose('co'); pmClose('gr'); pmEdClose(); pmMgClose(); }
   const _render = paRenderAll; paRenderAll = function(){ const r = _render.apply(this, arguments); try{ pmDecorate(); if(!pcEditable()) pmCloseAll(); }catch(_){ } return r; };
   const _back = paBackToList; paBackToList = function(){ pmCloseAll(); return _back.apply(this, arguments); };
   const _goCL = goCL, _goPA = goPA; goCL = function(){ pmCloseAll(); return _goCL.apply(this, arguments); }; goPA = function(){ pmCloseAll(); return _goPA.apply(this, arguments); };
-  const _clear = clearCurrentUser; clearCurrentUser = function(){ try{ PM.co.items = null; PM.gr.items = null; PM.co.picked = null; PM.gr.picked = {}; pmCloseAll(); pmEdSet('co', {}); pmEdSet('gr', {}); }catch(_){ } return _clear.apply(this, arguments); };
+  const _clear = clearCurrentUser; clearCurrentUser = function(){ try{ PCA.links = {}; PCA.loaded = false; PCA.auto = null; PM.co.items = null; PM.gr.items = null; PM.co.picked = null; PM.gr.picked = {}; pmCloseAll(); pmEdSet('co', {}); pmEdSet('gr', {}); }catch(_){ } return _clear.apply(this, arguments); };
   new MutationObserver(pmDecorate).observe(host, {childList:true}); pmDecorate();
 
   function keys(k, ev, inp){
@@ -11297,6 +11343,150 @@ function pmCloseAll(){ pmClose('co'); pmClose('gr'); pmEdClose(); pmMgClose(); }
     if(PM.ed){ ev.preventDefault(); ev.stopImmediatePropagation(); pmEdClose(); }
     else if(PM.mg){ ev.preventDefault(); ev.stopImmediatePropagation(); pmMgClose(); }
   }, true);
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   [PCA] ผู้รับมอบอำนาจคนที่ 1–3 ของบริษัท/สาขา (MASTER บริษัท ↔ MASTER ชิปปิ้ง)
+   · หน้าต่างเพิ่ม/แก้ไขบริษัท: ช่องค้นหา 3 ช่อง (เลือกได้เฉพาะรายชื่อ MASTER · ห้ามซ้ำ · ล้างได้)
+   · บันทึกพร้อมข้อมูลบริษัทด้วย RPC amend_co_save_att (RUN-07) ครั้งเดียว
+   · เลือกบริษัทในหน้าเปิดงาน → คนที่ 1 เติมลงหัวข้อผู้รับมอบอำนาจ (โหลดข้อมูลเต็มเฉพาะคนนั้น) · คนที่ 2–3 ขึ้นบนสุดใน Dropdown
+   · ไม่แก้ WORD · ไม่แก้ข้อมูลงานที่บันทึกแล้ว
+   ════════════════════════════════════════════════════════════════════ */
+let PCA = {links:{}, loaded:false, missing:false, sel:[null, null, null], open:-1, active:-1, typed:false, view:[], auto:null};
+function pcaErr(e){ return pcMissingFn(e) ? 'ยังไม่มีฐานข้อมูลผู้รับมอบอำนาจของบริษัทบน Supabase — ต้องรัน RUN-07 ก่อน' : paDbErr(e); }
+async function pcaLoad(){
+  try{
+    const d = await pcRpc('amend_co_att_list'); if(d.ok !== true) throw new Error('ฐานข้อมูลไม่ตอบกลับตามที่คาดไว้');
+    const m = {}; (Array.isArray(d.rows) ? d.rows : []).forEach(r => { if(!r || !r.company_id || !r.ship_id) return; const s = +r.slot; if(s < 1 || s > 3) return; (m[r.company_id] = m[r.company_id] || [null, null, null])[s - 1] = r.ship_id; });
+    PCA.links = m; PCA.loaded = true; PCA.missing = false;
+  }catch(e){ paLog('co-att-list', e); PCA.links = {}; PCA.loaded = false; PCA.missing = pcMissingFn(e); }
+}
+function pcaOf(coMid){ return (coMid && PCA.links[coMid]) || [null, null, null]; }
+function pcaItem(mid){ return mid ? (PC.items || []).find(x => x.mid === mid) || null : null; }
+function pcaShow(it){ return it ? ((it.prefix ? it.prefix + ' ' : '') + it.name) : ''; }
+
+/* ── หน้าต่างบริษัท: ช่องคนที่ 1–3 ── */
+function pcaInputs(){ return [1, 2, 3].map(n => document.querySelector('#pa-coe-att input[data-slot="' + n + '"]')); }
+function pcaSet(arr){ PCA.sel = [0, 1, 2].map(i => (arr && arr[i]) || null); pcaClose(); pcaPaint(); }
+function pcaPaint(){
+  pcaInputs().forEach((inp, i) => {
+    if(!inp) return; const mid = PCA.sel[i], it = pcaItem(mid), w = inp.closest('.pm-ac'), x = w.querySelector('.pm-ac-x'), info = document.querySelector('#pa-coe-att .pm-ac-info[data-slot="' + (i + 1) + '"]');
+    if(PCA.open !== i) inp.value = it ? pcaShow(it) : (mid ? 'รายชื่อนี้ถูกนำออกจาก MASTER แล้ว' : '');
+    w.classList.toggle('picked', !!mid); x.hidden = !mid && !paT(inp.value);
+    if(info) info.innerHTML = it ? esc(it.team ? 'ทีม ' + it.team : '') + (pcExpired(it.expire) ? '<span class="pcd-exp">บัตรหมดอายุ</span>' : '') : '';
+  });
+}
+function pcaPop(){ return pcEl('pa-ac-pop'); }
+function pcaClose(){ const p = pcaPop(); if(p) p.hidden = true; const i = PCA.open; PCA.open = -1; PCA.active = -1; PCA.typed = false; if(i >= 0){ const inp = pcaInputs()[i]; if(inp){ inp.setAttribute('aria-expanded', 'false'); } pcaPaint(); } }
+function pcaPlace(){
+  const p = pcaPop(), inp = PCA.open >= 0 ? pcaInputs()[PCA.open] : null; if(!p || p.hidden || !inp) return;
+  const r = inp.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth, gap = 4, list = pcEl('pa-ac-list'), head = pcEl('pa-ac-pop-head');
+  const below = vh - r.bottom - gap - 8, above = r.top - gap - 8, up = below < 220 && above > below, room = Math.max(120, up ? above : below);
+  list.style.maxHeight = Math.max(80, Math.min(300, room - (head ? head.offsetHeight : 0) - 2)) + 'px';
+  const width = Math.max(280, r.width), left = Math.min(Math.max(8, r.left), vw - width - 8);
+  p.style.width = width + 'px'; p.style.left = Math.round(left) + 'px';
+  if(up){ p.style.top = 'auto'; p.style.bottom = Math.round(vh - r.top + gap) + 'px'; } else { p.style.bottom = 'auto'; p.style.top = Math.round(r.bottom + gap) + 'px'; }
+}
+function pcaDraw(){
+  const p = pcaPop(), list = pcEl('pa-ac-list'), head = pcEl('pa-ac-pop-head'), i = PCA.open; if(!p || i < 0) return;
+  const inp = pcaInputs()[i]; p.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  if(PC.loading){ head.textContent = 'รายชื่อผู้รับมอบอำนาจ'; list.innerHTML = '<div class="pcd-empty">กำลังโหลดรายชื่อ…</div>'; pcaPlace(); return; }
+  if(PC.err){ head.textContent = 'รายชื่อผู้รับมอบอำนาจ'; list.innerHTML = '<div class="pcd-empty">⚠️ โหลดรายชื่อไม่สำเร็จ — ' + esc(PC.err) + '</div>'; pcaPlace(); return; }
+  const q = PCA.typed ? inp.value : '', others = PCA.sel.filter((m, j) => m && j !== i);
+  PCA.view = (PC.items || []).filter(it => others.indexOf(it.mid) < 0 && pcMatch(it, q));   /* ห้ามเลือกซ้ำ: ไม่แสดงคนที่เลือกไว้ในช่องอื่น */
+  if(!PCA.typed && PCA.active < 0 && PCA.sel[i]) PCA.active = PCA.view.findIndex(it => it.mid === PCA.sel[i]);
+  if(PCA.active >= PCA.view.length) PCA.active = PCA.view.length - 1;
+  head.innerHTML = 'ผู้รับมอบอำนาจ คนที่ ' + (i + 1) + ' · รายชื่อ ' + (PC.items || []).length + ' คน' + (paT(q) ? ' <span>· พบ ' + PCA.view.length + ' คน</span>' : '') + (others.length ? ' <span>· ไม่แสดงคนที่เลือกในช่องอื่น</span>' : '');
+  if(!PCA.view.length){ list.innerHTML = '<div class="pcd-empty">' + ((PC.items || []).length ? 'ไม่พบชื่อใน MASTER ชิปปิ้ง — เพิ่มรายชื่อได้ที่ปุ่ม + เพิ่มรายชื่อ ของหัวข้อผู้รับมอบอำนาจ' : 'ยังไม่มีรายชื่อในฐานข้อมูล MASTER ชิปปิ้ง') + '</div>'; pcaPlace(); return; }
+  list.innerHTML = PCA.view.map((it, k) => '<div class="pcd-opt' + (k === PCA.active ? ' active' : '') + '" role="option" data-i="' + k + '" aria-selected="' + (k === PCA.active) + '">'
+    + '<span class="pcd-n">' + esc(it.prefix) + ' ' + pcMark(it.name, q) + '</span>'
+    + '<span class="pcd-r">' + (pcExpired(it.expire) ? '<span class="pcd-exp">บัตรหมดอายุ</span>' : '') + (it.team ? '<span class="pcd-team">' + esc(it.team) + '</span>' : '') + '</span></div>').join('');
+  pcaPlace(); const a = list.querySelector('.active'); if(a) a.scrollIntoView({block:'nearest'});
+}
+function pcaOpen(i){ if(!PM.ed || PM.ed.k !== 'co') return; if(PCA.open === i) return; if(PCA.open >= 0) pcaClose(); PCA.open = i; PCA.typed = false; PCA.active = -1; pcaDraw(); pcLoad().then(() => { if(PCA.open === i){ pcaDraw(); pcaPaint(); } }); }
+function pcaChoose(it){ const i = PCA.open; if(i < 0 || !it) return; PCA.sel[i] = it.mid; pcaClose(); pcaPaint(); }
+function pcaClear(i){ PCA.sel[i] = null; const inp = pcaInputs()[i]; if(inp) inp.value = ''; if(PCA.open === i){ PCA.typed = false; PCA.active = -1; pcaDraw(); } pcaPaint(); }
+
+/* ── หน้าเปิดงาน: เลือกบริษัท → ผู้รับมอบอำนาจคนที่ 1 (ช่องแรกที่มีรายชื่อ) ── */
+async function pcaApplyCo(coMid){
+  if(!PAS || !pcEditable()) return;
+  if(!PCA.loaded && !PCA.missing) await pcaLoad();
+  const first = pcaOf(coMid).find(Boolean);
+  if(first){ if(await pcChooseMid(first)) PCA.auto = {pas:PAS, mid:first, co:coMid}; return; }
+  /* บริษัทใหม่ไม่มีรายชื่อ → ล้างผู้รับมอบอำนาจที่ระบบเติมจากบริษัทเดิม (ไม่ล้างคนที่ผู้ใช้เลือกเอง) */
+  if(PCA.auto && PCA.auto.pas === PAS && PC.picked && PC.picked.pas === PAS && PC.picked.mid === PCA.auto.mid){ PA_ATT.forEach(k => { PAS.att[k] = ''; }); PC.picked = null; pcFill(); }
+  PCA.auto = null;
+}
+
+(function(){
+  const box = pcEl('pa-coe-att'), pop = pcaPop(); if(!box || !pop) return;
+  document.body.appendChild(pop);
+  const idx = el => { const s = el && el.closest ? el.closest('[data-slot]') : null; return s ? +s.getAttribute('data-slot') - 1 : -1; };
+  box.addEventListener('focusin', ev => { if(ev.target.matches('input[data-slot]')) pcaOpen(idx(ev.target)); });
+  box.addEventListener('click', ev => {
+    const t = ev.target; if(t.matches('input[data-slot]')){ pcaOpen(idx(t)); return; }
+    const b = t.closest('[data-ac="clear"]'); if(b){ const i = idx(b), inp = pcaInputs()[i]; pcaClear(i); if(inp){ inp.focus(); pcaOpen(i); } }
+  });
+  box.addEventListener('mousedown', ev => { if(ev.target.closest('[data-ac="clear"]')) ev.preventDefault(); });
+  box.addEventListener('input', ev => { const t = ev.target; if(!t.matches('input[data-slot]')) return; const i = idx(t); if(PCA.open !== i){ PCA.open = i; } PCA.sel[i] = null; PCA.typed = true; PCA.active = paT(t.value) ? 0 : -1; pcaDraw(); pcaPaint(); });
+  box.addEventListener('focusout', ev => { const t = ev.target; if(!t.matches('input[data-slot]')) return; setTimeout(() => { if(document.activeElement !== t && PCA.open === idx(t)) pcaClose(); else pcaPaint(); }, 0); });
+  /* คีย์บอร์ด (ก่อนตัวจัดการ Enter/Esc ของหน้าต่าง) */
+  window.addEventListener('keydown', ev => {
+    const t = ev.target; if(!t || !t.matches || !t.matches('#pa-coe-att input[data-slot]')) return;
+    const i = idx(t);
+    if(ev.key === 'ArrowDown' || ev.key === 'ArrowUp'){ ev.preventDefault(); if(PCA.open !== i){ pcaOpen(i); return; } const n = PCA.view.length; if(!n) return; PCA.active = ev.key === 'ArrowDown' ? (PCA.active + 1) % n : (PCA.active <= 0 ? n - 1 : PCA.active - 1); pcaDraw(); }
+    else if(ev.key === 'Enter'){ ev.preventDefault(); ev.stopImmediatePropagation(); if(PCA.open === i && PCA.active >= 0 && PCA.view[PCA.active]) pcaChoose(PCA.view[PCA.active]); else pcaClose(); }
+    else if(ev.key === 'Escape'){ if(PCA.open === i){ ev.preventDefault(); ev.stopImmediatePropagation(); pcaClose(); } }
+    else if(ev.key === 'Tab') pcaClose();
+  }, true);
+  const list = pcEl('pa-ac-list');
+  pop.addEventListener('mousedown', ev => ev.preventDefault());
+  list.addEventListener('click', ev => { const o = ev.target.closest('.pcd-opt'); if(o) pcaChoose(PCA.view[+o.getAttribute('data-i')]); });
+  list.addEventListener('mousemove', ev => { const o = ev.target.closest('.pcd-opt'); if(!o) return; const k = +o.getAttribute('data-i'); if(k !== PCA.active){ const a = list.querySelector('.active'); if(a) a.classList.remove('active'); o.classList.add('active'); PCA.active = k; } });
+  document.addEventListener('mousedown', ev => { if(PCA.open >= 0 && !pop.contains(ev.target) && !(pcaInputs()[PCA.open] && pcaInputs()[PCA.open].closest('.pm-ac').contains(ev.target))) pcaClose(); }, true);
+  window.addEventListener('resize', pcaPlace);
+  document.addEventListener('scroll', ev => { if(PCA.open >= 0 && !pop.contains(ev.target)) pcaPlace(); }, true);
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   [PCH] ผู้รับมอบอำนาจในฟอร์มงาน: แสดงเฉพาะช่องชื่อ — คำนำหน้า + ชื่อ-นามสกุลในช่องเดียว
+   · ช่องคำนำหน้า / เลขบัตร / วันออกบัตร / วันหมดอายุ / ที่อยู่ ซ่อนการแสดงผลเท่านั้น (ยังอยู่ใน PAS.att ครบ → ตัวอย่าง / WORD / บันทึก ตามเดิม)
+   · พิมพ์ในช่องชื่อ: แยกคำนำหน้าเก็บใน PAS.att.prefix เหมือนเดิม (ไม่ซ้ำในเอกสาร)
+   · พิมพ์ชื่อคนอื่นแทนคนเดิม → ล้างข้อมูลส่วนบุคคลที่ซ่อนอยู่ของคนเดิม (ไม่ให้เอกสารมีเลขบัตร/ที่อยู่ไม่ตรงคน)
+   ════════════════════════════════════════════════════════════════════ */
+const PCH = {pas:null, owner:'', typing:false};
+function pchShowName(){
+  const inp = pcEl('pa-att-name'); if(!inp || !PAS) return;
+  const v = paFull(PAS.att.prefix, PAS.att.name);              /* รูปแบบเดียวกับในเอกสาร */
+  if(inp.value !== v && !(PCH.typing && document.activeElement === inp)) inp.value = v;
+  const w = pcEl('pa-warn-att-name'), ex = paExpiry(PAS.att.expire);
+  if(w) w.innerHTML = paT(PAS.att.name) && ex.k === 'expired' ? '<span class="pa-wtag err">⚠ บัตรหมดอายุแล้ว</span>' : '';
+}
+function pchOwner(){ if(!PAS || PCH.typing) return; if(PCH.pas !== PAS){ PCH.pas = PAS; } PCH.owner = paNameKey(paFull(PAS.att.prefix, PAS.att.name)); }
+(function(){
+  const inp = pcEl('pa-att-name'); if(!inp) return;
+  if(window.PCH_TEST_OFF){ document.body.classList.add('pch-off'); return; }   /* สวิตช์สำหรับชุดทดสอบเดิมเท่านั้น (ทดสอบ Logic เดิมกับช่องที่แสดงครบ) */
+  const _render = paRenderAll; paRenderAll = function(){ const r = _render.apply(this, arguments); try{ pchOwner(); pchShowName(); }catch(_){ } return r; };
+  const _fill = pcFill; pcFill = function(){ const r = _fill.apply(this, arguments); try{ pchOwner(); pchShowName(); }catch(_){ } return r; };
+  document.addEventListener('input', ev => { if(ev.target === inp) PCH.typing = true; }, true);
+  /* หลัง pa.js บันทึกค่า (ฟังที่ document = ทำงานหลัง #page-pa) → แยกคำนำหน้า / ชื่อ */
+  document.addEventListener('input', ev => {
+    if(ev.target !== inp) return;
+    try{
+      if(!PAS || !pcEditable()) return;
+      const s = pcSplit(inp.value);
+      PAS.att.prefix = s.prefix; PAS.att.name = s.prefix ? s.name : paT(inp.value).replace(/\s+/g, ' ');
+      const hasDetail = ['idNo', 'issue', 'expire', 'address'].some(k => paT(PAS.att[k]));
+      if(!PC.picked && hasDetail && PCH.owner && paNameKey(paFull(PAS.att.prefix, PAS.att.name)) !== PCH.owner){
+        ['idNo', 'issue', 'expire', 'address'].forEach(k => { PAS.att[k] = ''; });
+        document.querySelectorAll('#page-pa [data-a="idNo"], #page-pa [data-a="issue"], #page-pa [data-a="expire"], #page-pa [data-a="address"]').forEach(el => { el.value = ''; });
+        PCH.owner = '';
+      }
+      const pf = document.querySelector('#page-pa [data-a="prefix"]'); if(pf) pf.value = PAS.att.prefix;
+      paRenderTags(); paRenderChecks(); paSchedulePreview(); pchShowName();
+    } finally { PCH.typing = false; }
+  });
+  inp.addEventListener('blur', () => { try{ if(PAS) pchShowName(); }catch(_){ } });
 })();
 
 </script>
