@@ -3167,6 +3167,13 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
     #panel-poa .po-acc-r{ display:inline-flex; align-items:center; gap:10px; margin-left:auto; } #panel-poa .po-acc-ic{ width:20px; height:20px; flex:0 0 20px; color:#1F60BA; } #panel-poa .po-acc.po-open .po-acc-ic{ transform:rotate(90deg); }
     #panel-poa .po-acc-b{ display:none; } #panel-poa .po-acc.po-open .po-acc-b{ display:block; }
     #panel-poa .po-acc .po-acc-in > .rc-g12{ padding-top:12px; } #panel-poa .rc-fv .rc-sec.po-acc:not(.po-open){ padding-bottom:18px; }
+
+    /* ══ [local335] ตัวอย่าง WORD: ชุดลายเซ็น (ตารางไม่มีเส้นขอบ · ตำแหน่ง / ความกว้างคอลัมน์ตรงกับไฟล์ WORD) ══ */
+    #panel-poa .po-sig{ border-collapse:collapse; table-layout:fixed; border:0; margin-top:0; margin-bottom:0; }
+    #panel-poa .po-sig td{ border:0; padding:var(--b) 0 0; vertical-align:top; line-height:22pt; white-space:nowrap; background:transparent; }
+    #panel-poa .po-sig td.po-sig-r{ padding-left:0; }
+    #panel-poa .po-sig .po-sig-d{ display:block; white-space:nowrap; }
+    #panel-poa .po-sig .po-sig-nr td{ padding-top:0; } #panel-poa .po-sig .po-sig-n{ text-align:center; white-space:nowrap; }
 </style>
     <div id="panel-pdf_excel" style="display:none">
       <div class="pdfx-wrap">
@@ -3394,7 +3401,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local334';
+const EDCAPL_VERSION = 'local335';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -17264,6 +17271,28 @@ function rcTtfGsubRev(u8, gidMap){
   /* ── Word: ย่อหน้าหนังสือมอบอำนาจของ Template ต้นฉบับ (รูปแบบ / ตำแหน่งลายเซ็นเดิม) · Highlight สีเหลืองถูกเอาออกโดยตัวสร้างเดิม ── */
   const W_SLOT = k => '<w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">{{' + k + '}}</w:t></w:r>';
   const W_TH = t => '<w:r><w:rPr><w:lang w:bidi="th-TH"/></w:rPr><w:t>' + t + '</w:t></w:r>', W_SP = '<w:r><w:t xml:space="preserve"> </w:t></w:r>';
+  /* ══ [local335] ชุดลายเซ็น: ตาราง Word ไม่มีเส้นขอบ · เริ่ม 47% ของพื้นที่เนื้อหา · คอลัมน์คงที่ [ลงชื่อ | เส้นประ (Tab Leader) | ตำแหน่ง] · ชื่อในวงเล็บกึ่งกลางใต้เส้นประ
+     · 1 แถวต่อ 1 คน (ห้ามแยกหน้า) · ลำดับ: ผู้มอบอำนาจ (ตามจำนวนที่เลือก) → ผู้รับมอบอำนาจ → พยาน 1 → พยาน 2 · ไม่มีเลขบัตรใต้ลายเซ็น ══ */
+  const SIG = { cw:9638, ind:4530, c1:900, c2:2108, c3:2100, dots:26, dotW:2052, gap0:400, gap:240, line:440 };   // 4530 = 47% ของพื้นที่เนื้อหา A4 (9638 twip) · จุด 26 ตัว ≈ 2052 twip (TH Sarabun 16pt) · ชื่อกึ่งกลางใต้เส้นประ   // 4530 = 47% ของพื้นที่เนื้อหา A4 (9638 twip) · ชื่อในวงเล็บกึ่งกลางใต้เส้นประ (พื้นที่ 2×c1+c2 ไม่ตัดบรรทัด)
+  function sigXml(p, f){ const bad = () => { throw new Error('Template หนังสือมอบอำนาจ (ส่วนลายเซ็น) ไม่ตรงโครงสร้างที่คาดไว้'); };
+    const tx = x => (x.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).map(s => s.replace(/<[^>]+>/g, '')).join(''), runs = x => x.replace(/^[\s\S]*?<\/w:pPr>/, '').replace(/<\/w:p>$/, '');
+    [5, 7, 9, 11].forEach(i => { if(!/^ลงชื่อ\s*\.{3,}/.test(tx(p[i]))) bad(); }); if(p[6].indexOf('{{SIGNER}}') < 0) bad();
+    const role = i => tx(p[i]).replace(/^[\s\S]*\.{3,}\s*/, '').trim(), g = sigNames(f).map((n, i) => ({ role:role(5), runs:i ? runs(p[6]).replace('{{SIGNER}}', '{{SIGNER_' + i + '}}') : runs(p[6]) }));
+    [[7, 8], [9, 10], [11, 12]].forEach(([a, b]) => g.push({ role:role(a), runs:runs(p[b]) }));
+    const pp = (before, o) => { o = o || {}; return '<w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:widowControl w:val="0"/>' + (o.tab ? '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + o.tab + '"/></w:tabs>' : '') + '<w:spacing w:before="' + before + '" w:after="0" w:line="' + SIG.line + '" w:lineRule="exact"/>' + (o.ind ? o.ind : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>'; };   // ลำดับ Element ตาม OOXML Schema
+    const cell = (w, body) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + body + '</w:tc>';
+    const W = SIG.c1 + SIG.c2 + SIG.c3, nameR = W - (2 * SIG.c1 + SIG.dotW);                              // ช่วงกึ่งกลางชื่อ = จุดกึ่งกลางเส้นประ
+    const rows = g.map((x, i) => { const b = i ? SIG.gap : SIG.gap0;                                       // แถวลงชื่อ keepNext → อยู่หน้าเดียวกับแถวชื่อเสมอ · ไม่ต่อโซ่ข้ามคน
+      return '<w:tr><w:trPr><w:cantSplit/></w:trPr>'
+        + cell(SIG.c1, '<w:p>' + pp(b, { keep:1 }) + W_TH('ลงชื่อ') + '</w:p>')
+        + cell(SIG.c2, '<w:p>' + pp(b, { keep:1 }) + '<w:r><w:t>' + '.'.repeat(SIG.dots) + '</w:t></w:r></w:p>')                 // เส้นประจำนวนจุดเท่ากันทุกแถว (ไม่ใช้ Space / Tab)
+        + cell(SIG.c3, '<w:p>' + pp(b, { keep:1 }) + W_TH(x.role) + '</w:p>') + '</w:tr>'
+        + '<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + W + '" w:type="dxa"/><w:gridSpan w:val="3"/></w:tcPr><w:p>' + pp(0, { ind:'<w:ind w:left="0" w:right="' + nameR + '"/>', jc:'center' }) + x.runs + '</w:p></w:tc></w:tr>'; }).join('');
+    const nb = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/>';
+    return ['<w:tbl><w:tblPr><w:tblW w:w="' + (SIG.c1 + SIG.c2 + SIG.c3) + '" w:type="dxa"/><w:tblInd w:w="' + SIG.ind + '" w:type="dxa"/><w:tblBorders>' + nb + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr>'
+      + '<w:tblGrid><w:gridCol w:w="' + SIG.c1 + '"/><w:gridCol w:w="' + SIG.c2 + '"/><w:gridCol w:w="' + SIG.c3 + '"/></w:tblGrid>' + rows + '</w:tbl>',
+      '<w:p><w:pPr><w:widowControl w:val="0"/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'];       // ย่อหน้าปิดท้ายตาราง (Word ต้องมี) สูง 1pt
+  }
   function pickParas(paras, f){
     const p = paras.slice(N0), bad = () => { throw new Error('Template หนังสือมอบอำนาจไม่ตรงโครงสร้างที่คาดไว้'); }, sw = (s, a, b) => s.indexOf(a) < 0 ? bad() : s.replace(a, b);
     p[0] = sw(p[0], '<w:pageBreakBefore/>', '');                                                                           // ฉบับเดียว = เริ่มหน้าแรก
@@ -17271,8 +17300,7 @@ function rcTtfGsubRev(u8, gidMap){
     p[3] = sw(p[3], W_SP + W_TH(SUBJ0) + W_SP + W_TH(REF0) + W_SP + W_SLOT('DECLNO'), W_SP + W_SLOT('X_SUBJ') + (SLOT_OF(f).X_REF ? W_SP + W_SLOT('X_REF') : ''));   // เรื่องที่มอบอำนาจ + เลขอ้างอิง = ช่องข้อมูล (รองรับทุกประเภท)
     { const m4 = p[4].match(/^([\s\S]*?<\/w:pPr>)[\s\S]*(<\/w:p>)$/); if(!m4 || p[4].indexOf('การใดที่ผู้รับมอบอำนาจได้กระทำไปในขอบอำนาจ') < 0) bad(); p[4] = m4[1] + FIX.detail.split(' ').map(W_TH).join(W_SP) + m4[2]; }   // [local328] ย่อหน้าท้าย = รายละเอียด FIX (แทนข้อความเดิม · รูปแบบย่อหน้า / ฟอนต์ / ระยะห่างเดิม)
     [10, 12].forEach((i, n) => { const m = p[i].match(/^([\s\S]*?<\/w:pPr><w:r><w:t[^>]*>\(\s?<\/w:t><\/w:r>)[\s\S]*(<w:r><w:t[^>]*>\s?\)<\/w:t><\/w:r><\/w:p>)$/); if(!m) bad(); p[i] = m[1] + W_SLOT('X_W' + (n + 1)) + m[2]; });
-    { const n = sigNames(f).length; if(n > 1){ if(p[6].indexOf('{{SIGNER}}') < 0) bad(); const cp = x => x.replace(/ w14:(paraId|textId)="[^"]*"/g, ''), ex = [];   // [local334] ผู้ลงนามหลายคน → ทำซ้ำบรรทัดลงชื่อ + ชื่อผู้มอบอำนาจ (รูปแบบเดิม) เฉพาะคนที่เลือก
-      for(let i = 1; i < n; i++) ex.push(cp(p[5]), cp(p[6]).replace('{{SIGNER}}', '{{SIGNER_' + i + '}}')); p.splice.apply(p, [7, 0].concat(ex)); } }
+    p.splice.apply(p, [5, 8].concat(sigXml(p, f)));                                                       // [local335] ชุดลายเซ็นด้านขวา (ตารางไม่มีเส้นขอบ · คอลัมน์คงที่) — ผู้มอบอำนาจตามจำนวนที่เลือก → ผู้รับมอบอำนาจ → พยาน 2 คน
     if(one(f.docDate)) p.splice(1, 0, dm[1] + dm[2] + W_SLOT('X_DATE') + dm[3]);                                           // บรรทัดวันที่ (ชิดขวา รูปแบบเดียวกับ "เขียนที่")
     return p;
   }
@@ -17292,18 +17320,22 @@ function rcTtfGsubRev(u8, gidMap){
     const r3 = ps[3].r, i = r3.findIndex(r => r[0] === 't' && r[1] === SUBJ0); if(i > 0) r3.splice.apply(r3, [i - 1, 6, ['t', ' '], ['s', 'X_SUBJ']].concat(SLOT_OF(f).X_REF ? [['t', ' '], ['s', 'X_REF']] : []));
     ps[4].r = [].concat.apply([], FIX.detail.split(' ').map((w, j) => j ? [['t', ' '], ['t', w]] : [['t', w]]));   // [local328]
     [10, 12].forEach((n, j) => { const r = ps[n].r; ps[n].r = [r[0], ['s', 'X_W' + (j + 1)], r[r.length - 1]]; });
-    { const n = sigNames(f).length, ex = []; for(let i = 1; i < n; i++) ex.push(Object.assign({}, ps[5], { r:ps[5].r.slice() }), Object.assign({}, ps[6], { r:ps[6].r.map(x => x[0] === 's' && x[1] === 'SIGNER' ? ['s', 'SIGNER_' + i] : x) })); if(ex.length) ps.splice.apply(ps, [7, 0].concat(ex)); }   // [local334]
+    { const role = i => ps[i].r.map(x => x[0] === 't' ? x[1] : '').join('').replace(/^[\s\S]*\.{3,}\s*/, '').trim(), rows = sigNames(f).map((n, i) => ({ role:role(5), r:ps[6].r.map(x => i && x[0] === 's' && x[1] === 'SIGNER' ? ['s', 'SIGNER_' + i] : x) }));
+      [[7, 8], [9, 10], [11, 12]].forEach(([a, b]) => rows.push({ role:role(a), r:ps[b].r.slice() })); ps.splice(5, 8, { sig:true, rows }); }   // [local335] ชุดลายเซ็นด้านขวา (ตัวอย่าง = รูปแบบเดียวกับ WORD)
     if(one(f.docDate)) ps.splice(1, 0, Object.assign({}, ps[0], { r:[['s', 'X_DATE']] }));
     return ps;
   }
   function pageHtml(f){ const T = SLOT_OF(f); let h = '';
-    for(const p of model(f)){
-      h += '<p style="margin:' + p.b + 'pt ' + (p.ri || 0) + 'pt ' + p.a + 'pt ' + p.l + 'pt;text-indent:' + p.fl + 'pt;text-align:' + (p.j === 'r' ? 'right' : p.j === 'c' ? 'center' : p.j === 'l' ? 'left' : 'justify') + '">';
-      for(const r of p.r){ if(r[0] === 't'){ h += r[2] ? '<b>' + esc(r[1]) + '</b>' : esc(r[1]); continue; }
+    const runsH = rs => { let o = ''; for(const r of rs){ if(r[0] === 't'){ o += r[2] ? '<b>' + esc(r[1]) + '</b>' : esc(r[1]); continue; }
         const use = SLOT_USE[r[1]] || (/^SIGNER_/.test(r[1]) ? SLOT_USE.SIGNER : []), miss = use.some(u => FK[u].req && problemOf(u, f)), t = T[r[1]], empty = use.length && use.every(u => !one(f[u]));
         if(!t && !use.some(u => FK[u].req)) continue;
-        h += '<span class="rc-y' + (miss ? ' rc-miss' : '') + '">' + (!empty && t ? esc(t) : '⟨' + esc(use.filter(u => FK[u].req).map(u => FK[u].label.replace(/\s*\(.*$/, '')).join(' · ')) + '⟩') + '</span>'; }
-      h += '</p>'; }
+        o += '<span class="rc-y' + (miss ? ' rc-miss' : '') + '">' + (!empty && t ? esc(t) : '⟨' + esc(use.filter(u => FK[u].req).map(u => FK[u].label.replace(/\s*\(.*$/, '')).join(' · ')) + '⟩') + '</span>'; } return o; };
+    for(const p of model(f)){
+      if(p.sig){ const pt = v => (v / 20) + 'pt';                                                          // [local335] ชุดลายเซ็น = ตาราง Word เดียวกัน (หน่วย twip → pt)
+        h += '<table class="po-sig" style="margin-left:' + pt(SIG.ind) + ';width:' + pt(SIG.c1 + SIG.c2 + SIG.c3) + '"><colgroup><col style="width:' + pt(SIG.c1) + '"><col style="width:' + pt(SIG.c2) + '"><col style="width:' + pt(SIG.c3) + '"></colgroup>'
+          + p.rows.map((x, i) => '<tr style="--b:' + pt(i ? SIG.gap : SIG.gap0) + '"><td>ลงชื่อ</td><td><span class="po-sig-d">' + '.'.repeat(SIG.dots) + '</span></td><td class="po-sig-r">' + esc(x.role) + '</td></tr><tr class="po-sig-nr"><td colspan="3"><div class="po-sig-n" style="width:' + pt(2 * SIG.c1 + SIG.dotW) + '">' + runsH(x.r) + '</div></td></tr>').join('') + '</table>'; continue; }
+      h += '<p style="margin:' + p.b + 'pt ' + (p.ri || 0) + 'pt ' + p.a + 'pt ' + p.l + 'pt;text-indent:' + p.fl + 'pt;text-align:' + (p.j === 'r' ? 'right' : p.j === 'c' ? 'center' : p.j === 'l' ? 'left' : 'justify') + '">';
+      h += runsH(p.r) + '</p>'; }
     return '<div class="rc-page">' + h + '</div>'; }
   const fitOf = body => { const w = body ? body.clientWidth - 48 : 800; return Math.max(.3, Math.min(1.6, Math.round(w / 794 * 100) / 100)); };
   function pvRender(){ const m = $('poPv'); if(!m) return; const pv = PO.pv; if(!pv.open){ m.style.display = 'none'; m.innerHTML = ''; return; }
@@ -17443,7 +17475,7 @@ function rcTtfGsubRev(u8, gidMap){
     if(!r.success){ m.innerHTML = '<div class="rc-mbox"><div class="rc-mhead"><b>ดูรายละเอียด</b><button type="button" class="rc-mini" data-act="modal-close">✕ ปิด</button></div><div class="rc-mbody"><div class="rc-al rc-al-bad">❌ ' + esc(errText(r)) + '</div></div></div>'; return; }
     const job = r.job, f = fixF(Object.assign(blank(), (job.data && job.data.f) || {})), pr = problems(f), cdt = fmtDT(job.created_at).join(' '), udt = fmtDT(job.updated_at).join(' '), fm = Object.assign({}, f, { idNo: maskId(f.idNo) });
     const fh = SECS.map(([c, t, fs]) => '<div class="rc-gt rc-g-user">' + esc(t) + '</div><div class="rc-dl">' + fs.filter(d => !d.fix).map(d => { const v = one(fm[d.k]); return '<div' + (d.long ? ' class="rc-long"' : '') + '><span>' + esc(d.label) + '</span><b' + (d.mono ? ' class="rc-mono"' : '') + '>' + (v ? esc(v) : '<i>—</i>') + '</b></div>'; }).join('') + '</div>').join('');
-    const T = SLOT_OF(fm), doc = '<div class="rc-docp"><div class="rc-docp-h">หนังสือมอบอำนาจ</div>' + model(fm).map(p => '<p>' + (esc(p.r.map(x => x[0] === 't' ? x[1] : (T[x[1]] || '')).join('')) || '&nbsp;') + '</p>').join('') + '</div>';
+    const T = SLOT_OF(fm), doc = '<div class="rc-docp"><div class="rc-docp-h">หนังสือมอบอำนาจ</div>' + model(fm).map(p => p.sig ? p.rows.map(x => '<p>ลงชื่อ .............................. ' + esc(x.role) + '</p><p>' + esc(x.r.map(y => y[0] === 't' ? y[1] : (T[y[1]] || '')).join('')) + '</p>').join('') : '<p>' + (esc(p.r.map(x => x[0] === 't' ? x[1] : (T[x[1]] || '')).join('')) || '&nbsp;') + '</p>').join('') + '</div>';
     m.innerHTML = '<div class="rc-mbox"><div class="rc-mhead"><div><b>รายละเอียดงาน — <span class="rc-decl">' + esc(job.company) + '</span></b><span>เปิดงานโดย ' + esc(job.created_by) + ' · ' + esc(cdt) + ' น. &nbsp;|&nbsp; แก้ไขล่าสุดโดย ' + esc(job.updated_by) + ' · ' + esc(udt) + ' น.</span></div>'
       + '<div class="rc-mact"><button type="button" class="rc-mini rc-a-edit" data-act="edit" data-id="' + esc(job.id) + '">✏️ แก้ไข</button><button type="button" class="rc-mini rc-a-ex" data-act="row-export" data-id="' + esc(job.id) + '">📄 EXPORT WORD</button><button type="button" class="rc-mini" data-act="modal-close">✕ ปิด</button></div></div>'
       + '<div class="rc-mbody"><div class="rc-rd rc-rd2"><div><b>หนังสือมอบอำนาจ</b>' + (pr.length ? '<span class="rc-st rc-st-wait">🟠 ยังไม่ครบ</span><div class="rc-lack">' + pr.map(x => esc(x.label.replace(/\s*\(.*$/, '')) + ' — ' + esc(x.why)).join(' · ') + '</div>' : '<span class="rc-st rc-st-ok">🟢 พร้อมส่งออก</span>') + '</div><div><b>เลขใบขน / เลขอ้างอิง</b><div class="rc-lack">' + esc(one(f.refNo) || '—') + '</div></div></div>'   /* [local328] เรื่องที่มอบอำนาจ = FIX ซ่อนจากหน้าจอ */
