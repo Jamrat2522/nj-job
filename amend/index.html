@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="njl-deploy" content="local124">
+<meta name="njl-deploy" content="local125">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2069,11 +2069,14 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
 }
 
 /* ════ [PFL] ฟอร์มมอบอำนาจ (เปิดงาน / แก้ไข / ดูข้อมูล) — แสดงทุกหัวข้อ · เต็มความกว้าง · ระยะกระชับ (Layout เท่านั้น) ════ */
-/* เต็มความกว้าง: ยกเลิกความกว้าง 76% / max-width เดิม · ขอบซ้าย-ขวาเท่ากัน (กันพื้นที่แถบเลื่อนทั้งสองข้าง) */
-#page-pa #pa-edit-view .cl-sheet,#page-pa #pa-edit-view .cl-e-bar{width:100%;max-width:none;margin-left:0;margin-right:0}
+/* [local125] ฟอร์มกึ่งกลาง: กว้าง 75% ของพื้นที่ทำงาน · ไม่เกิน 1480px · จอเล็กกว้างอย่างน้อย 1100px (หรือเต็มพื้นที่ถ้าแคบกว่า) · ขอบซ้าย-ขวาเท่ากัน */
+#page-pa #pa-edit-view .cl-sheet{width:min(1480px,max(75%,min(100%,1100px)));max-width:none;margin-left:auto;margin-right:auto;box-sizing:border-box}
+#page-pa #pa-edit-view .cl-e-bar{width:100%;max-width:none;margin-left:0;margin-right:0}
 #page-pa #pa-edit-view .cl-pane-body{scrollbar-gutter:stable both-edges;padding:2px 0 12px 0}
 /* แถบเครื่องมือ: อยู่นอกส่วนที่เลื่อน → ค้างด้านบนตลอด ไม่บังฟอร์ม · ปุ่มแถวเดียว */
-#page-pa #pa-edit-view > .cl-e-bar{position:sticky;top:0;z-index:5;flex:0 0 auto;padding:0 9px;box-sizing:border-box}   /* เว้นขอบเท่าพื้นที่แถบเลื่อนของฟอร์ม (9px) → ขอบซ้าย/ขวาตรงกับฟอร์ม */
+#page-pa #pa-edit-view > .cl-e-bar{position:sticky;top:0;z-index:5;flex:0 0 auto;box-sizing:border-box;
+  --pfl-c:calc(100% - 18px);   /* ความกว้างพื้นที่ฟอร์ม = กว้างทั้งหมด − พื้นที่แถบเลื่อนสองข้าง (9px × 2) */
+  padding:0 calc(9px + (var(--pfl-c) - min(1480px,max(calc(var(--pfl-c) * .75),min(var(--pfl-c),1100px)))) / 2)}   /* [local125] ขอบซ้าย/ขวาของแถบปุ่มตรงกับฟอร์มกึ่งกลาง */
 #page-pa #pa-edit-view .cl-e-bar .cl-bar{flex-wrap:nowrap}
 /* ระยะกระชับ (ตัวอักษรขนาดเดิม) */
 #page-pa #pa-edit-view .cl-sheet{padding:2px 18px 12px}
@@ -2082,9 +2085,9 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
 #page-pa #pa-edit-view .cl-sec:last-child{padding-bottom:2px}
 #page-pa #pa-edit-view .cl-g{gap:10px 14px}
 /* คอลัมน์ตามความยาวข้อมูล */
-#page-pa #pa-edit-view .cl-g.pfl-doc{grid-template-columns:minmax(0,2.6fr) minmax(220px,1fr)}
+#page-pa #pa-edit-view .cl-g.pfl-doc{grid-template-columns:minmax(0,1.5fr) minmax(480px,1fr)}   /* [local125] ช่องวันที่กว้างพอแสดงข้อความตัวอย่างครบ */
 #page-pa #pa-edit-view .cl-g.pfl-co1{grid-template-columns:minmax(0,2.6fr) minmax(0,1.15fr) minmax(130px,.55fr)}
-#page-pa #pa-edit-view .cl-g.pfl-co2{grid-template-columns:minmax(0,2.1fr) minmax(0,1.05fr) minmax(0,1.1fr)}
+#page-pa #pa-edit-view .cl-g.pfl-co2{grid-template-columns:minmax(0,1.3fr) minmax(372px,1.25fr) minmax(0,1fr)}   /* [local125] ฟอร์มกว้างไม่เกิน 1480px → ใช้คอลัมน์ที่ป้ายชื่อไม่ตัดบรรทัดทุกขนาดจอ */
 #page-pa #pa-edit-view .cl-g.pfl-decl{grid-template-columns:minmax(200px,.5fr) minmax(0,1.6fr)}
 #page-pa #pa-edit-view .cl-g.pfl-scope{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* ผู้รับมอบอำนาจ: ระยะระหว่าง 2 แถวเท่ากับหัวข้ออื่น */
@@ -2094,7 +2097,7 @@ textarea.pcm-in{height:auto;min-height:62px;padding:8px 12px;resize:vertical;lin
   #page-pa #pa-edit-view .cl-g.pfl-co2{grid-template-columns:minmax(0,1.3fr) minmax(372px,1.25fr) minmax(0,1fr)}
 }
 /* จอต่ำกว่า 1800px: ข้อความยาวของขอบเขตอำนาจเรียงบน-ล่างเหมือนเดิม เพื่อให้อ่านง่าย */
-@media (max-width:1799px){
+@media (max-width:2199px){   /* [local125] ขอบเขตอำนาจ 2 คอลัมน์เฉพาะเมื่อฟอร์มกว้างเต็ม 1480px */
   #page-pa #pa-edit-view .cl-g.pfl-scope{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:900px){
