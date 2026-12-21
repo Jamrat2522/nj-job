@@ -284,7 +284,7 @@ function GS1013GO(x, sure) {   /* ไปที่รายการ — ปร�
   Mt(to);   /* หน้าเดียวกัน = โหลดหน้าใหม่ด้วย Router เดิม (ไม่ Reload ทั้งระบบ) */
 }
 document.addEventListener("click", (e) => { let b = e.target && e.target.closest && e.target.closest(".gs1013-btn"); b && (e.preventDefault(), GS1013()); });
-/* ═══ V.1019 (local1019 · RUN-1019) · หน้า "ข้อมูลใบงาน" จากการสแกน QR CODE บนใบงาน  (#/qr/<รหัสอ้างอิง JOB>)
+/* ═══ V.1019 – V.1021 (RUN-1019 · RUN-1021) · หน้า "ข้อมูลใบงาน" จากการสแกน QR CODE บนใบงาน  (#/qr/<รหัสอ้างอิง JOB>)
    เรียกจาก Router หลังผ่านการเข้าสู่ระบบ / ตรวจเวอร์ชันเดิมแล้วเท่านั้น (ยังไม่เข้าสู่ระบบ = หน้า Login เดิม แล้วกลับมาหน้านี้เอง) · อ่านอย่างเดียว · RPC njacc_qr1019 ตรวจสิทธิ์ที่ฐานข้อมูล
    มือถือ : เปิดได้เฉพาะหน้านี้ (ข้อจำกัดมือถือเดิม MB703 ของเมนูอื่นคงเดิมทุกประการ · ไม่เปิดเมนูใดเพิ่ม) · ดึงข้อมูลล่าสุดทุกครั้งที่เปิด ═══ */
 var QS1019 = 0;
@@ -296,24 +296,28 @@ function QR1019R(o) {
 function QR1019V(id) {
   let seq = ++QS1019, el = document.getElementById("qr1019");
   if (!document.getElementById("st1019")) { let s = document.createElement("style"); s.id = "st1019";
-    s.textContent = "#qr1019{position:fixed;inset:0;z-index:99990;background:#0d1f3c;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:22px 14px;box-sizing:border-box;font-family:inherit}"
-      + "#qr1019 .q-c{width:100%;max-width:440px;background:#fff;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.35);overflow:hidden;color:#0d1f3c}"
-      + "#qr1019 .q-h{background:#1D4ED8;color:#fff;text-align:center;padding:18px 14px 15px}#qr1019 .q-h b{display:block;font-size:21px;letter-spacing:.5px;font-weight:800}#qr1019 .q-h span{display:block;margin-top:4px;font-size:14px;font-weight:700;letter-spacing:1px;opacity:.92}"
-      + "#qr1019 .q-b{padding:8px 18px 4px}#qr1019 .q-r{padding:12px 0;border-bottom:1px solid #E2E8F0}#qr1019 .q-r:last-child{border-bottom:0}#qr1019 .q-k{font-size:13px;color:#64748B;font-weight:700}#qr1019 .q-v{margin-top:3px;font-size:18px;font-weight:800;word-break:break-word;line-height:1.35}"
-      + "#qr1019 .q-m{padding:26px 18px;text-align:center;font-size:15.5px;line-height:1.6;font-weight:700}#qr1019 .q-m.err{color:#B91C1C}"
-      + "#qr1019 .q-f{padding:6px 18px 18px;text-align:center}#qr1019 .q-f small{display:block;margin-bottom:12px;color:#64748B;font-size:12.5px}#qr1019 .q-x{min-height:46px;width:100%;border:1px solid #CBD5E1;border-radius:12px;background:#F8FAFC;color:#0d1f3c;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer}";
+    s.textContent = "#qr1019{position:fixed;inset:0;z-index:99990;background:#EEF2F7;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:18px 12px;box-sizing:border-box;font-family:inherit}"
+      + "#qr1019 .q-c{width:100%;max-width:560px;background:#fff;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 4px 18px rgba(13,31,60,.10);overflow:hidden;color:#111827}"
+      + "#qr1019 .q-h{text-align:center;padding:20px 16px 16px;margin:0 18px;border-bottom:1px solid #E5E7EB}#qr1019 .q-h b{display:block;font-size:22px;font-weight:800;letter-spacing:.3px}#qr1019 .q-h span{display:block;margin-top:10px;font-size:18px;font-weight:700}"
+      + "#qr1019 .q-b{padding:12px 18px 6px}#qr1019 .q-r{padding:7px 0;font-size:18px;line-height:1.5;word-break:break-word}#qr1019 .q-k{font-weight:800}#qr1019 .q-v{font-weight:400;white-space:pre-line}"
+      + "#qr1019 .q-m{padding:26px 18px;text-align:center;font-size:16px;line-height:1.6;font-weight:700}#qr1019 .q-m.err{color:#B91C1C}"
+      + "#qr1019 .q-f{padding:8px 18px 18px;text-align:center}#qr1019 .q-f small{display:block;margin-bottom:12px;color:#64748B;font-size:12.5px}#qr1019 .q-x{min-height:46px;width:100%;border:1px solid #CBD5E1;border-radius:12px;background:#F8FAFC;color:#0d1f3c;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer}";
     document.head.appendChild(s); }
   if (!el) { el = document.createElement("div"); el.id = "qr1019"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "ข้อมูลใบงาน"); document.body.appendChild(el);
     el.addEventListener("click", (e) => { if (!e.target.closest(".q-x")) return; QS1019++; el.remove(); try { history.replaceState(null, "", location.pathname + location.search + "#/" + k()); } catch (x) { location.hash = "#/" + k(); return; } L(); }); }
   let frame = (inner) => { el.innerHTML = '<div class="q-c"><div class="q-h"><b>NJL LOGISTICS</b><span>BILLING / JOB SHEET</span></div>' + inner + '<div class="q-f"><small>ข้อมูลล่าสุดจากระบบ · อ่านอย่างเดียว</small><button type="button" class="q-x">ปิด</button></div></div>'; };
   let v = (x) => { x = x == null ? "" : String(x).trim(); return x ? p(x) : "—"; };
   let dt = (x) => { let g = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x == null ? "" : x)); return g ? g[3] + "/" + g[2] + "/" + g[1] : ""; };
+  /* V.1020 : ออกใบเสร็จ = ข้อมูลช่อง "ออกใบเสร็จค่า Lift On / Wharf" และ "ออกใบเสร็จค่า Storage Charge" ของ JOB ตามที่กรอกไว้ทั้งหมด (ติ๊กไว้แต่ไม่ได้กรอก = ✓) · ไม่มีทั้งสองช่อง = — */
+  let rc = (r) => { let o = [], f = (lb, fl, nt) => { nt = nt == null ? "" : String(nt).trim(); (nt || fl === !0) && o.push(p(lb + " : " + (nt || "✓"))); }; f("Lift On / Wharf", r.receipt_lift_flag, r.receipt_lift); f("Storage Charge", r.receipt_storage_flag, r.receipt_storage); return o.length ? o.join("\n") : "—"; };
+  /* V.1021 : ผู้สั่งงาน = ผู้เปิดงานจริงของ JOB — รูปแบบเดียวกับ Name Cs บนใบงาน (CS586) : ชื่อจริง (ชื่อเล่น) · ตัดคำนำหน้า · ไม่มีผู้เปิดงาน = cs_name ของ JOB · ไม่ใช้ชื่อผู้ที่กำลังสแกน */
+  let who = (r) => { let fn = String(r.orderer_name || "").trim(); if (!fn) return r.orderer_cs || ""; let pf = ["นาย", "นาง", "นางสาว", "น.ส.", "น.ส", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "miss"], w = fn.split(/\s+/).filter(Boolean); for (; w.length > 1 && pf.indexOf(w[0].toLowerCase()) >= 0;) w.shift(); let nm = w[0] || fn, nk = String(r.orderer_nickname || "").trim(); return nk ? nm + " (" + nk + ")" : nm; };
   frame('<div class="q-m">กำลังโหลดข้อมูลใบงาน…</div>');
   Promise.resolve().then(() => J("njacc_qr1019", { p: { job_id: id } })).then((r) => {
     if (seq !== QS1019 || !document.body.contains(el)) return;
     if (!r || r.found !== !0) { frame('<div class="q-m err">ไม่พบใบงานนี้ในระบบ</div>'); return; }
     el.dataset.job = id;
-    frame('<div class="q-b">' + [["เลขที่ JOB:", v(r.job_no)], ["บริษัท:", v(r.company)], ["Invoice:", v(r.invoice_no)], ["วันส่งมอบ:", v(dt(r.delivery_date))]].map((a) => '<div class="q-r"><div class="q-k">' + a[0] + '</div><div class="q-v">' + a[1] + "</div></div>").join("") + "</div>");
+    frame('<div class="q-b">' + [["เลขที่ JOB:", v(r.job_no)], ["บริษัท:", v(r.company)], ["Invoice:", v(r.invoice_no)], ["วันส่งมอบ:", v(dt(r.delivery_date))], ["ออกใบเสร็จ:", rc(r)], ["ผู้สั่งงาน:", v(who(r))]].map((a) => '<div class="q-r"><span class="q-k">' + a[0] + '</span> <span class="q-v">' + a[1] + "</span></div>").join("") + "</div>");
   }).catch((e) => {
     if (seq !== QS1019 || !document.body.contains(el)) return;
     let s = String(e && (e.message || e.code) || e || "");
