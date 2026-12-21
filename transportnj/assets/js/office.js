@@ -2262,42 +2262,76 @@
       <div class="sig"><div><b>ผู้รับวางบิล</b><div class="line"></div>วันที่ ........ / ........ / ........</div><div><b>ผู้วางบิล</b>${h(b.created_by_name || '')}<div class="line"></div>วันที่ ${hlDMY(b.billing_date)}</div></div><div class="bar"></div></div></body></html>`;
   }
   // local206: 📑 ใบสรุปวางบิล → แบบฟอร์ม DB — หัวเอกสาร INVOICE / ใบแจ้งหนี้ · ตาราง No. | MASTER | HAWB | เลขใบขน | ยอดเงิน | WHT | ยอดสุทธิ
-  //   MASTER / HAWB / เลขใบขน = ข้อมูล JOB ต้นทางของแต่ละ INVOICE (RUN-52 tnj_bill_db_rows · อ่านอย่างเดียว · ไม่มี = ช่องว่าง) · ยอดเงิน / สรุปยอด / หมายเหตุ / ลายมือชื่อ = ค่าเดิมของใบวางบิล (ไม่คำนวณใหม่)
-  const blDbCss = `.dbf table.it td{height:auto;padding:3px 6px;vertical-align:middle;line-height:1.35}.dbf table.it th{padding:5px 6px}.dbf td.dbx{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:normal}.dbf .row{margin-top:8px}.dbf .ft{margin-top:8px}.dbf .sig{margin-top:8px}.dbf .sig>div{min-height:62px}.dbf .rm{min-height:54px}.dbf .line{margin:18px 10px 4px}.dbf table.it td{padding:2px 6px;font-size:10.5px;line-height:1.3}`;
-  const blDbVal = (a) => (Array.isArray(a) ? a : []).map((v) => h(v)).join('<br>');
-  function blBillDocDB(b, co, ex) {
-    const inv = b.invoices || []; const E = ex || {}; const rows = inv.map((x, i) => { const e = E[x.id] || {}; return `<tr><td class="c">${i + 1}</td><td class="dbx">${blDbVal(e.master)}</td><td class="dbx">${blDbVal(e.hawb)}</td><td class="dbx">${blDbVal(e.decl)}</td><td class="r">${blF(x.subtotal)}</td><td class="r">${blF(x.wht_amount)}</td><td class="r">${blF(x.grand_total)}</td></tr>`; });
+  //   local215: แถว = รายการใน JOB (RUN-56 tnj_bill_db_items · อ่านอย่างเดียว) — เดิม local206 รวม MASTER / HAWB / เลขใบขน ซ้อนในแถว INVOICE (ยกเลิกเฉพาะแบบฟอร์ม DB) · สรุปยอด / หมายเหตุ / ลายมือชื่อ = ค่าเดิมของใบวางบิล
+  const blDbCss = `.dbf table.it td{height:auto;padding:3px 6px;vertical-align:middle;line-height:1.35}.dbf table.it th{padding:5px 6px}.dbf td.dbx{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:normal}.dbf .row{margin-top:8px}.dbf .ft{margin-top:8px}.dbf .sig{margin-top:8px}.dbf .sig>div{min-height:62px}.dbf .rm{min-height:54px}.dbf .line{margin:18px 10px 4px}.dbf table.it td{padding:2px 6px;font-size:10.5px;line-height:1.3}.dbf table.it td.b{font-weight:800}.dbf table.it tbody tr:nth-child(even):not(.tot) td{background:#F7FAFE}`; // local215: ยอดสุทธิตัวหนา · สลับสีแถว
+  // local215: แบบฟอร์ม DB แยกรายรายการ — 1 รายการใน JOB (ลิงก์ INVOICE ↔ JOB/ตู้ + transport_job_extras แถวเดียวกัน) = 1 แถว · เรียงตามลำดับรายการใน JOB
+  //   ยอดเงิน = เก็บราคาขาย (sell_price) ของรายการนั้นเท่านั้น (ไม่ใช้ COST / ยอดรวม INVOICE / เฉลี่ย / ราคาตามประเภทรถ) · ไม่กรอก = ช่องว่าง + แจ้งเตือน (แยกจาก 0.00)
+  //   WHT = ยอดเงิน × อัตรา WHT ของ INVOICE (เมื่อ INVOICE มีรายการ SERVICE ที่เป็นฐาน WHT · ปัด 2 ตำแหน่งรายแถว) · ยอดสุทธิ = ยอดเงิน − WHT
+  //   INVOICE ที่ไม่มีรายการรถ 4 / 6 ล้อใน JOB (เอกสารเก่า / หัวลาก) = 1 แถวยอด INVOICE เดิม · กล่องสรุปยอด = ยอดใบวางบิลเดิม (ไม่ปรับยอด) · ยอดไม่ตรง = แจ้งเตือนก่อนพิมพ์
+  const blDbSell = (v) => (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v)) ? null : blR2(v));
+  function blDbBuild(b, data) {
+    const map = {}; ((data && data.invoices) || []).forEach((x) => { map[x.invoice_id] = x; });
+    const rows = [], missing = [], invs = [], rates = new Set();
+    (b.invoices || []).forEach((x) => { const d = map[x.id]; const its = (d && d.items) || [];
+      if (!its.some((t) => t.has_extra && (t.vehicle_type === '4 ล้อ' || t.vehicle_type === '6 ล้อ'))) { rows.push({ ms: '', hw: '', dc: '', amt: blR2(x.subtotal), wht: blR2(x.wht_amount), net: blR2(x.grand_total), inv: x.invoice_no, legacy: true }); return; }
+      const rate = Number(d.wht_rate) || 0, on = !!d.service_wht && rate > 0; if (on) rates.add(rate); let sa = 0, sw = 0;
+      its.forEach((t) => { const a = blDbSell(t.sell_price); const w = a === null ? null : (on ? blR2(a * rate / 100) : 0);
+        if (a === null) missing.push({ job: t.job_no, seq: t.seq, inv: x.invoice_no }); else { sa += a; sw += w; }
+        rows.push({ ms: t.master_no || '', hw: t.hawb || '', dc: t.decl_no || '', amt: a, wht: w, net: a === null ? null : blR2(a - w), job: t.job_no, seq: t.seq, inv: x.invoice_no }); });
+      invs.push({ no: x.invoice_no, sell: blR2(sa), sub: blR2(x.subtotal), wht: blR2(sw), iwht: blR2(x.wht_amount), adv: blR2(d.advance_total) }); });
+    const t = rows.reduce((a, r) => (r.amt === null ? a : { amt: a.amt + r.amt, wht: a.wht + r.wht, net: a.net + r.net }), { amt: 0, wht: 0, net: 0 });
+    const tot = { amt: blR2(t.amt), wht: blR2(t.wht), net: blR2(t.net) };
+    const mism = invs.filter((v) => Math.abs(v.sell - v.sub) > 0.004 || Math.abs(v.wht - v.iwht) > 0.004);
+    const diff = { amt: blR2(tot.amt - blR2(b.amount_total)), wht: blR2(tot.wht - blR2(b.wht_total)), net: blR2(tot.net - blR2(b.net_total)) };
+    const billOk = !diff.amt && !diff.wht && !diff.net;
+    return { rows, tot, missing, invs, mism, diff, billOk, ok: !missing.length && !mism.length && billOk, rate: rates.size === 1 ? [...rates][0] : null };
+  }
+  const blDbF = (v) => (v === null ? '' : blF(v));
+  function blBillDocDB(b, co, B) {
+    const inv = b.invoices || []; const rows = B.rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="dbx">${h(r.ms)}</td><td class="dbx">${h(r.hw)}</td><td class="dbx">${h(r.dc)}</td><td class="r">${blDbF(r.amt)}</td><td class="r">${blDbF(r.wht)}</td><td class="r b">${blDbF(r.net)}</td></tr>`);
     for (let i = rows.length; i < 8; i++) rows.push('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
     return `<!doctype html><html><head><meta charset="utf-8"><title>${h(b.billing_no)} - ${h(b.customer_name)}</title><style>${blDocCss}${blDbCss}</style></head><body>${b.status === 'CANCELLED' ? '<div class="wm">ยกเลิก</div>' : ''}<div class="doc dbf">${blCoHtml(co, 'INVOICE / ใบแจ้งหนี้')}
       <div class="row">${blCustBox(b)}<div class="box" style="flex:.8"><span class="lb">BILLING DETAILS</span><div class="kv"><div class="k">Billing No. :</div><div class="v num">${h(b.billing_no)}</div><div class="k">วันที่วางบิล :</div><div class="v">${hlDMY(b.billing_date)}</div><div class="k">ครบกำหนดชำระ :</div><div class="v">${hlDMY(b.due_date)}</div><div class="k">จำนวน INVOICE :</div><div class="v">${inv.length} ใบ</div></div></div></div>
-      <table class="it"><thead><tr><th class="c" style="width:9mm">No.</th><th style="width:34mm">MASTER</th><th style="width:34mm">HAWB</th><th>เลขใบขน</th><th class="r" style="width:25mm">ยอดเงิน</th><th class="r" style="width:19mm">WHT</th><th class="r" style="width:26mm">ยอดสุทธิ</th></tr></thead>
-      <tbody>${rows.join('')}<tr class="tot"><td></td><td colspan="3">TOTAL</td><td class="r">${blF(b.amount_total)}</td><td class="r">${blF(b.wht_total)}</td><td class="r">${blF(b.net_total)}</td></tr></tbody></table>
+      <table class="it"><thead><tr><th class="c" style="width:9mm">No.</th><th style="width:34mm">MASTER</th><th style="width:34mm">HAWB</th><th>เลขใบขน</th><th class="r" style="width:25mm">ยอดเงิน</th><th class="r" style="width:19mm">WHT${B.rate ? ' ' + B.rate + '%' : ''}</th><th class="r" style="width:26mm">ยอดสุทธิ</th></tr></thead>
+      <tbody>${rows.join('')}<tr class="tot"><td></td><td colspan="3">TOTAL</td><td class="r">${blF(B.tot.amt)}</td><td class="r">${blF(B.tot.wht)}</td><td class="r">${blF(B.tot.net)}</td></tr></tbody></table>
       <div class="ft"><div class="rm"><b>หมายเหตุ :</b>\n${h(b.note || '')}${(co.bank_accounts || []).length ? `\n\n<b>ชำระเงินโดยโอนเข้าบัญชี :</b>\n${co.bank_accounts.map((a) => h([a.bank, a.name, a.no].filter(Boolean).join(' · '))).join('\n')}` : ''}</div><div class="sum"><div><span>ยอดรวม</span><b>${blF(b.amount_total)}</b></div><div><span>หัก ณ ที่จ่าย</span><span>${blF(b.wht_total)}</span></div><div class="g"><span>ยอดสุทธิที่ต้องชำระ</span><span>${blF(b.net_total)}</span></div></div></div>
       <div class="sig"><div><b>ผู้รับวางบิล</b><div class="line"></div>วันที่ ........ / ........ / ........</div><div><b>ผู้วางบิล</b>${h(b.created_by_name || '')}<div class="line"></div>วันที่ ${hlDMY(b.billing_date)}</div></div><div class="bar"></div></div></body></html>`;
+  }
+  // ผลตรวจก่อนพิมพ์ (แสดงในหน้าต่าง Preview เท่านั้น · ไม่พิมพ์ลงเอกสาร)
+  const blDbSign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + blF(Math.abs(v));
+  function blDbChkHtml(B) {
+    if (!B || B.ok) return '';
+    const L = [];
+    if (B.missing.length) L.push(`<div>⚠ <b>ไม่ได้กรอกเก็บราคาขาย ${B.missing.length} รายการ</b> (แสดงช่องว่าง · ไม่นับในยอดรวม): ${B.missing.slice(0, 30).map((m) => `JOB ${h(m.job)} รายการที่ ${m.seq}`).join(', ')}${B.missing.length > 30 ? ` และอีก ${B.missing.length - 30} รายการ` : ''}</div>`);
+    B.mism.forEach((v) => L.push(`<div>⚠ <b>INVOICE ${h(v.no)}</b>: ยอดเก็บราคาขายรวมจาก JOB ${blF(v.sell)} · ยอด INVOICE ${blF(v.sub)} · ผลต่าง <b>${blDbSign(blR2(v.sell - v.sub))}</b>${v.adv ? ` (INVOICE มี ADVANCE ${blF(v.adv)} ที่ไม่อยู่ในรายการ JOB)` : ''}${Math.abs(v.wht - v.iwht) > 0.004 ? ` · WHT รายแถวรวม ${blF(v.wht)} · WHT ของ INVOICE ${blF(v.iwht)} · ผลต่าง ${blDbSign(blR2(v.wht - v.iwht))}` : ''}</div>`));
+    if (!B.billOk) L.push(`<div>⚠ <b>ยอดรวมตาราง</b> ${blF(B.tot.amt)} / WHT ${blF(B.tot.wht)} / สุทธิ ${blF(B.tot.net)} · <b>ยอดใบวางบิล</b> ยอดรวม ${blF(B.tot.amt - B.diff.amt)} / WHT ${blF(B.tot.wht - B.diff.wht)} / สุทธิ ${blF(B.tot.net - B.diff.net)} · ผลต่าง ${blDbSign(B.diff.amt)} / ${blDbSign(B.diff.wht)} / ${blDbSign(B.diff.net)}</div>`);
+    return `<div class="alert warn bn-chk" id="bnChkIn"><b>ตรวจสอบก่อนพิมพ์ — แบบฟอร์ม DB</b> (ระบบไม่ปรับยอดอัตโนมัติ · กล่องสรุปยอดในเอกสารใช้ยอดใบวางบิลเดิม)${L.join('')}</div>`;
   }
   // local206: Preview ใบสรุปวางบิล + Dropdown แบบฟอร์ม (DEFAULT / DB) — สลับได้ทันทีด้วยเลขเอกสารเดิม (ไม่ออกเลขใหม่ · ไม่บันทึกข้อมูล)
   const BN_FORMS = [['DEFAULT', 'แบบฟอร์มเดิม (DEFAULT)'], ['DB', 'แบบฟอร์ม DB']];
   const bnFormGet = () => { try { return localStorage.getItem('tnj.bn.form') === 'DB' ? 'DB' : 'DEFAULT'; } catch (_) { return 'DEFAULT'; } };
   const bnFormSet = (v) => { try { localStorage.setItem('tnj.bn.form', v === 'DB' ? 'DB' : 'DEFAULT'); } catch (_) { } };
-  const bnDbCache = {};
-  async function bnDbRows(d) { if (bnDbCache[d.id]) return bnDbCache[d.id]; const r = await T.auth('tnj_bill_db_rows', { p_id: d.id }, { silent: true }); const m = {}; (r.rows || []).forEach((x) => { m[x.invoice_id] = x; }); bnDbCache[d.id] = m; return m; }
-  const bnHtml = async (d, form) => (form === 'DB' ? blBillDocDB(d, d.company || {}, await bnDbRows(d)) : blBillDoc(d, d.company || {}));
-  const bnDbErr = (e) => T.toast(blMissing(e) ? 'ต้องติดตั้ง SQL RUN-52 ก่อนใช้แบบฟอร์ม DB — แสดงแบบฟอร์มเดิม' : T.parseErr(e).text, 'err', 6000);
+  const bnDbErr = (e) => T.toast(blMissing(e) ? 'ต้องติดตั้ง SQL RUN-56 ก่อนใช้แบบฟอร์ม DB — แสดงแบบฟอร์มเดิม' : T.parseErr(e).text, 'err', 6000);
   async function blBillPreview(d, form, print) {
-    let f0 = form === 'DB' ? 'DB' : 'DEFAULT', html;
-    try { html = await bnHtml(d, f0); } catch (e) { bnDbErr(e); f0 = 'DEFAULT'; html = blBillDoc(d, d.company || {}); }
-    T.modal({ title: `📄 ${d.billing_no}`, size: 'w bl-pv', body: '<iframe class="bl-frame" id="blFrame" title="Preview"></iframe>',
+    let dbData = null; // local215: ดึงรายการ DB ใหม่ทุกครั้งที่เปิด Preview (ไม่ใช้ Cache ข้ามครั้ง · แก้ JOB แล้วเปิดใหม่ได้ข้อมูลล่าสุด)
+    const mk = async (f) => { if (f !== 'DB') return { html: blBillDoc(d, d.company || {}), B: null }; if (!dbData) dbData = await T.auth('tnj_bill_db_items', { p_id: d.id }, { silent: true }); const B = blDbBuild(d, dbData); return { html: blBillDocDB(d, d.company || {}, B), B }; };
+    let f0 = form === 'DB' ? 'DB' : 'DEFAULT', cur;
+    try { cur = await mk(f0); } catch (e) { bnDbErr(e); f0 = 'DEFAULT'; cur = { html: blBillDoc(d, d.company || {}), B: null }; }
+    T.modal({ title: `📄 ${d.billing_no}`, size: 'w bl-pv', body: '<div id="bnChk"></div><iframe class="bl-frame" id="blFrame" title="Preview"></iframe>',
       foot: `<label class="bn-form"><span>แบบฟอร์ม</span><select class="inp" id="bnFormPv">${BN_FORMS.map(([v, l]) => `<option value="${v}" ${v === f0 ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="grow"></span><button class="btn" data-close>ปิด</button><button class="btn btn-p" id="blPrint">🖨 PRINT / บันทึก PDF</button>`,
-      onOpen: (el) => { const f = el.querySelector('#blFrame'); const pr = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { T.toast('พิมพ์ไม่สำเร็จ: ' + e.message, 'err'); } };
-        if (print) f.addEventListener('load', pr, { once: true }); f.srcdoc = html; el.querySelector('#blPrint').onclick = pr;
-        const sel = el.querySelector('#bnFormPv'); sel.onchange = async () => { const v = sel.value; try { f.srcdoc = await bnHtml(d, v); bnFormSet(v); const tf = document.getElementById('bnForm'); if (tf) tf.value = v; } catch (e) { bnDbErr(e); sel.value = 'DEFAULT'; f.srcdoc = blBillDoc(d, d.company || {}); } }; } });
+      onOpen: (el) => { const f = el.querySelector('#blFrame'); const chk = el.querySelector('#bnChk');
+        const show = () => { chk.innerHTML = blDbChkHtml(cur.B); f.srcdoc = cur.html; };
+        const doPrint = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { T.toast('พิมพ์ไม่สำเร็จ: ' + e.message, 'err'); } };
+        const pr = async () => { if (cur.B && !cur.B.ok && !(await T.confirm('ยอด / ข้อมูลแบบฟอร์ม DB ไม่ตรง', `${blDbChkHtml(cur.B)}<div class="mt1">ต้องการพิมพ์ / บันทึก PDF ต่อหรือไม่? (ระบบไม่ปรับยอดให้)</div>`, 'พิมพ์ต่อ', 'btn-r'))) return; doPrint(); };
+        if (print) f.addEventListener('load', pr, { once: true }); show(); el.querySelector('#blPrint').onclick = pr;
+        const sel = el.querySelector('#bnFormPv'); sel.onchange = async () => { const v = sel.value; try { cur = await mk(v); show(); bnFormSet(v); const tf = document.getElementById('bnForm'); if (tf) tf.value = v; } catch (e) { bnDbErr(e); sel.value = 'DEFAULT'; cur = { html: blBillDoc(d, d.company || {}), B: null }; show(); } }; } });
   }
   // Preview (iframe) + พิมพ์ / บันทึก PDF (Browser Print → Save as PDF)
   function blPreview(html, title) {
     T.modal({ title: `📄 ${title}`, size: 'w bl-pv', body: '<iframe class="bl-frame" id="blFrame" title="Preview"></iframe>', foot: '<button class="btn" data-close>ปิด</button><button class="btn btn-p" id="blPrint">🖨 PRINT / บันทึก PDF</button>',
       onOpen: (el) => { const f = el.querySelector('#blFrame'); f.srcdoc = html; el.querySelector('#blPrint').onclick = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { T.toast('พิมพ์ไม่สำเร็จ: ' + e.message, 'err'); } }; } });
   }
-  T._blCalc = blCalc; T._blInvDoc = blInvDoc; T._blBillDoc = blBillDoc; T._blBillDocDB = blBillDocDB; // ใช้ทดสอบ
+  T._blCalc = blCalc; T._blInvDoc = blInvDoc; T._blBillDoc = blBillDoc; T._blBillDocDB = (b, co, data) => blBillDocDB(b, co, blDbBuild(b, data)); T._blDbBuild = blDbBuild; T._blDbChkHtml = blDbChkHtml; T._blBillPreview = blBillPreview; // ใช้ทดสอบ
 
   async function pageBilling(page, r, opt = {}) {
     // local207: $ / $$ จำกัดเฉพาะพื้นที่ของหน้านี้ — Popup 📂 เอกสาร INVOICE เดิม และ TAB 📋 รายการ INVOICE ใช้ฟังก์ชันเดียวกันพร้อมกันได้ โดยไม่ชน ID / ข้อมูลไม่ข้าม TAB
