@@ -3409,7 +3409,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local338';
+const EDCAPL_VERSION = 'local340';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -16431,6 +16431,69 @@ function rcTtfGsubRev(u8, gidMap){
     if(mv){ X.vessel = one(mv[1]); X.voyage = one(mv[2]); }
     return X;
   }
+  /* ══ [local340] ไฟล์ PDF รูปแบบใหม่ (ใบขน กศก 101/1 แบบกรอบ "ผู้ส่งของออก … | เลขประจำตัวผู้เสียภาษีอากร สาขา" · ใบกำกับแบบฟอร์มเส้นประ "_ _ _")
+     · ตรวจรูปแบบจากเนื้อหา PDF (ไม่ดูชื่อไฟล์) · ไฟล์รูปแบบเดิมไม่เข้าส่วนนี้ (ใช้ตัวอ่านเดิมทุกขั้นตอน) · ไม่แก้ readPdf กลาง (โหมดมอบอำนาจใช้ร่วม)
+     · อ่านตามตำแหน่งหัวข้อในฟอร์ม · ไม่พบ = ว่าง (ระบบแจ้งให้ตรวจสอบ) · ไม่เดา ══ */
+  const NL = s => one(TH(s)), NL_DASH = /(\s*_)+\s*$/;
+  function rcDetectNewLayout(r){
+    const it = ((r && r.doc && r.doc.items) || []).filter(i => i.p === 0), T = i => NL(i.s);
+    if(r.kind === 'decl'){ const H = it.find(i => T(i) === 'ผู้ส่งของออก (ชื่อ ที่อยู่ โทรศัพท์)');
+      return !!(H && it.some(i => T(i) === 'เลขประจำตัวผู้เสียภาษีอากร สาขา' && Math.abs(i.y - H.y) < 4 && i.x > H.x)); }
+    if(r.kind === 'permit') return it.some(i => /^วันที่ส่งออก(\s*_)+$/.test(T(i))) && it.some(i => /^โดยยานพาหนะ(\s*_)+$/.test(T(i))) && it.some(i => /^ebXML Ref No\.?\s*=/i.test(T(i)));
+    return false; }
+  /* ค่าที่อยู่บรรทัดเดียวกับหัวข้อแบบเส้นประ (ทางขวาของหัวข้อ) */
+  const nlRightOf = (it, re) => { const L = it.find(i => re.test(NL(i.s))); if(!L) return '';
+    const v = it.filter(i => i !== L && Math.abs(i.y - L.y) < 3 && i.x > L.x && !/^[\s_]*$/.test(NL(i.s)) && !/(\s*_){3,}/.test(NL(i.s))).sort((a, b) => a.x - b.x)[0]; return v ? NL(v.s).replace(NL_DASH, '') : ''; };
+  const nlDate = v => { const s = one(v); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return m[3] + '/' + m[2] + '/' + m[1]; m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + m[3] : ''; };
+  function rcParseNewPermit(r){
+    const P = r.P, X = r.X, it = r.doc.items.filter(i => i.p === 0), T = i => NL(i.s);
+    X.exportDate = nlDate(nlRightOf(it, /^วันที่ส่งออก(\s*_)+$/));                    // วันที่ส่งออก (YYYY-MM-DD → DD/MM/YYYY) · ไม่ใช้วันที่ยื่น / Print Date
+    X.vessel = nlRightOf(it, /^โดยยานพาหนะ(\s*_)+$/); X.voyage = nlRightOf(it, /^เที่?ยวเรือ\s*\/\s*บิน(\s*_)+$/);
+    { const m = it.map(T).map(s => s.match(/^\d+\s*=\s*(FCL|LCL)$/i)).find(Boolean); X.loadType = m ? m[1].toUpperCase() : ''; }   // "8 = FCL" → FCL
+    { const v = it.map(T).map(s => s.match(/^Invoice No\.?\s*=\s*(.+)$/i)).find(Boolean); P.invoices = v ? v[1].split(/\s*,\s*/).map(one).filter(Boolean) : []; P.invoiceRaw = P.invoices.join(', '); }
+    { const v = it.map(T).map(s => s.match(/^ebXML Ref No\.?\s*=\s*([A-Z0-9]+)$/i)).find(Boolean); P.decRefs = v ? [v[1].toUpperCase()] : []; P.refNo = P.decRefs[0] || ''; }
+    /* จำนวนหีบห่อของแต่ละแถว: คอลัมน์ "จำนวนหีบห่อ/หน่วย" เหนือบรรทัด รวม/ยกไป (เติมเฉพาะแถวที่ตัวอ่านเดิมยังว่าง) */
+    const hk = it.find(i => /^จำนวนหีบห่อ\s*\/\s*หน่วย$/.test(T(i))), tot = it.find(i => /^รวม\s*\/\s*ยกไป$/.test(T(i))), rows = P.rows || [];
+    if(hk){ const pk = it.filter(i => Math.abs(i.x - hk.x) <= 15 && i.y < hk.y - 2 && (!tot || i.y > tot.y + 15) && /^[\d,]+(?:\.\d+)?\s+[A-Z]{1,6}$/.test(T(i))).sort((a, b) => b.y - a.y);
+      if(pk.length === rows.length) rows.forEach((w, k) => { if(!one(w.pkRaw)) w.pkRaw = T(pk[k]); }); }
+    r.newLayout = true; return r; }
+  function rcParseNewDeclaration(r){
+    const D = r.D, X = r.X, p0 = r.doc.items.filter(i => i.p === 0), T = i => NL(i.s), at = re => p0.find(i => re.test(T(i)));
+    /* 10 · เลขผู้เสียภาษี 13 หลัก ใต้หัวข้อ "เลขประจำตัวผู้เสียภาษีอากร สาขา" ของกรอบผู้ส่งของออก (ไม่ต่อเลขสาขา) */
+    { const H = at(/^ผู้ส่งของออก \(ชื่อ ที่อยู่ โทรศัพท์\)$/), L = H && p0.find(i => T(i) === 'เลขประจำตัวผู้เสียภาษีอากร สาขา' && Math.abs(i.y - H.y) < 4 && i.x > H.x);
+      const v = L && p0.filter(i => i.x >= L.x - 15 && i.x < L.x + 90 && i.y < L.y - 2 && i.y > L.y - 30).sort((a, b) => b.y - a.y).map(i => (T(i).match(/(?:^|\s)(\d{13})(?=\s|$)/) || [])[1]).find(Boolean);
+      D.exporter = Object.assign({}, D.exporter || {}, { taxId: v || '' }); }
+    /* 3–4 · ชื่อยานพาหนะ: บรรทัดแรก = ชื่อเรือ · บรรทัดถัดไป = เที่ยวเรือ · ยืนยันกับ Vessel/Voyage หน้าถัดไป (ถ้ามี) */
+    { const lv = at(/^ชื่อยานพาหนะ$/), nx = p0.find(i => /^ส่งออกโดยทาง$/.test(T(i)));
+      const ln = lv ? p0.filter(i => i !== lv && Math.abs(i.x - lv.x) <= 25 && i.y < lv.y - 2 && i.y > (nx && nx.y < lv.y ? nx.y + 2 : lv.y - 34)).sort((a, b) => b.y - a.y).map(T).filter(Boolean) : [];
+      let vv = null; const vl = r.doc.items.find(i => i.p > 0 && /^Vessel\s*\/\s*Voyage$/i.test(T(i)));
+      if(vl){ const v = r.doc.items.filter(i => i.p === vl.p && Math.abs(i.x - vl.x) <= 10 && i.y < vl.y && i.y > vl.y - 16).sort((a, b) => b.y - a.y)[0]; const m = v && T(v).match(/^(.+?)\s*\/\s*([^\/]+)$/); if(m) vv = [one(m[1]), one(m[2])]; }
+      let vessel = '', voyage = '';
+      if(vv && (!ln.length || key(ln.join(' ')) === key(vv.join(' ')) || key(ln[0]) === key(vv[0]))){ vessel = vv[0]; voyage = vv[1]; }
+      else if(ln.length === 2 && /^[A-Z0-9][A-Z0-9\-\/.]{0,9}$/i.test(ln[1])){ vessel = ln[0]; voyage = ln[1]; }
+      else if(ln.length === 1){ const m = ln[0].match(/^(.*?)\s*\(\s*([^()]+?)\s*\)$/); if(m){ vessel = m[1]; voyage = m[2]; } else vessel = ln[0]; }
+      X.vessel = one(vessel); X.voyage = one(voyage); }
+    /* 6–7 · "INV# เลขที่ :วว/ดด/ปปปป" → แยกเลข Invoice กับวันที่ (คงเลข 0 นำหน้า / ขีดกลาง) */
+    X.invAll = []; for(const i of p0){ const m = T(i).match(/^(?:INV\s*#\s*)?([A-Z0-9][A-Z0-9\-\/.]*)\s*:\s*(\d{2}\/\d{2}\/\d{4})$/i); if(m && !X.invAll.some(a => a[0] === m[1])) X.invAll.push([m[1], m[2]]); }
+    X.invNo = X.invAll.length ? X.invAll[0][0] : ''; X.invDate = X.invAll.length ? X.invAll[0][1] : ''; D.invoices = X.invAll.map(a => a[0]);
+    /* 5 · ชื่อสินค้าภาษาไทยของรายการที่ 1: คอลัมน์ "ชนิดของ" ระหว่างเลขรายการ 1 กับรายการถัดไป · ไม่รวม อังกฤษ / NO BRAND / BOI / ใบอนุญาต / พิกัด */
+    { const lk = at(/^ชนิดของ$/), lr = at(/^ราย$/), nc = at(/^จำนวนและลักษณะหีบห่อ$/);
+      X.product = ''; X.productNote = '';
+      if(lk){ const no = p0.filter(i => /^\d{1,3}$/.test(T(i)) && i.y < lk.y && (lr ? Math.abs(i.x - lr.x) <= 10 : i.x < lk.x)).sort((a, b) => b.y - a.y), top = no[0], low = no[1];
+        const col = top ? p0.filter(i => i.x >= lk.x - 6 && i.x < (nc ? nc.x - 4 : lk.x + 150) && i.y < lk.y - 2 && i.y > (low ? low.y + 2 : lk.y - 120)).sort((a, b) => b.y - a.y) : [];
+        const ok = i => { const s = T(i); return /[ก-๙]/.test(s) && !/ลว\.|^BOI|BOI\s*:|NO BRAND|^\d{4}\.\d{2}|^\d{6,}|ใบอนุญาต/i.test(s); };
+        const th = []; for(const i of col){ if(ok(i)){ if(th.length && th[th.length - 1].y - i.y > 9) break; th.push(i); } else if(th.length) break; }
+        X.product = one(th.map(T).join(' '));
+        if(!X.product) X.productNote = top ? 'รายการที่ 1 ไม่มีชื่อสินค้าภาษาไทย — กรุณาตรวจสอบ' : 'ไม่พบเลขรายการที่ 1 ใต้หัวข้อ "ชนิดของ"'; }
+      else X.productNote = 'ไม่พบหัวข้อ "ชนิดของ" ในหน้าแรกของใบขน'; }
+    /* 8 · จำนวนหีบห่อรวม: ช่อง "จำนวนหีบห่อ(ตัวเลข) (ตัวอักษร)" เช่น "40 Pallets ( FORTY Pallets ONLY)" → 40 Pallets (ไม่ใช้จำนวน CT ของรายการ) */
+    { const L = at(/^จำนวนหีบห่อ\s*\(ตัวเลข\)/), v = L && p0.filter(i => i !== L && Math.abs(i.x - L.x) <= 12 && i.y < L.y - 2 && i.y > L.y - 20).sort((a, b) => b.y - a.y).map(i => T(i).match(/^([\d,]+(?:\.\d+)?)\s+([A-Za-z][A-Za-z.\-]*)\b/)).find(Boolean);
+      D.packagesRaw = v ? v[1] + ' ' + v[2] : ''; }
+    /* 9 · น้ำหนักรวม: "GW = 11,453.640 KGM" (ไม่ใช้ NW / VGM / น้ำหนักรายการ) */
+    { const v = p0.map(T).map(s => s.match(/^GW\s*=\s*([\d,]+(?:\.\d+)?\s*[A-Z]{2,3})$/i)).filter(Boolean); D.totalGwRaw = v.length === 1 ? v[0][1] : ''; }
+    r.newLayout = true; return r; }
+  async function rcReadPdf(file){ const r = await readPdf(file);                  // ตัวอ่านกลางเดิม → ถ้าเป็นรูปแบบใหม่ จึงเสริมด้วยตัวอ่านใหม่ (เฉพาะโหมดตรวจรับกลับคืน)
+    if(rcDetectNewLayout(r)){ if(r.kind === 'decl') rcParseNewDeclaration(r); else rcParseNewPermit(r); } return r; }
   /* รหัสตู้ ISO → ขนาด/ประเภท ตามที่ใช้ในจดหมาย (ไม่กำหนดตายตัวเป็น 40’HC · ไม่รู้จัก = ว่าง ให้กรอกเอง) */
   function sizeOf(code){ const z = typeof pmtIsoSize === 'function' ? pmtIsoSize(code) : null; if(!z || !z.len) return '';
     const t = z.type === 'GP' ? (z.hc ? 'HC' : 'GP') : z.type === 'RF' ? (z.hc ? 'RH' : 'RF') : z.type + (z.hc ? ' HC' : ''); return z.len + '’' + t; }
@@ -16470,7 +16533,7 @@ function rcTtfGsubRev(u8, gidMap){
     const files = Array.from(list || []); if(!files.length) return;
     const my = RC.seq; RC.busy++; RC.msg = []; render();
     const got = [], bad = [];
-    for(const file of files){ try{ got.push(await readPdf(file)); }catch(e){ bad.push({ name:file.name, why: S(e && e.message || e) }); } }
+    for(const file of files){ try{ got.push(await rcReadPdf(file)); }catch(e){ bad.push({ name:file.name, why: S(e && e.message || e) }); } }
     if(my !== RC.seq) return;                                                  // กด "เริ่มงานใหม่" ระหว่างอ่าน → ทิ้งผล
     RC.busy = Math.max(0, RC.busy - 1);
     if(got.length) RC.pool = RC.pool.filter(r => !r.saved);                      // แก้ไขงานเดิมแล้ว Upload PDF ใหม่ → ใช้ไฟล์จริงแทนข้อมูลเอกสารที่บันทึกไว้
@@ -17185,7 +17248,7 @@ function rcTtfGsubRev(u8, gidMap){
       decl:RC.decl && { name:RC.decl.name, pages:RC.decl.pages, saved:!!RC.decl.saved }, permit:RC.permit && { name:RC.permit.name, pages:RC.permit.pages, saved:!!RC.permit.saved }, pool:RC.pool.map(r => ({ id:r.id, kind:r.kind, name:r.name, used:r === RC.decl || r === RC.permit })), choose:RC.choose ? RC.choose.length : 0, failed:RC.failed.slice(),
       list:{ total:L.total, page:L.page, n:L.rows.length, err:L.err, loading:L.loading, canDel:L.canDel, hl:L.hl, ids:L.rows.map(r => r.id), q:L.q, from:L.from, to:L.to, co:L.co, stf:L.st },
       last:RC.lastExport && { kind:RC.lastExport.kind, name:RC.lastExport.name, size:RC.lastExport.bytes.length } }),
-    __RC_LAST: () => RC.lastExport || L.lastExport || null, __RC_ACC: () => RC.acc, __RC_WP: () => ({ id:WP.id, ready:!!WP.job, pages:WP.n, zoom:WP.zoom, full:WP.full }), __RC_DOCXHTML: docxHtml, __RC_ADD: addFiles, __RC_SLOT: slotText, __RC_BUILD: buildDocx, __RC_ISO: iso6346, __RC_SIZE: sizeOf, __RC_TEST: { evalPair, checkRows, TH } });
+    __RC_LAST: () => RC.lastExport || L.lastExport || null, __RC_ACC: () => RC.acc, __RC_WP: () => ({ id:WP.id, ready:!!WP.job, pages:WP.n, zoom:WP.zoom, full:WP.full }), __RC_DOCXHTML: docxHtml, __RC_ADD: addFiles, __RC_SLOT: slotText, __RC_BUILD: buildDocx, __RC_ISO: iso6346, __RC_SIZE: sizeOf, __RC_TEST: { evalPair, checkRows, TH, rcDetectNewLayout } });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 /* ══════════════════════════════════════════════════════════════════════════════════════
@@ -17409,17 +17472,40 @@ function rcTtfGsubRev(u8, gidMap){
   const focusField = k => { if(/^sg\d+[ni]$/.test(k)) sgRender(); const c = secOf(k); if(c === ACC_SEC && PO.acc !== c) accSet(c, false); const el = $('pof_' + k); if(el){ el.focus({ preventScroll:true }); el.scrollIntoView({ block:'center' }); } };
 
   /* UPLOAD PDF (ไม่บังคับ): ใบขนสินค้า → ชื่อบริษัท / ที่อยู่ / เลขผู้เสียภาษี / เลขใบขน · เติมเฉพาะช่องที่ยังว่าง (ไม่เขียนทับค่าที่กรอกไว้) */
+  /* ══ [local339] ตัวอ่านใบขนสินค้าขาออก กศก 101/1 รูปแบบใหม่ (ตามตัวอย่าง DBJP020004653.pdf) — แยกจากตัวอ่านเดิม · ใช้เฉพาะโหมดมอบอำนาจ
+     · ตรวจรูปแบบจากเนื้อหา: หัวข้อ "ผู้ส่งของออก (ชื่อ ที่อยู่ โทรศัพท์)" + "เลขประจำตัวผู้เสียภาษีอากร สาขา" อยู่บรรทัดเดียวกัน (ไฟล์รูปแบบเดิมไม่มี → ใช้ตัวอ่านเดิมตามเดิม)
+     · อ่านเฉพาะกรอบผู้ส่งของออก: ชื่อบริษัทภาษาไทย / ที่อยู่ / เลขผู้เสียภาษี 13 หลัก (ไม่เอาเลขสาขา) — ไม่อ่านตัวแทนออกของ / ผู้ผ่านพิธีการ / วันที่ / หน้าชำระค่าธรรมเนียม
+     · เลขใบขน: เลขที่ใบขนสินค้าจริง (A009-1-6909-15440) ก่อน · ไม่มี → Ref.No. · ไม่พบ = เว้นว่าง (ไม่สร้างข้อมูลเอง) ══ */
+  function kn101(doc){ const it = (doc && doc.items || []).filter(i => i.p === 0), T = s => S(s).replace(/\s+/g, ' ').trim();
+    const H = it.find(i => T(i.s) === 'ผู้ส่งของออก (ชื่อ ที่อยู่ โทรศัพท์)'), X = H && it.find(i => T(i.s) === 'เลขประจำตัวผู้เสียภาษีอากร สาขา' && Math.abs(i.y - H.y) < 4 && i.x > H.x);
+    if(!H || !X) return null;
+    const blk = it.filter(i => i.x >= H.x - 8 && i.x < X.x - 4 && i.y < H.y - 4 && i.y > H.y - 80).sort((a, b) => b.y - a.y || a.x - b.x).map(i => T(i.s)).filter(Boolean);
+    const thai = s => /[\u0E00-\u0E7F]/.test(s), iCo = blk.findIndex(s => thai(s));
+    const company = iCo >= 0 ? blk[iCo] : '', address = iCo >= 0 ? blk.slice(iCo + 1).filter(s => thai(s) || /\d/.test(s)).join(' ') : '';
+    const tx = it.filter(i => i.x >= X.x - 15 && i.x < X.x + 90 && i.y < X.y - 2 && i.y > X.y - 30).sort((a, b) => b.y - a.y).map(i => (T(i.s).match(/(?:^|\s)(\d{13})(?=\s|$)/) || [])[1]).find(Boolean) || '';
+    const dn = (it.find(i => /^[A-Z]\d{3}-\d-\d{4}-\d{5}$/.test(T(i.s))) || {}).s || '';
+    const all = doc.items || [], rl = all.find(i => /^Ref\.?\s*No\.?\s*:?$/i.test(T(i.s))), rv = rl ? (all.filter(i => i.p === rl.p && Math.abs(i.y - rl.y) < 4 && i.x > rl.x).sort((a, b) => a.x - b.x)[0] || {}).s : '';
+    return { company, address, taxId:tx, declNo:T(dn), refNo:T(rv || '').replace(/\s+/g, '') }; }
+  /* [local339] หลัง UPLOAD: พบบริษัทในฐานข้อมูลผู้มอบอำนาจ (เลขผู้เสียภาษี) → เติมช่องที่ยังว่าง + ผู้ลงนาม (1 คนใส่ให้ · หลายคนให้เลือก) · ไม่บันทึกรายชื่ออัตโนมัติ */
+  async function coLinkAfterUpload(){ if(!/^\d{13}$/.test(d13(PO.f.taxId))) return ''; if(!CM.loaded) await coLoad(); const c = curCo(); if(!c) return one(PO.f.company) ? 'บริษัทนี้ยังไม่อยู่ในฐานข้อมูลผู้มอบอำนาจ — ตรวจสอบแล้วกด 💾 SAVE เพื่อบันทึก' : '';
+    const nv = { company:S(c.company), address:S(c.address), clauseLead:S(c.clause_lead), clauseTax:S(c.clause_tax) }; Object.keys(nv).forEach(k => { if(one(nv[k]) && !one(PO.f[k])) PO.f[k] = nv[k]; });
+    const ms = coSg(c).filter(s => one(s.name)); if(ms.length === 1 && !sgUsed(PO.f).length){ PO.f.signers = [ms[0]]; sgSync(PO.f); }
+    return 'พบในฐานข้อมูลผู้มอบอำนาจ' + (ms.length > 1 ? ' — ผู้ลงนาม ' + ms.length + ' คน คลิกเลือกได้' : ms.length === 1 ? ' — ใส่ผู้ลงนามให้แล้ว' : ''); }
   async function addFiles(list){
     const files = Array.from(list || []); if(!files.length || PO.view !== 'form') return; const my = PO.seq; PO.busy++; renderStrip();
     const res = []; for(const f of files){ try{ const r = await X.readPdf(f); res.push({ name:f.name, pages:r.pages, kind: r.kind === 'decl' ? 'ใบขนสินค้าขาออก' : 'ใบกำกับการขนย้ายสินค้า', r }); }catch(e){ res.push({ name:f.name, err:S(e && e.message || e) }); } }
     if(my !== PO.seq) return; PO.busy--; const filled = [], kept = [];
     const put = (k, v) => { v = one(v); if(!v) return; if(!one(PO.f[k])){ PO.f[k] = v; filled.push(FK[k].label.replace(/\s*\(.*$/, '')); } else if(one(PO.f[k]) !== v) kept.push(FK[k].label.replace(/\s*\(.*$/, '')); };
     for(const x of res){ if(x.err) continue; const r = x.r;
-      if(r.kind === 'decl'){ const e = r.D.exporter || {}; put('company', e.nameTh); put('address', e.address); put('taxId', e.taxId); put('refNo', r.D.declNo); }
+      const kn = r.kind === 'decl' ? kn101(r.doc) : null;                                                      // [local339] ใบขนรูปแบบใหม่ → ตัวอ่านใหม่ · รูปแบบเดิม → ตัวอ่านเดิม (ไม่เปลี่ยน)
+      if(kn){ put('company', kn.company); put('address', kn.address); put('taxId', kn.taxId); put('refNo', kn.declNo || kn.refNo); }
+      else if(r.kind === 'decl'){ const e = r.D.exporter || {}; put('company', e.nameTh); put('address', e.address); put('taxId', e.taxId); put('refNo', r.D.declNo); }
       else { const row = (r.P.rows || [])[0] || {}; put('company', row.nameTh); put('taxId', row.taxId); } }
     PO.f.writeAt = one(PO.f.company);                                                                       // [local330] UPLOAD PDF ได้ชื่อบริษัท → เขียนที่ตามทันที
+    let link = ''; if(res.some(x => !x.err)){ try{ link = await coLinkAfterUpload(); }catch(e){ link = ''; } if(my !== PO.seq) return; PO.f.writeAt = one(PO.f.company); }
     PO.files = res.map(x => ({ name:x.name, pages:x.pages, kind:x.kind, err:x.err }));
     PO.fillMsg = filled.length ? 'เติมจาก PDF: ' + filled.join(' · ') + (kept.length ? ' — คงค่าที่กรอกไว้: ' + kept.join(' · ') : '') : res.some(x => !x.err) ? 'ไม่มีช่องว่างให้เติม — คงค่าที่กรอกไว้ทั้งหมด' : '';
+    if(link) PO.fillMsg = (PO.fillMsg ? PO.fillMsg + ' · ' : '') + link;
     PO.last = null; render(true);
   }
 
@@ -17881,7 +17967,7 @@ function rcTtfGsubRev(u8, gidMap){
   Object.assign(window, { poOpen: open,
     __PO_STATE: () => ({ view:PO.view, f:Object.assign({}, PO.f), jobId:PO.jobId, rev:PO.rev, dirty:isDirty(), saving:PO.saving, note:PO.note && PO.note.type, busy:PO.busy, files:PO.files.slice(), pv:Object.assign({}, PO.pv),
       list:{ total:L.total, page:L.page, n:L.rows.length, err:L.err, loading:L.loading, canDel:L.canDel, hl:L.hl, q:L.q, from:L.from, to:L.to, co:L.co } }),
-    __PO_LAST: () => PO.last || L.last || null, __PO_ACC: () => PO.acc, __PO_CO: () => ({ n:CM.rows.length, loaded:CM.loaded, err:CM.err, cbOpen:CM.cbOpen, view:CM.view, canDel:CM.canDel }), __PO_ATT: () => ({ n:ATT.rows.length, loaded:ATT.loaded, err:ATT.err, cbOpen:ATT.cbOpen, view:ATT.view, canDel:ATT.canDel, names:ATT.rows.map(r => r.full_name) }), __PO_BUILD: f => buildDocx(Object.assign(blank(), f || PO.f)) });
+    __PO_LAST: () => PO.last || L.last || null, __PO_ACC: () => PO.acc, __PO_KN: d => kn101(d), __PO_CO: () => ({ n:CM.rows.length, loaded:CM.loaded, err:CM.err, cbOpen:CM.cbOpen, view:CM.view, canDel:CM.canDel }), __PO_ATT: () => ({ n:ATT.rows.length, loaded:ATT.loaded, err:ATT.err, cbOpen:ATT.cbOpen, view:ATT.view, canDel:ATT.canDel, names:ATT.rows.map(r => r.full_name) }), __PO_BUILD: f => buildDocx(Object.assign(blank(), f || PO.f)) });
 })();
 </script>
 </body>
