@@ -3168,12 +3168,12 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
     #panel-poa .po-acc-b{ display:none; } #panel-poa .po-acc.po-open .po-acc-b{ display:block; }
     #panel-poa .po-acc .po-acc-in > .rc-g12{ padding-top:12px; } #panel-poa .rc-fv .rc-sec.po-acc:not(.po-open){ padding-bottom:18px; }
 
-    /* ══ [local335] ตัวอย่าง WORD: ชุดลายเซ็น (ตารางไม่มีเส้นขอบ · ตำแหน่ง / ความกว้างคอลัมน์ตรงกับไฟล์ WORD) ══ */
+    /* ══ [local337] ตัวอย่าง WORD: ชุดลายเซ็น (ตารางไม่มีเส้นขอบ · ตำแหน่ง / ความกว้างคอลัมน์ตรงกับไฟล์ WORD ต้นแบบ) ══ */
     #panel-poa .po-sig{ border-collapse:collapse; table-layout:fixed; border:0; margin-top:0; margin-bottom:0; }
-    #panel-poa .po-sig td{ border:0; padding:var(--b) 0 0; vertical-align:top; line-height:var(--lh, 22pt); white-space:nowrap; background:transparent; }
-    #panel-poa .po-sig td.po-sig-r{ padding-left:0; }
-    #panel-poa .po-sig .po-sig-d{ display:block; white-space:nowrap; }
-    #panel-poa .po-sig .po-sig-nr td{ padding-top:0; } #panel-poa .po-sig .po-sig-n{ text-align:center; white-space:nowrap; }
+    #panel-poa .po-sig td{ border:0; padding-top:var(--b); padding-bottom:0; vertical-align:top; line-height:var(--lh, 22pt); white-space:nowrap; background:transparent; overflow:visible; }
+    #panel-poa .po-sig td.po-sig-l{ text-align:right; } #panel-poa .po-sig .po-sig-lw{ display:flex; justify-content:flex-end; white-space:nowrap; }   /* ฟอนต์สำรองกว้างกว่า → ล้นไปทางซ้าย ไม่ทับเส้นประ */ #panel-poa .po-sig td.po-sig-r{ text-align:left; }
+    #panel-poa .po-sig .po-sig-d{ display:block; overflow:hidden; white-space:nowrap; height:var(--lh, 22pt); } #panel-poa .po-sig .po-sig-d::after{ content:'................................................................................................................................................................................................'; }
+    #panel-poa .po-sig .po-sig-nr td{ padding-top:0; } #panel-poa .po-sig .po-sig-n{ text-align:center; white-space:normal; }
 </style>
     <div id="panel-pdf_excel" style="display:none">
       <div class="pdfx-wrap">
@@ -3401,7 +3401,7 @@ body:has(#appMain.edc8-light), body:has(#appMain.kdc-light), body:has(#appMain.f
 
 <script>
 /* [EDCAPL] Deployment Version กลาง (แก้ที่เดียวทุกครั้งที่ออก Release) — แสดงใต้ชื่อใน Sidebar */
-const EDCAPL_VERSION = 'local336';
+const EDCAPL_VERSION = 'local337';
 (function(){ const put = () => { const el = document.getElementById('sbAppVersion'); if(el){ el.textContent = 'Version ' + EDCAPL_VERSION; el.title = 'Version ' + EDCAPL_VERSION; } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 // ── Delete (✕) button on drop-zone ────────────────────────
@@ -17273,23 +17273,27 @@ function rcTtfGsubRev(u8, gidMap){
   /* ── Word: ย่อหน้าหนังสือมอบอำนาจของ Template ต้นฉบับ (รูปแบบ / ตำแหน่งลายเซ็นเดิม) · Highlight สีเหลืองถูกเอาออกโดยตัวสร้างเดิม ── */
   const W_SLOT = k => '<w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">{{' + k + '}}</w:t></w:r>';
   const W_TH = t => '<w:r><w:rPr><w:lang w:bidi="th-TH"/></w:rPr><w:t>' + t + '</w:t></w:r>', W_SP = '<w:r><w:t xml:space="preserve"> </w:t></w:r>';
-  /* ══ [local335] ชุดลายเซ็น: ตาราง Word ไม่มีเส้นขอบ · เริ่ม 47% ของพื้นที่เนื้อหา · คอลัมน์คงที่ [ลงชื่อ | เส้นประ (Tab Leader) | ตำแหน่ง] · ชื่อในวงเล็บกึ่งกลางใต้เส้นประ
-     · 1 แถวต่อ 1 คน (ห้ามแยกหน้า) · ลำดับ: ผู้มอบอำนาจ (ตามจำนวนที่เลือก) → ผู้รับมอบอำนาจ → พยาน 1 → พยาน 2 · ไม่มีเลขบัตรใต้ลายเซ็น ══ */
-  const SIG = { cw:9638, ind:4530, c1:900, c2:2108, c3:2100, dots:26, dotW:2052, gap0:360, gap:200, line:400 };   // 4530 = 47% ของพื้นที่เนื้อหา A4 (9638 twip) · จุด 26 ตัว ≈ 2052 twip (TH Sarabun 16pt) · ชื่อกึ่งกลางใต้เส้นประ   // 4530 = 47% ของพื้นที่เนื้อหา A4 (9638 twip) · ชื่อในวงเล็บกึ่งกลางใต้เส้นประ (พื้นที่ 2×c1+c2 ไม่ตัดบรรทัด)
+  /* ══ [local337] ชุดลายเซ็น — ตามไฟล์ต้นแบบ NJL_POA_A4.docx: ตาราง Word ไม่มีเส้นขอบ · เริ่มห่างซ้าย 4252 twip · คอลัมน์คงที่
+     [ลงชื่อ 622 (1.1 ซม.) ชิดขวา | เส้นประ 3240 (5.7 ซม.) Tab Leader จุดเต็มช่อง | ตำแหน่ง 1514 (2.7 ซม.) ชิดซ้าย] · เว้น "1 ช่อง" ด้วย Indent 60/20 twip (ไม่ใช้ Space)
+     · แถวชื่อ: "( ชื่อ )" กึ่งกลางคอลัมน์เส้นประจริง (ชื่อยาวตัดบรรทัดในคอลัมน์เดิม จุดกึ่งกลางไม่เปลี่ยน) · วงเล็บ/เว้นวรรคแบบเดียวกันทุกคน
+     · ระยะ: ก่อนชุดแรก 645 · ระหว่างชุด 400 · บรรทัด 444 exact (ฟอนต์ TH SarabunPSK 16pt ตามต้นฉบับ) · แต่ละคนไม่แยกหน้า ══ */
+  const SIG = { ind:4252, c1:622, c2:3240, c3:1514, tab:3220, gap0:645, gap:400, line:444 };
+  const SIG_NAMES = f => sigNames(f).map((n, i) => i ? 'SIGNER_' + i : 'SIGNER').concat(['P_ATTNAME', 'X_W1', 'X_W2']);
   function sigXml(p, f){ const bad = () => { throw new Error('Template หนังสือมอบอำนาจ (ส่วนลายเซ็น) ไม่ตรงโครงสร้างที่คาดไว้'); };
-    const tx = x => (x.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).map(s => s.replace(/<[^>]+>/g, '')).join(''), runs = x => x.replace(/^[\s\S]*?<\/w:pPr>/, '').replace(/<\/w:p>$/, '');
-    [5, 7, 9, 11].forEach(i => { if(!/^ลงชื่อ\s*\.{3,}/.test(tx(p[i]))) bad(); }); if(p[6].indexOf('{{SIGNER}}') < 0) bad();
-    const role = i => tx(p[i]).replace(/^[\s\S]*\.{3,}\s*/, '').trim(), g = sigNames(f).map((n, i) => ({ role:role(5), runs:i ? runs(p[6]).replace('{{SIGNER}}', '{{SIGNER_' + i + '}}') : runs(p[6]) }));
-    [[7, 8], [9, 10], [11, 12]].forEach(([a, b]) => g.push({ role:role(a), runs:runs(p[b]) }));
-    const pp = (before, o) => { o = o || {}; return '<w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:widowControl w:val="0"/>' + (o.tab ? '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + o.tab + '"/></w:tabs>' : '') + '<w:spacing w:before="' + before + '" w:after="0" w:line="' + SIG.line + '" w:lineRule="exact"/>' + (o.ind ? o.ind : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>'; };   // ลำดับ Element ตาม OOXML Schema
+    const tx = x => (x.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).map(s => s.replace(/<[^>]+>/g, '')).join('');
+    [5, 7, 9, 11].forEach(i => { if(!/^ลงชื่อ\s*\.{3,}/.test(tx(p[i]))) bad(); }); if(p[6].indexOf('{{SIGNER}}') < 0 || p[8].indexOf('{{P_ATTNAME}}') < 0 || p[10].indexOf('{{X_W1}}') < 0 || p[12].indexOf('{{X_W2}}') < 0) bad();
+    const role = i => tx(p[i]).replace(/^[\s\S]*\.{3,}\s*/, '').trim(), roles = sigNames(f).map(() => role(5)).concat([role(7), role(9), role(11)]);
+    const pp = (before, o) => { o = o || {}; return '<w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:keepLines/><w:widowControl w:val="0"/>' + (o.tab ? '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + o.tab + '"/></w:tabs>' : '')
+      + '<w:spacing w:before="' + before + '" w:after="0" w:line="' + SIG.line + '" w:lineRule="exact"/>' + (o.ind || '') + '<w:jc w:val="' + (o.jc || 'left') + '"/></w:pPr>'; };   // ลำดับ Element ตาม OOXML Schema
     const cell = (w, body) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + body + '</w:tc>';
-    const W = SIG.c1 + SIG.c2 + SIG.c3, nameR = W - (2 * SIG.c1 + SIG.dotW);                              // ช่วงกึ่งกลางชื่อ = จุดกึ่งกลางเส้นประ
-    const rows = g.map((x, i) => { const b = i ? SIG.gap : SIG.gap0;                                       // แถวลงชื่อ keepNext → อยู่หน้าเดียวกับแถวชื่อเสมอ · ไม่ต่อโซ่ข้ามคน
+    const TR = (t, keep) => '<w:r><w:rPr><w:lang w:bidi="th-TH"/></w:rPr><w:t xml:space="preserve">' + t + '</w:t></w:r>';
+    const rows = SIG_NAMES(f).map((k, i) => { const b = i ? SIG.gap : SIG.gap0;
       return '<w:tr><w:trPr><w:cantSplit/></w:trPr>'
-        + cell(SIG.c1, '<w:p>' + pp(b, { keep:1 }) + W_TH('ลงชื่อ') + '</w:p>')
-        + cell(SIG.c2, '<w:p>' + pp(b, { keep:1 }) + '<w:r><w:t>' + '.'.repeat(SIG.dots) + '</w:t></w:r></w:p>')                 // เส้นประจำนวนจุดเท่ากันทุกแถว (ไม่ใช้ Space / Tab)
-        + cell(SIG.c3, '<w:p>' + pp(b, { keep:1 }) + W_TH(x.role) + '</w:p>') + '</w:tr>'
-        + '<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + W + '" w:type="dxa"/><w:gridSpan w:val="3"/></w:tcPr><w:p>' + pp(0, { ind:'<w:ind w:left="0" w:right="' + nameR + '"/>', jc:'center' }) + x.runs + '</w:p></w:tc></w:tr>'; }).join('');
+        + cell(SIG.c1, '<w:p>' + pp(b, { keep:1, ind:'<w:ind w:left="0" w:right="60"/>', jc:'right' }) + TR('ลงชื่อ') + '</w:p>')
+        + cell(SIG.c2, '<w:p>' + pp(b, { keep:1, tab:SIG.tab, ind:'<w:ind w:left="20" w:right="0"/>' }) + '<w:r><w:rPr><w:lang w:bidi="th-TH"/></w:rPr><w:tab/></w:r></w:p>')
+        + cell(SIG.c3, '<w:p>' + pp(b, { keep:1, ind:'<w:ind w:left="60" w:right="0"/>' }) + TR(roles[i]) + '</w:p>') + '</w:tr>'
+        + '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(SIG.c1, '<w:p>' + pp(0, { jc:'center' }) + '</w:p>')
+        + cell(SIG.c2, '<w:p>' + pp(0, { jc:'center' }) + TR('( ') + W_SLOT(k) + TR(' )') + '</w:p>') + cell(SIG.c3, '<w:p>' + pp(0, { jc:'center' }) + '</w:p>') + '</w:tr>'; }).join('');
     const nb = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/>';
     return ['<w:tbl><w:tblPr><w:tblW w:w="' + (SIG.c1 + SIG.c2 + SIG.c3) + '" w:type="dxa"/><w:tblInd w:w="' + SIG.ind + '" w:type="dxa"/><w:tblBorders>' + nb + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr>'
       + '<w:tblGrid><w:gridCol w:w="' + SIG.c1 + '"/><w:gridCol w:w="' + SIG.c2 + '"/><w:gridCol w:w="' + SIG.c3 + '"/></w:tblGrid>' + rows + '</w:tbl>',
@@ -17322,8 +17326,8 @@ function rcTtfGsubRev(u8, gidMap){
     const r3 = ps[3].r, i = r3.findIndex(r => r[0] === 't' && r[1] === SUBJ0); if(i > 0) r3.splice.apply(r3, [i - 1, 6, ['t', ' '], ['s', 'X_SUBJ']].concat(SLOT_OF(f).X_REF ? [['t', ' '], ['s', 'X_REF']] : []));
     ps[4].r = [].concat.apply([], FIX.detail.split(' ').map((w, j) => j ? [['t', ' '], ['t', w]] : [['t', w]]));   // [local328]
     [10, 12].forEach((n, j) => { const r = ps[n].r; ps[n].r = [r[0], ['s', 'X_W' + (j + 1)], r[r.length - 1]]; });
-    { const role = i => ps[i].r.map(x => x[0] === 't' ? x[1] : '').join('').replace(/^[\s\S]*\.{3,}\s*/, '').trim(), rows = sigNames(f).map((n, i) => ({ role:role(5), r:ps[6].r.map(x => i && x[0] === 's' && x[1] === 'SIGNER' ? ['s', 'SIGNER_' + i] : x) }));
-      [[7, 8], [9, 10], [11, 12]].forEach(([a, b]) => rows.push({ role:role(a), r:ps[b].r.slice() })); ps.splice(5, 8, { sig:true, rows }); }   // [local335] ชุดลายเซ็นด้านขวา (ตัวอย่าง = รูปแบบเดียวกับ WORD)
+    { const role = i => ps[i].r.map(x => x[0] === 't' ? x[1] : '').join('').replace(/^[\s\S]*\.{3,}\s*/, '').trim(), roles = sigNames(f).map(() => role(5)).concat([role(7), role(9), role(11)]);
+      const rows = SIG_NAMES(f).map((k, i) => ({ role:roles[i], r:[['t', '( '], ['s', k], ['t', ' )']] })); ps.splice(5, 8, { sig:true, rows }); }   // [local337] "( ชื่อ )" แบบเดียวกันทุกคน   // [local335] ชุดลายเซ็นด้านขวา (ตัวอย่าง = รูปแบบเดียวกับ WORD)
     if(one(f.docDate)) ps.splice(1, 0, Object.assign({}, ps[0], { r:[['s', 'X_DATE']] }));
     return ps;
   }
@@ -17333,9 +17337,9 @@ function rcTtfGsubRev(u8, gidMap){
         if(!t && !use.some(u => FK[u].req)) continue;
         o += '<span class="rc-y' + (miss ? ' rc-miss' : '') + '">' + (!empty && t ? esc(t) : '⟨' + esc(use.filter(u => FK[u].req).map(u => FK[u].label.replace(/\s*\(.*$/, '')).join(' · ')) + '⟩') + '</span>'; } return o; };
     for(const p of model(f)){
-      if(p.sig){ const pt = v => (v / 20) + 'pt';                                                          // [local335] ชุดลายเซ็น = ตาราง Word เดียวกัน (หน่วย twip → pt)
+      if(p.sig){ const pt = v => (v / 20) + 'pt';                                                          // [local337] ชุดลายเซ็น = ตาราง Word เดียวกัน (หน่วย twip → pt)
         h += '<table class="po-sig" style="--lh:' + pt(SIG.line) + ';margin-left:' + pt(SIG.ind) + ';width:' + pt(SIG.c1 + SIG.c2 + SIG.c3) + '"><colgroup><col style="width:' + pt(SIG.c1) + '"><col style="width:' + pt(SIG.c2) + '"><col style="width:' + pt(SIG.c3) + '"></colgroup>'
-          + p.rows.map((x, i) => '<tr style="--b:' + pt(i ? SIG.gap : SIG.gap0) + '"><td>ลงชื่อ</td><td><span class="po-sig-d">' + '.'.repeat(SIG.dots) + '</span></td><td class="po-sig-r">' + esc(x.role) + '</td></tr><tr class="po-sig-nr"><td colspan="3"><div class="po-sig-n" style="width:' + pt(2 * SIG.c1 + SIG.dotW) + '">' + runsH(x.r) + '</div></td></tr>').join('') + '</table>'; continue; }
+          + p.rows.map((x, i) => '<tr style="--b:' + pt(i ? SIG.gap : SIG.gap0) + '"><td class="po-sig-l" style="padding-right:3pt"><div class="po-sig-lw">ลงชื่อ</div></td><td style="padding-left:1pt"><span class="po-sig-d"></span></td><td class="po-sig-r" style="padding-left:3pt">' + esc(x.role) + '</td></tr><tr class="po-sig-nr"><td></td><td><div class="po-sig-n">' + runsH(x.r) + '</div></td><td></td></tr>').join('') + '</table>'; continue; }
       h += '<p style="margin:' + p.b + 'pt ' + (p.ri || 0) + 'pt ' + p.a + 'pt ' + p.l + 'pt;text-indent:' + p.fl + 'pt;text-align:' + (p.j === 'r' ? 'right' : p.j === 'c' ? 'center' : p.j === 'l' ? 'left' : 'justify') + '">';
       h += runsH(p.r) + '</p>'; }
     return '<div class="rc-page">' + h + '</div>'; }
