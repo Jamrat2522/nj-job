@@ -235,7 +235,7 @@ function rowHTML(x, i) {
   var vw = '<td>' + actHTML(x) + "</td>", hb = '<td style="white-space:nowrap">' + esc(x.hbl || "-") + "</td><td>" + esc(x.requested_by || "-") + "</td>" + ty735(x);
   var tr722 = '<tr data-row="' + esc(x.job_id) + '">';   /* V.722 : คลิกแถว = ดูรายละเอียด */
   if (S.tab === "REJECTED") return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(x.rejected_at)) + "</td>" + job + co + hb + colTd719(x) + gtTd784(x) + billTd719(x) + "<td>" + esc(x.rejected_by || "-") + '</td><td><span class="ca7-el" title="' + esc(x.reject_reason || "") + '">' + esc(x.reject_reason || "-") + "</span></td><td>" + jobSt(x) + "</td>" + vw + "</tr>";
-  var pend = x.status === "PENDING", inv = !pend && Number(x.inv_count) > 0 ? (x.inv_nos || []).map(function (n) { return '<span class="ca7-inv">' + esc(n) + "</span>"; }).join("<br>") : "—";
+  var pend = x.status === "PENDING", il1026 = IL1026(x, pend), inv = il1026.length ? il1026.map(function (n) { return '<span class="ca7-inv">' + esc(n) + "</span>"; }).join("<br>") : "—";   /* V.1026 */
   return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(pend ? x.requested_at : x.approved_at)) + "</td>" + job + co + hb + '<td class="r">' + (pend ? "-" : fm(x.total_real)) + "</td>" + colTd719(x) + gtTd784(x) + billTd719(x) +   /* V.719 : ซ่อนยอดขอเบิก / ยอดจ่ายจริง */
     "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + NC960(x) + vw + "</tr>";   /* V.960 */
 }
@@ -282,7 +282,8 @@ async function load() {
     if (S !== S0 || my !== S.seq) return;
     S.rows = (r && r.rows) || []; S.total = (r && r.total) || 0; S.counts = (r && r.counts) || {}; S.sum = (r && r.sum) || {}; r && r.options && (S.opt = r.options, S.root.querySelector("[data-f]") && S.root.querySelector("[data-f]").__ca760s && S.root.querySelector("[data-f]").__ca760s());   /* V.760 */ r && typeof r.is_super === "boolean" && (S.sup = r.is_super);
     if (FV880(r)) { S.off = 0; S.loading = !1; return load(); }   /* V.880 : ตัวกรองเดิมที่ไม่มีรายการรองรับในแท็บนี้ = ล้างแล้วค้นหาใหม่ */
-    var bm = null; try { bm = S.rows.length ? await bill719(S.rows) : {}; } catch (e7) { bm = null; }   /* V.719 : โหลดไม่ได้ (ยังไม่รัน RUN-719) = แสดง "-" รายการเดิมยังใช้ได้ */
+    var bm = null; try { bm = S.rows.length ? await bill719(S.rows) : {}; } catch (e7) { bm = null; }
+    if (S === S0 && my === S.seq && S.tab === "DEPOSIT" && S.rows.length) { try { await DI1026(S.rows); } catch (e1026) {} }   /* V.1026 : INVOICE NJ ที่ Company + House B/L ตรงกัน (Batch) */   /* V.719 : โหลดไม่ได้ (ยังไม่รัน RUN-719) = แสดง "-" รายการเดิมยังใช้ได้ */
     if (S !== S0 || my !== S.seq) return;
     S.bill = bm;
     if (!S.rows.length && S.off > 0 && S.total > 0) { S.off = Math.max(0, Math.floor((S.total - 1) / S.lim) * S.lim); S.loading = !1; return load(); }
@@ -512,7 +513,8 @@ async function exportXls(btn) {
       var r = await rpc("njacc_cash_adv807_list", { p: Object.assign(params(500, off), { with_options: !1 }) });   /* V.807 : ตรงกับตัวกรองปัจจุบัน */
       tot = (r && r.total) || 0; all = all.concat((r && r.rows) || []); off += 500; if (!r || !(r.rows || []).length) break;
     }
-    var bm = null; try { bm = await bill719(all); } catch (e7) { bm = null; }   /* V.719 : ชุดเดียวกับหน้ารายงาน */
+    var bm = null; try { bm = await bill719(all); } catch (e7) { bm = null; }
+    if (tab === "DEPOSIT" && all.length) { try { await DI1026(all); } catch (e1026) {} }   /* V.1026 : Export ตรงกับหน้ารายงาน */   /* V.719 : ชุดเดียวกับหน้ารายงาน */
     await LX(EXURL720); var EX = window.ExcelJS; if (!EX) throw new Error("โหลดไลบรารี Excel ไม่สำเร็จ");   /* V.720 : ExcelJS (มีในระบบแล้ว) เพื่อใส่เส้น */
     var rej = tab === "REJECTED", pend = tab === "PENDING", ap960 = tab === "APPROVED", cl986 = tab === "DEPOSIT";   /* V.986 */   /* V.960 */
     var H = ["#", TABS[tab][1], "JOB No.", "Company", "Customer", "House B/L", "ผู้ส่งคำขอ"].concat(rej ? ["ยอดรวมเก็บลูกค้า", "Grand Total", "เก็บลูกค้าแล้ว", "ผู้ไม่อนุมัติ", "เหตุผล", "สถานะ JOB"] : ["ยอดอนุมัติ", "ยอดรวมเก็บลูกค้า", "Grand Total", "เก็บลูกค้าแล้ว", "สถานะจ่ายเงิน", "INVOICE ADV"]).concat(ap960 ? ["หมายเหตุ", "สถานะปิดงาน"] : cl986 ? ["สถานะปิดงาน", "ผู้ปิดงาน", "วันที่ปิดงาน"] : [])   /* V.986 */.concat(["สถานะรับชุดงาน", "ผู้รับชุดงาน", "วันที่รับชุดงาน"]);   /* V.960 · V.965 */
@@ -521,7 +523,7 @@ async function exportXls(btn) {
     var M = function (x, i) {
       var head = [i + 1, dtm(rej ? x.rejected_at : pend ? x.requested_at : x.approved_at), x.job_no || "", x.company || "", x.customer || "", x.hbl || "", x.requested_by || ""];   /* Company / Customer = ชื่อเต็ม */
       if (rej) return head.concat([colNum719(bm, x), gtNum784(bm, x), billText719(bm, x), x.rejected_by || "", x.reject_reason || "", x.job_canceled ? "ยกเลิก JOB แล้ว" : x.job_status || ""]);
-      return head.concat([pend ? "-" : Number(x.total_real) || 0, colNum719(bm, x), gtNum784(bm, x), billText719(bm, x), pend ? "รออนุมัติ" : payText(x), !pend && Number(x.inv_count) > 0 ? (x.inv_nos || []).join(", ") : "—"]).concat(ap960 ? [String(x.note960 || ""), x.closed_at960 ? "ปิดงานแล้ว" + (x.closed_by960 ? " (" + x.closed_by960 + ")" : "") : ""] : cl986 ? [x.closed_at960 ? "ปิดงานแล้ว" : "", x.closed_at960 ? String(x.closed_by960 || "") : "", x.closed_at960 ? dtm(x.closed_at960) : ""] : [])   /* V.986 */
+      return head.concat([pend ? "-" : Number(x.total_real) || 0, colNum719(bm, x), gtNum784(bm, x), billText719(bm, x), pend ? "รออนุมัติ" : payText(x), IL1026(x, pend).length ? IL1026(x, pend).join(", ") : "—"/* V.1026 */]).concat(ap960 ? [String(x.note960 || ""), x.closed_at960 ? "ปิดงานแล้ว" + (x.closed_by960 ? " (" + x.closed_by960 + ")" : "") : ""] : cl986 ? [x.closed_at960 ? "ปิดงานแล้ว" : "", x.closed_at960 ? String(x.closed_by960 || "") : "", x.closed_at960 ? dtm(x.closed_at960) : ""] : [])   /* V.986 */
         .concat([x.recv_at965 ? "รับชุดงานแล้ว" : "", x.recv_by965 || "", x.recv_at965 ? dtm(x.recv_at965) : ""]);   /* V.960 · V.965 */
     };
     var nm = tab === "PENDING" ? "รออนุมัติ" : tab === "REJECTED" ? "ไม่อนุมัติ" : tab === "DEPOSIT" ? "มัดจำตู้" : "อนุมัติแล้ว";
@@ -625,6 +627,11 @@ async function render(root, args) {
     if (document.hidden || S.loading || S.busy || document.querySelector(".ca7-dw")) return;
     load();
   }, 6e4);
+  var tk1026 = setInterval(function () {   /* V.1026 : แท็บ มัดจำตู้ — ตรวจเลข INVOICE NJ ซ้ำทุก 15 วินาที (เฉพาะคอลัมน์ · เบา) */
+    if (OFF803(me) || !root.isConnected || !root.querySelector(".ca7")) { clearInterval(tk1026); return; }
+    if (document.hidden || S.loading || S.busy || S.tab !== "DEPOSIT" || document.querySelector(".ca7-dw")) return;
+    RF1026();
+  }, 15e3);
 }
 /* ═══ V.760 · CASH ADVANCE : แถบค้นหาทุกแท็บสถานะ — วันที่ (เงื่อนไขเดิม) / JOB No. / Company / Customer / House B/L / ประเภท / INVOICE AD / เก็บลูกค้าแล้ว
    Company / Customer / ประเภท = Dropdown ค้นหาได้ (ตัวเลือกจากข้อมูล CASH ADVANCE จริงในสิทธิ์ผู้ใช้ : njacc_cash_adv704_list.options · RUN-760) · เก็บลูกค้าแล้ว = ทั้งหมด / เก็บลูกค้าแล้ว / ไม่วางบิล
@@ -742,6 +749,35 @@ function BG774() {
     if (!S || !S.sup || !S.f.billed || S.f.date_from || S.f.date_to || S.f.job_no || S.f.company || S.f.customer || S.f.hbl || S.f.q || S.f.company_x || S.f.customer_x || S.f.ptype || S.f.inv_no) return;
     rpc("njacc_cash_adv704_list", { p: { tab: "PENDING", sub: "ALL", invoice_tab: null, limit: 1, offset: 0, with_options: !1 } }).then(function (r) { r && r.counts && badgeSet(r.counts); }, function () {});
   } catch (e) {}
+}
+/* ═══ V.1026 (local1026 · RUN-1026) · CASH ADVANCE → มัดจำตู้ : คอลัมน์ INVOICE ADV แสดงเลข INVOICE NJ ของ ACCOUNTING — SERVICE ที่ Company + House B/L ตรงกันทั้ง 2 ช่อง
+   แสดงผลเท่านั้น — เก็บในช่อง inv1026 ของแถว (ไม่แตะ inv_count / inv_nos เดิม → ปุ่ม / สถานะ / เงื่อนไขปิดงาน / ยอด / ตัวนับ ไม่เปลี่ยน) · เฉพาะแท็บ มัดจำตู้
+   ดึงครั้งเดียวต่อหน้า (Batch 500 JOB) หลังโหลดรายการ + ตรวจซ้ำอัตโนมัติทุก 15 วินาทีขณะเปิดแท็บนี้ (วาดใหม่เฉพาะเมื่อเลขเปลี่ยน) → ออก / แก้ / ยกเลิก INVOICE NJ แล้วแสดงเองไม่ต้อง REFRESH
+   ยังไม่รัน RUN-1026 / เรียกไม่สำเร็จ = แสดงตามเดิม ═══ */
+async function DI1026(rows) {
+  var ids = [], seen = {};
+  (rows || []).forEach(function (x) { x && x.job_id && !seen[x.job_id] && (seen[x.job_id] = 1, ids.push(x.job_id)); });
+  var m = {};
+  for (var i = 0; i < ids.length; i += 500) {
+    var r = await rpc("njacc_dep1026_inv", { p: { job_ids: ids.slice(i, i + 500) } });
+    ((r && r.rows) || []).forEach(function (b) { b && b.job_id && (m[b.job_id] = Array.isArray(b.inv_nos) ? b.inv_nos : []); });
+  }
+  (rows || []).forEach(function (x) { x && (x.inv1026 = m[x.job_id] || []); });
+  return m;
+}
+function IL1026(x, pend) {   /* เลขที่แสดงในช่อง INVOICE ADV : ของเดิม (ถ้ามี) + เลขที่จับคู่ได้ — ไม่ซ้ำ */
+  if (pend || !x) return [];
+  var out = [], seen = {}, add = function (n) { n = String(n == null ? "" : n).trim(); n && !seen[n] && (seen[n] = 1, out.push(n)); };
+  Number(x.inv_count) > 0 && (x.inv_nos || []).forEach(add);
+  (x.inv1026 || []).forEach(add);
+  return out;
+}
+async function RF1026() {   /* ตรวจซ้ำเฉพาะคอลัมน์ (เบา) — วาดใหม่เมื่อเลขเปลี่ยนเท่านั้น */
+  if (!S || S.tab !== "DEPOSIT" || !S.rows || !S.rows.length) return;
+  var S0 = S, my = S.seq, rows = S.rows, sig = function () { return rows.map(function (x) { return (x.inv1026 || []).join(","); }).join("|"); }, a = sig();
+  try { await DI1026(rows); } catch (e) { return; }
+  if (S !== S0 || my !== S.seq || S.rows !== rows || S.loading) return;
+  sig() !== a && paint();
 }
 export{render};
 

@@ -506,7 +506,7 @@ async function exportBillingSoa947(o = {}) {
   return { fileName: r.fileName, rows: jobs.length, jobCount: r.data.jobCount, types: r.data.types.length, warn: r.data.warn, noInvoice: nv, totals: r.data.totals, report: r.map.report, wb: r.wb };
 }
 /* ══ V.951 BUILD END ══ */
-export{x as SOA_ROWS,_ as SOA_ROW_FIRST,S as SOA_ROW_LAST,R as SOA_SAMPLE_CELLS,A as buildSoaWorkbook,y as exportSoa,N as soaFileName,b as soaSheetName,BM651 as buildSoaMultiWorkbook,FN651 as soaMultiFileName,openSoaMulti,exportBillingSoa947,BD947 as buildBillingSoaData947,WB947 as buildBillingSoaWorkbook947,FN947 as billingSoaFileName947,OPEN1007 as openSoaDsv1007,BK1007 as buildSoaDsv1007,RW1007 as soaDsvRow1007,SM1007 as soaDsvSum1007};
+export{x as SOA_ROWS,_ as SOA_ROW_FIRST,S as SOA_ROW_LAST,R as SOA_SAMPLE_CELLS,A as buildSoaWorkbook,y as exportSoa,N as soaFileName,b as soaSheetName,BM651 as buildSoaMultiWorkbook,FN651 as soaMultiFileName,openSoaMulti,exportBillingSoa947,BD947 as buildBillingSoaData947,WB947 as buildBillingSoaWorkbook947,FN947 as billingSoaFileName947,OPEN1007 as openSoaDsv1007,BK1007 as buildSoaDsv1007,RW1007 as soaDsvRow1007,SM1007 as soaDsvSum1007,DSV1025 as exportSoaDsv1025,MSG1025 as soaDsvMsg1025,BK1025 as buildSoaDsv1025};
 
 /* \u2550\u2550\u2550 V.665 \u00B7 EXCEL SOA (1 \u0E44\u0E1F\u0E25\u0E4C \u0E2B\u0E25\u0E32\u0E22 Sheet) : \u0E41\u0E15\u0E48\u0E25\u0E30 Sheet = \u0E1C\u0E25 EXPORT EXCEL \u0E20\u0E32\u0E22\u0E43\u0E19 JOB \u0E17\u0E38\u0E01\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E23
    \u0E2A\u0E32\u0E40\u0E2B\u0E15\u0E38\u0E40\u0E2A\u0E49\u0E19\u0E02\u0E32\u0E14 : CP651 \u0E15\u0E31\u0E49\u0E07 model + mergeCells \u0E43\u0E2B\u0E21\u0E48 \u2192 ExcelJS \u0E25\u0E49\u0E32\u0E07\u0E23\u0E39\u0E1B\u0E41\u0E1A\u0E1A\u0E02\u0E2D\u0E07\u0E40\u0E0B\u0E25\u0E25\u0E4C\u0E23\u0E2D\u0E07\u0E43\u0E19\u0E0A\u0E48\u0E27\u0E07 Merge (\u0E40\u0E0A\u0E48\u0E19 A11:I11 \u0E40\u0E2A\u0E49\u0E19\u0E25\u0E48\u0E32\u0E07\u0E2B\u0E31\u0E27\u0E15\u0E32\u0E23\u0E32\u0E07 \u00B7 Q4:S8 \u0E01\u0E23\u0E2D\u0E1A INVOICE \u00B7 H25:H34 \u00B7 \u0E01\u0E23\u0E2D\u0E1A REMARK)
@@ -723,4 +723,137 @@ async function OPEN1007(opt) {
   })();
   setTimeout(() => q.focus(), 30);
   return ov;
+}
+
+/* \u2550\u2550\u2550 V.1025 (local1025) : EXCEL SOA DSV \u2014 \u0e01\u0e14\u0e41\u0e25\u0e49\u0e27\u0e14\u0e32\u0e27\u0e19\u0e4c\u0e42\u0e2b\u0e25\u0e14\u0e17\u0e31\u0e19\u0e17\u0e35 (\u0e44\u0e21\u0e48\u0e21\u0e35 Popup) \u00b7 \u0e43\u0e0a\u0e49\u0e04\u0e33\u0e04\u0e49\u0e19 / \u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e40\u0e14\u0e34\u0e21\u0e02\u0e2d\u0e07\u0e2b\u0e19\u0e49\u0e32\u0e23\u0e32\u0e22\u0e07\u0e32\u0e19 \u00b7 \u0e04\u0e23\u0e1a\u0e17\u0e38\u0e01\u0e2b\u0e19\u0e49\u0e32
+   + 2 \u0e04\u0e2d\u0e25\u0e31\u0e21\u0e19\u0e4c\u0e17\u0e49\u0e32\u0e22\u0e15\u0e32\u0e23\u0e32\u0e07 : \u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17 (J) \u00b7 \u0e25\u0e39\u0e01\u0e04\u0e49\u0e32 (K) \u0e02\u0e2d\u0e07\u0e41\u0e15\u0e48\u0e25\u0e30\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e15\u0e32\u0e21\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e23\u0e34\u0e07 \u00b7 \u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d / \u0e2a\u0e39\u0e15\u0e23\u0e40\u0e14\u0e34\u0e21\u0e04\u0e07\u0e40\u0e14\u0e34\u0e21 (D = E+F \u00b7 I = D-G-H \u00b7 TOTAL = SUM)
+   \u0e0a\u0e35\u0e15\u0e40\u0e14\u0e35\u0e22\u0e27\u0e15\u0e48\u0e2d\u0e40\u0e19\u0e37\u0e48\u0e2d\u0e07 : \u0e40\u0e01\u0e34\u0e19 18 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 = \u0e15\u0e48\u0e2d\u0e41\u0e16\u0e27\u0e25\u0e07\u0e21\u0e32 \u00b7 TOTAL \u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e2a\u0e38\u0e14 \u00b7 \u0e44\u0e1f\u0e25\u0e4c\u0e40\u0e14\u0e35\u0e22\u0e27\u0e15\u0e48\u0e2d\u0e01\u0e32\u0e23\u0e01\u0e14 1 \u0e04\u0e23\u0e31\u0e49\u0e07 (\u0e44\u0e21\u0e48\u0e41\u0e22\u0e01\u0e44\u0e1f\u0e25\u0e4c\u0e15\u0e32\u0e21\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32)
+   \u0e22\u0e2d\u0e14\u0e41\u0e15\u0e48\u0e25\u0e30\u0e41\u0e16\u0e27\u0e15\u0e23\u0e27\u0e08\u0e01\u0e31\u0e1a\u0e22\u0e2d\u0e14\u0e04\u0e49\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e08\u0e23\u0e34\u0e07\u0e02\u0e2d\u0e07\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e01\u0e48\u0e2d\u0e19\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e44\u0e1f\u0e25\u0e4c (\u0e44\u0e21\u0e48\u0e15\u0e23\u0e07 = \u0e44\u0e21\u0e48\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e44\u0e1f\u0e25\u0e4c \u0e41\u0e08\u0e49\u0e07\u0e40\u0e25\u0e02 INVOICE) \u00b7 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 \u2550\u2550\u2550 */
+/* \u2500\u2500 V.1025 : \u0e41\u0e1b\u0e25\u0e07\u0e41\u0e16\u0e27\u0e02\u0e2d\u0e07\u0e41\u0e15\u0e48\u0e25\u0e30\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d \u2192 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 SOA (\u0e2a\u0e15\u0e32\u0e07\u0e04\u0e4c) \u2014 \u0e0a\u0e38\u0e14\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a V.1006 (\u0e15\u0e23\u0e27\u0e08\u0e22\u0e2d\u0e14\u0e01\u0e31\u0e1a\u0e22\u0e2d\u0e14\u0e04\u0e49\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e08\u0e23\u0e34\u0e07) \u00b7 \u0e04\u0e37\u0e19 {row} / {skip} / {err} \u2500\u2500 */
+function NM1025(kind, o, wb) {
+  let inv = WS1006(o && o.invoice_no);
+  if (!inv || /^DRAFT-/i.test(inv)) return { skip: "\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e40\u0e25\u0e02 INVOICE \u0e08\u0e23\u0e34\u0e07" };
+  let cust = WS1006(kind === "ADV_XLS" ? (o.cust_name || o.customer_name) : o.customer_name), comp = WS1006(o.company_invoice);
+  let svc = C1006(o.service_amount), vat = C1006(o.vat_amount), adv = C1006(o.advance_amount), wht = C1006(o.wht_amount), w1 = 0, w3 = 0, exp = null, key;
+  if (kind === "RCP_ACC") {
+    key = "I:" + (o.invoice_id || inv);
+    exp = o.outstanding != null ? C1006(o.outstanding) : C1006(o.net_payable);
+  } else if (kind === "RCP_XLS") {
+    key = "X:" + (o.rx823_id || inv);
+    exp = o.outstanding != null ? C1006(o.outstanding) : C1006(o.net_payable);
+  } else if (kind === "ADV_ACC") {
+    key = "I:" + (o.invoice_id || inv);
+    let st = String(o.advance_status || "").toUpperCase(), ps = String(o.payment_status || "").toUpperCase(), is = String(o.invoice_status || "POSTED").toUpperCase();
+    if (st === "PAID" || st === "SETTLED" || ps === "PAID") return { skip: inv + " : \u0e0a\u0e33\u0e23\u0e30\u0e41\u0e25\u0e49\u0e27" };
+    if (is && is !== "POSTED" && is !== "ISSUED") return { skip: inv + " : \u0e2a\u0e16\u0e32\u0e19\u0e30 INVOICE " + is };
+    if (String(o.operational_status || "").toUpperCase() === "CANCELED") return { skip: inv + " : \u0e22\u0e01\u0e40\u0e25\u0e34\u0e01\u0e41\u0e25\u0e49\u0e27" };
+    exp = o.net_payable != null ? C1006(o.net_payable) : null;
+  } else if (kind === "ADV_XLS") {
+    key = "A:" + (o.id || inv);
+    let why = String(o.reason || "");
+    if (/\u0e43\u0e19 ACCOUNTING|\u0e2d\u0e2d\u0e01 RECEIPT ADVANCE \u0e41\u0e25\u0e49\u0e27|\u0e44\u0e21\u0e48\u0e21\u0e35\u0e22\u0e2d\u0e14 ADVANCE/.test(why)) return { skip: inv + " : " + why };
+    svc = 0; vat = 0; wht = 0;
+  } else return { skip: "\u0e44\u0e21\u0e48\u0e23\u0e39\u0e49\u0e08\u0e31\u0e01\u0e41\u0e2b\u0e25\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25" };
+  /* \u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22 : \u0e22\u0e2d\u0e14\u0e08\u0e23\u0e34\u0e07\u0e15\u0e32\u0e21\u0e40\u0e2d\u0e01\u0e2a\u0e32\u0e23 \u0e41\u0e22\u0e01\u0e15\u0e32\u0e21\u0e2d\u0e31\u0e15\u0e23\u0e32 (\u0e23\u0e30\u0e1a\u0e1a\u0e43\u0e2b\u0e21\u0e48 = \u0e2d\u0e31\u0e15\u0e23\u0e32\u0e23\u0e32\u0e22\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e08\u0e23\u0e34\u0e07\u0e02\u0e2d\u0e07 INVOICE \u00b7 \u0e23\u0e30\u0e1a\u0e1a\u0e40\u0e01\u0e48\u0e32 = \u0e22\u0e2d\u0e14\u0e40\u0e14\u0e35\u0e22\u0e27\u0e02\u0e2d\u0e07\u0e44\u0e1f\u0e25\u0e4c \u0e40\u0e17\u0e35\u0e22\u0e1a\u0e2d\u0e31\u0e15\u0e23\u0e32\u0e01\u0e31\u0e1a\u0e04\u0e48\u0e32\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23) */
+  if (wht) {
+    if (kind === "RCP_ACC" || kind === "ADV_ACC") {
+      let b = wb && wb.get(String(o.invoice_id || ""));
+      if (!b) return { err: inv + " : \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e31\u0e15\u0e23\u0e32\u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22\u0e23\u0e32\u0e22\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49" };
+      for (let x of b) { let r = Number(x.rate), a = C1006(x.amount); if (r === 1) w1 += a; else if (r === 3) w3 += a; else return { err: inv + " : \u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22\u0e2d\u0e31\u0e15\u0e23\u0e32 " + x.rate + "% (\u0e41\u0e1a\u0e1a\u0e1f\u0e2d\u0e23\u0e4c\u0e21\u0e21\u0e35\u0e40\u0e09\u0e1e\u0e32\u0e30 1% / 3%)" }; }
+      if (w1 + w3 !== wht) return { err: inv + " : \u0e22\u0e2d\u0e14\u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22\u0e23\u0e32\u0e22\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14 (" + V1006(w1 + w3) + ") \u0e44\u0e21\u0e48\u0e15\u0e23\u0e07\u0e01\u0e31\u0e1a INVOICE (" + V1006(wht) + ")" };
+    } else if (wht > 0 && Math.abs(wht - Math.round(svc / 100)) <= 1 && Math.abs(wht - Math.round(svc * 3 / 100)) > 1) w1 = wht;
+    else w3 = wht;
+  }
+  let e = svc + vat, d = e + adv, t = d - w1 - w3;
+  if (exp != null && Math.abs(t - exp) > 1) return { err: inv + " : TOTAL \u0e17\u0e35\u0e48\u0e04\u0e33\u0e19\u0e27\u0e13\u0e44\u0e14\u0e49 " + V1006(t) + " \u0e44\u0e21\u0e48\u0e15\u0e23\u0e07\u0e01\u0e31\u0e1a\u0e22\u0e2d\u0e14\u0e04\u0e49\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e08\u0e23\u0e34\u0e07 " + V1006(exp) };
+  return { row: { key: key, inv: inv, date: String(o.invoice_date || o.doc_date || "").slice(0, 10), cust: cust, comp: comp, e: e, f: adv, d: d, g: w1, h: w3, t: t } };
+}
+/* \u2500\u2500 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e31\u0e15\u0e23\u0e32\u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22\u0e23\u0e32\u0e22\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14 (njacc_wht_invoice_options \u0e40\u0e14\u0e34\u0e21 \u00b7 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27) \u2500\u2500 */
+async function WB1025(rpc, list) {
+  let need = list.filter((o) => o && o.invoice_id && C1006(o.wht_amount)), out = new Map(), i = 0, bad = [];
+  async function one() {
+    for (; i < need.length;) {
+      let o = need[i++], id = String(o.invoice_id), q = WS1006(o.invoice_no);
+      try {
+        let r = await rpc("njacc_wht_invoice_options", { p: { q: q, page: 1, size: 100 } }), hit = ((r && r.rows) || []).find((x) => String(x.id) === id);
+        hit ? out.set(id, Array.isArray(hit.wht_breakdown) ? hit.wht_breakdown : []) : bad.push(q);
+      } catch (e) { bad.push(q); }
+    }
+  }
+  await Promise.all([one(), one(), one(), one(), one(), one()]);
+  return out;
+}
+function SH1025(g, asof) {
+  let ss = SS1006.slice(), si = new Map(ss.map((s, j) => [s, j])), cnt = 0, F = [], X = [];
+  let S = (s) => { s = String(s == null ? "" : s); cnt++; if (!si.has(s)) { si.set(s, ss.length); ss.push(s); } return si.get(s); };
+  let cs = (r, s, v) => `<c r="${r}" s="${s}" t="s"><v>${S(v)}</v></c>`, ce = (r, s) => `<c r="${r}" s="${s}"/>`, cn = (r, s, v) => `<c r="${r}" s="${s}"><v>${v}</v></c>`;
+  let cf = (r, s, f, v) => { F.push(r); return `<c r="${r}" s="${s}"><f>${f}</f><v>${v}</v></c>`; };
+  if (TP1006["xl/worksheets/sheet1.xml"].indexOf('<col min="10" max="12" width="9" style="1"/>') < 0) throw new Error("SOA1025 : \u0e42\u0e04\u0e23\u0e07 Template \u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19");
+  let n = g.rows.length, L = Math.max(n, 18), last = 9 + L, rb = 10 + L, rt = 11 + L, rk = 12 + L, rz = 16 + L, tot = SM1007(g.rows);
+  let six = (r) => ["D", "E", "F", "G", "H", "I"].map((c) => ce(c + r, 2)).join("");
+  X.push(`<row r="1" spans="1:11" x14ac:dyDescent="0.3">${cs("A1", 1, "Customer Name")}${g.cust ? cs("C1", 2, g.cust) : ce("C1", 2)}${six(1)}</row>`);
+  X.push(`<row r="3" spans="1:11" x14ac:dyDescent="0.3">${cs("A3", 1, "Company  Name  : ")}${g.comp ? cs("C3", 2, g.comp) : ce("C3", 2)}${six(3)}</row>`);
+  X.push(`<row r="5" spans="1:11" x14ac:dyDescent="0.3">${cs("A5", 1, "\u0e22\u0e2d\u0e14\u0e2a\u0e23\u0e38\u0e1b  \u0e13  \u0e27\u0e31\u0e19\u0e17\u0e35\u0e48")}${cn("C5", 21, asof)}${six(5)}</row>`);
+  X.push(`<row r="7" spans="1:11" ht="31.5" customHeight="1" x14ac:dyDescent="0.3">${cs("A7", 20, "\u0e1f\u0e2d\u0e23\u0e4c\u0e21\u0e2a\u0e23\u0e38\u0e1b\u0e2d\u0e34\u0e19\u0e27\u0e2d\u0e22\u0e04\u0e49\u0e32\u0e07\u0e08\u0e48\u0e32\u0e22 (SOA)")}${["B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].map((c) => ce(c + "7", 20)).join("")}</row>`);
+  X.push(`<row r="8" spans="1:11" s="4" customFormat="1" ht="27" customHeight="1" x14ac:dyDescent="0.25">${[["A", "NO."], ["B", "INVOICE DATE"], ["C", "INVOICE NO."], ["D", "AMOUNT"], ["E", " SERVICE"], ["F", "ADVANCE"], ["G", "\u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48 \u0e08\u0e48\u0e32\u0e22"], ["H", "\u0e2b\u0e31\u0e01 \u0e13 \u0e17\u0e35\u0e48 \u0e08\u0e48\u0e32\u0e22"], ["I", "TOTAL "], ["J", "\u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17"], ["K", "\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32"]].map(([c, v]) => cs(c + "8", 3, v)).join("")}</row>`);
+  X.push(`<row r="9" spans="1:11" s="4" customFormat="1" ht="27" customHeight="1" x14ac:dyDescent="0.25">${cs("A9", 5, "\u0e25\u0e33\u0e14\u0e31\u0e1a\u0e17\u0e35\u0e48")}${cs("B9", 5, "\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48")}${cs("C9", 5, "\u0e40\u0e25\u0e02\u0e17\u0e35\u0e48\u0e43\u0e1a\u0e41\u0e08\u0e49\u0e07\u0e2b\u0e19\u0e35\u0e49")}${cs("D9", 5, "\u0e22\u0e2d\u0e14\u0e40\u0e07\u0e34\u0e19")}${cs("E9", 5, "\u0e04\u0e48\u0e32\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23")}${cs("F9", 5, "\u0e2a\u0e33\u0e23\u0e2d\u0e07\u0e08\u0e48\u0e32\u0e22")}${cn("G9", 6, "0.01")}${cn("H9", 6, "0.03")}${cs("I9", 5, "\u0e2a\u0e38\u0e17\u0e18\u0e34\u0e08\u0e48\u0e32\u0e22")}${ce("J9", 5)}${ce("K9", 5)}</row>`);
+  for (let k = 0; k < L; k++) {
+    let rn = 10 + k, it = g.rows[k], row = `<row r="${rn}" spans="1:11" s="14" customFormat="1" ht="27" customHeight="1" x14ac:dyDescent="0.3">`;
+    if (it) {
+      let ds = D1006(it.date);
+      row += cn("A" + rn, 7, k + 1) + (ds != null ? cn("B" + rn, 8, ds) : ce("B" + rn, 8)) + cs("C" + rn, 9, it.inv) + cf("D" + rn, 10, `E${rn}+F${rn}`, V1006(it.d)) + cn("E" + rn, 11, V1006(it.e)) + cn("F" + rn, 11, V1006(it.f))
+        + (it.g ? cn("G" + rn, 11, V1006(it.g)) : ce("G" + rn, 11)) + cn("H" + rn, 12, V1006(it.h)) + cf("I" + rn, 11, `D${rn}-G${rn}-H${rn}`, V1006(it.d - it.g - it.h)) + (it.comp ? cs("J" + rn, 9, it.comp) : ce("J" + rn, 9)) + (it.cust ? cs("K" + rn, 9, it.cust) : ce("K" + rn, 9));
+    } else {   /* \u0e41\u0e16\u0e27\u0e27\u0e48\u0e32\u0e07\u0e02\u0e2d\u0e07 Template (\u2264 18 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23) \u2014 \u0e04\u0e07\u0e25\u0e33\u0e14\u0e31\u0e1a\u0e17\u0e35\u0e48\u0e41\u0e25\u0e30\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e40\u0e14\u0e34\u0e21 */
+      row += cn("A" + rn, 7, k + 1) + ce("B" + rn, 7) + ce("C" + rn, 9) + ce("D" + rn, 9) + ce("E" + rn, 11) + ce("F" + rn, 11) + ce("G" + rn, 11) + ce("H" + rn, 15) + ce("I" + rn, 11) + ce("J" + rn, 9) + ce("K" + rn, 9);
+    }
+    X.push(row + "</row>");
+  }
+  X.push(`<row r="${rb}" spans="1:11" ht="27" customHeight="1" x14ac:dyDescent="0.3"/>`);
+  let sm = (c) => `SUM(${c}10:${c}${last})`;
+  X.push(`<row r="${rt}" spans="1:11" ht="27" customHeight="1" thickBot="1" x14ac:dyDescent="0.35">${cs("A" + rt, 19, "TOTAL (\u0e22\u0e2d\u0e14\u0e23\u0e27\u0e21)")}${ce("B" + rt, 19)}${ce("C" + rt, 19)}`
+    + cf("D" + rt, 16, sm("D"), V1006(tot.d)) + cf("E" + rt, 16, sm("E"), V1006(tot.e)) + cf("F" + rt, 16, sm("F"), V1006(tot.f)) + cf("G" + rt, 16, sm("G"), V1006(tot.g))
+    + cf("H" + rt, 16, sm("H"), V1006(tot.h)) + cf("I" + rt, 16, sm("I"), V1006(tot.t)) + ce("J" + rt, 16) + ce("K" + rt, 16) + "</row>");
+  X.push(`<row r="${rk}" spans="1:11" ht="14.4" thickTop="1" x14ac:dyDescent="0.3"/>`);
+  X.push(`<row r="${rz}" spans="9:9" x14ac:dyDescent="0.3">${ce("I" + rz, 18)}</row>`);
+  let tpl = TP1006["xl/worksheets/sheet1.xml"], a = tpl.indexOf("<sheetData>"), b = tpl.indexOf("</mergeCells>") + 13;
+  let sheet = tpl.slice(0, a).replace('<dimension ref="A1:J34"/>', `<dimension ref="A1:K${rz}"/>`).replace('<col min="10" max="12" width="9" style="1"/>', '<col min="10" max="10" width="38" style="1" customWidth="1"/><col min="11" max="11" width="38" style="1" customWidth="1"/><col min="12" max="12" width="9" style="1"/>') + "<sheetData>" + X.join("") + `</sheetData><mergeCells count="2"><mergeCell ref="A${rt}:C${rt}"/><mergeCell ref="A7:K7"/></mergeCells>` + tpl.slice(b);
+  let sst = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${cnt}" uniqueCount="${ss.length}">` + ss.map((s) => (/^\s|\s$/.test(s) ? `<si><t xml:space="preserve">${XE1006(s)}</t></si>` : `<si><t>${XE1006(s)}</t></si>`)).join("") + "</sst>";
+  let chain = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<calcChain xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` + F.map((r, j) => (j === 0 ? `<c r="${r}" i="1"/>` : `<c r="${r}"/>`)).join("") + "</calcChain>";
+  return { sheet: sheet, sst: sst, chain: chain, tot: tot, total_row: rt };
+}
+function BK1025(g, iso) {
+  let enc = new TextEncoder(), sh = SH1025(g, D1006(iso)), files = OR1006.map((n) => {
+    if (n === "xl/worksheets/sheet1.xml") return [n, enc.encode(sh.sheet)];
+    if (n === "xl/sharedStrings.xml") return [n, enc.encode(sh.sst)];
+    if (n === "xl/calcChain.xml") return [n, enc.encode(sh.chain)];
+    if (TB1006[n]) { let b = atob(TB1006[n]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); return [n, u]; }
+    return [n, enc.encode(TP1006[n])];
+  });
+  return { blob: ZP1006(files), name: FN1007(g.fname, iso), tot: sh.tot, total_row: sh.total_row, sheet: sh };
+}
+async function DSV1025(opt) {
+  let kind = opt && opt.kind, list = ((opt && opt.rows) || []).slice(), seen = new Set(), skip = [], errs = [], rows = [];
+  if (!KN1006[kind]) throw new Error("\u0e44\u0e21\u0e48\u0e23\u0e39\u0e49\u0e08\u0e31\u0e01\u0e41\u0e2b\u0e25\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 EXCEL SOA DSV");
+  let wb = (kind === "RCP_ACC" || kind === "ADV_ACC") && opt.rpc ? await WB1025(opt.rpc, list) : new Map();
+  list.forEach((o) => {
+    let r = NM1025(kind, o, wb);
+    if (r.err) { errs.push(r.err); return; }
+    if (r.skip) { skip.push(r.skip); return; }
+    if (seen.has(r.row.key)) return;   /* INVOICE \u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e19\u0e2b\u0e25\u0e32\u0e22 JOB / \u0e2b\u0e25\u0e32\u0e22\u0e41\u0e16\u0e27 = \u0e19\u0e31\u0e1a\u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 */
+    seen.add(r.row.key); rows.push(r.row);
+  });
+  if (errs.length) throw new Error("\u274c \u0e15\u0e23\u0e27\u0e08\u0e22\u0e2d\u0e14\u0e44\u0e21\u0e48\u0e1c\u0e48\u0e32\u0e19 \u2014 \u0e44\u0e21\u0e48\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e44\u0e1f\u0e25\u0e4c : " + errs.slice(0, 5).join(" \u00b7 ") + (errs.length > 5 ? " \u00b7 \u0e41\u0e25\u0e30\u0e2d\u0e35\u0e01 " + (errs.length - 5) + " \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23" : ""));
+  if (!rows.length) throw new Error("\u0e44\u0e21\u0e48\u0e21\u0e35\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e04\u0e49\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e15\u0e32\u0e21\u0e04\u0e33\u0e04\u0e49\u0e19 / \u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e31\u0e08\u0e08\u0e38\u0e1a\u0e31\u0e19 \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a EXCEL SOA DSV" + (skip.length ? " (" + skip.slice(0, 3).join(" \u00b7 ") + ")" : ""));
+  let cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  rows.sort((a, b) => cmp(a.cust.toUpperCase(), b.cust.toUpperCase()) || cmp(a.comp.toUpperCase(), b.comp.toUpperCase()) || cmp(a.date, b.date) || cmp(NK1006(a.inv), NK1006(b.inv)));
+  let cu = [...new Set(rows.map((r) => r.cust.toUpperCase()))], co = [...new Set(rows.map((r) => r.comp.toUpperCase()))];
+  /* \u0e2b\u0e31\u0e27\u0e01\u0e23\u0e30\u0e14\u0e32\u0e29 : \u0e17\u0e31\u0e49\u0e07\u0e0a\u0e38\u0e14\u0e40\u0e1b\u0e47\u0e19\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32 / \u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17\u0e40\u0e14\u0e35\u0e22\u0e27 = \u0e0a\u0e37\u0e48\u0e2d\u0e19\u0e31\u0e49\u0e19 \u00b7 \u0e2b\u0e25\u0e32\u0e22\u0e23\u0e32\u0e22 = "\u0e17\u0e38\u0e01\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32 / \u0e17\u0e38\u0e01\u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17 \u0e15\u0e32\u0e21\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07 (N \u0e23\u0e32\u0e22)" */
+  let g = { rows: rows, cust: cu.length === 1 ? rows[0].cust : "\u0e17\u0e38\u0e01\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e15\u0e32\u0e21\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07 (" + cu.length + " \u0e23\u0e32\u0e22)", comp: co.length === 1 ? rows[0].comp : "\u0e17\u0e38\u0e01\u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17\u0e15\u0e32\u0e21\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07 (" + co.length + " \u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17)", fname: cu.length === 1 && rows[0].cust ? rows[0].cust : "\u0e17\u0e38\u0e01\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32" };
+  let td = TD1006(), f = BK1025(g, td.iso);
+  if (!opt.noDownload) { let url = URL.createObjectURL(f.blob), a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4); }
+  return { name: f.name, count: rows.length, total: f.tot.t / 100, customers: cu.length, companies: co.length, skipped: skip, kind: KN1006[kind], blob: f.blob, rows: rows, tot: f.tot };
+}
+function MSG1025(r) {
+  let s = "EXCEL SOA DSV : " + r.name + " \u00b7 " + r.count.toLocaleString("th-TH") + " \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 (\u0e17\u0e38\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e32\u0e21\u0e04\u0e33\u0e04\u0e49\u0e19 / \u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e31\u0e08\u0e08\u0e38\u0e1a\u0e31\u0e19) \u00b7 " + r.customers + " \u0e25\u0e39\u0e01\u0e04\u0e49\u0e32 \u00b7 " + r.companies + " \u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17 \u00b7 TOTAL " + r.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return r.skipped.length ? s + " \u00b7 \u0e44\u0e21\u0e48\u0e23\u0e27\u0e21 " + r.skipped.length + " \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 : " + r.skipped.slice(0, 3).join(" \u00b7 ") + (r.skipped.length > 3 ? " \u2026" : "") : s;
 }

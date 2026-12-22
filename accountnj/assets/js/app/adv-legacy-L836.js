@@ -1360,10 +1360,15 @@ export function sub925(host, opt) {
   host.onkeydown = (ev) => { ev.key === "Enter" && ev.target && ev.target.dataset && ev.target.dataset.s925 && (ev.preventDefault(), go()); };
   return LD925(host);
 }
-/* ═══ V.1006 · V.1007 : EXCEL SOA DSV — FINANCE → ADVANCE ระบบเก่า (UPLOAD EXCEL) · เปิดหน้าต่างเลือกลูกค้า + วันที่สรุปยอด (njacc_soa1007 · อ่านอย่างเดียว) ═══ */
+/* ═══ V.1006 · V.1007 · V.1025 : EXCEL SOA DSV — FINANCE → ADVANCE ระบบเก่า (UPLOAD EXCEL · รอรับชำระ)
+   V.1025 : กดแล้วดาวน์โหลดทันที (ไม่มี Popup) — ทุกหน้าตามคำค้น / ตัวกรองปัจจุบัน (ชุดเดียวกับ EXPORT EXCEL เดิม) · ไฟล์เดียว · มีคอลัมน์ บริษัท + ลูกค้า · อ่านอย่างเดียว ═══ */
 async function XD1006L(b) {
-  if (b.disabled) return; b.disabled = !0;
-  try { let m = await import("./soa-export-IJ44BMZQ.js"); await m.openSoaDsv1007({ sys: "XLS", rpc: (n, a) => RPC(n, a), toast: TOAST }); }
-  catch (e) { TOAST(String((e && e.message) || e), "err"); }
-  finally { b.disabled = !1; }
+  if (b.disabled) return; b.disabled = !0; let lb = b.textContent; b.textContent = "กำลังสร้าง EXCEL SOA DSV…";
+  try {
+    let rows = [], pg = 1, t = 0;
+    do { let r = await RPC("njacc_ax836_pending", { p: Object.assign(filt(), { page: pg, size: 500 }) }); rows = rows.concat(r.rows || []); t = r.total || 0; pg++; } while (rows.length < t && pg < 400);
+    let m = await import("./soa-export-IJ44BMZQ.js"), r = await m.exportSoaDsv1025({ kind: "ADV_XLS", rows: rows });
+    TOAST(m.soaDsvMsg1025(r), "ok");
+  } catch (e) { TOAST(String((e && e.message) || e), "err"); }
+  finally { b.disabled = !1; b.textContent = lb; }
 }
