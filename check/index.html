@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local141"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local141.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local142"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local142.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -12346,7 +12346,7 @@ window.ELENON_CORE = (function(){
     const s = exportOrder(items);
     const rows = s.map((x, i) => { const iv = ivm.get(x.inv) || {}; const m = x.master || {};
       const h = x.hsm && x.hsm.st === 'ok' ? x.hsm : {};   /* ★ [local113] Stat / Privilege / Seq จาก MASTER HS CODE (Tariff Code คงค่าจาก MASTER พิกัด ELE) */
-      return [i + 1, x.inv, dmy(iv.date), x.code, x.qty, x.qty, x.amt, x.nw == null ? null : x.nw, null, null, null, descOut(x.desc), x.codeLeft, x.coo, x.thm ? (x.thm.th || '') : '' /* ★ [local139] TH Description = คำอธิบาย วัตถุดิบ จาก MASTER พิกัด ELE NON */, m.hs || '', h.stat || null, h.privilege || null, h.seq == null || h.seq === '' ? null : String(h.seq)]; });
+      return [i + 1, x.inv, dmy(iv.date), x.code, x.qty, x.qty, x.amt, x.nw == null ? null : x.nw, null, null, null, (x.thm && x.thm.bx ? (x.thm.bx.v || '') : '') /* ★ [local142] Description (Eng) = BOIdescription จาก MASTER พิกัด ELE NON เท่านั้น */, x.codeLeft, x.coo, x.thm ? (x.thm.th || '') : '' /* ★ [local139] TH Description = คำอธิบาย วัตถุดิบ จาก MASTER พิกัด ELE NON */, m.hs || '', h.stat || null, h.privilege || null, h.seq == null || h.seq === '' ? null : String(h.seq)]; });
     /* ★ [local140] น้ำหนักรวมของ INVOICE (จากชีต PACKING LIST ในไฟล์ Excel เดียวกัน) → เฉพาะรายการแรกของแต่ละ INVOICE · รายการถัดไปเว้นว่าง · ไม่กระจาย/ไม่เฉลี่ย */
     const seen = new Set(); s.forEach((x, i) => { if (seen.has(x.inv)) return; seen.add(x.inv); const w = (ivm.get(x.inv) || {}).xw; if (!w) return; if (w.nw != null) rows[i][7] = w.nw; if (w.gw != null) rows[i][8] = w.gw; });
     return rows;
@@ -12738,7 +12738,29 @@ window.ELENON_CORE = (function(){
     if (hit) return { st: 'ok', hs: hit.k, opts, picked: true };
     return { st: 'conflict', hs: '', opts, msg: 'Part ' + code + ' พบ Upd-HTScode หลายค่าใน MASTER พิกัด ELE NON (' + opts.map(o => o.k).join(' | ') + ') — ต้องเลือกพิกัดที่ถูกต้อง' };
   }
-  return { attachWeights, nvPlWeights, nvInvWeights, wsMake, pickHs, parsePlWeightSheet, pickTh, nvNum, nvDate, nvCoo, parseInvSheetN, parseInvoiceTextPdf, parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, parseRohligPdf, rgApplyCpn, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
+  /* ★ [local142] Description (Eng) จาก MASTER พิกัด ELE NON — BOIdescription (คอลัมน์ K) เท่านั้น · Product Code = Part · ข้อความตาม MASTER ทุกตัวอักษร (ไม่ต่อข้อความ ไม่แปล ไม่ใช้ Description ของ INVOICE แทน)
+     พบ 1 ค่า → ใช้ทันที · พบหลายค่าที่ต่างกัน → เว้นว่างจนกว่าผู้ใช้เลือก (ไม่เลือกเอง) · ช่องว่างใน MASTER → เว้นว่าง */
+  const boiKey = v => T(v).toUpperCase();   /* เทียบ: ไม่สนตัวพิมพ์ใหญ่/เล็ก · ตัดช่องว่างหัวท้าย · รวมช่องว่างซ้อน — คำเพิ่ม/คำขาด = ไม่ตรง */
+  function pickBoi(code, rows, pick){
+    rows = rows || []; const opts = [];
+    rows.forEach(m => { const v = String(m.boi_desc == null ? '' : m.boi_desc).replace(/^\s+|\s+$/g, ''), k = boiKey(v); if (!k) return; const o = opts.find(e => e.k === k); if (o) o.n++; else opts.push({ k, v, n: 1 }); });
+    if (!code || !rows.length) return { st: 'none', v: '', opts };
+    if (!opts.length) return { st: 'empty', v: '', opts, msg: 'Part ' + code + ' ไม่พบ BOIdescription ใน MASTER พิกัด ELE NON (ช่องว่าง)' };
+    if (opts.length === 1) return { st: 'ok', v: opts[0].v, opts };
+    const p = boiKey(pick), hit = p ? opts.find(o => o.k === p) : null;
+    if (hit) return { st: 'ok', v: hit.v, opts, picked: true };
+    return { st: 'conflict', v: '', opts, msg: 'Part ' + code + ' พบ BOIdescription หลายค่าใน MASTER พิกัด ELE NON (' + opts.map(o => o.v).join(' | ') + ') — ต้องเลือกค่าที่ถูกต้อง' };
+  }
+  /* ตรวจ Description ของ INVOICE (ต้นฉบับที่อ่านได้) เทียบ BOIdescription ของ MASTER — 1 ITEM ฟ้องไม่เกิน 1 ครั้ง · EXPORT ใช้ค่า MASTER เสมอ */
+  function descCheck(x){ const b = x.thm && x.thm.bx; if (!b || b.st === 'off' || !x.thm || x.thm.st === 'off') return { st: 'off' };
+    if (x.thm.st === 'none') return { st: 'none', txt: x.code ? 'ไม่พบ Part ใน MASTER พิกัด ELE NON' : 'ไม่มี Product Code' };
+    if (b.st === 'empty') return { st: 'empty', txt: 'ไม่พบ BOIdescription ใน MASTER' };
+    if (b.st === 'conflict') return { st: 'conflict', txt: 'พบ BOIdescription หลายค่า (' + b.opts.map(o => o.v).join(' | ') + ')' };
+    return boiKey(x.desc) === boiKey(b.v) ? { st: 'ok' } : { st: 'diff', txt: 'Description ไม่ตรงกัน' }; }
+  function descRows(items){ const out = []; exportOrder(items).forEach((x, i) => { const c = descCheck(x); if (c.st === 'ok' || c.st === 'off') return; const b = x.thm.bx;
+      out.push({ no: i + 1, inv: x.inv, code: x.code, item: String(i + 1), topic: 'Description (Eng)', pdf: x.desc || '(ว่าง)', pl: c.st === 'diff' ? b.v : '(เว้นว่าง)', diff: '-', st: c.txt, sev: 'err', kind: c.st,
+        note: 'Product Code ' + (x.code || '(ว่าง)') + ' · ' + (c.st === 'diff' ? 'ตรวจพบ Description (Eng) ไม่ตรงกับ MASTER — ระบบใช้ BOIdescription จาก MASTER พิกัด ELE NON ในการ EXPORT EXCEL' : 'Description (Eng) เว้นว่าง — ไม่นำ Description จาก INVOICE มาใช้แทน') }); }); return out; }
+  return { pickBoi, descCheck, descRows, attachWeights, nvPlWeights, nvInvWeights, wsMake, pickHs, parsePlWeightSheet, pickTh, nvNum, nvDate, nvCoo, parseInvSheetN, parseInvoiceTextPdf, parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, parseRohligPdf, rgApplyCpn, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
 })();
 </script>
 <script id="elenon-ui">
@@ -13082,14 +13104,14 @@ window.ELENON_CORE = (function(){
 
   /* ★ [local139/140] MASTER พิกัด ELE NON → TH Description (คำอธิบาย วัตถุดิบ) + Tariff Code (Upd-HTScode) — Product Code = Part · อ่านอย่างเดียว · ไม่ใช้ AI
      ไม่เก็บ Cache ข้ามรอบ: อ่านใหม่ทุกครั้งที่ประมวลผล และก่อน EXPORT (R.MC ถูกล้างก่อนอ่านใหม่) */
-  S.thPick = new Map(); S.hsPick = new Map();   /* ค่าที่ผู้ใช้เลือกเอง เฉพาะ Part ที่ MASTER มีหลายค่า (Product Code → คำแปล / พิกัด) */
+  S.thPick = new Map(); S.hsPick = new Map(); S.boiPick = new Map();   /* ค่าที่ผู้ใช้เลือกเอง เฉพาะ Part ที่ MASTER มีหลายค่า (Product Code → คำแปล / พิกัด) */
   function masterOf(x){ const t = x.thm, h = t.hx;   /* x.master = รูปเดิมที่ขั้นตอนถัดไปใช้ (hs → MASTER HS CODE) แต่แหล่งข้อมูล = MASTER พิกัด ELE NON */
     x.master = { st: t.st === 'off' ? 'off' : t.st === 'none' ? 'none' : (t.st === 'ok' && h.st === 'ok') ? 'ok' : (t.st === 'conflict' || h.st === 'conflict') ? 'conflict' : 'partial', th: t.th || '', hs: h.hs || '', msg: t.msg || h.msg || '' }; }
   async function thAttach(items, R, tok, onp){
     R.thOff = ''; try { await masterFetch(items, tok, R.MC, onp); } catch (e){ R.thOff = String(e && e.message || e); }
     items.forEach(x => { const rows = R.MC.all.get(x.code) || [];
-      if (R.thOff){ x.thm = { st: 'off', th: '', rows: [], opts: [], msg: 'อ่าน MASTER พิกัด ELE NON ไม่สำเร็จ: ' + R.thOff }; x.thm.hx = { st: 'off', hs: '', opts: [] }; }
-      else { x.thm = C.pickTh(x.code, rows, S.thPick.get(x.code)); x.thm.hx = C.pickHs(x.code, rows, S.hsPick.get(x.code)); }
+      if (R.thOff){ x.thm = { st: 'off', th: '', rows: [], opts: [], msg: 'อ่าน MASTER พิกัด ELE NON ไม่สำเร็จ: ' + R.thOff }; x.thm.hx = { st: 'off', hs: '', opts: [] }; x.thm.bx = { st: 'off', v: '', opts: [] }; }
+      else { x.thm = C.pickTh(x.code, rows, S.thPick.get(x.code)); x.thm.hx = C.pickHs(x.code, rows, S.hsPick.get(x.code)); x.thm.bx = C.pickBoi(x.code, rows, S.boiPick.get(x.code)); }   /* ★ [local142] + Description (Eng) = BOIdescription */
       masterOf(x); });
     R.thAt = Date.now();
   }
@@ -13102,18 +13124,21 @@ window.ELENON_CORE = (function(){
   /* สรุปการ Mapping บนหน้าจอ: จำนวนที่พบ · รายการที่ไม่พบ · Part ที่ MASTER มีหลายค่า (ให้เลือก) · Tariff Code ที่ไม่พบใน MASTER HS CODE */
   function thBlock(AN){
     const its = C.exportOrder(AN.v.items), n = its.length; if (!n) return '';
-    const off = its.find(x => x.thm && x.thm.st === 'off'), thOk = its.filter(x => x.thm && x.thm.st === 'ok').length, hsOk = its.filter(x => x.thm && x.thm.hx && x.thm.hx.st === 'ok').length, hmOk = its.filter(x => x.hsm && x.hsm.st === 'ok').length;
+    const off = its.find(x => x.thm && x.thm.st === 'off'), thOk = its.filter(x => x.thm && x.thm.st === 'ok').length, hsOk = its.filter(x => x.thm && x.thm.hx && x.thm.hx.st === 'ok').length, hmOk = its.filter(x => x.hsm && x.hsm.st === 'ok').length, bxOk = its.filter(x => x.thm && x.thm.bx && x.thm.bx.st === 'ok').length;
     const G = new Map(), add = (x, i, fld, st, cell) => { const k = fld + '\u0001' + x.code + '\u0001' + st; const g = G.get(k) || { code: x.code, fld, st, cell, nos: [], invs: [] }; g.nos.push(i + 1); if (g.invs.indexOf(x.inv) < 0) g.invs.push(x.inv); G.set(k, g); };
     const sel = (kind, code, opts, cur, lbl) => '<select data-' + kind + '="' + esc(code) + '" style="max-width:100%;font-family:inherit;font-size:11.5px"><option value="">— ยังไม่เลือก (เว้นว่าง) —</option>' + opts.map(o => '<option value="' + esc(o.k) + '"' + (cur === o.k ? ' selected' : '') + '>' + esc(lbl(o)) + ' (' + o.n + ' แถวใน MASTER)</option>').join('') + '</select>';
     its.forEach((x, i) => { const t = x.thm; if (!t || t.st === 'off') return; const h = t.hx || { st: 'ok', opts: [] };
-      if (t.st === 'none'){ add(x, i, 'TH Description / Tariff Code', '⚠️ ' + (x.code ? 'ไม่พบ Part ใน MASTER พิกัด ELE NON' : 'ไม่มี Product Code'), '(เว้นว่าง)'); return; }
+      if (t.st === 'none'){ add(x, i, 'Description (Eng) / TH Description / Tariff Code', '⚠️ ' + (x.code ? 'ไม่พบ Part ใน MASTER พิกัด ELE NON' : 'ไม่มี Product Code'), '(เว้นว่าง)'); return; }
+      { const b = t.bx || { st: 'ok', opts: [] };   /* ★ [local142] */
+        if (b.st === 'empty') add(x, i, 'Description (Eng)', '⚠️ ไม่พบ BOIdescription ใน MASTER', '(เว้นว่าง)');
+        else if (b.st === 'conflict' || b.picked) add(x, i, 'Description (Eng)', b.st === 'ok' ? '✅ เลือก BOIdescription แล้ว' : '⚠️ พบ BOIdescription ' + b.opts.length + ' ค่า — เลือกค่าที่ถูกต้อง', sel('boipick', x.code, b.opts, b.st === 'ok' ? C.T(b.v).toUpperCase() : '', o => o.v)); }
       if (t.st === 'empty') add(x, i, 'TH Description', '⚠️ คำอธิบาย วัตถุดิบ ว่างใน MASTER', '(เว้นว่าง)');
       else if (t.st === 'conflict' || t.picked) add(x, i, 'TH Description', t.st === 'ok' ? '✅ เลือกคำแปลแล้ว' : '⚠️ พบคำแปล ' + t.opts.length + ' รายการ — เลือกคำแปลที่ถูกต้อง', sel('thpick', x.code, t.opts, t.st === 'ok' ? C.T(t.th) : '', o => o.th));
       if (h.st === 'empty') add(x, i, 'Tariff Code', '⚠️ Upd-HTScode ว่างใน MASTER', '(เว้นว่าง)');
       else if (h.st === 'conflict' || h.picked) add(x, i, 'Tariff Code', h.st === 'ok' ? '✅ เลือกพิกัดแล้ว' : '⚠️ พบ Upd-HTScode ' + h.opts.length + ' ค่า — เลือกพิกัดที่ถูกต้อง', sel('hspick', x.code, h.opts, h.st === 'ok' ? h.hs : '', o => o.k));
       if (h.st === 'ok' && x.hsm && x.hsm.st !== 'ok' && x.hsm.st !== 'off') add(x, i, 'Stat / Privilege / Seq', '⚠️ ' + (x.hsm.st === 'none' ? 'ไม่พบ Tariff Code ' + h.hs + ' ใน MASTER HS CODE' : x.hsm.msg), 'Tariff Code ' + esc(h.hs) + ' · Stat / Privilege / Seq (เว้นว่าง)'); });
     const rows = [...G.values()], bad = (k) => n - k;
-    let h = '<div class="el-run-note" id="elenon-th-sum"><b>MASTER พิกัด ELE NON (Product Code = Part): TH Description พบ ' + thOk + ' / ' + n + ' · Tariff Code พบ ' + hsOk + ' / ' + n + ' · MASTER HS CODE (Stat / Privilege / Seq) พบ ' + hmOk + ' / ' + n + ' รายการ</b>'
+    let h = '<div class="el-run-note" id="elenon-th-sum"><b>MASTER พิกัด ELE NON (Product Code = Part): Description (Eng) พบ ' + bxOk + ' / ' + n + ' · TH Description พบ ' + thOk + ' / ' + n + ' · Tariff Code พบ ' + hsOk + ' / ' + n + ' · MASTER HS CODE (Stat / Privilege / Seq) พบ ' + hmOk + ' / ' + n + ' รายการ</b>'
       + (off ? ' · 🔴 ' + esc(off.thm.msg) : (rows.length ? ' · ⚠️ มีรายการที่ต้องตรวจ ' + rows.length + ' หัวข้อ (ช่องที่ไม่พบเว้นว่าง · ยัง EXPORT ได้)' : '')) + '</div>';
     if (off || !rows.length) return h;
     h += '<div class="el-run-err" id="elenon-th-tb"><table><thead><tr><th>รายการที่</th><th>Invoice</th><th>Product Code</th><th>หัวข้อ</th><th>สถานะ</th><th>ค่า</th></tr></thead><tbody>'
@@ -13231,8 +13256,10 @@ window.ELENON_CORE = (function(){
       if (x.plSt === 'noord') out.push(Object.assign({ type: 'B', lvl: 'warn', msg: no + 'จับคู่ PL โดยไม่มี Order No. (' + x.pl.how + ')' }, at));
       else if (x.plSt !== 'ok' && x.plSt !== 'nopl') out.push(Object.assign({ type: 'B', lvl: 'warn', msg: no + 'Product Code PDF ' + (x.code || '(ว่าง)') + ' · Qty PDF ' + x.qty + ' — Net WT ว่าง (ไม่ใช้น้ำหนักของสินค้าอื่น) — ' + x.plMsg }, at));
       if (x.thm && x.thm.st !== 'off'){ const tm = x.thm, hx = tm.hx || { st: 'ok' }, w = m => out.push(Object.assign({ type: 'C', lvl: 'warn', msg: no + m }, at));   /* ★ [local139/140] แจ้งเฉพาะรายการและเฉพาะช่องที่ไม่พบ / มีหลายค่า — ยัง EXPORT ได้ */
-        if (tm.st === 'none') w(tm.msg + ' — TH Description / Tariff Code / Stat / Privilege / Seq เว้นว่าง');
-        else { if (tm.st !== 'ok') w(tm.msg + ' — TH Description เว้นว่าง'); if (hx.st !== 'ok') w(hx.msg + ' — Tariff Code / Stat / Privilege / Seq เว้นว่าง'); } }
+        if (tm.st === 'none') w(tm.msg + ' — Description (Eng) / TH Description / Tariff Code / Stat / Privilege / Seq เว้นว่าง');
+        else { const dc = C.descCheck(x);   /* ★ [local142] Description (Eng): ฟ้อง 1 ครั้งต่อ ITEM — EXPORT ได้ทันที */
+          if (dc.st === 'diff') w('Description (Eng) ไม่ตรงกับ MASTER: INVOICE = ' + (x.desc || '(ว่าง)') + ' · MASTER = ' + tm.bx.v + ' — EXPORT ใช้ BOIdescription จาก MASTER พิกัด ELE NON'); else if (dc.st === 'empty' || dc.st === 'conflict') w((tm.bx.msg || dc.txt) + ' — Description (Eng) เว้นว่าง');
+          if (tm.st !== 'ok') w(tm.msg + ' — TH Description เว้นว่าง'); if (hx.st !== 'ok') w(hx.msg + ' — Tariff Code / Stat / Privilege / Seq เว้นว่าง'); } }
       if (x.hsm && x.hsm.st !== 'ok' && x.hsm.st !== 'off') out.push(Object.assign({ type: 'C', lvl: 'warn', msg: x.hsm.msg + ' — Stat / Privilege / Seq ว่าง' }, at)); });
     { const tho = v.items.find(x => x.thm && x.thm.st === 'off'); if (tho) out.push({ type: 'C', lvl: 'hard', fld: 'MASTER พิกัด ELE NON', sv: '-', msg: tho.thm.msg + ' — ยังไม่ได้ตรวจ TH Description (ไม่ใช่กรณีไม่พบ Part) · กด EXPORT EXCEL อีกครั้งเพื่ออ่านใหม่' }); }   /* ★ [local139] */
     /* ★ [local114] อ่าน MASTER HS CODE ไม่สำเร็จ = ข้อผิดพลาดการเชื่อมต่อ (ไม่ใช่ “ไม่พบ”) → ไม่ส่งออกจนกว่าจะอ่านสำเร็จ */
@@ -13471,7 +13498,7 @@ window.ELENON_CORE = (function(){
     const manual = new Set(iss.filter(i => i.lvl === 'warn' || i.lvl === 'hard').map(i => (i.file || '') + '|' + (i.pg || '') + '|' + (i.code || '') + '|' + (i.inv || '')));
     const hsc = hsCount(AN.v.items), conn = iss.some(i => i.conn);
     /* ★ [local119] ตรวจ PDF เทียบ PL ทุกรายการ · ★ [local120] รวม MASTER / AI / น้ำหนัก เป็นรายงานค่าผิดชุดเดียว (หน้าจอ = Sheet 2) */
-    const prep = C.errReport(AN.v.items, AN.plFiles, AN.mi, { gw: rows.length && gw.any ? gw.v : null });   /* ★ [local121] ตรวจ 6 หัวข้อ PDF เทียบ PL (หน้าจอ = Sheet 2) */
+    const prep = C.errReport(AN.v.items, AN.plFiles, AN.mi, { gw: rows.length && gw.any ? gw.v : null }); prep.dRows = C.descRows(AN.v.items);   /* ★ [local142] รายการ Description (Eng) ที่ไม่ตรง MASTER → Sheet รายงานค่าผิด */   /* ★ [local121] ตรวจ 6 หัวข้อ PDF เทียบ PL (หน้าจอ = Sheet 2) */
     S.last = { R, rows, invoices: AN.v.invoices, status, fresh: true, hsc, conn, rep: prep, gw, nvBad,
       iss, plFiles: AN.plFiles, nItems: AN.v.items.length, itemsBad: AN.v.items.filter(x => iss.some(i => i.lvl === 'hard' && i.it === x)).length };   /* ★ [local131] ข้อมูลสำหรับหน้าต่างยืนยัน EXPORT ขณะมี ERROR */
     renderTot(rows, gw);
@@ -13548,6 +13575,7 @@ window.ELENON_CORE = (function(){
     if (!ok && errKeys.length && !R.pending) h += '<div class="el-run-act"><button class="btn btn-primary" type="button" id="elenon-btn-reread">↻ ให้ Opus อ่านซ้ำเฉพาะ Invoice ที่ ERROR (' + errKeys.map(k => k.split('|')[1]).join(', ') + ')</button><span>อ่านใหม่เฉพาะหน้า INVOICE ของใบที่ผิด (แบ่งชุดหน้าใหม่ ไม่ใช้ผลเดิม) · ไฟล์ที่สำเร็จแล้วใช้ผลเดิม</span></div>';
     h += wBlock(AN);   /* ★ [local140] */
     h += thBlock(AN);   /* ★ [local139] */
+    h += dBlock(AN);   /* ★ [local142] */
     box.innerHTML = h; box.hidden = false; box.classList.toggle('fail', !ok); box.classList.toggle('ok', ok && !wn); box.classList.toggle('warn', wn);
   }
   function hsCount(items){ const c = { ok: 0, none: 0, dup: 0, off: 0 }; items.forEach(x => { const h = x.hsm; if (!h) return; if (h.st === 'ok') c.ok++; else if (h.st === 'dup') c.dup++; else if (h.st === 'off') c.off++; else c.none++; }); return c; }
@@ -13608,12 +13636,20 @@ window.ELENON_CORE = (function(){
     return '<div class="el-run-note" id="elenon-w-sum"><b>น้ำหนักจาก INVOICE / PACKING LIST: อ่านได้ ' + got.length + ' / ' + AN.v.invoices.length + ' INVOICE · Net WT ' + fmt(sum('nw')) + ' · G.W. WT ' + fmt(sum('gw')) + '</b> · แสดงที่รายการแรกของแต่ละ INVOICE'
       + (wr.length ? ' · ⚠️ ' + esc(wr.join(' | ')) : '') + '</div>';
   }
+  /* ★ [local142] ตารางฟ้อง Description (Eng) บนหน้าจอ — เฉพาะรายการที่ต่าง / ไม่มีค่าใน MASTER (สีแดง) */
+  function dBlock(AN){
+    const rows = C.descRows(AN.v.items); if (!rows.length) return ''; const nd = rows.filter(r => r.kind === 'diff').length;
+    return '<div class="el-run-note" id="elenon-d-sum" style="color:#b91c1c"><b>ตรวจพบ Description (Eng) ไม่ตรงกับ MASTER ' + nd + ' รายการ' + (rows.length > nd ? ' · ไม่มีค่าใน MASTER ' + (rows.length - nd) + ' รายการ' : '') + '</b> — ระบบจะใช้ BOIdescription จาก MASTER พิกัด ELE NON ในการ EXPORT EXCEL (ยังกด EXPORT ได้ทันที)</div>'
+      + '<div class="el-run-err" id="elenon-d-tb"><table><thead><tr><th>ITEM</th><th>INVOICE Number</th><th>Product Code</th><th>หัวข้อที่ผิด</th><th>Description จาก INVOICE</th><th>BOIdescription จาก MASTER</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody>'
+      + rows.map(r => '<tr style="color:#b91c1c"><td class="p">' + r.no + '</td><td class="p">' + esc(r.inv) + '</td><td class="p">' + esc(r.code || '(ว่าง)') + '</td><td>Description (Eng)</td><td>' + esc(r.pdf) + '</td><td>' + esc(r.pl) + '</td><td><b>' + esc(r.st) + '</b></td><td>' + (r.kind === 'diff' ? 'EXPORT ใช้ค่า MASTER' : 'Description (Eng) เว้นว่าง') + '</td></tr>').join('')
+      + '</tbody></table></div>';
+  }
   /* ★ [local121] Sheet 2 — รายงานค่าผิด 9 คอลัมน์ · ชุดเดียวกับตารางหน้าจอ · เส้นกรอบทุกเซลล์ (ไม่ใช่ Gridlines) · รหัสเป็นข้อความ */
-  const REP_H = ['No.', 'Invoice No.', 'ITEM', 'หัวข้อผิด', 'INVOICE PDF', 'PACKING LIST', 'ผลต่าง', 'สถานะ', 'หมายเหตุ'], REP_W = [6, 13, 12, 20, 34, 34, 18, 15, 70];
+  const REP_H = ['No.', 'Invoice No.', 'ITEM', 'หัวข้อผิด', 'INVOICE PDF', 'PACKING LIST / MASTER', 'ผลต่าง', 'สถานะ', 'หมายเหตุ'], REP_W = [6, 13, 12, 20, 34, 34, 18, 15, 70];
   function repSheet(wb, rep, invs, draft){
     const wIv = (invs || []).filter(v => v.xw), wGot = wIv.filter(xwHas), wNo = (invs || []).filter(v => !xwHas(v)), wn = v => fmt(v == null ? '' : v) || '(ว่าง)';   /* ★ [local140] น้ำหนักจากชีต PACKING LIST ในไฟล์ Excel เดียวกับ INVOICE */
     const wRows = []; wIv.forEach(v => (v.xw.warn || (v.xw.dup ? ['พบชีต PACKING LIST มากกว่า 1 ชีต — ไม่นำน้ำหนักมาใช้'] : [])).forEach(m => wRows.push({ inv: v.inv, item: '-', topic: 'Net WT / G.W. WT', pdf: '-', pl: 'N.W. ' + wn(v.xw.nw) + ' · G.W. ' + wn(v.xw.gw) + ' — ' + (v.xw.src || []).join(' + '), diff: '-', st: 'ตรวจสอบ', note: m, sev: 'warn' })));
-    const ws = wb.addWorksheet('รายงานค่าผิด'), rows = (rep ? rep.rows : []).concat(wRows), c = rep ? rep.cnt : null, HR = 3, NC = REP_H.length;
+    const ws = wb.addWorksheet('รายงานค่าผิด'), rows = (rep ? rep.rows : []).concat(wRows, (rep && rep.dRows) || []), c = rep ? rep.cnt : null, HR = 3, NC = REP_H.length;
     const ln = { style: 'thin', color: { argb: 'FF404040' } }, bd = { top: ln, left: ln, bottom: ln, right: ln };
     const d = new Date(), p = n => String(n).padStart(2, '0');
     ws.mergeCells(1, 1, 1, NC); ws.getCell(1, 1).value = 'รายงานข้อผิดพลาด — ELE NON (' + (wGot.length ? 'รายการสินค้าจาก INVOICE · น้ำหนักจาก INVOICE / PACKING LIST' : 'ใช้ INVOICE อย่างเดียว · ไม่มีการเทียบ PACKING LIST') + ') · Invoice ' + invs.map(v => v.inv).join(', ') + ' · ตรวจเมื่อ ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
@@ -13823,15 +13859,15 @@ window.ELENON_CORE = (function(){
     try { await writeOut(); } catch (e){ prog('❌ ส่งออกไม่สำเร็จ: ' + String(e && e.message || e), '#c00000'); }
     finally { exporting = false; exportBtn(); }
   }
-  function clearAll(){ if (S.busy || exporting) return; S.thPick.clear(); S.hsPick.clear(); renderFx(false); idbClear(); S.failed = null; S.fxOk = false; S.reread = null; S.rereadN = 0; S.split.clear(); renderRun(null); S.pdfs = []; S.pls = []; S.last = null; S.wantExport = false; S.gen++; clearTimeout(S.timer); exportBtn(); $('elenon-result').innerHTML = ''; prog(''); bar(null); renderLists(); $('elenon-pdf').value = ''; dzMsg('pdf', ''); renderRep(null); renderTot(null); }
+  function clearAll(){ if (S.busy || exporting) return; S.thPick.clear(); S.hsPick.clear(); S.boiPick.clear(); renderFx(false); idbClear(); S.failed = null; S.fxOk = false; S.reread = null; S.rereadN = 0; S.split.clear(); renderRun(null); S.pdfs = []; S.pls = []; S.last = null; S.wantExport = false; S.gen++; clearTimeout(S.timer); exportBtn(); $('elenon-result').innerHTML = ''; prog(''); bar(null); renderLists(); $('elenon-pdf').value = ''; dzMsg('pdf', ''); renderRep(null); renderTot(null); }
 
   function bind(){
     if (!$('elenon-view')) return;
     $('elenon-btn-pdf').addEventListener('click', () => $('elenon-pdf').click());
     $('elenon-pdf').addEventListener('change', e => { const l = [...(e.target.files || [])]; e.target.value = ''; takeAny('pdf', l); });
-    $('elenon-run').addEventListener('change', async e => { const sl = e.target.closest('select[data-thpick],select[data-hspick]'); if (!sl || S.busy || exporting || !S.last || !S.last.R || !S.last.R.AN) return;   /* ★ [local139/140] เลือกคำแปล / พิกัด ของ Part ที่ MASTER มีหลายค่า */
-      const isHs = sl.hasAttribute('data-hspick'), code = sl.getAttribute(isHs ? 'data-hspick' : 'data-thpick'), R = S.last.R, AN = R.AN, L = S.last, P = isHs ? S.hsPick : S.thPick; if (sl.value) P.set(code, sl.value); else P.delete(code);
-      AN.v.items.forEach(x => { if (x.code !== code || !x.thm || x.thm.st === 'off') return; const rows = x.thm.rows, hx = isHs ? C.pickHs(x.code, rows, S.hsPick.get(code)) : x.thm.hx; if (!isHs) x.thm = C.pickTh(x.code, rows, S.thPick.get(code)); x.thm.hx = hx; masterOf(x); });
+    $('elenon-run').addEventListener('change', async e => { const sl = e.target.closest('select[data-thpick],select[data-hspick],select[data-boipick]'); if (!sl || S.busy || exporting || !S.last || !S.last.R || !S.last.R.AN) return;   /* ★ [local139/140] เลือกคำแปล / พิกัด ของ Part ที่ MASTER มีหลายค่า */
+      const isHs = sl.hasAttribute('data-hspick'), isBoi = sl.hasAttribute('data-boipick'), code = sl.getAttribute(isHs ? 'data-hspick' : isBoi ? 'data-boipick' : 'data-thpick'), R = S.last.R, AN = R.AN, L = S.last, P = isHs ? S.hsPick : isBoi ? S.boiPick : S.thPick; if (sl.value) P.set(code, sl.value); else P.delete(code);
+      AN.v.items.forEach(x => { if (x.code !== code || !x.thm || x.thm.st === 'off') return; const rows = x.thm.rows, hx = isHs ? C.pickHs(x.code, rows, S.hsPick.get(code)) : x.thm.hx, bx = isBoi ? C.pickBoi(x.code, rows, S.boiPick.get(code)) : x.thm.bx; if (!isHs && !isBoi) x.thm = C.pickTh(x.code, rows, S.thPick.get(code)); x.thm.hx = hx; x.thm.bx = bx; masterOf(x); });
       if (isHs){ const A0 = auth(); if (A0 && A0.token){ const gen = S.gen; await hsAttach(AN.v.items, R, A0.token); if (gen !== S.gen || S.busy || exporting || S.last !== L) return; } }   /* พิกัดเปลี่ยน → ค้น MASTER HS CODE ใหม่ (Stat / Privilege / Seq) */
       finish(R, AN); });
     $('elenon-run').addEventListener('click', e => { if (e.target.closest('#elenon-btn-over2') && !S.busy){ S.allowOver = true; process(); } });   /* ★ [local126] */
