@@ -3268,3 +3268,48 @@ function XD1006(t) {
     finally { b.disabled = !1; b.innerHTML = lb; }
   };
 }
+/* \u2550\u2550\u2550 V.1031 (local1031) \u00b7 FINANCE \u2192 RECEIPT : \u0e1b\u0e38\u0e48\u0e21 EXPORT EXCEL \u0e40\u0e14\u0e34\u0e21 (\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e40\u0e14\u0e34\u0e21\u0e17\u0e38\u0e01\u0e2d\u0e22\u0e48\u0e32\u0e07) \u0e04\u0e25\u0e34\u0e01\u0e41\u0e25\u0e49\u0e27\u0e41\u0e2a\u0e14\u0e07 Dropdown \u0e43\u0e15\u0e49\u0e1b\u0e38\u0e48\u0e21 3 \u0e40\u0e21\u0e19\u0e39 \u2014 EXPORT EXCEL \u00b7 EXCEL SOA DSV \u00b7 SOA KN (SERVICE DAY 30)
+   EXPORT EXCEL / EXCEL SOA DSV = \u0e40\u0e23\u0e35\u0e22\u0e01\u0e01\u0e32\u0e23\u0e17\u0e33\u0e07\u0e32\u0e19\u0e40\u0e14\u0e34\u0e21\u0e02\u0e2d\u0e07\u0e1b\u0e38\u0e48\u0e21\u0e19\u0e31\u0e49\u0e19\u0e42\u0e14\u0e22\u0e15\u0e23\u0e07 (\u0e1b\u0e38\u0e48\u0e21 EXCEL SOA DSV \u0e44\u0e21\u0e48\u0e41\u0e2a\u0e14\u0e07\u0e14\u0e49\u0e32\u0e19\u0e19\u0e2d\u0e01) \u00b7 SOA KN = \u0e1f\u0e31\u0e07\u0e01\u0e4c\u0e0a\u0e31\u0e19\u0e43\u0e2b\u0e21\u0e48 \u0e41\u0e22\u0e01\u0e2d\u0e34\u0e2a\u0e23\u0e30 \u2014 \u0e17\u0e38\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e32\u0e21\u0e04\u0e33\u0e04\u0e49\u0e19 / \u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e31\u0e08\u0e08\u0e38\u0e1a\u0e31\u0e19 (\u0e0a\u0e38\u0e14\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a EXPORT EXCEL \u0e40\u0e14\u0e34\u0e21) \u00b7 \u0e2d\u0e48\u0e32\u0e19\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 \u2550\u2550\u2550 */
+async function KN1031RUN(btn) {
+  if (btn.disabled) return; btn.disabled = !0;
+  try {
+    let xls = SRC837 === "XLS", f = { company_group: "NJ", q: $.q || null, customer_id: $.customer || null, ...FP678($) };
+    let rows = (await XF734(async (pg, sz) => { let x = await et(Object.assign({}, f, { page: pg, size: sz })); ((x && x.rows) || []).forEach((o) => { o.__k734 = o.invoice_id || o.rx823_id || null; }); return x; }, 200)).rows;
+    let m = await import("./soa-export-IJ44BMZQ.js"), r = await m.exportSoaKn1031({ kind: xls ? "RCP_XLS" : "RCP_ACC", rows: rows, rpc: (n, a) => V(n, a) });
+    k(m.soaKnMsg1031(r), "ok");
+  } catch (e) { k(String((e && e.message) || e), "err"); }
+  finally { btn.isConnected && (btn.disabled = !1); }
+}
+(function () {
+  if (typeof document === "undefined" || window.__dd1031r) return; window.__dd1031r = 1;
+  var MAIN = "#rp-xl734", DSV = "#rp-dsv1006", ITEMS = ["EXPORT EXCEL", "EXCEL SOA DSV", "SOA KN"], menu = null, owner = null;
+  var st = document.createElement("style"); st.textContent = "#rp-dsv1006{display:none!important}.dd1031{position:fixed;z-index:99999;min-width:200px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.18);padding:4px;font-family:inherit}.dd1031 button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:#14532d;cursor:pointer;white-space:nowrap}.dd1031 button svg{color:#16a34a;flex:none}.dd1031 button:hover,.dd1031 button:focus{background:#dcfce7;outline:0}"; document.head.appendChild(st);
+  function close() { menu && menu.remove(); menu = null; owner = null; }
+  function open(btn) {
+    close(); owner = btn; menu = document.createElement("div"); menu.className = "dd1031"; menu.setAttribute("role", "menu");
+    ITEMS.forEach(function (lb, ix) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.innerHTML = XI734 + "<span></span>"; b.lastChild.textContent = lb;
+      b.onclick = function (ev) {
+        ev.stopPropagation(); close(); if (btn.disabled) return;
+        if (ix === 0) { btn.__dd1031 = 1; try { btn.click(); } finally { btn.__dd1031 = 0; } return; }   /* EXPORT EXCEL \u0e40\u0e14\u0e34\u0e21 */
+        if (ix === 2) { KN1031RUN(btn); return; }                                                         /* SOA KN SERVICE DAY 30 */
+        var tg = document.querySelector(DSV); if (!tg || tg.disabled) return; tg.click();                  /* EXCEL SOA DSV \u0e40\u0e14\u0e34\u0e21 */
+        var tk = setInterval(function () { if (!tg.isConnected || !tg.disabled) { clearInterval(tk); btn.isConnected && (btn.disabled = !1); } else btn.disabled = !0; }, 150);
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = btn.getBoundingClientRect(), w = menu.offsetWidth, l = r.left + w > window.innerWidth - 8 ? r.right - w : r.left; menu.style.top = Math.round(r.bottom + 4) + "px"; menu.style.left = Math.round(Math.max(8, l)) + "px";
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target, btn = t && t.closest ? t.closest(MAIN) : null;
+    if (menu && menu.contains(t)) return;
+    if (!btn) { close(); return; }
+    if (btn.__dd1031) return;   /* \u0e40\u0e21\u0e19\u0e39 EXPORT EXCEL \u2192 \u0e1b\u0e25\u0e48\u0e2d\u0e22\u0e43\u0e2b\u0e49\u0e01\u0e32\u0e23\u0e17\u0e33\u0e07\u0e32\u0e19\u0e40\u0e14\u0e34\u0e21\u0e02\u0e2d\u0e07\u0e1b\u0e38\u0e48\u0e21\u0e17\u0e33\u0e15\u0e48\u0e2d */
+    ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation();
+    if (btn.disabled) return;
+    menu && owner === btn ? close() : open(btn);
+  }, !0);
+  document.addEventListener("keydown", function (ev) { ev.key === "Escape" && close(); });
+  window.addEventListener("resize", close); window.addEventListener("scroll", close, !0); window.addEventListener("hashchange", close);
+})();
