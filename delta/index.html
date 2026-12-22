@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <!-- Build Metadata (local316): เลข Version ของ Build นี้ — กำหนดที่บรรทัดนี้ที่เดียว ใช้ทั้งเว็บไซต์ (ป้ายมุมขวาบนอ่านจากที่นี่) -->
-<meta name="nj-build" content="local339">
+<meta name="nj-build" content="local340">
 <title>Mapping Export Hi-Tech HTML</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -10062,12 +10062,39 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         m.excelRows = home.filter(r => !owner.has(r.key) || owner.get(r.key) === m).concat([...owner.entries()].filter(([k, mm]) => mm === m && !home.some(r => r.key === k)).map(([k]) => all.find(o => o.r.key === k).r)); });
     }
   }
+  // local340: จับคู่สำรองระดับ Invoice — เฉพาะ Invoice ที่ไม่มีเลข Invoice / เลขอ้างอิงตรง Excel G และผู้ใช้ยังไม่เลือกกลุ่ม
+  //   กลุ่ม Delivery ที่ยังไม่มี Invoice อื่นจับคู่ · Ship-To / Plant เดียวกันทั้งกลุ่ม · จำนวนรายการ = จำนวนแถว · ทุกรายการจับคู่ได้ 1:1 ด้วย xStrict
+  //   (Product Code = Material · Quantity + หน่วย · Net Weight · Gross Weight) · ตรงเพียงกลุ่มเดียว = จับคู่ + WARNING · หลายกลุ่ม = ให้ผู้ใช้เลือก (ไม่สุ่ม)
+  function dlvFallback(invs, groups){
+    const refOf = x => { const o = S.inv[x.key] || {}; if(o.excelGroup) return o.excelGroup === '__none__' ? '__none__' : (groups.has(o.excelGroup) ? o.excelGroup : null);
+      const inv = o.invoiceNo != null ? o.invoiceNo : String(x.iv.invoice_no || '');
+      const u = [...new Set([inv, ...(x.iv.delivery_refs || [])].map(v => String(v || '').trim()).filter(v => v && groups.has(v)))];
+      return u.length === 1 ? u[0] : u.length > 1 ? '__multi__' : null; };
+    const claimed = new Set(), need = [];
+    invs.forEach(x => { const r = refOf(x); if(r && r !== '__none__' && r !== '__multi__') claimed.add(r); else if(r === null && (x.iv.items || []).length) need.push(x); });
+    if(!need.length) return;
+    const one = rs => new Set(rs.map(r => `${String(r.row.shipTo == null ? '' : r.row.shipTo).trim()}|${String(r.row.plant == null ? '' : r.row.plant).trim()}`)).size === 1;
+    const fits = (x, rows) => {   // จับคู่ 1:1 ทุกรายการ (augmenting path) — แถวซ้ำใช้ได้แถวละ 1 รายการ
+      const items = x.iv.items || []; if(items.length !== rows.length) return false;
+      const ok = items.map((it, k) => { const e = S.item[`${x.key}/${k}`] || {}; const d = e.desc != null ? e.desc : String(it.desc || '');
+        return rows.map((r, j) => xStrict(it, d, r.row) ? j : -1).filter(j => j >= 0); });
+      const own = new Array(rows.length).fill(-1);
+      const aug = (k, seen) => ok[k].some(j => { if(seen[j]) return false; seen[j] = true; if(own[j] < 0 || aug(own[j], seen)){ own[j] = k; return true; } return false; });
+      return ok.every((_, k) => aug(k, []));
+    };
+    const cand = new Map();
+    need.forEach(x => cand.set(x, [...groups.keys()].filter(g => !claimed.has(g) && one(groups.get(g)) && fits(x, groups.get(g)))));
+    need.forEach(x => { const c = cand.get(x);
+      if(c.length === 1 && need.every(y => y === x || !cand.get(y).includes(c[0]))) x.fbGroup = c[0];
+      else if(c.length) x.fbMany = [...new Set(need.filter(y => cand.get(y).some(g => c.includes(g))).flatMap(y => cand.get(y)))]; });
+  }
   function build(){
     const invs = [];
     S.files.forEach(f => { if(!f.result || !Array.isArray(f.result.invoices)) return;
       f.result.invoices.forEach((iv, ii) => { const o = opusInv(f, ii); invs.push({ f, iv:o ? o.iv : iv, key:`${f.sha.slice(0,16)}#${ii}`, ii, via:o ? 'opus' : (f.via || '') }); }); });
     const seen = {}; invs.forEach(x => { const n = String(x.iv.invoice_no || ''); if(n) seen[n] = (seen[n] || 0) + 1; });
     const groups = excelGroups(); const usedGroup = {};
+    dlvFallback(invs, groups);   // local340: ทำงานเฉพาะ Invoice ที่ระบบเดิมหากลุ่มไม่พบ
     const model = invs.map(x => {
       const o = S.inv[x.key] || (S.inv[x.key] = {});
       const invoiceNo = o.invoiceNo != null ? o.invoiceNo : String(x.iv.invoice_no || '');
@@ -10079,6 +10106,8 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
       else if(o.excelGroup === '__none__'){ why = 'ผู้ใช้เลือก: ไม่จับคู่'; }
       else { const uniq = [...new Set([invoiceNo, ...(x.iv.delivery_refs || [])].map(s => String(s||'').trim()).filter(s => s && groups.has(s)))];
         if(uniq.length === 1){ group = uniq[0]; why = uniq[0] === invoiceNo ? 'เลข Invoice = Excel G (Delivery)' : 'เลขอ้างอิงใน PDF = Excel G (Delivery)'; }
+        else if(!uniq.length && x.fbGroup){ group = x.fbGroup; why = `จับคู่สำรอง: สินค้าทุกรายการตรงกับ Excel Delivery ${x.fbGroup} (เลข Delivery ใน PDF ต่างจาก Excel)`; }   // local340
+        else if(!uniq.length && x.fbMany){ why = `พบหลายกลุ่ม Delivery ที่สินค้าตรงกัน (${x.fbMany.join(', ')}) — กรุณาเลือกกลุ่ม Excel (ระบบไม่สุ่มเลือก)`; }   // local340
         else if(uniq.length > 1) why = 'พบหลายกลุ่มใน Excel — กรุณาเลือก'; else why = groups.size ? 'ไม่พบเลข Invoice / เลขอ้างอิงนี้ใน Excel คอลัมน์ G — กรุณาเลือกเอง' : 'ยังไม่ได้อัปโหลด INV.xlsx'; }
       if(group) usedGroup[group] = (usedGroup[group] || 0) + 1;
       const excelRows = group ? groups.get(group) : [];
@@ -10109,7 +10138,8 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         else if(excelRows.length === items.length && !taken.has(excelRows[k].key)){ best = excelRows[k]; i.how = 'ลำดับรายการ (ไม่มีข้อมูลอ้างอิงตรง)'; }
         i.ex = best || null; if(best) taken.add(best.key);
       });
-      return { key:x.key, f:x.f, iv:x.iv, ii:x.ii, via:x.via, invoiceNo, date, currency, group, why, dupInvoice:(seen[String(x.iv.invoice_no||'')] || 0) > 1, items, excelRows };
+      const dlvFb = group && group === x.fbGroup && !o.excelGroup ? { key:`${x.key}=>G:${group}`, pdf:(x.iv.delivery_refs || []).join(' / ') || '—', excel:group } : null;   // local340
+      return { key:x.key, f:x.f, iv:x.iv, ii:x.ii, via:x.via, invoiceNo, date, currency, group, why, dlvFb, fbMany:(!group && !o.excelGroup && x.fbMany) || null, dupInvoice:(seen[String(x.iv.invoice_no||'')] || 0) > 1, items, excelRows };
     }).sort((a, b) => invCmp(a.invoiceNo, b.invoiceNo));
     xMatch(model, groups);   // local339: จับคู่สำรอง (ทำงานเฉพาะเมื่อมีรายการที่ระบบเดิมจับคู่ไม่ผ่าน)
     Object.keys(usedGroup).forEach(g => { if(usedGroup[g] > 1) model.filter(m => m.group === g).forEach(m => { m.groupClash = true; }); });
@@ -10241,7 +10271,8 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     const pass = [], skipped = [], carton = [], warned = [];
     built.model.forEach(m => {
       const why = m.errs.slice();
-      if(!m.carton && !m.group && built.groups.size && !(S.inv[m.key] || {}).excelGroup) why.unshift(`WARNING: ไม่มีข้อมูล Excel รองรับ Invoice นี้ (${m.items.length} รายการ · TOTAL ${m.total != null ? fmt(m.total) : '—'} ${m.currency || ''}) — ไม่นำไปจับคู่และไม่ส่งออก · Invoice อื่นไม่ได้รับผลกระทบ`);
+      if(!m.carton && !m.group && m.fbMany) why.unshift(`WARNING: เลข Delivery ใน PDF (${(m.iv.delivery_refs || []).join(' / ') || '—'}) ไม่พบใน Excel และสินค้าทุกรายการตรงกับหลายกลุ่ม Delivery (${m.fbMany.join(', ')}) — กรุณาเลือกกลุ่ม Excel ของ Invoice นี้ในตารางด้านบนก่อน EXPORT (ระบบไม่สุ่มเลือก)`);   // local340
+      else if(!m.carton && !m.group && built.groups.size && !(S.inv[m.key] || {}).excelGroup) why.unshift(`WARNING: ไม่มีข้อมูล Excel รองรับ Invoice นี้ (${m.items.length} รายการ · TOTAL ${m.total != null ? fmt(m.total) : '—'} ${m.currency || ''}) — ไม่นำไปจับคู่และไม่ส่งออก · Invoice อื่นไม่ได้รับผลกระทบ`);
       m.items.forEach(i => i.errs.forEach(e => why.push(`รายการที่ ${i.seq} หน้า ${i.it.pg || '?'}: ${e}`)));
       if(!why.length && !m.carton && m.items.some(i => !i.ex || i.qtyVal == null || i.amount == null)) why.push('ข้อมูลรายการไม่ครบ กรุณาตรวจสอบ');
       { const d = S.rcDone[`${m.f.sha}#${m.ii}`];   // local332: สถานะ Opus ตรวจซ้ำ — ไม่ผ่าน / ล้มเหลว = ERROR (ไม่แจ้ง PASS)
@@ -10251,9 +10282,10 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         else if(why.length && !d && !(S.probe && S.probe.recheck) && riskOf(m, built).codes.length) why.unshift('WARNING: ยังไม่ได้ตรวจซ้ำด้วย Opus 5.5 — Server (nj-invoice-ai-shell) ยังไม่รองรับ ต้อง Deploy Edge Function รุ่น local332'); }
       const xms = m.items.filter(i => i.xm);   // local339: จับคู่ข้าม Delivery — ต้องยืนยันก่อน EXPORT
       const xmTxt = i => `รายการที่ ${i.seq} (Product Code ${i.xm.code || '—'}): Delivery ตาม PDF ${i.xm.pdf || '—'} · เสนอแถว Excel ${i.xm.row} ซึ่งอยู่ใน Delivery ${i.xm.rowDel} / Shipment ${i.xm.ship == null ? '—' : i.xm.ship}`;
+      if(!why.length && m.dlvFb && !S.xok[m.dlvFb.key]) why.push(`WARNING: เลข Delivery ใน PDF (${m.dlvFb.pdf}) ต่างจาก Excel (${m.dlvFb.excel}) — จับคู่สำรองจากสินค้าทุกรายการ รอผู้ใช้ยืนยัน — กด ⬇ EXPORT EXCEL แล้วกด "ตกลง" เพื่อยืนยัน`);   // local340
       if(!why.length && xms.some(i => !S.xok[i.xm.key])) why.push(`WARNING: จับคู่ข้าม Delivery รอผู้ใช้ยืนยัน — ${xms.map(xmTxt).join(' · ')} — กด ⬇ EXPORT EXCEL แล้วกด "ตกลง" เพื่อยืนยัน`);
       if(why.length) skipped.push({ t:'inv', no:m.invoiceNo || '?', file:m.f.name, why, m });
-      else if(xms.length){ pass.push(m); warned.push({ t:'inv', no:m.invoiceNo || '?', file:m.f.name, why:[`WARNING: จับคู่ข้าม Delivery (ผู้ใช้ยืนยันแล้ว) — ${xms.map(xmTxt).join(' · ')}`], m }); }
+      else if(xms.length || m.dlvFb){ pass.push(m); warned.push({ t:'inv', no:m.invoiceNo || '?', file:m.f.name, why:[...(m.dlvFb ? [`WARNING: เลข Delivery ใน PDF (${m.dlvFb.pdf}) ต่างจาก Excel (${m.dlvFb.excel}) — จับคู่สำรองจากสินค้าทุกรายการ (ผู้ใช้ยืนยันแล้ว)`] : []), ...(xms.length ? [`WARNING: จับคู่ข้าม Delivery (ผู้ใช้ยืนยันแล้ว) — ${xms.map(xmTxt).join(' · ')}`] : [])], m }); }   // local340
       else if(m.carton){ carton.push(m);   // local333: EMPTY CARTON ผ่าน = ส่งออกต่อท้าย · WARNING ไม่ขวางการส่งออก
         if(m.warns.length){ const d = S.rcDone[`${m.f.sha}#${m.ii}`];
           const note = d && d.state === 'ok' ? ' (ตรวจซ้ำด้วย Opus 5.5 แล้ว — ค่าตามต้นฉบับ)' : d && d.state === 'fail' ? ` (Opus 5.5 ตรวจซ้ำไม่สำเร็จ — ${d.msg})` : !(S.probe && S.probe.recheck) ? ' (ยังไม่ได้ตรวจซ้ำด้วย Opus 5.5 — Server ยังไม่รองรับ)' : '';
@@ -10314,7 +10346,11 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     // 2) ตรวจยอด  3) จับคู่ MAPPING  — ตัดสินราย Invoice (ไฟล์/Invoice ที่ไม่ผ่านไม่ขวาง Invoice ที่ผ่าน)
     setPhase('กำลังตรวจสอบยอด...'); await sleep(0);
     const built = build();
-    { const xs = []; built.model.forEach(m => { if(m.errs.length || m.items.some(i => i.errs.length)) return; m.items.forEach(i => { if(i.xm && !S.xok[i.xm.key]) xs.push({ m, i }); }); });   // local339
+    { const xs = [], ds = []; built.model.forEach(m => { if(m.errs.length || m.items.some(i => i.errs.length)) return; if(m.dlvFb && !S.xok[m.dlvFb.key]) ds.push(m); m.items.forEach(i => { if(i.xm && !S.xok[i.xm.key]) xs.push({ m, i }); }); });   // local339 / local340
+      if(ds.length){   // local340: เลข Delivery ใน PDF ต่างจาก Excel — ยืนยันก่อน EXPORT
+        const txt = `พบ Invoice ที่เลข Delivery ใน PDF ไม่พบใน Excel แต่สินค้าทุกรายการตรงกับกลุ่ม Delivery เดียวใน Excel (Product Code / Quantity / หน่วย / Net Weight / Gross Weight):\n\n` + ds.map(m => `• Invoice ${m.invoiceNo} (${m.items.length} รายการ)\n   Delivery ใน PDF: ${m.dlvFb.pdf}\n   Delivery ใน Excel: ${m.dlvFb.excel}`).join('\n') + `\n\nกด "ตกลง" เพื่อยืนยันและ EXPORT · กด "ยกเลิก" = ไม่ส่งออก Invoice เหล่านี้`;
+        if(window.confirm(txt)) ds.forEach(m => { S.xok[m.dlvFb.key] = true; });
+      }
       if(xs.length){
         const txt = `พบรายการที่ข้อมูลสินค้าตรงครบ (Product Code / Quantity / หน่วย / Net Weight / Gross Weight) แต่อยู่คนละ Delivery ใน Excel:\n\n` + xs.map(({ m, i }) => `• Invoice ${m.invoiceNo} รายการที่ ${i.seq} · Product Code ${i.xm.code || '—'}\n   Delivery ตาม PDF: ${i.xm.pdf || '—'}\n   แถว Excel ที่เสนอ: ${i.xm.row} (Delivery ${i.xm.rowDel} · Shipment ${i.xm.ship == null ? '—' : i.xm.ship})`).join('\n') + `\n\nกด "ตกลง" เพื่อยืนยันและ EXPORT · กด "ยกเลิก" = ไม่ส่งออก Invoice เหล่านี้`;
         if(window.confirm(txt)) xs.forEach(({ i }) => { S.xok[i.xm.key] = true; });
@@ -10503,7 +10539,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     const only = S.problemsOnly && hasBad;
     let body = '';
     model.forEach(m => {
-      const mBad = m.errs.length || m.items.some(i => i.errs.length) || m.items.some(i => i.xm && !S.xok[i.xm.key]);   // local339
+      const mBad = m.errs.length || m.items.some(i => i.errs.length) || m.items.some(i => i.xm && !S.xok[i.xm.key]) || (m.dlvFb && !S.xok[m.dlvFb.key]);   // local339 / local340
       if(only && !mBad) return;
       body += `<tr class="sai-inv"><td colspan="10">
         <b>Invoice</b> <input class="sai-in sai-w10" data-inv="${esc(m.key)}" data-f="invoiceNo" value="${esc(m.invoiceNo)}" ${lock}>
@@ -10513,6 +10549,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         · <a href="javascript:void(0)" data-act="view" data-id="${m.f.id}">${esc(m.f.name)}</a>
         ${m.cmp.length ? `<div class="sai-msg">${m.cmp.map(c => `${esc(c[0])}: PDF ${fmt(c[1],3)} / Excel ${fmt(c[2],3)}`).join(' · ')}</div>` : ''}
         ${m.errs.map(e => `<div class="sai-e">❌ ${esc(e)}</div>`).join('')}
+        ${m.dlvFb ? `<div class="sai-w" data-dlvfb="1">⚠ WARNING${S.xok[m.dlvFb.key] ? ' (ยืนยันแล้ว)' : ' — รอยืนยันตอน EXPORT'}: เลข Delivery ใน PDF (${esc(m.dlvFb.pdf)}) ต่างจาก Excel (${esc(m.dlvFb.excel)}) — จับคู่สำรองจากสินค้าทุกรายการ</div>` : ''}
         ${m.items.filter(i => i.xm).map(i => `<div class="sai-w" data-xm="1">⚠ WARNING${S.xok[i.xm.key] ? ' (ยืนยันแล้ว)' : ' — รอยืนยันตอน EXPORT'}: จับคู่ข้าม Delivery — รายการที่ ${i.seq} (Product Code ${esc(i.xm.code || '—')}) · Delivery ตาม PDF ${esc(i.xm.pdf || '—')} · แถว Excel ${esc(i.xm.row)} อยู่ใน Delivery ${esc(i.xm.rowDel)} / Shipment ${esc(i.xm.ship == null ? '—' : i.xm.ship)}</div>`).join('')}
         <span class="sai-pill sai-${mBad ? 'bad' : 'ok'}">${mBad ? 'ไม่ผ่าน' : 'ผ่าน'}</span></td></tr>`;
       m.items.forEach(i => {
