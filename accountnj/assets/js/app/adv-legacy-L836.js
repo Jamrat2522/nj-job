@@ -206,7 +206,8 @@ function HP() {
     + `<label class="fl836"><span>ถึง</span><input class="inp" type="date" data-a836="to" value="${n(S.to)}"></label>`
     + `<button type="button" class="btn btn-o btn-sm" data-clr836>ล้างค้นหา</button><button type="button" class="btn btn-sm rf884" data-rf884 title="โหลดข้อมูลล่าสุดจากฐานข้อมูล (คงตัวกรอง / หน้า / แท็บ / ระบบ เดิม)">⟳ รีเฟรช</button>${UB("l836-up")}${SA() ? '<button type="button" class="btn btn-sm hd837" id="l836-hd" title="INVOICE ที่นำออกจากใบเสร็จ — ตรวจสอบการรับชำระก่อนคืนเข้ารอรับชำระ (SUPER_ADMIN)">รอตรวจสอบการรับชำระ</button>' : ""}`   /* V.837 */
     + `<button type="button" class="btn btn-sm xl734" data-xl836>⬇ EXPORT EXCEL</button>`
-    + `<button type="button" class="btn btn-sm xl734 dsv1006" data-dsv1006 title="EXCEL SOA DSV — เลือกลูกค้าและวันที่สรุปยอด แล้วดึง INVOICE ค้างชำระทั้งหมดของลูกค้าอัตโนมัติ (ฟอร์มสรุปอินวอยค้างจ่าย SOA ตามแบบฟอร์ม DSV)">⬇ EXCEL SOA DSV</button>`   /* V.1006 · V.1007 */
+    + `<button type="button" class="btn btn-sm xl734 dsv1006" data-dsv1006 title="EXCEL SOA DSV — เลือกลูกค้าและวันที่สรุปยอด แล้วดึง INVOICE ค้างชำระทั้งหมดของลูกค้าอัตโนมัติ (ฟอร์มสรุปอินวอยค้างจ่าย SOA ตามแบบฟอร์ม DSV)">⬇ EXCEL SOA DSV</button>`
+    + `<button type="button" class="btn btn-sm xl734 dsv1006" data-kn1029 title="SOA KN — BILLING STATEMENT (ADVANCE DAY 7) ตามแบบฟอร์ม KN · ดาวน์โหลดทันทีตามคำค้น / ตัวกรองปัจจุบัน (ทุกหน้า)">⬇ SOA KN</button>`   /* V.1029 */   /* V.1006 · V.1007 */
     + `<button type="button" class="btn btn-sm rp836" id="l836-rp" disabled hidden>🧾 ADVANCE PDF</button>`   /* V.917 : ชื่อปุ่มสั้นลง · V.921 : ย้าย Comment ออกจากสตริง HTML (เดิมหลุดมาแสดงบนหน้าจอ) */
     + `<button type="button" class="btn btn-sm cu836" id="l836-cu" title="ตรวจสอบ / แก้ไข CUSTOMER ของรายการที่เลือก (หรือของลูกค้าที่กรอง)">ตรวจสอบ / แก้ไข CUSTOMER</button>`
     + `<span class="sel836" id="l836-si"></span><button type="button" class="btn btn-sm btn-o" id="l836-clr" disabled>ล้างรายการที่เลือก</button></div>`
@@ -316,12 +317,13 @@ function AP(host) {
     on(ev);
   });
   host.addEventListener("click", (ev) => {
-    let b = ev.target.closest && ev.target.closest("[data-clr836],[data-xl836],[data-dsv1006],#l836-rp,#l836-cu,#l836-clr,#l836-hd,[data-rf884]"); if (!b) return;
+    let b = ev.target.closest && ev.target.closest("[data-clr836],[data-xl836],[data-dsv1006],[data-kn1029],#l836-rp,#l836-cu,#l836-clr,#l836-hd,[data-rf884]"); if (!b) return;
     ev.preventDefault();
     if (b.hasAttribute("data-rf884")) { clearTimeout(tm); RF884(host, b); return; }   /* V.884 */
     if (b.hasAttribute("data-clr836")) { host.querySelectorAll("[data-a836]").forEach((e) => { e.value = ""; }); Object.assign(S, { q: "", view: "all", customer_key: "", from: "", to: "", page: 1 }); LP(host); }
     else if (b.hasAttribute("data-xl836")) XP(b);
-    else if (b.hasAttribute("data-dsv1006")) XD1006L(b);   /* V.1006 · V.1007 */
+    else if (b.hasAttribute("data-dsv1006")) XD1006L(b);
+    else if (b.hasAttribute("data-kn1029")) XD1029L(b);   /* V.1029 */   /* V.1006 · V.1007 */
     else if (b.id === "l836-rp") RO(host);
     else if (b.id === "l836-hd") holds837("ADV", { onDone: () => LP(host) });   /* V.837 */
     else if (b.id === "l836-clr") { SEL.clear(); host.querySelectorAll(".l836-cb").forEach((x) => { x.checked = !1; }); sync(host); }
@@ -1372,3 +1374,50 @@ async function XD1006L(b) {
   } catch (e) { TOAST(String((e && e.message) || e), "err"); }
   finally { b.disabled = !1; b.textContent = lb; }
 }
+/* ═══ V.1029 : SOA KN — FINANCE → ADVANCE ระบบเก่า (UPLOAD EXCEL · รอรับชำระ) · กดแล้วดาวน์โหลดทันที — ทุกหน้าตามคำค้น / ตัวกรองปัจจุบัน · แยกอิสระจาก EXCEL SOA DSV · อ่านอย่างเดียว ═══ */
+async function XD1029L(b) {
+  if (b.disabled) return; b.disabled = !0; let lb = b.textContent; b.textContent = "กำลังสร้าง SOA KN…";
+  try {
+    let rows = [], pg = 1, t = 0;
+    do { let r = await RPC("njacc_ax836_pending", { p: Object.assign(filt(), { page: pg, size: 500 }) }); rows = rows.concat(r.rows || []); t = r.total || 0; pg++; } while (rows.length < t && pg < 400);
+    let m = await import("./soa-export-IJ44BMZQ.js"), r = await m.exportSoaKn1029({ kind: "ADV_XLS", rows: rows });
+    TOAST(m.soaKnMsg1029(r), "ok");
+  } catch (e) { TOAST(String((e && e.message) || e), "err"); }
+  finally { b.disabled = !1; b.textContent = lb; }
+}
+/* ═══ V.1030 (local1030) · FINANCE → ADVANCE (ระบบเก่า) : ปุ่ม EXPORT EXCEL เดิม (รูปแบบเดิมทุกอย่าง) คลิกแล้วแสดง Dropdown ใต้ปุ่ม 3 เมนู — EXPORT EXCEL · EXCEL SOA DSV · SOA KN
+   ปุ่ม EXCEL SOA DSV / SOA KN ไม่แสดงด้านนอก (ยังอยู่ในหน้าแบบซ่อน) — แต่ละเมนูเรียกการทำงานเดิมของปุ่มนั้นโดยตรง จึงแยกอิสระและได้ไฟล์รูปแบบเดิมของแต่ละประเภท ═══ */
+(function () {
+  if (typeof document === "undefined" || window.__dd1030l) return; window.__dd1030l = 1;
+  var MAIN = 'button[data-xl836]', ITEMS = [["EXPORT EXCEL", null], ["EXCEL SOA DSV", 'button[data-dsv1006]'], ["SOA KN", 'button[data-kn1029]']], menu = null, owner = null;
+  var st = document.createElement("style"); st.textContent = 'button[data-dsv1006],button[data-kn1029]{display:none!important}.dd1030{position:fixed;z-index:9999;min-width:190px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.18);padding:4px;font-family:inherit}.dd1030 button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:#14532d;cursor:pointer;white-space:nowrap}.dd1030 button:hover,.dd1030 button:focus{background:#dcfce7;outline:0}'; document.head.appendChild(st);
+  function close() { menu && menu.remove(); menu = null; owner = null; }
+  function open(btn) {
+    close(); owner = btn; menu = document.createElement("div"); menu.className = "dd1030"; menu.setAttribute("role", "menu");
+    var root = btn.parentNode;
+    ITEMS.forEach(function (it) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = it[0];
+      b.onclick = function (ev) {
+        ev.stopPropagation(); close();
+        var tg = it[1] ? (root.querySelector(it[1]) || document.querySelector(it[1])) : btn; if (!tg || tg.disabled) return;
+        if (!it[1]) { btn.__dd1030 = 1; try { btn.click(); } finally { btn.__dd1030 = 0; } return; }   /* EXPORT EXCEL เดิม */
+        tg.click();   /* การทำงานเดิมของปุ่มนั้น */
+        var tk = setInterval(function () { if (!tg.isConnected || !tg.disabled) { clearInterval(tk); btn.isConnected && (btn.disabled = !1); } else btn.disabled = !0; }, 150);   /* ระหว่างสร้างไฟล์ : ปุ่มหลักกดซ้ำไม่ได้ */
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = btn.getBoundingClientRect(), w = menu.offsetWidth; menu.style.top = Math.round(r.bottom + 4) + "px"; menu.style.left = Math.round(Math.max(8, Math.min(r.left, window.innerWidth - w - 8))) + "px";
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target, btn = t && t.closest ? t.closest(MAIN) : null;
+    if (menu && menu.contains(t)) return;
+    if (!btn) { close(); return; }
+    if (btn.__dd1030) return;   /* เมนู EXPORT EXCEL → ปล่อยให้การทำงานเดิมของปุ่มทำต่อ */
+    ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation();
+    if (btn.disabled) return;
+    menu && owner === btn ? close() : open(btn);
+  }, !0);
+  document.addEventListener("keydown", function (ev) { ev.key === "Escape" && close(); });
+  window.addEventListener("resize", close); window.addEventListener("scroll", close, !0); window.addEventListener("hashchange", close);
+})();
