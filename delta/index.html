@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <!-- Build Metadata (local316): เลข Version ของ Build นี้ — กำหนดที่บรรทัดนี้ที่เดียว ใช้ทั้งเว็บไซต์ (ป้ายมุมขวาบนอ่านจากที่นี่) -->
-<meta name="nj-build" content="local338">
+<meta name="nj-build" content="local339">
 <title>Mapping Export Hi-Tech HTML</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -9672,7 +9672,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     inv:{},                                // แก้ไข/จับคู่ระดับ Invoice: key → {invoiceNo, date, excelGroup}
     item:{},                               // แก้ไข/จับคู่ระดับรายการ: key → {desc, amount, excelKey}
     exporting:false, phase:'', report:null, pend:null, problemsOnly:true, lastOk:false,
-    rcDone:{}, opusStat:null, docType:{},   // local338: docType = ผล AI จำแนกเอกสาร (key = SHA-256 ไฟล์)
+    rcDone:{}, opusStat:null, docType:{}, xok:{},   // local339: xok = การจับคู่ข้าม Delivery ที่ผู้ใช้ยืนยันแล้ว (key = รายการ=>แถว Excel)   // local338: docType = ผล AI จำแนกเอกสาร (key = SHA-256 ไฟล์)
                   // local332: ผลตรวจซ้ำ Opus ต่อจุด (key = sha#ลำดับ Invoice | sha#all) — 1 ครั้งต่อจุด · เก็บในหน่วยความจำ
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9733,7 +9733,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
   window.shellAiReset = function(){
     if(S.exporting){ toast_('กำลังประมวลผล EXPORT — รอให้เสร็จก่อน', 'warn'); return; }
     S.files.forEach(f => { if(f.url) try{ URL.revokeObjectURL(f.url); } catch(e){} });
-    S.files = []; S.inv = {}; S.item = {}; S.report = null; totalsClear(); S.pend = null; S.lastOk = false; S.problemsOnly = true; render();
+    S.files = []; S.inv = {}; S.item = {}; S.xok = {}; S.report = null; totalsClear(); S.pend = null; S.lastOk = false; S.problemsOnly = true; render();
   };
 
   /* ── API ─────────────────────────────────────────────── */
@@ -10005,6 +10005,63 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
   const kgSale = (it, xr) => U(it.uom1) === 'KG' && U(xr.su) !== 'KG';
   const cntOk = (it, xr) => kgSale(it, xr) ? (num(it.qty1) != null && num(xr.nw) != null && Math.abs(num(it.qty1) - num(xr.nw)) <= 0.011)
                                            : (U(it.uom1) === U(xr.su) || U(it.uom1) === 'EA') && eqQ(num(it.qty1), num(xr.qty));
+  // local339: เงื่อนไขจับคู่เดียวกับ checkItem (Product Code ↔ Material · Quantity+หน่วย / KG ↔ M · Net Weight) — true = ไม่ผ่าน
+  function mErr(it, desc, xr){
+    const pc = U(it.product_code), xm = U(String(xr.material == null ? '' : xr.material));
+    if(pc && xm){ if(pc !== xm) return true; } else if(normTxt(xr.desc) !== normTxt(desc)) return true;
+    if(!cntOk(it, xr)) return true;
+    if(kgSale(it, xr)){ const pu2 = U(it.uom2); if(num(it.qty2) != null && pu2 && pu2 !== 'KG' && ((pu2 !== U(xr.su) && pu2 !== 'EA') || !eqQ(num(it.qty2), num(xr.qty)))) return true; }
+    const k = kgOf(it), xn = num(xr.nw);
+    if(k != null && xn != null && Math.abs(k - xn) > 0.011) return true;
+    if(num(it.nw) != null && xn != null && num(it.nw) !== k && Math.abs(num(it.nw) - xn) > 0.011) return true;
+    return false;
+  }
+  // แถวที่เป็นผู้สมัครจับคู่สำรอง: ผ่านเงื่อนไขเดิมทุกข้อ + ต้องมี Product Code = Material + Gross Weight (N) ตรงเมื่อมีทั้งสองฝั่ง (ไม่เพิ่มค่าคลาดเคลื่อน)
+  function xStrict(it, desc, xr){
+    const pc = U(it.product_code), xm = U(String(xr.material == null ? '' : xr.material));
+    if(!pc || !xm || pc !== xm || mErr(it, desc, xr)) return false;
+    const g = num(it.gw), xg = num(xr.gw);
+    return !(g != null && xg != null && Math.abs(g - xg) > 0.011);
+  }
+  // local339: จับคู่สำรอง — เฉพาะรายการที่ระบบเดิมจับคู่ไม่ผ่าน (ไม่พบแถว / กำกวม / ข้อมูลไม่ตรง) · ไม่แตะรายการที่ผู้ใช้เลือกเอง / รายการที่ผ่านแล้ว
+  //   ค้นข้ามกลุ่ม Delivery ได้เฉพาะไฟล์ Excel เดียวกัน · Ship-To และ Plant เดียวกัน · กลุ่มที่มี Invoice จับคู่อยู่ · แถวที่ยังไม่มีรายการที่ผ่านใช้งาน
+  //   หลายแถวข้อมูลต่างกัน = กำกวม (ไม่สุ่มเลือก) · หลายแถวเหมือนกันทุกค่า (รวม Delivery / Shipment) = ใช้แถวแรกตามลำดับ Excel · 1 แถว = 1 รายการ
+  function xMatch(model, groups){
+    const fails = [];
+    model.forEach(m => { if(!m.group) return; m.items.forEach(i => { if(i.e.excelKey) return; if(i.ambiguous || !i.ex || mErr(i.it, i.desc, i.ex.row)) fails.push({ m, i }); }); });
+    if(!fails.length) return;
+    const failSet = new Set(fails.map(x => x.i));
+    const usedG = new Set(model.filter(m => m.group).map(m => m.group));
+    const all = []; groups.forEach((rows, g) => { if(usedG.has(g)) rows.forEach(r => all.push({ r, g })); });
+    const gOf = new Map(all.map(x => [x.r.key, x.g]));
+    const taken = new Set(); model.forEach(m => m.items.forEach(i => { if(i.ex && !failSet.has(i)) taken.add(i.ex.key); }));
+    const scopeKey = r => `${r.fi}|${String(r.row.shipTo == null ? '' : r.row.shipTo).trim()}|${String(r.row.plant == null ? '' : r.row.plant).trim()}`;
+    const sig = r => JSON.stringify(['delivery', 'shipment', 'plant', 'shipTo', 'material', 'desc', 'qty', 'su', 'nw', 'gw', 'vol', 'mark', 'hs'].map(k => r.row[k] == null ? null : String(r.row[k])));
+    const done = new Map(), amb = new Map();
+    let progress = true;
+    while(progress){ progress = false;
+      fails.forEach(x => { if(done.has(x)) return;
+        const scope = new Set(groups.get(x.m.group).map(scopeKey));
+        let c = all.filter(o => !taken.has(o.r.key) && scope.has(scopeKey(o.r)) && xStrict(x.i.it, x.i.desc, o.r.row));
+        if(!c.length) return;
+        if(c.some(o => o.g === x.m.group)) c = c.filter(o => o.g === x.m.group);   // แถวในกลุ่มเดิมก่อน
+        if(new Set(c.map(o => sig(o.r))).size > 1){ amb.set(x, c.map(o => o.r.row.srcRow)); return; }
+        done.set(x, c[0].r); taken.add(c[0].r.key); amb.delete(x); progress = true; }); }
+    if(!done.size){ amb.forEach((rows, x) => { x.i.xamb = rows; }); return; }
+    const movedRows = new Set([...done.values()].map(r => r.key));
+    done.forEach((r, x) => { const i = x.i, g = gOf.get(r.key);
+      i.ex = r; delete i.ambiguous;
+      if(g === x.m.group) i.how = 'จับคู่สำรอง (ข้อมูลสินค้าตรงครบ)';
+      else { i.how = 'จับคู่สำรอง — ข้าม Delivery (รอยืนยัน)';
+        i.xm = { key:`${i.key}=>${r.key}`, pdf:(x.m.iv.delivery_refs || []).join(' / '), inv:x.m.group, rowDel:g, ship:r.row.shipment, row:r.row.srcRow, code:i.it.product_code }; } });
+    fails.forEach(x => { if(done.has(x)) return; if(x.i.ex && movedRows.has(x.i.ex.key)) x.i.ex = null; if(amb.has(x)) x.i.xamb = amb.get(x); });
+    // แถว Excel ของแต่ละ Invoice = แถวกลุ่มเดิมที่ไม่ได้ถูกใช้กับ Invoice อื่น + แถวที่จับคู่สำรองเข้ามา (ใช้ตรวจแถวค้าง / TOTAL / EXPORT)
+    if(fails.some(x => x.i.xm)){
+      const owner = new Map(); done.forEach((r, x) => owner.set(r.key, x.m));
+      model.forEach(m => { if(!m.group) return; const home = groups.get(m.group);
+        m.excelRows = home.filter(r => !owner.has(r.key) || owner.get(r.key) === m).concat([...owner.entries()].filter(([k, mm]) => mm === m && !home.some(r => r.key === k)).map(([k]) => all.find(o => o.r.key === k).r)); });
+    }
+  }
   function build(){
     const invs = [];
     S.files.forEach(f => { if(!f.result || !Array.isArray(f.result.invoices)) return;
@@ -10054,6 +10111,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
       });
       return { key:x.key, f:x.f, iv:x.iv, ii:x.ii, via:x.via, invoiceNo, date, currency, group, why, dupInvoice:(seen[String(x.iv.invoice_no||'')] || 0) > 1, items, excelRows };
     }).sort((a, b) => invCmp(a.invoiceNo, b.invoiceNo));
+    xMatch(model, groups);   // local339: จับคู่สำรอง (ทำงานเฉพาะเมื่อมีรายการที่ระบบเดิมจับคู่ไม่ผ่าน)
     Object.keys(usedGroup).forEach(g => { if(usedGroup[g] > 1) model.filter(m => m.group === g).forEach(m => { m.groupClash = true; }); });
     // ตรวจสองทิศทาง: แถว Excel หนึ่งแถวถูกอ้างโดยรายการ PDF ได้ไม่เกิน 1 รายการ (ทุก Invoice)
     const refs = new Map();
@@ -10118,6 +10176,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     // จับคู่ Excel
     if(!m.group) errs.push('ไม่สามารถจับคู่รายการกับ Excel ได้ (Invoice ยังไม่จับคู่)');
     else if(i.ambiguous) errs.push(`จับคู่กำกวม: แถว Excel ${i.ambiguous.join(', ')} ตรงเท่ากันแต่ข้อมูลต่างกัน — เลือกแถว Excel`);
+    else if(!i.ex && i.xamb) errs.push(`จับคู่สำรองระบุไม่ได้แน่นอน: แถว Excel ${i.xamb.join(', ')} ข้อมูลสินค้าตรงแต่ค่าอื่นต่างกัน — ไม่สุ่มเลือก กรุณาเลือกแถว Excel`);   // local339
     else if(!i.ex) errs.push('ไม่สามารถจับคู่รายการกับ Excel ได้ — เลือกแถว Excel');
     else {
       const xr = i.ex.row, xs = U(xr.su), pu = U(it.uom1), at = `(แถว Excel ${xr.srcRow})`;
@@ -10190,7 +10249,11 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         else if(why.length && d && d.state === 'fail') why.unshift(`ERROR: Opus 5.5 ตรวจซ้ำไม่สำเร็จ — ${d.msg}`);
         else if(why.length && m.f.via === 'opus') why.unshift('ERROR: Opus 5.5 อ่านซ้ำทั้งไฟล์แล้ว ยังไม่ผ่าน — ไม่ส่งออก Invoice นี้');
         else if(why.length && !d && !(S.probe && S.probe.recheck) && riskOf(m, built).codes.length) why.unshift('WARNING: ยังไม่ได้ตรวจซ้ำด้วย Opus 5.5 — Server (nj-invoice-ai-shell) ยังไม่รองรับ ต้อง Deploy Edge Function รุ่น local332'); }
+      const xms = m.items.filter(i => i.xm);   // local339: จับคู่ข้าม Delivery — ต้องยืนยันก่อน EXPORT
+      const xmTxt = i => `รายการที่ ${i.seq} (Product Code ${i.xm.code || '—'}): Delivery ตาม PDF ${i.xm.pdf || '—'} · เสนอแถว Excel ${i.xm.row} ซึ่งอยู่ใน Delivery ${i.xm.rowDel} / Shipment ${i.xm.ship == null ? '—' : i.xm.ship}`;
+      if(!why.length && xms.some(i => !S.xok[i.xm.key])) why.push(`WARNING: จับคู่ข้าม Delivery รอผู้ใช้ยืนยัน — ${xms.map(xmTxt).join(' · ')} — กด ⬇ EXPORT EXCEL แล้วกด "ตกลง" เพื่อยืนยัน`);
       if(why.length) skipped.push({ t:'inv', no:m.invoiceNo || '?', file:m.f.name, why, m });
+      else if(xms.length){ pass.push(m); warned.push({ t:'inv', no:m.invoiceNo || '?', file:m.f.name, why:[`WARNING: จับคู่ข้าม Delivery (ผู้ใช้ยืนยันแล้ว) — ${xms.map(xmTxt).join(' · ')}`], m }); }
       else if(m.carton){ carton.push(m);   // local333: EMPTY CARTON ผ่าน = ส่งออกต่อท้าย · WARNING ไม่ขวางการส่งออก
         if(m.warns.length){ const d = S.rcDone[`${m.f.sha}#${m.ii}`];
           const note = d && d.state === 'ok' ? ' (ตรวจซ้ำด้วย Opus 5.5 แล้ว — ค่าตามต้นฉบับ)' : d && d.state === 'fail' ? ` (Opus 5.5 ตรวจซ้ำไม่สำเร็จ — ${d.msg})` : !(S.probe && S.probe.recheck) ? ' (ยังไม่ได้ตรวจซ้ำด้วย Opus 5.5 — Server ยังไม่รองรับ)' : '';
@@ -10251,6 +10314,11 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     // 2) ตรวจยอด  3) จับคู่ MAPPING  — ตัดสินราย Invoice (ไฟล์/Invoice ที่ไม่ผ่านไม่ขวาง Invoice ที่ผ่าน)
     setPhase('กำลังตรวจสอบยอด...'); await sleep(0);
     const built = build();
+    { const xs = []; built.model.forEach(m => { if(m.errs.length || m.items.some(i => i.errs.length)) return; m.items.forEach(i => { if(i.xm && !S.xok[i.xm.key]) xs.push({ m, i }); }); });   // local339
+      if(xs.length){
+        const txt = `พบรายการที่ข้อมูลสินค้าตรงครบ (Product Code / Quantity / หน่วย / Net Weight / Gross Weight) แต่อยู่คนละ Delivery ใน Excel:\n\n` + xs.map(({ m, i }) => `• Invoice ${m.invoiceNo} รายการที่ ${i.seq} · Product Code ${i.xm.code || '—'}\n   Delivery ตาม PDF: ${i.xm.pdf || '—'}\n   แถว Excel ที่เสนอ: ${i.xm.row} (Delivery ${i.xm.rowDel} · Shipment ${i.xm.ship == null ? '—' : i.xm.ship})`).join('\n') + `\n\nกด "ตกลง" เพื่อยืนยันและ EXPORT · กด "ยกเลิก" = ไม่ส่งออก Invoice เหล่านี้`;
+        if(window.confirm(txt)) xs.forEach(({ i }) => { S.xok[i.xm.key] = true; });
+      } }
     setPhase('กำลังจับคู่ MAPPING...'); await sleep(0);
     const ev = evaluate(built, allRows);
     S.opusStat = opusSummary(built, ev);
@@ -10435,7 +10503,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
     const only = S.problemsOnly && hasBad;
     let body = '';
     model.forEach(m => {
-      const mBad = m.errs.length || m.items.some(i => i.errs.length);
+      const mBad = m.errs.length || m.items.some(i => i.errs.length) || m.items.some(i => i.xm && !S.xok[i.xm.key]);   // local339
       if(only && !mBad) return;
       body += `<tr class="sai-inv"><td colspan="10">
         <b>Invoice</b> <input class="sai-in sai-w10" data-inv="${esc(m.key)}" data-f="invoiceNo" value="${esc(m.invoiceNo)}" ${lock}>
@@ -10445,6 +10513,7 @@ try{ delta005InitUploads(); } catch(e){ console.warn('delta005InitUploads:', e);
         · <a href="javascript:void(0)" data-act="view" data-id="${m.f.id}">${esc(m.f.name)}</a>
         ${m.cmp.length ? `<div class="sai-msg">${m.cmp.map(c => `${esc(c[0])}: PDF ${fmt(c[1],3)} / Excel ${fmt(c[2],3)}`).join(' · ')}</div>` : ''}
         ${m.errs.map(e => `<div class="sai-e">❌ ${esc(e)}</div>`).join('')}
+        ${m.items.filter(i => i.xm).map(i => `<div class="sai-w" data-xm="1">⚠ WARNING${S.xok[i.xm.key] ? ' (ยืนยันแล้ว)' : ' — รอยืนยันตอน EXPORT'}: จับคู่ข้าม Delivery — รายการที่ ${i.seq} (Product Code ${esc(i.xm.code || '—')}) · Delivery ตาม PDF ${esc(i.xm.pdf || '—')} · แถว Excel ${esc(i.xm.row)} อยู่ใน Delivery ${esc(i.xm.rowDel)} / Shipment ${esc(i.xm.ship == null ? '—' : i.xm.ship)}</div>`).join('')}
         <span class="sai-pill sai-${mBad ? 'bad' : 'ok'}">${mBad ? 'ไม่ผ่าน' : 'ผ่าน'}</span></td></tr>`;
       m.items.forEach(i => {
         if(only && !i.errs.length && !m.errs.length) return;
