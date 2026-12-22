@@ -237,7 +237,7 @@ function rowHTML(x, i) {
   if (S.tab === "REJECTED") return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(x.rejected_at)) + "</td>" + job + co + hb + colTd719(x) + gtTd784(x) + billTd719(x) + "<td>" + esc(x.rejected_by || "-") + '</td><td><span class="ca7-el" title="' + esc(x.reject_reason || "") + '">' + esc(x.reject_reason || "-") + "</span></td><td>" + jobSt(x) + "</td>" + vw + "</tr>";
   var pend = x.status === "PENDING", il1026 = IL1026(x, pend), inv = il1026.length ? il1026.map(function (n) { return '<span class="ca7-inv">' + esc(n) + "</span>"; }).join("<br>") : "—";   /* V.1026 */
   return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(pend ? x.requested_at : x.approved_at)) + "</td>" + job + co + hb + '<td class="r">' + (pend ? "-" : fm(x.total_real)) + "</td>" + colTd719(x) + gtTd784(x) + billTd719(x) +   /* V.719 : ซ่อนยอดขอเบิก / ยอดจ่ายจริง */
-    "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + NC960(x) + vw + "</tr>";   /* V.960 */
+    "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + DT1027(x, il1026) + NC960(x) + vw + "</tr>";   /* V.960 */
 }
 function ty735(x) {   /* V.735 : ประเภทจริงของคำขอ (njacc_cash_adv704_list.types = รายการเบิกของ JOB เดียวกัน · จับคู่ด้วย JOB ID ที่ Server) · ไม่ซ้ำ คั่นด้วย , · ไม่มี = - */
   var seen = {}, t = ((x && x.types) || []).map(function (v) { return String(v == null ? "" : v).trim(); }).filter(function (v) { if (!v || seen[v]) return !1; seen[v] = 1; return !0; }).join(", ");
@@ -253,11 +253,11 @@ function headHTML() {   /* V.705 : คอลัมน์ตามภาพล่
   var A = '<th class="c" style="width:38px">#</th><th style="width:116px">' + TABS[S.tab][1] + '</th><th style="width:140px">JOB No.</th><th class="ca7-nmh">Company</th><th class="ca7-nmh">Customer</th><th style="width:110px">House B/L</th><th style="width:110px">ผู้ส่งคำขอ</th><th style="width:120px">ประเภท</th>';   /* V.735 : ประเภท (DOCUMENT → ADVANCE → เบิกเงินสำรองจ่าย) ต่อจากผู้ส่งคำขอ */
   var B719 = '<th class="r" style="width:110px">ยอดรวมเก็บลูกค้า</th><th class="r" style="width:104px">Grand Total</th><th style="width:118px">เก็บลูกค้าแล้ว</th>';   /* V.784 : + Grand Total */   /* V.719 */
   if (S.tab === "REJECTED") return A + B719 + '<th style="width:110px">ผู้ไม่อนุมัติ</th><th>เหตุผล</th><th style="width:110px">สถานะ JOB</th><th style="width:70px">จัดการ</th>';
-  return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + NH960() + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
+  return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + (S.tab === "DEPOSIT" ? '<th style="width:92px">DATE</th>' : "")/* V.1027 */ + NH960() + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
 }
 function bodyHTML() {
   if (S.err) return '<div class="ca7-tw"><div class="ca7-em">' + esc(S.err) + "</div></div>";
-  var cols = 15 + (S.tab === "APPROVED" ? 1 : 0), rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
+  var cols = 15 + (S.tab === "APPROVED" || S.tab === "DEPOSIT" ? 1 : 0), rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
   var from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length;
   return '<div class="ca7-tw"><table class="ca7-t" data-tb="' + S.tab + '"><thead><tr>' + headHTML() + "</tr></thead><tbody>" +
     (rows || '<tr><td colspan="' + cols + '" class="ca7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody></table></div>" +
@@ -757,12 +757,13 @@ function BG774() {
 async function DI1026(rows) {
   var ids = [], seen = {};
   (rows || []).forEach(function (x) { x && x.job_id && !seen[x.job_id] && (seen[x.job_id] = 1, ids.push(x.job_id)); });
-  var m = {};
+  var m = {}, dm = {};
   for (var i = 0; i < ids.length; i += 500) {
     var r = await rpc("njacc_dep1026_inv", { p: { job_ids: ids.slice(i, i + 500) } });
-    ((r && r.rows) || []).forEach(function (b) { b && b.job_id && (m[b.job_id] = Array.isArray(b.inv_nos) ? b.inv_nos : []); });
+    ((r && r.rows) || []).forEach(function (b) { b && b.job_id && (m[b.job_id] = Array.isArray(b.inv_nos) ? b.inv_nos : [], (b.inv || []).forEach(function (v) { v && v.no && v.date && ((dm[b.job_id] = dm[b.job_id] || {})[String(v.no).trim()] = v.date); })); });
+    ((r && r.dates) || []).forEach(function (v) { v && v.job_id && v.no && v.date && ((dm[v.job_id] = dm[v.job_id] || {}), dm[v.job_id][String(v.no).trim()] || (dm[v.job_id][String(v.no).trim()] = v.date)); });   /* V.1027 */
   }
-  (rows || []).forEach(function (x) { x && (x.inv1026 = m[x.job_id] || []); });
+  (rows || []).forEach(function (x) { x && (x.inv1026 = m[x.job_id] || [], x.dt1027 = dm[x.job_id] || {}); });
   return m;
 }
 function IL1026(x, pend) {   /* เลขที่แสดงในช่อง INVOICE ADV : ของเดิม (ถ้ามี) + เลขที่จับคู่ได้ — ไม่ซ้ำ */
@@ -774,10 +775,18 @@ function IL1026(x, pend) {   /* เลขที่แสดงในช่อง
 }
 async function RF1026() {   /* ตรวจซ้ำเฉพาะคอลัมน์ (เบา) — วาดใหม่เมื่อเลขเปลี่ยนเท่านั้น */
   if (!S || S.tab !== "DEPOSIT" || !S.rows || !S.rows.length) return;
-  var S0 = S, my = S.seq, rows = S.rows, sig = function () { return rows.map(function (x) { return (x.inv1026 || []).join(","); }).join("|"); }, a = sig();
+  var S0 = S, my = S.seq, rows = S.rows, sig = function () { return rows.map(function (x) { return (x.inv1026 || []).join(",") + "~" + JSON.stringify(x.dt1027 || {}); }).join("|"); }, a = sig();
   try { await DI1026(rows); } catch (e) { return; }
   if (S !== S0 || my !== S.seq || S.rows !== rows || S.loading) return;
   sig() !== a && paint();
+}
+/* ═══ V.1027 (local1027 · RUN-1027) · CASH ADVANCE → มัดจำตู้ : คอลัมน์ DATE ต่อจาก INVOICE ADV = วันที่ออก INVOICE NJ ของเลขนั้นโดยตรง (DD/MM/YYYY · ไม่มีเวลา)
+   บรรทัดตรงกับเลขในช่อง INVOICE ADV ทีละบรรทัด · ไม่มีเลข = "—" · มีเลขแต่ไม่มีวันที่ = "—" ในบรรทัดนั้น · เฉพาะแท็บ มัดจำตู้ ═══ */
+function DD1027(v) { var p = String(v == null ? "" : v).slice(0, 10).split("-"); return p.length === 3 && p[0].length === 4 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+function DT1027(x, nos) {
+  if (!S || S.tab !== "DEPOSIT") return "";
+  var m = (x && x.dt1027) || {};
+  return '<td class="ca7-dt1027" style="white-space:nowrap">' + (nos && nos.length ? nos.map(function (n) { return '<span style="font-weight:600">' + (DD1027(m[n]) || "—") + "</span>"; }).join("<br>") : "—") + "</td>";
 }
 export{render};
 
