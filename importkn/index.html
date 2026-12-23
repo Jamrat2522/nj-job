@@ -6448,7 +6448,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local092</div>
+<div id="njDeployVer">Deploy github local094</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -11778,6 +11778,37 @@ const DECA_CORE = (() => {
   //    ตรวจยืนยันทั้งกลุ่ม: ผลรวม QTY (NETBAY Qty) = ผลรวม QTY ของ FORM และผลรวม CARTON (CIPL NB OF CARTON) = ผลรวม CARTON ของ FORM
   //    ไม่ใช้ลำดับรายการของ FORM เทียบกับ Item No. ของ NETBAY · ไม่ใช้ Invoice Date / Departure Date เป็นวันออกใบรับรอง · หลายตัวเลือกที่ให้ค่าต่างกัน = ไม่เลือกเอง
   const an = v => str(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // local094: FORM Reference No. — raw (reference_no_raw) = ข้อความตามต้นฉบับครบทุกตัวอักษร (/ - ช่องว่าง เลข 0 นำหน้า) ใช้แสดงผล / EXPORT / Permit Number
+  //   key (reference_no_key = an(raw)) ใช้ค้นหา / จับคู่ภายในเท่านั้น — ห้ามนำ key ไปแสดงผล · raw ตัดเฉพาะช่องว่างหัว-ท้าย และช่องว่างซ้ำ / ขึ้นบรรทัด → ช่องว่างเดียว
+  const refRaw = v => str(v).replace(/[\u00a0\s]+/g, ' ').trim();
+  const refSame = (a, b) => refRaw(a).toUpperCase() === refRaw(b).toUpperCase();
+  //   ค่าที่ Opus ยืนยันรายตำแหน่ง (key) ต่างจาก key ของข้อความที่ Sonnet อ่าน: จำนวนตัวอักษร/ตัวเลขเท่ากัน = วางตัวที่ยืนยันแล้วลงตำแหน่งเดิม (เครื่องหมายคงตำแหน่ง) · ไม่เท่ากัน = '' (ยืนยันรูปแบบไม่ได้)
+  function refFit(raw, key){ const r = refRaw(raw), k = an(key); if(an(r) === k) return r; if(an(r).length !== k.length || !k) return ''; let i = 0; return r.replace(/[A-Za-z0-9]/g, () => k[i++]); }
+  // local094: แบ่งงาน Opus ตรวจรายการที่อ่านไม่ตรงกัน (itemfix) เป็นหลาย Batch จนครบทุกหน้า / ทุกจุด — ไม่ตัดส่วนเกินทิ้ง (เดิม .slice(0, 6) หน้า / .slice(0, 60) จุด)
+  function fixBatches(disputes, nPages, maxPages, maxFields, more){ const MP = maxPages || 6, MF = maxFields || 60, okPg = n => Number.isInteger(n) && n >= 1 && n <= nPages, seen = new Set(), list = [];
+    // more(pg) = หน้าถัดไปของใบรับรองเดียวกันที่รายการอาจพิมพ์ต่อ (PO / HS CODE / DESCRIPTION ต่อหน้าถัดไป) — ต้องส่งให้ Opus เห็นคู่กับหน้าที่รายการเริ่ม
+    for(const d of (disputes || [])){ if(seen.has(d.key)) continue; seen.add(d.key); const base = [d.pg, d.opg].filter(okPg); list.push({ key:d.key, cand:d.cand, pages:[...new Set([...base, ...(more ? base.flatMap(n => more(n) || []) : [])].filter(okPg))].sort((a, b) => a - b) }); }
+    list.sort((a, b) => (a.pages[0] || 0) - (b.pages[0] || 0)); const out = []; let cur = null;
+    for(const x of list){ const np = cur ? new Set([...cur.pages, ...x.pages]) : null; if(!cur || cur.fields.length >= MF || np.size > MP){ cur = { pages:[...x.pages], fields:[] }; out.push(cur); } else cur.pages = [...np].sort((a, b) => a - b); cur.fields.push({ key:x.key, cand:x.cand }); }
+    return out; }
+  // local094: แบ่งหน้าต่อเนื่องของใบรับรองเป็นชุดละไม่เกิน n หน้า (เดิมส่ง Opus เฉพาะ 6 หน้าแรก) · รวมผลตรวจ Header หลายชุด: Invoice = รวมทุกชุด · หัวข้ออื่นใช้ชุดแรก (ภาพหน้าแรกชุดเดียวกัน)
+  const chunk = (a, n) => { const out = []; for(let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+  function hdrMerge(results){ const ok = (results || []).filter(Boolean); if(!ok.length || !results[0]) return null; const out = JSON.parse(JSON.stringify(results[0]));
+    out.invoice_numbers = [...new Set(ok.flatMap(r => Array.isArray(r.invoice_numbers) ? r.invoice_numbers : []).map(str).filter(Boolean))]; return out; }
+  // local094: ตรวจความครบถ้วนของผลอ่าน FORM รายไฟล์ (ไม่ถือว่าสำเร็จเพียงเพราะจำแนกหน้าครบ) — ราย Reference No.: Item ขาด / ซ้ำ · หน้า Page x / y ที่พิมพ์ขาด · หน้าใบรับรองที่ไม่มีรายการ · ผลรวม QTY แยกหน่วย
+  function formAudit(result, nPages){ const pages = (result && result.pages) || [], out = { nPages, read:new Set(pages.map(p => p && p.pg).filter(Number.isInteger)).size, missing:pagesMissing(result, nPages), certs:[] };
+    for(const c of ((result && result.certificates) || [])){ const key = an(c.reference_no), its = c.items || [], nums = its.map(it => str(it.item_no)), ints = nums.filter(x => /^\d+$/.test(x)).map(Number);
+      const dup = [...new Set(ints.filter((x, i) => ints.indexOf(x) !== i))].sort((a, b) => a - b), gaps = []; if(ints.length){ const mn = Math.min(...ints), mx = Math.max(...ints); for(let i = mn; i <= mx; i++) if(!ints.includes(i)) gaps.push(i); }   // เลขที่ขาดระหว่างรายการแรก–รายการสุดท้ายที่อ่านได้ (ไม่บังคับว่าต้องเริ่มที่ 1)
+      const cp = pages.filter(p => p && ['certificate', 'continuation'].includes(p.kind) && an(p.reference_no) === key), ipg = new Set(its.map(it => it.pg)), empty = cp.map(p => p.pg).filter(n => !ipg.has(n)).sort((a, b) => a - b);
+      const py = [...new Set(cp.map(p => p.page_y).filter(Number.isInteger))], px = new Set(cp.map(p => p.page_x).filter(Number.isInteger)), pmiss = []; if(py.length === 1) for(let i = 1; i <= py[0]; i++) if(!px.has(i)) pmiss.push(i);
+      const perPg = {}; for(const it of its) perPg[it.pg] = (perPg[it.pg] || 0) + 1; const qty = {}; for(const it of its){ const q = num(it.qty); if(q != null){ const u = str(it.unit).toUpperCase() || '-'; qty[u] = Math.round(((qty[u] || 0) + q) * 1e6) / 1e6; } }
+      const noNum = nums.filter(x => !/^\d+$/.test(x)).length, why = [];
+      if(gaps.length) why.push('ITEM ขาด: ' + gaps.join(', ')); if(dup.length) why.push('ITEM ซ้ำ: ' + dup.join(', ')); const pxMax = Math.max(0, ...px), pmIn = pmiss.filter(n => n < pxMax); if(pmIn.length) why.push(`หน้าที่พิมพ์ Page x / ${py[0]} ขาด: ${pmIn.join(', ')}`);   // ขาดกลางชุด = อ่านข้ามหน้า · หน้าท้ายที่ไม่มีในไฟล์ (จำนวนหน้า PDF ≠ จำนวนหน้าที่พิมพ์) = บันทึกเป็นหลักฐาน ตามกติกาเดิม local032
+      if(py.length > 1) why.push('เลขหน้ารวมที่พิมพ์ (Page x / y) ไม่ตรงกัน: ' + py.join(' / '));
+      // หน้าที่ไม่มีรายการและอยู่ก่อนหน้าที่มีรายการ = อ่านข้ามหน้า (ไม่ครบ) · หน้าท้ายที่ไม่มีรายการ (หน้า Overleaf / หน้าสรุปของ FORM E) = บันทึกเป็นหลักฐาน ไม่ถือว่าผิด
+      const lastPg = Math.max(0, ...its.map(it => it.pg).filter(Number.isInteger)), hole = empty.filter(n => n < lastPg); if(hole.length) why.push('หน้าใบรับรองที่ไม่พบรายการสินค้า (อยู่ก่อนหน้าที่มีรายการ): หน้า ' + hole.join(', '));
+      out.certs.push({ raw:refRaw(c.reference_no), key, type:str(c.form_type), items:its.length, first:ints.length ? Math.min(...ints) : null, last:ints.length ? Math.max(...ints) : null, gaps, dup, noNum, pages:cp.map(p => p.pg).sort((a, b) => a - b), printed:py.length === 1 ? py[0] : null, pmiss, empty, perPg, qty, why }); }
+    out.ok = !out.missing.length && out.certs.every(c => !c.why.length); return out; }
   const poN = v => an(str(v).replace(/\/\d+\s*$/, ''));
   // local017: เลข PO จาก FORM / AI → ชุด "คีย์ที่เป็นไปได้" สำหรับจับคู่เท่านั้น (ไม่แก้ PO ต้นฉบับ) · PO1234… / P01234… / PO 1234… / PO NO. 1234… → 1234…
   //   "P0…" อาจเป็นคำนำหน้า PO หรือเลข 0 จริงของ PO → เก็บไว้ทั้งสองแบบ แล้วยอมรับเฉพาะแบบที่ตรงกับ PO จริงใน NETBAY ทั้งเลข (ไม่ตัด 0 เอง · ไม่ใช้เลขท้าย / Substring) · ตรงมากกว่า 1 แบบ = AMBIGUOUS
@@ -11826,21 +11857,35 @@ const DECA_CORE = (() => {
         if(head) for(const f of Object.keys(c)) if(f !== 'items' && (cur[f] == null || cur[f] === '' || (Array.isArray(cur[f]) && !cur[f].length))) cur[f] = c[f];
         for(const it of items){ const old = cur.items.find(z => an(z.item_no) === an(it.item_no) && an(it.item_no));
           if(!old){ cur.items.push(it); continue; }
-          if(itemSig(old) !== itemSig(it)) (old._unv = old._unv || []).push({ field:'item', sonnet:`หน้า ${old.pg}`, opus:`หน้า ${it.pg} (อ่านซ้ำได้ข้อมูลต่างกัน)` }); } }
+          if(itemSig(old) === itemSig(it)) continue;
+          // local094: ชุดถัดไปแนบหน้าก่อนหน้า (หน้าที่รายการเริ่ม) + หน้าต่อ → เห็นข้อมูลของรายการครบกว่า: PO เดิมอยู่ครบในผลใหม่ · HS / DESCRIPTION เดิมว่างหรือเป็นส่วนต้นของผลใหม่ · หัวข้ออื่นตรงกัน = ใช้ผลที่ครบกว่า (ไม่ทำให้ PO เดิมหาย) · นอกนั้น = ขัดแย้ง (UNVERIFIED)
+          const P = x => new Set([...(x.po_numbers || []).map(p => an(p && p.po)), ...(x.product_codes || []).map(an)].filter(Boolean)),   /* PO ∪ PRODUCT CODE เหมือน itemSig (AI ใส่เลขเดียวกันคนละช่องได้) */ A = P(old), Bn = P(it), hO = hs6Of(old.hs6 || old.hs_text), hN = hs6Of(it.hs6 || it.hs_text), dO = an(old.description), dN = an(it.description);
+          const rest = x => JSON.stringify([num(x.qty), an(x.unit), num(x.cartons), normCrit(x.criteria)]), sub = [...A].every(k => Bn.has(k));
+          if(rest(old) === rest(it) && sub && (!hO || hO === hN) && (!dO || dN.startsWith(dO))){ for(const f of ['po_numbers', 'hs_text', 'hs6', 'description', 'product_codes']) if(it[f] != null && !(Array.isArray(it[f]) && !it[f].length && (old[f] || []).length)) old[f] = it[f]; (old._joined = old._joined || []).push(it.pg); continue; }
+          (old._unv = old._unv || []).push({ field:'item', sonnet:`หน้า ${old.pg}`, opus:`หน้า ${it.pg} (อ่านซ้ำได้ข้อมูลต่างกัน)` }); } }
       if(r.complete !== true) out.complete = false; if(str(r.remarks)) out.remarks += (out.remarks ? ' · ' : '') + str(r.remarks); }
     out.pages.sort((a, b) => a.pg - b.pg);
     return out;
   }
   // local085: ตรวจผลรวมทุก Batch ครอบคลุมหน้าต้นฉบับ 1..n ครั้งละหนึ่งหน้า (ห้ามแสดงสำเร็จเมื่อยังมีหน้าตกหล่น) · คืนเลขหน้าที่ไม่มีผลจำแนก
-  // local088: เลือก Tariff Sequence จากแถว MASTER ที่ตรง X + Y + Z — SEQ ค่าเดียว = ใช้ · หลาย SEQ และแถวต่างกันเฉพาะ SEQ (DUTY RATE / STAT UNIT เดียวกัน) = SEQ ตัวเลขสูงสุด
-  //   หลาย SEQ แต่ DUTY RATE หรือ STAT UNIT ต่างกัน = ไม่เลือก (how 'diff') · ไม่พบ = how 'none' — ไม่สุ่ม / ไม่เลือกแถวแรก
-  function seqPick(rows){ const dg = v => String(v == null ? '' : v).replace(/\D/g, ''), nz = v => String(v == null ? '' : v).trim().toUpperCase();
+  // local093 (แทน local088): เลือก Tariff Sequence (AA) จากแถว MASTER HS CODE ที่ตรง X + Y + Z ครบ 3 หัวข้อ · nb = Tariff Sequence เดิมใน NETBAY CSV
+  //   กรณี 1: NETBAY ตรงกับ SEQ ใดค่าหนึ่งของ MASTER = ใช้ค่านั้นทันที (how 'netbay') — ห้ามนำ SEQ / DUTY RATE ที่สูงกว่ามาทับ
+  //   กรณี 2 / 3: NETBAY ไม่ตรง หรือว่าง → SEQ ค่าเดียว = ใช้ (how 'one') · หลายแถว = แถวที่ SEQ สูงสุด (ตัวเลข) และ DUTY RATE สูงสุด (ตัวเลข %) เป็นแถวเดียวกัน (how 'max')
+  //   SEQ สูงสุดกับ DUTY RATE สูงสุดอยู่คนละแถว / DUTY RATE อ่านเป็น % ไม่ได้ = ไม่เลือก แจ้งเตือน (how 'diff') · ไม่พบ = how 'none' — ไม่สุ่ม / ไม่เลือกแถวแรก / ไม่รวมข้อมูลคนละแถว
+  //   DUTY RATE ใช้ประกอบการเลือกเท่านั้น (ไม่เขียนลง Import Tariff ของ NETBAY)
+  const dutyPct = v => { const m = /(-?\d+(?:\.\d+)?)\s*%/.exec(String(v == null ? '' : v)); return m ? Number(m[1]) : NaN; };   // "5%" → 5 · "10% | 15 THB/KGM" → 10 · ไม่มี % → NaN
+  function seqPick(rows, nb){ const dg = v => String(v == null ? '' : v).replace(/\D/g, ''), nz = v => String(v == null ? '' : v).trim().toUpperCase();
     const rs = (rows || []).filter(r => dg(r.seq)), seqs = [...new Set(rs.map(r => dg(r.seq)))].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+    const dutyOf = s => [...new Set(rs.filter(r => Number(dg(r.seq)) === Number(s)).map(r => nz(r.duty_rate)))].join(' / '), duties = rs.map(r => `${dg(r.seq)}=${nz(r.duty_rate) || '-'}`);
     if(!seqs.length) return { seq:'', how:'none', seqs };
-    if(seqs.length === 1) return { seq:seqs[0], how:'one', seqs };
-    const du = [...new Set(rs.map(r => nz(r.duty_rate)))], un = [...new Set(rs.map(r => nz(r.stat_unit)))];
-    if(du.length === 1 && un.length === 1) return { seq:seqs[seqs.length - 1], how:'max', seqs, duty:du[0] };
-    return { seq:'', how:'diff', seqs, duties:rs.map(r => `${dg(r.seq)}=${nz(r.duty_rate) || '-'}`) }; }
+    const n = dg(nb), hit = n ? seqs.find(s => Number(s) === Number(n)) : null;
+    if(hit) return { seq:hit, how:'netbay', seqs, duty:dutyOf(hit), nb:n };
+    if(seqs.length === 1) return { seq:seqs[0], how:'one', seqs, duty:dutyOf(seqs[0]), nb:n };
+    const pc = rs.map(r => dutyPct(r.duty_rate)); if(pc.some(x => !isFinite(x))) return { seq:'', how:'diff', seqs, duties, nb:n, why:'DUTY RATE บางแถวไม่ใช่อัตรา % — เทียบค่าสูงสุดไม่ได้' };
+    const mS = Math.max(...rs.map(r => Number(dg(r.seq)))), mD = Math.max(...pc), both = rs.find((r, i) => Number(dg(r.seq)) === mS && pc[i] === mD);
+    if(both) return { seq:dg(both.seq), how:'max', seqs, duty:nz(both.duty_rate), nb:n };
+    const dRow = rs.filter((r, i) => pc[i] === mD).map(r => dg(r.seq));
+    return { seq:'', how:'diff', seqs, duties, nb:n, why:`SEQ สูงสุด ${mS} กับ DUTY RATE สูงสุด ${mD}% (SEQ ${[...new Set(dRow)].join(' / ')}) อยู่คนละแถว` }; }
   function pagesMissing(result, n){ const got = new Set(((result && result.pages) || []).map(x => x && x.pg).filter(Number.isInteger)); const out = []; for(let i = 1; i <= n; i++) if(!got.has(i)) out.push(i); return out; }
   // local085: ข้อความในไฟล์ PDF (Text Layer) ผิดเพี้ยน — วัดสัดส่วนอักขระสัญลักษณ์ / ควบคุม / Latin-1 ต่ออักขระทั้งหมดของหน้า (ไม่ใช่การสกัดข้อมูล FORM: ใช้ตัดสินว่าจะส่งเฉพาะภาพให้ AI หรือไม่)
   //   หน้าที่มีอักขระ ≥ 30 ตัวและสัดส่วน > 0.4 = ผิดเพี้ยน · หน้าไม่มีข้อความ (ภาพสแกน) ไม่นับว่าผิดเพี้ยน (AI อ่านภาพของหน้าอยู่แล้ว)
@@ -11914,7 +11959,7 @@ const DECA_CORE = (() => {
     const out = { disputes:[], onlyS:[], onlyO:[] }, oc = new Map(((orr && orr.certificates) || []).map(c => [an(c.reference_no), c]));
     for(const [ci, c] of ((sr && sr.certificates) || []).entries()){ const o = oc.get(an(c.reference_no)), om = new Map(((o && o.items) || []).map(it => [an(it.item_no), it])), seen = new Set();
       for(const it of (c.items || [])){ const k = an(it.item_no); seen.add(k); const x = om.get(k); if(!x){ out.onlyS.push({ ref:an(c.reference_no), item:str(it.item_no) }); continue; }
-        for(const f of IFLD) if(!iSame(it, x, f)){ if(f === 'invoice' && effInv(it, c) && effInv(it, c) === effInv(x, o)) continue; const a = iDisp(it, f), b = iDisp(x, f); out.disputes.push({ ref:an(c.reference_no), item:str(it.item_no), field:f, sonnet:a, opus:b, ...(f === 'invoice' ? { effS:effInv(it, c), effO:effInv(x, o) } : {}), pg:it.pg, opg:x.pg, key:`${ci + 1}.${str(it.item_no).replace(/[^A-Za-z0-9.\-]/g, '').slice(0, 9) || '0'}|${f}`, cand:[...new Set([a, b])].map(v => v.replace(/"/g, "'").slice(0, 300)).sort() }); } }   // "" = ไม่มีค่าพิมพ์ในหัวข้อนี้
+        for(const f of IFLD) if(!iSame(it, x, f)){ if(f === 'invoice' && effInv(it, c) && effInv(it, c) === effInv(x, o)) continue; const a = iDisp(it, f), b = iDisp(x, f); out.disputes.push({ ref:an(c.reference_no), item:str(it.item_no), field:f, sonnet:a, opus:b, ...(f === 'invoice' ? { effS:effInv(it, c), effO:effInv(x, o) } : {}), pg:it.pg, opg:x.pg, key:`${ci + 1}.${str(it.item_no).replace(/[^A-Za-z0-9.\-]/g, '').slice(0, 9) || '0'}|${f}`, cand:[...new Set([a, b])].map(v => v.replace(/"/g, "'").slice(0, 1500)).sort() }); } }   // "" = ไม่มีค่าพิมพ์ในหัวข้อนี้
       // local038: Opus ไม่ได้ใส่เลขรายการ (เช่น ช่อง 5 ไม่พิมพ์เลข) → จับคู่กับรายการของ Sonnet ที่ไม่มีคู่ เฉพาะเมื่อทุกหัวข้อตรงกันและมีคู่เดียว (ไม่เดา)
       const sMiss = out.onlyS.filter(d => d.ref === an(c.reference_no)), oBlank = ((o && o.items) || []).filter(x => !an(x.item_no));
       for(const x of oBlank){ const cand = sMiss.filter(d => { const it = (c.items || []).find(z => an(z.item_no) === an(d.item)); return it && IFLD.every(f => iSame(it, x, f) || (f === 'invoice' && effInv(it, c) === effInv(x, o))); });
@@ -11953,18 +11998,25 @@ const DECA_CORE = (() => {
     const ER = [], EP = (r, topic, nbv, fv, st) => ER.push({ i:r ? r.i : null, topic, nb:str(nbv), form:str(fv), st });   // แถวหน้าต่างฟ้อง / Sheet ERROR (เฉพาะที่ผิดหรือยืนยันไม่ได้)
     // 1) ใบรับรองทั้งหมด (ไม่อ่านซ้ำ: Reference No. เดียวกันจากหลายไฟล์ที่รายการเหมือนกัน = ใช้ครั้งเดียว · ต่างกัน = ขัดแย้ง ไม่ใช้)
     const certs = new Map();
-    for(const f of forms){ for(let c of ((f.result && f.result.certificates) || [])){ let ref = an(c.reference_no);
+    const rawOf = new Map(), SH = k => rawOf.get(k) || k;   // local094: key → Reference No. ตามต้นฉบับ (แสดงผล / EXPORT) · key ใช้จับคู่ภายในเท่านั้น
+    for(const f of forms){ const AU = f.result ? formAudit(f.result, f.nPages || 0) : null;
+     for(let c of ((f.result && f.result.certificates) || [])){ let ref = an(c.reference_no); const raw0 = refRaw(c.reference_no);
       if(!ref){ R(f.fid, 'ใบรับรองไม่มี Reference No.'); I('noref', 'FORM ไม่พบ Reference No. — ไม่นำมาใช้', f.name); continue; }
       // local018: OPUS DOUBLE CHECK — FORM HEADER: มีผลตรวจ (f.hdrChk) แล้วต้อง "ok" เท่านั้นจึงใช้ได้ · ใช้ค่าที่ยืนยันแล้ว · ยืนยันไม่ได้ / ตรวจไม่สำเร็จ = ไม่เติม Permit (UNVERIFIED)
       let hdrBad = null, rcHow = null, hdrOk = false;
       if(f.hdrChk){ const rc = f.hdrChk.get(ref);
         if(!rc) hdrBad = { why:'ไม่มีผลตรวจ FORM Header จาก Opus', fields:[] }; else if(rc.status !== 'ok') hdrBad = { why:rc.why || 'FORM Header ยืนยันไม่ได้', fields:rc.fields || [] };
         else { ref = an(rc.value); rcHow = rc.how; hdrOk = true; c = { ...c, certification_date:rc.date, issued_country_iso2:rc.iso }; } }
+      // local094: ข้อความ Reference No. ตามต้นฉบับ — ผลอ่านอื่นของใบเดียวกัน (Opus ตรวจ Header / Opus อ่านทั้งไฟล์: f.refAlt) ที่ key ตรงกันแต่เครื่องหมาย / ช่องว่างต่างกัน = ยืนยันไม่ได้ (ไม่รวมเป็นใบเดียวกันเอง)
+      const alt = [...((f.refAlt && (f.refAlt.get(ref) || f.refAlt.get(an(raw0)))) || [])].map(refRaw).filter(x => x && an(x) === ref); let raw = refFit(raw0, ref) || alt[0] || '';
+      const rawDiff = raw ? alt.filter(x => !refSame(x, raw)) : [];
+      if(!hdrBad && (!raw || rawDiff.length)) hdrBad = { why:!raw ? `Reference No. ยืนยันเครื่องหมาย / ช่องว่างตามต้นฉบับไม่ได้ (อ่านได้ "${raw0}" · ค่าที่ยืนยัน ${ref})` : `Reference No. อ่านเครื่องหมาย / ช่องว่างไม่ตรงกัน ("${raw}" · "${rawDiff.join('" · "')}") — ต้องตรวจกับ PDF`, fields:[{ f:'ref', sonnet:raw || raw0, opus:rawDiff.join(' / ') }] };
+      if(!raw) raw = raw0 || ref;
       // ใบรับรองซ้ำ (Original / Copy): เทียบครบ Reference No. · Certification Date · Issued Country · Invoice · Item · PO · PRODUCT CODE · DESCRIPTION · HS · QTY · UNIT · CARTON · Origin Criteria
       const sig = JSON.stringify([str(c.certification_date), str(c.issued_country_iso2).toUpperCase(), invSet([...(c.invoice_numbers || []), ...(c.items || []).map(i => i && i.invoice_no)]),
         (c.items || []).map(it => [an(it.item_no), (it.po_numbers || []).map(p => an(p && p.po)).sort(), (it.product_codes || []).map(an).sort(), an(it.description), hs6Of(it.hs6 || it.hs_text), num(it.qty), an(it.unit), num(it.cartons), normCrit(it.criteria)])]);
       const cur = certs.get(ref);
-      if(cur){ if(cur.sig !== sig || cur.rawDate !== str(c.certification_date)){ cur.conflict = true; R(cur.fid, 'Reference No. ซ้ำแต่ข้อมูลต่างกัน'); R(f.fid, 'Reference No. ซ้ำแต่ข้อมูลต่างกัน'); } continue; }
+      if(cur){ if(cur.sig !== sig || cur.rawDate !== str(c.certification_date) || !refSame(cur.raw, raw)){ cur.conflict = true; R(cur.fid, 'Reference No. ซ้ำแต่ข้อมูลต่างกัน'); R(f.fid, 'Reference No. ซ้ำแต่ข้อมูลต่างกัน'); } continue; }
       const iso = isoOf(c), date = dmy(c.certification_date), bad = [];
       if(!date) bad.push('ไม่พบวันที่ออกใบรับรอง (ช่อง 12)');
       else if(str(c.certification_date) === str(c.invoice_date) && !hdrOk && !(f.confirmed && f.confirmed.has(ref))) bad.push('วันที่ออกใบรับรองตรงกับ Invoice Date — ต้องยืนยันช่อง 12');
@@ -11976,11 +12028,14 @@ const DECA_CORE = (() => {
         rpo:(it.po_numbers || []).map(p => str(p && p.po)).filter(Boolean), cpo:(c.po_numbers || []).map(p => str(p && p.po)).filter(Boolean), rinv:[...new Set([...invs, ...invT(it.invoice_no)])] }));   // local023: ค่าดิบสำหรับรายงาน (ไม่ใช้จับคู่)
       for(const it of items){ if(!it.invs.size) bad.push(`รายการ ${it.item}: ไม่พบเลข Invoice`); if(!it.hs6) bad.push(`รายการ ${it.item}: ไม่พบ HS Code`); if(it.qty == null) bad.push(`รายการ ${it.item}: ไม่พบจำนวน`); if(!it.crit) bad.push(`รายการ ${it.item}: ไม่พบ Origin Criteria`); }
       if(!items.length) bad.push('ไม่มีรายการสินค้า');
-      certs.set(ref, { ref, fid:f.fid, name:f.name, sig, date, rawDate:str(c.certification_date), iso:iso.v, items, bad, conflict:false, hdrBad, rc:rcHow });
+      // local094: ความครบถ้วนของรายการ (Item ขาด / ซ้ำ · หน้า Page x / y ขาด) — ไม่ครบ = UNVERIFIED ทั้งใบ พร้อมไฟล์ / เลข FORM / หน้า / ITEM
+      const au = AU && AU.certs.find(x => x.key === an(c.reference_no)); if(au) for(const y of au.why) bad.push(`อ่านรายการไม่ครบ — ${y} (หน้า ${au.pages.join(',') || '-'})`);
+      rawOf.set(ref, raw);
+      certs.set(ref, { ref, raw, audit:au || null, fid:f.fid, name:f.name, sig, date, rawDate:str(c.certification_date), iso:iso.v, items, bad, conflict:false, hdrBad, rc:rcHow });
       for(const b of bad) R(f.fid, b); } }
     for(const f of forms) if(f.result && !((f.result.certificates || []).length)) I('formother', 'ไฟล์ PDF ที่ AI ไม่พบใบรับรอง FORM (เอกสารประเภทอื่น) — ไม่ได้ใช้', f.name);   // local032: เอกสารอื่นใน ZIP ไม่ถือเป็น FORM E
     const allItems = []; for(const c of certs.values()) if(!c.conflict) for(const it of c.items) allItems.push(it);
-    for(const c of certs.values()) if(c.conflict) I('certconf', 'Reference No. เดียวกันอ่านได้ข้อมูลต่างกัน — ไม่นำมาใช้', c.ref);
+    for(const c of certs.values()) if(c.conflict) I('certconf', 'Reference No. เดียวกันอ่านได้ข้อมูลต่างกัน — ไม่นำมาใช้', c.raw || c.ref);
     // 2) แถว NETBAY (+ CARTON / หมายเหตุ No use Form E จาก CIPL ที่จับคู่ INVOICE + PO + PRODUCT CODE + ITEM ได้แน่นอน)
     const g = (row, k) => (C[k] >= 0 ? cv(row[C[k]]) : null), rows = [];
     data.forEach((row, i) => { const inv = digits(g(row, 'inv')); if(!inv) return; const ri = (rowInfo && rowInfo.get(i)) || {};
@@ -12016,7 +12071,7 @@ const DECA_CORE = (() => {
       if(!idu.length){ miss.set(r, { k:'unit', near:idn.map(x => x.it) }); continue; }
       const bad = idu.filter(x => !x.c.hs || !x.c.desc);
       miss.set(r, { k:bad.some(x => !x.c.hs) ? 'hs' : 'desc', near:idu.map(x => x.it), ident:idu.length === 1 ? idu[0] : null, n:idu.length }); }
-    for(const [it, hit] of poAmb){ R(it.fid, 'PO หลัง Normalize ตรงกับ PO จริงหลายเลข'); I('poamb', 'PO ใน FORM ตรงกับ PO ใน NETBAY ได้หลายเลขหลัง Normalize — AMBIGUOUS ไม่เลือกเอง', `${it.ref} รายการ ${it.item} (${hit.join(' / ')})`); }
+    for(const [it, hit] of poAmb){ R(it.fid, 'PO หลัง Normalize ตรงกับ PO จริงหลายเลข'); I('poamb', 'PO ใน FORM ตรงกับ PO ใน NETBAY ได้หลายเลขหลัง Normalize — AMBIGUOUS ไม่เลือกเอง', `${SH(it.ref)} รายการ ${it.item} (${hit.join(' / ')})`); }
     // 4) กลุ่มที่เชื่อมกัน → จัดสรร QTY / CARTON ทีละแถว (แต่ละแถวเลือกรายการ FORM 1 รายการ · ห้ามใช้รายการ FORM เกินจำนวนจริง) — นับทุกคำตอบ ไม่เลือกคำตอบแรก
     const assign = new Map(), seenR = new Set(), used = new Set(), evid = new Map(), matched = new Map();   // local023: matched = รายการ FORM ที่จับคู่ได้ (ก่อนตรวจ Header / Privilege) สำหรับรายงาน
     const IFTH = { item:'รายการ FORM', hs6:'HS CODE', description:'ชื่อสินค้า', po:'PO', codes:'PRODUCT CODE', qty:'QTY', unit:'UNIT', cartons:'CARTON', criteria:'Origin Criteria', invoice:'Invoice No.' };
@@ -12029,15 +12084,15 @@ const DECA_CORE = (() => {
     const unvOf = (it, r) => it.unv.filter(u => !(r && (invUnvOk(u, r) || cpoUnvOk(u, r))));
     const put = (r, p, ev, its) => { matched.set(r.i, { its:its || [], certs:p.certs, crit:p.crit });
       if(ev && (its || []).some(x => x.unv.some(u => invUnvOk(u, r))) || p.certs.some(x => x.hdrBad && x.hdrBad.fields.length && x.hdrBad.fields.every(f => invUnvOk(f, r)))) ev = { ...ev, invNote:'Sonnet / Opus อ่าน Invoice No. ต่างกันเฉพาะเลขที่ไม่ใช่ Invoice ของชุด NETBAY — ทั้งสองยืนยัน Invoice ของแถว' };
-      const ui = (its || []).filter(x => unvOf(x, r).length); if(ui.length){ I('itemunv', 'Sonnet / Opus อ่านรายการ FORM ไม่ตรงกัน และตรวจซ้ำแล้วยังยืนยันไม่ได้ — ไม่เติม Permit', `${ui[0].ref} แถว ${r.xr}`);
+      const ui = (its || []).filter(x => unvOf(x, r).length); if(ui.length){ I('itemunv', 'Sonnet / Opus อ่านรายการ FORM ไม่ตรงกัน และตรวจซ้ำแล้วยังยืนยันไม่ได้ — ไม่เติม Permit', `${SH(ui[0].ref)} แถว ${r.xr}`);
         for(const it of ui) for(const u of unvOf(it, r)) EP(r, `${IFTH[u.field] || u.field} (FORM รายการ ${it.item})`, '', `Sonnet ${u.sonnet || '(ว่าง)'} · Opus ${u.opus || '(ว่าง)'}`, 'ยังยืนยันไม่ได้'); return false; }
-      const rb = p.certs.find(x => x.hdrBad && !(x.hdrBad.fields.length && x.hdrBad.fields.every(f => invUnvOk(f, r)))); if(rb){ I('hdrunv', 'FORM Header ยืนยันไม่ได้ (Sonnet / Opus) — ไม่เติม Permit ต้องตรวจกับใบจริง', `${rb.ref} แถว ${r.xr} (${rb.hdrBad.why})`);
+      const rb = p.certs.find(x => x.hdrBad && !(x.hdrBad.fields.length && x.hdrBad.fields.every(f => invUnvOk(f, r)))); if(rb){ I('hdrunv', 'FORM Header ยืนยันไม่ได้ (Sonnet / Opus) — ไม่เติม Permit ต้องตรวจกับใบจริง', `${rb.raw || rb.ref} แถว ${r.xr} (${rb.hdrBad.why})`);
         const TOP = { ref:['permitNo', 'Permit Number (Reference No.)'], date:['permitDate', 'Permit Issue Date (Certification Date)'], iso:['permitAuth', 'PermitIssueAuthority (Issued Country)'], inv:['inv', 'Invoice No.'] };
         if(rb.hdrBad.fields.length) for(const x of rb.hdrBad.fields) EP(r, TOP[x.f][1], C[TOP[x.f][0]] >= 0 ? cv(data[r.i][C[TOP[x.f][0]]]) : '', `Sonnet ${x.sonnet || '(ไม่พบ)'} · Opus ${x.opus || '(ไม่พบ)'}`, 'ยังยืนยันไม่ได้');
         else EP(r, 'FORM Header (Opus)', '', rb.hdrBad.why, 'ยังยืนยันไม่ได้'); return false; }
-      const badC = p.certs.find(x => x.bad.length); if(badC){ I('certbad', 'ข้อมูลใบรับรองไม่ครบ/ไม่ชัด — ไม่เติม Permit (' + badC.bad[0] + ')', badC.ref + ' แถว ' + r.xr); return false; }
+      const badC = p.certs.find(x => x.bad.length); if(badC){ I('certbad', 'ข้อมูลใบรับรองไม่ครบ/ไม่ชัด — ไม่เติม Permit (' + badC.bad[0] + ')', (badC.raw || badC.ref) + ' แถว ' + r.xr); return false; }
       const oMis = p.certs.find(x => r.origin && /^[A-Z]{2}$/.test(r.origin) && x.iso !== r.origin); if(oMis){ R(oMis.fid, 'ประเทศที่ออกใบรับรองไม่ตรงกับ Origin'); I('origin', 'ประเทศที่ออกใบรับรองไม่ตรงกับ Origin ของ NETBAY — ไม่เติม Permit', `แถว ${r.xr} (${oMis.iso} ≠ ${r.origin})`); return false; }
-      assign.set(r.i, { crit:p.crit, p:p.certs.map(x => ({ no:x.ref, date:x.date, auth:x.iso })), src:p.certs.map(x => x.name).join(' + ') }); evid.set(r.i, ev); return true; };
+      assign.set(r.i, { crit:p.crit, p:p.certs.map(x => ({ no:x.raw || x.ref, date:x.date, auth:x.iso })), src:p.certs.map(x => x.name).join(' + ') }); evid.set(r.i, ev); return true; };
     const privCheck = r => { if(r.p000 && r.noFormE){ I('nopriv', 'Privilege Code 000 + CIPL ระบุ No use Form E — AD–AG ว่าง ไม่ใช้ FORM', 'แถว ' + r.xr); return false; }
       if(r.p000){ I('privnote', 'Privilege Code 000 แต่ CIPL ไม่ระบุ No use Form E และพบรายการใน FORM — ไม่เติม ต้องตรวจสอบ', 'แถว ' + r.xr); return false; }
       if(r.noFormE){ I('privconf', 'CIPL ระบุ No use Form E แต่ Privilege Code ไม่ใช่ 000 — ไม่เติม ต้องตรวจสอบ', 'แถว ' + r.xr); return false; } return true; };
@@ -12058,7 +12113,7 @@ const DECA_CORE = (() => {
         if(RS.length === 1 && IS.length === 2 && new Set(IS.map(it => it.ref)).size === 2 && !bad && Math.abs(IS[0].qty + IS[1].qty - RS[0].qty) < 1e-6 && (!useCtn || Math.abs(IS[0].ctn + IS[1].ctn - RS[0].ctn) < 1e-6) && an(IS[0].crit) === an(IS[1].crit)){
           const r = RS[0]; IS.forEach(it => used.add(it));
           if(privCheck(r)){ const cs2 = IS.map(it => certs.get(it.ref)).sort((a, b) => a.rawDate.localeCompare(b.rawDate) || a.ref.localeCompare(b.ref));
-            put(r, { crit:str(IS[0].crit).toUpperCase(), certs:cs2 }, { cond:COND + ' (1 แถว = 2 ใบรับรอง)', items:IS.map(it => ({ pdf:it.fname, page:it.pg, ref:it.ref, item:it.item, model:it.model, refcheck:certs.get(it.ref).rc })) }, IS); }
+            put(r, { crit:str(IS[0].crit).toUpperCase(), certs:cs2 }, { cond:COND + ' (1 แถว = 2 ใบรับรอง)', items:IS.map(it => ({ pdf:it.fname, page:it.pg, ref:SH(it.ref), item:it.item, model:it.model, refcheck:certs.get(it.ref).rc })) }, IS); }
           continue; }
         files.forEach(f => R(f, 'จัดสรร QTY / CARTON ไม่ลงตัว'));
         const gwG = IS.length && IS.every(it => it.gwq), qR = RS.reduce((a, r) => a + ((gwG ? r.gw : r.qty) || 0), 0), qF = IS.reduce((a, it) => a + (it.qty || 0), 0);
@@ -12072,7 +12127,7 @@ const DECA_CORE = (() => {
         if(opts.size !== 1){ [...opts.values()].forEach(it => R(it.fid, 'จับคู่ได้หลายรายการที่ให้ค่าต่างกัน')); I('amb', 'จับคู่ FORM ได้หลายรายการที่ให้ค่าต่างกัน — ไม่เลือกเอง', 'แถว ' + r.xr); continue; }
         const its = [...new Set(sols.map(sl => sl.get(r)))], it = its[0];
         if(its.length > 1) I('multi', 'FORM หลายรายการให้ค่าเดียวกัน (Reference No. / Origin Criteria เดียวกัน) — เติมได้', 'แถว ' + r.xr);
-        put(r, { crit:str(it.crit).toUpperCase(), certs:[certs.get(it.ref)] }, { cond:its.some(x => x.gwq) ? COND + ' · QTY ของ FORM = G.W. (KG) เทียบผลรวม G.W. จาก PackingList_Form ของแถวที่จัดสรร' : COND, items:its.map(x => ({ pdf:x.fname, page:x.pg, ref:x.ref, item:x.item, model:x.model, refcheck:certs.get(x.ref).rc })) }, its); } }
+        put(r, { crit:str(it.crit).toUpperCase(), certs:[certs.get(it.ref)] }, { cond:its.some(x => x.gwq) ? COND + ' · QTY ของ FORM = G.W. (KG) เทียบผลรวม G.W. จาก PackingList_Form ของแถวที่จัดสรร' : COND, items:its.map(x => ({ pdf:x.fname, page:x.pg, ref:SH(x.ref), item:x.item, model:x.model, refcheck:certs.get(x.ref).rc })) }, its); } }
     // 5) แถวที่ไม่ผ่านเงื่อนไข → ไม่เติม · ส่ง Opus ตรวจซ้ำไฟล์ที่เกี่ยวข้อง · ยังไม่ผ่าน = UNVERIFIED
     const TXT = { hs:'HS6 ของ NETBAY ไม่ตรงกับ FORM — WARNING ไม่เติม Permit จนกว่าผู้รับผิดชอบอนุมัติข้อยกเว้น', desc:'DESCRIPTION ไม่สอดคล้องกับ FORM — ไม่เติม Permit', unit:'UNIT ไม่ตรงกับ FORM (ไม่มี Unit Mapping ที่ยืนยัน) — ไม่ใช้ QTY เป็นหลักฐาน ไม่เติม Permit',
       code:'PRODUCT CODE ไม่ตรงกับ FORM — ไม่จับคู่ด้วยเงื่อนไขอื่น', noform:'ไม่พบรายการใน FORM ที่ตรงกับแถวนี้ — คงค่าเดิม', noforminv:'ไม่มี FORM ของ Invoice นี้ — คงค่าเดิม' };
@@ -12094,10 +12149,10 @@ const DECA_CORE = (() => {
       const detail = m.k === 'hs' ? ` (NETBAY ${r.hs6} · FORM ${[...new Set(m.near.map(it => it.hs6))].join('/')})` : m.k === 'unit' ? ` (NETBAY ${r.unit} · FORM ${[...new Set(m.near.map(it => it.unit))].join('/')})` : '';
       I(m.k, TXT[m.k], (m.k === 'noforminv' ? r.inv + ' ' : '') + 'แถว ' + r.xr + detail); }
     for(const it of allItems) if(!it.rows.length && !used.has(it) && ![...miss.values()].some(m => m.near.includes(it))){
-      if([...it.invs].some(v => invInNb.has(v))){ R(it.fid, 'รายการใน FORM ไม่พบใน NETBAY'); I('unused', 'รายการใน FORM ที่ไม่พบใน NETBAY', `${it.ref} รายการ ${it.item}`); EP(null, 'รายการ FORM', 'ไม่พบข้อมูล', `${it.ref} รายการ ${it.item} ${it.rdesc}`, 'ยังยืนยันไม่ได้'); }
-      else I('formother', 'FORM ของ Invoice ที่ไม่มีใน NETBAY — ไม่ได้ใช้', `${it.fname} ${it.ref}`); }
+      if([...it.invs].some(v => invInNb.has(v))){ R(it.fid, 'รายการใน FORM ไม่พบใน NETBAY'); I('unused', 'รายการใน FORM ที่ไม่พบใน NETBAY', `${SH(it.ref)} รายการ ${it.item}`); EP(null, 'รายการ FORM', 'ไม่พบข้อมูล', `${SH(it.ref)} รายการ ${it.item} ${it.rdesc}`, 'ยังยืนยันไม่ได้'); }
+      else I('formother', 'FORM ของ Invoice ที่ไม่มีใน NETBAY — ไม่ได้ใช้', `${it.fname} ${SH(it.ref)}`); }
     const missInfo = new Map([...miss].map(([r, m]) => [r.i, { k:m.k, ident:m.ident ? m.ident.it : null, identC:m.ident ? m.ident.c : null, near:m.near }]));   // local023: สาเหตุที่จับคู่ไม่ได้ (รายงาน)
-    return { assign, risk, issues, certs, evid, refs:new Set(certs.keys()), errors:ER, matched, missInfo };
+    return { assign, risk, issues, certs, evid, refs:new Set(certs.keys()), errors:ER, matched, missInfo, rawOf };
   }
 
   // ── 4) ประมวลผล: ยึด NETBAY 100% · แก้ไข/เติมได้เฉพาะ 10 คอลัมน์สีฟ้า ──
@@ -12228,7 +12283,9 @@ const DECA_CORE = (() => {
     S.seqMaster = new Map(); S.seqPick = new Map();
     const fillSeq = (row, i, t8, st, pv, cur) => { if(!HM.ok || !t8 || !st || !pv) return;
       const hK = (HM.by.get(t8) || []).filter(r => z3(r.privilege_code) === pv && z3(r.stat_code) === st), q = [...new Set(hK.map(r => digits(r.seq)).filter(Boolean))];
-      const pk = seqPick(hK); S.seqMaster.set(i, q); S.seqPick.set(i, pk); if(!pk.seq) return;   // local088: หลาย SEQ ที่ต่างกันเฉพาะ SEQ = เลือกสูงสุด
+      const pk = seqPick(hK, cur); S.seqMaster.set(i, q); S.seqPick.set(i, pk);   // local093: NETBAY ตรง SEQ ใน MASTER = ใช้ค่านั้น · ไม่ตรง / ว่าง = SEQ สูงสุด + DUTY RATE สูงสุด (แถวเดียวกัน)
+      if(pk.how === 'diff') add('seqduty', 'Tariff Sequence เลือกไม่ได้ — SEQ สูงสุดและ DUTY RATE สูงสุดของ MASTER HS CODE ไม่ใช่แถวเดียวกัน (ไม่สุ่มเลือก · คงค่า NETBAY)', `แถว ${i + 2}: ${t8} / ${st} / ${pv} · NETBAY ${digits(cur) || '(ว่าง)'} · MASTER ${pk.duties.join(' , ')} · ${pk.why}`);
+      if(!pk.seq) return;
       const v = pk.seq, val = seqNum && /^\d+$/.test(v) ? Number(v) : v; if(blank(cur)){ setCell(row, C.seq, val); S.seqFilled++; } else if(digits(cur) !== v){ setCell(row, C.seq, val); S.seqFixed++; }
       EV[i].aa = { file:'MASTER HS CODE', sheet:'rpa_hs_master', rows:hK.filter(r => digits(r.seq) === v).map(r => 'id ' + r.id), key:`${t8}|${st}|${pv}`, value:v, pick:pk.how, seqs:pk.seqs }; };
     // local077: Y (Stat Code) / Z (Privilege Code) — ไฟล์ช่อง StatMaster ก่อนทุกครั้ง → ไม่ได้แนบ / ไม่มีแถวที่ตรงในไฟล์ = MASTER HS CODE (กติกาเดียวกัน) · X คงค่าเดิม
@@ -12483,7 +12540,7 @@ const DECA_CORE = (() => {
     for(let r = 1; r < nb.rows.length; r++){ const c = nb.rows[r][ci]; if(c && !blank(c.v)) return str(c.v).replace(/[\\/:*?"<>|\r\n\t]+/g, '_'); } return ''; }
   function exportName(nb, ok, srcName){ const inv = firstInvoice(nb), base = inv || String(srcName || 'NETBAY').replace(/\.(xlsx|xlsm|xls|csv)$/i, '').replace(/[\\/:*?"<>|]+/g, '_');
     return base + (ok ? '' : '_UNVERIFIED') + (/\.xlsm$/i.test(srcName || '') ? '.xlsm' : '.xlsx'); }
-  return { VER, invKey, invT, firstInvoice, exportName, an, numEq, hs6Of, unitOk, str, blank, cv, CIPL_SHEETS, EDITABLE, normCrit, poKeys, hdrDecide, hdrOf, hdrFull, compareReads, applyMerge, refDiff, errorRows, addErrorSheet, patchXlsx, changedCells, formMatch, mergeParts, seqPick, pagesMissing, textJunk, dmy, readNetbay, readCipl, readStatSheet, readStatFile, hs8, statFromSaved, statRowsForSave, process, buildWorkbook, z3, poKey, digits, num, colName };
+  return { VER, invKey, invT, firstInvoice, exportName, an, numEq, hs6Of, unitOk, str, blank, cv, CIPL_SHEETS, EDITABLE, normCrit, poKeys, hdrDecide, hdrOf, hdrFull, compareReads, applyMerge, refDiff, errorRows, addErrorSheet, patchXlsx, changedCells, formMatch, mergeParts, refRaw, refFit, fixBatches, hdrMerge, chunk, formAudit, seqPick, pagesMissing, textJunk, dmy, readNetbay, readCipl, readStatSheet, readStatFile, hs8, statFromSaved, statRowsForSave, process, buildWorkbook, z3, poKey, digits, num, colName };
 })();
 if(typeof module !== 'undefined') module.exports = DECA_CORE;
 </script>
@@ -12494,6 +12551,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
    ไม่แก้ค่าใน NETBAY / MASTER · ไม่เดา ไม่เลือกค่าแรก · หัวข้อที่ไม่มีแหล่งเปรียบเทียบสำหรับรายการนั้น = ไม่สร้างแถว (ไม่แจ้งถูกโดยไม่มีหลักฐาน) */
 (function(root){
   'use strict';
+  const CORE = () => (typeof DECA_CORE !== 'undefined' ? DECA_CORE : require('./deca_core.js'));   // local093: ใช้ seqPick เดียวกับ MAPPING
   // local046: FULL CHECK REPORT 8 คอลัมน์ (ไม่มีใบอนุญาต) · รายงานใบอนุญาตแยก 7 คอลัมน์
   const HEAD = ['Item', 'INVOICE', 'หัวข้อ', 'NETBAY', 'FORM', 'StatMaster', 'HS CODE', 'สถานะ'];   // local047: หัวคอลัมน์ HS CODE ตามมาตรฐานกลาง
   // local072: รายงานใบอนุญาต 1 แถว = 1 ITEM × 1 หน่วยงาน (เรียงตามหน่วยงาน) + 7 หัวข้อสำหรับยื่นใบอนุญาต (ค่าจาก NETBAY MAPPING ชุดเดียวกับที่ EXPORT)
@@ -12628,12 +12686,12 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         why:pvOk ? (rec && rec.miss ? 'StatMaster ไม่มี TARIFF + PRIVILEGE นี้ (ฟ้องที่ STAT CODE / Sequence)' : '') : !pvS && !(rec && rec.miss) ? smWhy : mNA ? hWhy : !hRows.length ? 'MASTER HS CODE ไม่พบ TARIFF นี้ — ไม่พบข้อมูลอ้างอิง' : `StatMaster ${pv} ไม่ตรงกับ MASTER HS CODE (${hPrivAny.join(' / ')})` });
       // Sequence: ค่า StatMaster (= MAPPING) ต้องมีใน MASTER HS CODE ของ Key TARIFF + STAT + PRIVILEGE เดียวกัน
       // local088: MASTER หลาย Sequence ที่แถวต่างกันเฉพาะ SEQ (DUTY RATE / STAT UNIT เดียวกัน) = ใช้ SEQ สูงสุด (กติกาเดียวกับ MAPPING) · DUTY / UNIT ต่าง = ยังไม่ผ่าน (ไม่เลือกเอง)
-      const hSR = hTP.filter(r => r.stat_code === (smSt || sc)), hP = (() => { const nz = v => String(v == null ? '' : v).trim().toUpperCase(), rs = hSR.filter(r => dig(r.seq)), q = [...new Set(rs.map(r => dig(r.seq)))].sort((a, b) => Number(a) - Number(b));
-        return !q.length ? { seq:'', how:'none' } : q.length === 1 ? { seq:q[0], how:'one' } : new Set(rs.map(r => nz(r.duty_rate))).size === 1 && new Set(rs.map(r => nz(r.stat_unit))).size === 1 ? { seq:q[q.length - 1], how:'max' } : { seq:'', how:'diff' }; })();
+      // local093: เลือก SEQ ด้วยเงื่อนไขเดียวกับ MAPPING (DECA_CORE.seqPick: NETBAY ตรง = ใช้ค่านั้น · ไม่ตรง / ว่าง = SEQ สูงสุด + DUTY RATE สูงสุดแถวเดียวกัน · คนละแถว = ไม่เลือก)
+      const hSR = hTP.filter(r => r.stat_code === (smSt || sc)), hP = CORE().seqPick(hSR, dig(o(i, 'seq')));
       const finalSeq = dig(f(i, 'seq')), nbSeq = dig(o(i, 'seq')), smSeq = rec && rec.seq ? rec.seq : '', sqOk = !!smSeq && !mNA && !!hP.seq && hP.seq === smSeq;   // local066: MASTER หลาย Sequence (DUTY ต่าง) = ยังไม่ผ่าน
-      E('Sequence', { nb:show(nbSeq), stat:smCell(smSeq || (rec && rec.seqs ? `หลายค่า ${rec.seqs.join(' / ')}` : '')), mhs:mNA || (hSeq.length ? hSeq.join(' / ') + (hSeq.length > 1 ? (hP.how === 'max' ? ` → ${hP.seq} (SEQ สูงสุด · ต่างกันเฉพาะ SEQ)` : ' (พบหลาย Sequence · DUTY RATE ต่างกัน)') : '') : NF), ok:sqOk,
+      E('Sequence', { nb:show(nbSeq), stat:smCell(smSeq || (rec && rec.seqs ? `หลายค่า ${rec.seqs.join(' / ')}` : '')), mhs:mNA || (hSeq.length ? hSeq.join(' / ') + (hSeq.length > 1 ? (hP.how === 'netbay' ? ` → ${hP.seq} (ตรง NETBAY · DUTY ${hP.duty})` : hP.how === 'max' ? ` → ${hP.seq} (SEQ สูงสุด + DUTY RATE สูงสุด ${hP.duty})` : ' (SEQ สูงสุด / DUTY RATE สูงสุด คนละแถว)') : '') : NF), ok:sqOk,
         src:sqOk ? [] : [...(!smSeq ? ['StatMaster'] : []), ...(smSeq && !mNA ? ['MASTER HS CODE'] : [])],
-        why:sqOk ? '' : smWhy || (rec && rec.seqs ? 'StatMaster มีหลาย Sequence — ไม่เลือกเอง' : mNA ? hWhy : !hSeq.length ? `MASTER HS CODE ไม่พบ ${t}+${smSt}+${pv} — ไม่พบข้อมูลอ้างอิง` : hSeq.length > 1 && hP.how === 'max' ? `StatMaster ${smSeq} ไม่ตรงกับ SEQ สูงสุดของ MASTER HS CODE (${hSeq.join(' / ')} → ${hP.seq})` : hSeq.length > 1 && hSeq.includes(smSeq) ? `MASTER HS CODE พบหลาย Sequence และ DUTY RATE ต่างกัน (${hSeq.join(' / ')}) — StatMaster ${smSeq} · ไม่เลือกเอง กรุณาตรวจสอบ` : `StatMaster ${smSeq} ไม่ตรงกับ MASTER HS CODE (${hSeq.join(' / ')})`) });
+        why:sqOk ? '' : smWhy || (rec && rec.seqs ? 'StatMaster มีหลาย Sequence — ไม่เลือกเอง' : mNA ? hWhy : !hSeq.length ? `MASTER HS CODE ไม่พบ ${t}+${smSt}+${pv} — ไม่พบข้อมูลอ้างอิง` : hSeq.length > 1 && (hP.how === 'max' || hP.how === 'netbay') ? `StatMaster ${smSeq} ไม่ตรงกับ SEQ ที่เลือกจาก MASTER HS CODE (${hSeq.join(' / ')} → ${hP.seq}${hP.how === 'netbay' ? ' ตรง NETBAY' : ' SEQ สูงสุด + DUTY RATE สูงสุด'})` : hSeq.length > 1 && hP.how === 'diff' ? `MASTER HS CODE พบหลาย Sequence — ${hP.why} (${hSeq.join(' / ')}) · StatMaster ${smSeq || '-'} · ไม่เลือกเอง กรุณาตรวจสอบ` : `StatMaster ${smSeq} ไม่ตรงกับ MASTER HS CODE (${hSeq.join(' / ')})`) });
       // DUTY RATE: เปรียบเทียบเมื่อ NETBAY มี Import Tariff (AB) · ไม่มีค่าใน NETBAY = ไม่มีข้อมูลเปรียบเทียบ (ไม่สร้างข้อผิดพลาด) · แสดงอัตราจาก MASTER ตาม Key + Sequence
       const impV = cImp >= 0 && orig[i][cImp] ? orig[i][cImp].v : null, duty = uniq(hRows.filter(r => r.stat_code === sc && r.privilege_code === pv && r.seq === finalSeq).map(r => r.duty_rate));
       E('DUTY RATE', { nb:show(impV), mhs:mNA || (duty.length ? duty.join(' / ') : NF), ok:blank(impV) ? true : !mNA && duty.length === 1 && an(duty[0]) === an(impV), src:blank(impV) || (duty.length === 1 && an(duty[0]) === an(impV)) ? [] : ['MASTER HS CODE'],
@@ -12646,8 +12704,14 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         E('จำนวน CARTON', { nb:DASH, form:one(uniq(its.map(x => x.ctn)).join(' / '), show(ri.ctn)), ok:cOk, src:cOk ? [] : ['FORM'] }); }
       // 5) Origin Criteria / Permit (FORM E) — ค่าหลัง Mapping เทียบ FORM (Normalize Origin Criteria แล้ว) · Privilege 000 = ไม่ใช้สิทธิ FORM ต้องว่าง
       const certOf = x => FM && FM.certs && FM.certs.get(x.ref), c0 = asg ? null : (its[0] && certOf(its[0]));
-      const want1 = asg ? { crit:asg.crit, no:asg.p[0].no, date:asg.p[0].date, auth:asg.p[0].auth } : fm ? { crit:str(its[0].crit).toUpperCase(), no:c0 ? c0.ref : '', date:c0 ? c0.date : '', auth:c0 ? c0.iso : '' } : null;
+      const want1 = asg ? { crit:asg.crit, no:asg.p[0].no, date:asg.p[0].date, auth:asg.p[0].auth } : fm ? { crit:str(its[0].crit).toUpperCase(), no:c0 ? (c0.raw || c0.ref) : '', date:c0 ? c0.date : '', auth:c0 ? c0.iso : '' } : null;
+      // local094: อ่าน FORM ได้แต่จับคู่ไม่ผ่าน (รายการใกล้เคียง mi.near) → แสดงข้อมูล FORM ที่อ่านได้ (เลข FORM ตามต้นฉบับ / รายการ / ไฟล์ / หน้า) + สาเหตุ · ไม่เติม Permit · ไม่แจ้งว่า "ไม่พบ FORM"
+      const near = formReq && !fm && mi && Array.isArray(mi.near) ? mi.near : [], nearC = x => { const c = certOf(x); return c ? (c.raw || c.ref) : ''; };
+      const NEARK = { unit:'UNIT ไม่ตรงกัน (ไม่แปลงหน่วยเอง)', code:'PRODUCT CODE ไม่ตรงกัน', hs:'HS CODE ไม่ตรงกัน', desc:'DESCRIPTION ไม่ตรงกัน' };
+      const nearV = { crit:uniq(near.map(x => str(x.crit).toUpperCase())).join(' / '), no:uniq(near.map(nearC)).join(' / '), date:uniq(near.map(x => { const c = certOf(x); return c ? c.date : ''; })).join(' / '), auth:uniq(near.map(x => { const c = certOf(x); return c ? c.iso : ''; })).join(' / ') };
+      const nearWhy = near.length ? `อ่าน FORM ได้ แต่จับคู่ไม่ผ่าน — ${NEARK[mi.k] || 'เงื่อนไขจับคู่ไม่ครบ'}: ` + uniq(near.map(x => `FORM ${nearC(x)} รายการ ${x.item} (${[x.rqty != null && x.rqty !== '' ? `${x.rqty} ${x.runit}` : '', x.fname ? 'ไฟล์ ' + x.fname : '', x.pg ? 'หน้า ' + x.pg : ''].filter(Boolean).join(' · ')})`)).join(' | ') + ' — ไม่เติม Permit' : '';
       for(const [tp, k, w] of [['Origin Criteria', 'carton', 'crit'], ['Permit Number', 'permitNo', 'no'], ['Permit Issue Date', 'permitDate', 'date'], ['PermitIssueAuthority1', 'permitAuth', 'auth']]){ if(C[k] < 0) continue;
+        if(formReq && !want1 && near.length){ E(tp, { nb:show(fin(k)), form:nearV[w] ? show(nearV[w]) : NF, ok:false, src:['FORM'], why:nearWhy }); continue; }
         if(!formReq){ E(tp, { nb:show(fin(k)), form:ri && ri.noFormE ? 'No use Form E' : DASH, ok:blank(fin(k)), src:blank(fin(k)) ? [] : ['FORM'], why:'Privilege 000 — ไม่ใช้สิทธิ FORM (ต้องว่าง)' }); continue; }
         const want = want1 ? str(want1[w]) : ''; const ok = !!want1 && !blank(want) && fin(k) === want;
         E(tp, { nb:show(fin(k)), form:want1 ? show(want) : NF, ok, src:ok ? [] : ['FORM'], why:!want1 ? 'ไม่พบรายการใน FORM' : !ok && blank(fin(k)) ? 'ยังไม่ได้เติมใน Mapping' : '' }); }
@@ -12684,7 +12748,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       // 8) AI DOUBLE CHECK (เฉพาะรายการที่ใช้สิทธิ FORM): ผลอ่าน Sonnet / Opus ของรายการนี้ยืนยันได้ · อ่านไม่ตรงกันและตรวจซ้ำไม่ได้ = ผิด (จากรายการฟ้องเดิม)
       if(formReq){ const model = fm ? uniq(its.map(x => x.model === 'sonnet+opus' ? 'Sonnet 5.5 + Opus 5.5' : 'Sonnet 5.5')).join(' / ') : NF;
         E('AI DOUBLE CHECK', { nb:DASH, form:model, ok:fm || !aiFail, src:fm || !aiFail ? [] : ['FORM'], why:!fm && aiFail ? 'AI อ่าน FORM ไม่สำเร็จ' : '' }); }
-      if(formReq && !fm && !rowErrs.some(x => mapTopic(x.topic) === 'FORM (จับคู่รายการ)')) E('FORM (จับคู่รายการ)', { nb:show(o(i, 'desc1')), form:NF, ok:false, src:['FORM'], why:'ไม่พบรายการใน FORM' });
+      if(formReq && !fm && !rowErrs.some(x => mapTopic(x.topic) === 'FORM (จับคู่รายการ)')) E('FORM (จับคู่รายการ)', near.length ? { nb:show(o(i, 'desc1')), form:uniq(near.map(x => `${nearC(x)} รายการ ${x.item}`)).join(' / '), ok:false, src:['FORM'], why:nearWhy } : { nb:show(o(i, 'desc1')), form:NF, ok:false, src:['FORM'], why:'ไม่พบรายการใน FORM' });
       // รายการฟ้องเดิมที่ยังไม่มีหัวข้อรองรับ → แสดงตามหัวข้อเดิม (ไม่ซ่อน)
       rowErrs.forEach((x, n) => { if(used.has(n)) return; const tp = mapTopic(x.topic) || x.topic; out.push({ seq:seq++, i, inv, item:label, topic:tp, netbay:show(x.netbay), form:show(x.form), stat:DASH, mhs:DASH, mpm:DASH, ok:false,
         cause:str(x.form), src:/StatMaster/.test(x.form) ? ['StatMaster'] : ['FORM'], why:x.form }); used.add(n); });
@@ -12988,14 +13052,16 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       return { ok:true, hdr:h }; };
     let a = 0, hdr = null;
     // local038: แต่ละ Batch = จำนวนหน้าต่อเนื่องมากที่สุดที่ไม่เกินขนาดต่อคำขอ (Binary Search) · local072: จำกัดจำนวนหน้าต่อ Batch · local085: ไม่เกิน SRV_PAGES หน้า
-    while(a < f.pages){ const pre = hdr != null && hdr < a ? [hdr] : [], mk = async e => { const l = pre.concat(range(a, e)); return { e, y:await cut(l) }; };
+    // local094: ใบรับรองที่ยังต่อเนื่องข้ามชุด → แนบหน้า Header + หน้าก่อนหน้า (หน้าสุดท้ายของชุดก่อน) เพื่อให้ AI เห็นรายการที่พิมพ์ PO / HS CODE ต่อข้ามหน้า (mergeParts รวมกลับเข้า ITEM เดิม ไม่นับซ้ำ)
+    const ctx = (h, n) => (h != null && h < n ? [...new Set([h, n - 1])].filter(x => x >= 0 && x < n).sort((x, y) => x - y) : []);
+    while(a < f.pages){ const pre = ctx(hdr, a), mk = async e => { const l = pre.concat(range(a, e)); return { e, y:await cut(l) }; };
       const capE = Math.min(f.pages - 1, a + (maxPg > 0 ? maxPg : SRV_PAGES - pre.length) - 1);
       let t = await mk(capE), b = capE;
       if(t.y.length > lim){ let lo = a, hi = capE - 1, best = null; while(lo <= hi){ const mid = (lo + hi) >> 1, x = await mk(mid); if(x.y.length <= lim){ best = x; lo = mid + 1; } else hi = mid - 1; } b = best ? best.e : a; }
       const own = range(a, b); let r = await send(pre, own);
       // local085: ชุดหน้าล้มเหลว → ลองใหม่เฉพาะหน้าของชุดนั้นทีละหน้า (ไม่อ่านหน้าที่สำเร็จแล้วซ้ำ) · หน้าที่ยังล้มเหลว = บันทึกเลขหน้า + สาเหตุ แล้วอ่านหน้าถัดไปต่อเพื่อรายงานครบ
       if(!r.ok && STOP.includes(r.status)){ own.forEach(n => st.failed.set(n + 1, r.msg)); return { ok:false, msg:r.msg, status:r.status }; }
-      if(!r.ok && own.length > 1){ let h2 = hdr; for(const n of own){ const p2 = h2 != null && h2 < n ? [h2] : [], x = await send(p2, [n]);
+      if(!r.ok && own.length > 1){ let h2 = hdr; for(const n of own){ const p2 = ctx(h2, n), x = await send(p2, [n]);
           if(x.ok){ if(x.hdr != null) h2 = x.hdr; } else { st.failed.set(n + 1, x.msg || 'อ่านไม่สำเร็จ'); renderFst(); if(STOP.includes(x.status)) return { ok:false, msg:x.msg, status:x.status }; } }
         hdr = h2; }
       else if(!r.ok){ st.failed.set(a + 1, r.msg || 'อ่านไม่สำเร็จ'); renderFst(); }
@@ -13040,8 +13106,9 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     const fit = (w, h, max) => Math.min(max, Math.sqrt(REF_MP / (w * h)));
     const v = (await pageOf(pg)).getViewport({ scale:1 }), W = v.width, Hh = v.height, hh = Hh / 2, bx = W * 0.35, bw = W - bx, bh = Hh * 0.35;
     const top = await rend(pg, fit(W, hh, 5), 0, 0, W, hh, 'image/jpeg'), bottom = await rend(pg, fit(W, hh, 5), 0, hh, W, hh, 'image/jpeg'), band = await rend(pg, fit(bw, bh, 6), bx, 0, bw, bh, 'image/png'), more = [];
-    for(const n of cont.slice(0, MAX_CONT)){ const vv = (await pageOf(n)).getViewport({ scale:1 }); more.push(await rend(n, fit(vv.width, vv.height, 4), 0, 0, vv.width, vv.height, 'image/jpeg')); }
-    return { all:[top, bottom, band, ...more],
+    const contImg = async n => { const vv = (await pageOf(n)).getViewport({ scale:1 }); return rend(n, fit(vv.width, vv.height, 4), 0, 0, vv.width, vv.height, 'image/jpeg'); };
+    for(const n of cont.slice(0, MAX_CONT)) more.push(await contImg(n));   // ชุดแรก · local094: หน้าต่อเนื่องที่เหลือส่งเป็นชุดถัดไปจนครบ (rest) — ไม่ตัดทิ้ง
+    return { all:[top, bottom, band, ...more], base:[top, bottom, band], rest:async list => { const o = []; for(const n of list) o.push(await contImg(n)); return o; },
       // ภาพขยายรอบตำแหน่ง Reference No. ที่ Opus ระบุ (ตำแหน่งไม่สมเหตุผล → ใช้ภาพมุมขวาบนเดิม)
       crop:async box => { const ok = box && ['top', 'bottom', 'detail'].includes(box.image) && [box.x0, box.y0, box.x1, box.y1].every(n => Number.isFinite(n) && n >= 0 && n <= 1) && box.x1 > box.x0 && box.y1 > box.y0;
         if(!ok) return band; const [ox, oy, sw, sh] = box.image === 'detail' ? [bx, 0, bw, bh] : box.image === 'top' ? [0, 0, W, hh] : [0, hh, W, hh];
@@ -13071,17 +13138,23 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       msg = (j && j.msg) || msg; if([400, 401, 402, 415, 503].includes(status)) break; }   // ลองซ้ำ 1 ครั้ง (ยกเว้นสิทธิ์ / งบ / คำขอผิด)
     return { ok:false, msg };
   }
+  // local094: เก็บข้อความ Reference No. ตามต้นฉบับจากผลอ่านอื่นของใบเดียวกัน (key เดียวกัน) — ใช้เทียบเครื่องหมาย / ช่องว่าง · ต่างกัน = ยืนยันไม่ได้ (ตัดสินใน formMatch)
+  const altAdd = (ent, raw) => { const r = C.refRaw(raw), k = anR(r); if(!k || r.includes('?')) return; if(!ent.refAlt) ent.refAlt = new Map(); if(!ent.refAlt.has(k)) ent.refAlt.set(k, []); if(!ent.refAlt.get(k).includes(r)) ent.refAlt.get(k).push(r); };
   async function hdrDouble(fs, formRes){
     const jobs = [];
-    for(const ent of formRes){ const f = fs.find(x => x.id === ent.fid), src = ent.sonnet || ent.result; ent.hdrChk = new Map(); ent.hdrLog = [];
+    for(const ent of formRes){ const f = fs.find(x => x.id === ent.fid), src = ent.sonnet || ent.result; ent.hdrChk = new Map(); ent.hdrLog = []; ent.refAlt = new Map();
       for(const c of ((src && src.certificates) || [])){ const k = anR(c.reference_no); if(!k) continue;
         const hp = ((src.pages || []).filter(p => p && p.kind === 'certificate' && anR(p.reference_no) === k).map(p => p.pg)), ip = (c.items || []).map(it => it && it.pg).filter(Number.isInteger);
-        const pg = hp.length ? Math.min(...hp) : ip.length ? Math.min(...ip) : null, cont = [...new Set(ip)].filter(n => n !== pg).sort((a, b) => a - b);
+        const fpg = (src.pages || []).filter(p => p && ['certificate', 'continuation'].includes(p.kind) && anR(p.reference_no) === k).map(p => p.pg).filter(Number.isInteger);   // local094: รวมหน้าของใบรับรองที่ไม่มี ITEM ใหม่ (PO / HS CODE / REMARKS ต่อเนื่อง · ตาราง PO ท้าย FORM)
+        const pg = hp.length ? Math.min(...hp) : ip.length ? Math.min(...ip) : null, cont = [...new Set([...ip, ...fpg])].filter(n => n !== pg).sort((a, b) => a - b);
         jobs.push({ ent, f, c, k, pg, cont }); } }
     if(!jobs.length) return; let n = 0; setProg(`Opus ตรวจ FORM Header 0/${jobs.length} ใบ`);
     await pool(jobs.map(j => async () => { let d, im = null;
       try{ if(!j.f || !Number.isInteger(j.pg) || j.pg < 1 || j.pg > j.f.pages) d = C.hdrDecide(j.c, null);
-        else { im = await hdrImgs(j.f, j.pg, j.cont.filter(x => x >= 1 && x <= j.f.pages)); const r1 = await hdrJob('hdr', { images:im.all, pg:j.pg }, j.f.name);
+        else { const chunks = C.chunk(j.cont.filter(x => x >= 1 && x <= j.f.pages), MAX_CONT); im = await hdrImgs(j.f, j.pg, chunks[0] || []); let r1 = await hdrJob('hdr', { images:im.all, pg:j.pg }, j.f.name);
+          // local094: หน้าต่อเนื่องเกิน MAX_CONT หน้า → ตรวจต่อเป็นชุดจนครบทุกหน้า (Invoice No. ช่อง 10 รวมทุกชุด) · ชุดใดไม่สำเร็จ = Header ยังยืนยันไม่ได้ (ไม่ข้ามหน้า)
+          if(r1.ok && chunks.length > 1){ const rs = [r1.result]; for(const ch of chunks.slice(1)){ const rx = await hdrJob('hdr', { images:im.base.concat(await im.rest(ch)), pg:j.pg }, j.f.name); if(!rx.ok){ r1 = { ok:false, msg:`ตรวจหน้าต่อเนื่อง ${ch.join(', ')} ไม่สำเร็จ: ${rx.msg}` }; break; } rs.push(rx.result); } if(r1.ok) r1 = { ok:true, result:C.hdrMerge(rs) }; }
+          if(r1.ok && r1.result && r1.result.found === true) altAdd(j.ent, r1.result.reference_no_raw);   // local094: Reference No. ตามต้นฉบับ (รวมเครื่องหมาย) ที่ Opus อ่านอิสระ
           d = C.hdrDecide(j.c, r1.ok ? r1.result : null); if(!r1.ok) d.why += ` (${r1.msg})`;
           if(d.status === 'need'){ const refAsk = d.ask.some(a => a.field === 'reference_no'), other = d.ask.some(a => a.field !== 'reference_no');
             const imgs = (refAsk ? [await im.crop(r1.result.box)] : []).concat(other ? im.all : refAsk ? [im.all[2]] : []);
@@ -13189,7 +13262,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
               if(r.ok){ got.set(x.f.id, r.result); viaOpus.add(x.f.id); } else formErr.push(`${x.f.name}: Sonnet ${x.msg} · Opus ${r.msg}`); k0++; setProg(`Opus อ่านไฟล์ที่ Sonnet อ่านไม่ครบ ${k0}/${retry.length}`); }), CONCURRENCY); }
           for(const x of failS) if(!retry.includes(x)) formErr.push(`${x.f.name}: ${x.msg}`);
           if(!alive()) return null;
-          formRes = fs.filter(f => got.has(f.id)).map(f => ({ fid:f.id, name:f.name, result:got.get(f.id), sonnet:got.get(f.id), opus:viaOpus.has(f.id) })); live.formRes = formRes;   // sonnet = ผลอ่านหลักที่ใช้เทียบ FORM Header
+          formRes = fs.filter(f => got.has(f.id)).map(f => ({ fid:f.id, name:f.name, nPages:f.pages, result:got.get(f.id), sonnet:got.get(f.id), opus:viaOpus.has(f.id) })); live.formRes = formRes;   // sonnet = ผลอ่านหลักที่ใช้เทียบ FORM Header
           // 1) Opus ตรวจ FORM Header ทุกใบ (Reference No. · Certification Date · Issued Country · Invoice No.)
           await hdrDouble(fs, formRes); if(!alive()) return null;
           // 2) Opus อ่าน PDF ใหม่ทั้งไฟล์ทันที: ไฟล์ที่มีรายการเสี่ยง (จับคู่ไม่ได้ / HS / ชื่อสินค้า / QTY / UNIT / CARTON / PO / FORM ซ้ำขัดแย้ง ฯลฯ) หรือ Header ยังยืนยันไม่ได้
@@ -13198,22 +13271,24 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
           if(risky.length){ let k = 0; setProg(`Opus อ่าน PDF ทั้งไฟล์ 0/${risky.length} ไฟล์`);
             await pool(risky.map(f => async () => { let r; try{ r = await readFile(f, 'opus', true); } catch(e){ r = { ok:false, msg:(e && e.message) || 'ตรวจซ้ำไม่สำเร็จ' }; }
               const ent = formRes.find(x => x.fid === f.id);
-              if(r.ok && ent){ ent.opusFull = r.result; ent.opus = true;
+              if(r.ok && ent){ ent.opusFull = r.result; ent.opus = true; for(const c of (r.result.certificates || [])) altAdd(ent, c && c.reference_no);
                 // Header ที่ Opus ตรวจไม่สำเร็จ / ไม่พบค่า → เทียบกับผล Opus อ่านทั้งไฟล์
                 for(const x of (ent.hdrLog || []).filter(x => x.status !== 'ok')){ const c = (ent.sonnet.certificates || []).find(c => anR(c.reference_no) === x.ref), cf = (r.result.certificates || []).find(c => anR(c.reference_no) === x.ref);
                   const d2 = C.hdrFull(x, c, cf); if(d2 !== x){ Object.assign(x, d2); ent.hdrChk.set(x.ref, d2); if(d2.status === 'ok') ent.hdrChk.set(anR(d2.value), d2); } }
                 // รายการสินค้า: Sonnet กับ Opus ต้องตรงกัน · ต่าง → Opus ตรวจเฉพาะหัวข้อที่ต่างจากหน้าที่พิมพ์รายการนั้น · ไม่ชัด = UNVERIFIED (ไม่เลือก AI ตัวใดตัวหนึ่งเอง)
                 const cmp = C.compareReads(ent.sonnet, r.result); let q;
-                if(cmp.disputes.length){ const pages = [...new Set(cmp.disputes.flatMap(d => [d.pg, d.opg]).filter(n => Number.isInteger(n) && n >= 1 && n <= f.pages))].sort((a, b) => a - b).slice(0, 6);
-                  const fields = [...new Map(cmp.disputes.map(d => [d.key, { key:d.key, cand:d.cand }])).values()].slice(0, 60); let im = null;
-                  try{ im = await pageImgs(f, pages); const r2 = await hdrJob('itemfix', { images:im, pg:pages[0] || 1, fields }, f.name); q = r2.ok ? r2.result : null; if(!r2.ok) formErr.push(`${f.name}: Opus ตรวจรายการที่อ่านไม่ตรงกันไม่สำเร็จ (${r2.msg})`); }
-                  catch(e){ q = null; formErr.push(`${f.name}: Opus ตรวจรายการที่อ่านไม่ตรงกันไม่สำเร็จ (${(e && e.message) || e})`); } }
+                if(cmp.disputes.length){ const fp = new Set([...(ent.sonnet.pages || []), ...(r.result.pages || [])].filter(p => p && ['certificate', 'continuation'].includes(p.kind)).map(p => p.pg));
+                  const bs = C.fixBatches(cmp.disputes, f.pages, 6, 60, n => (fp.has(n + 1) ? [n + 1] : [])), checks = []; let bad = 0;   // + หน้าถัดไปของ FORM (รายการพิมพ์ต่อข้ามหน้า)   // local094: แบ่งเป็นชุด (≤ 6 หน้า · ≤ 60 จุด) จนครบ — ไม่ตัดส่วนเกินทิ้ง · ชุดที่ไม่สำเร็จ = จุดนั้น UNVERIFIED
+                  for(const [bi, b] of bs.entries()){ const tag = bs.length > 1 ? ` ชุด ${bi + 1}/${bs.length} (หน้า ${b.pages.join(', ') || '-'})` : '';
+                    try{ const im = await pageImgs(f, b.pages), r2 = await hdrJob('itemfix', { images:im, pg:b.pages[0] || 1, fields:b.fields }, f.name); if(r2.ok) checks.push(...((r2.result && r2.result.checks) || [])); else { bad++; formErr.push(`${f.name}: Opus ตรวจรายการที่อ่านไม่ตรงกันไม่สำเร็จ${tag} (${r2.msg})`); } }
+                    catch(e){ bad++; formErr.push(`${f.name}: Opus ตรวจรายการที่อ่านไม่ตรงกันไม่สำเร็จ${tag} (${(e && e.message) || e})`); } }
+                  q = checks.length ? { checks, batches:bs.length, failed:bad } : null; }
                 ent.result = C.applyMerge(ent.sonnet, r.result, cmp, q); ent.itemCheck = { disputes:cmp.disputes, onlyS:cmp.onlyS, onlyO:cmp.onlyO.map(x => ({ ref:x.ref, item:x.item })), recheck:q || null }; }
               else if(!r.ok) formErr.push(`${f.name}: Opus อ่าน PDF ทั้งไฟล์ไม่สำเร็จ (${r.msg}) — รายการเสี่ยงไม่ถูกเติม`);
               k++; setProg(`Opus อ่าน PDF ทั้งไฟล์ ${k}/${risky.length} ไฟล์`); }), CONCURRENCY); }
         }
       } catch(e){ formErr.push('ขั้นตอน AI ผิดพลาด (' + ((e && e.message) || e) + ') — ใช้เฉพาะผลของไฟล์ที่อ่านสำเร็จแล้ว');
-        if(!(formRes && formRes.length) && live.got.size) formRes = fs.filter(f => live.got.has(f.id)).map(f => ({ fid:f.id, name:f.name, result:live.got.get(f.id), sonnet:live.got.get(f.id), hdrChk:new Map() })); }
+        if(!(formRes && formRes.length) && live.got.size) formRes = fs.filter(f => live.got.has(f.id)).map(f => ({ fid:f.id, name:f.name, nPages:f.pages, result:live.got.get(f.id), sonnet:live.got.get(f.id), hdrChk:new Map() })); }
       if(!alive()) return null;                                         // local036: ล้างไฟล์แนบระหว่าง AI อ่าน → เพิกเฉยผลของงานเดิม (ไม่จับคู่ / ไม่เชื่อม MASTER / ไม่แสดง)
       for(const f of fs) if(formRes && !formRes.some(x => x.fid === f.id) && !formErr.some(t => t.startsWith(f.name + ':'))) formErr.push(`${f.name}: AI อ่านไม่สำเร็จ`);
       if(D.fst) for(const ent of (formRes || [])){ const st = D.fst.get(ent.fid), cs = (ent.result && ent.result.certificates) || []; if(st && st.state === 'ok'){ st.certs = cs.length; st.items = cs.reduce((x, c) => x + ((c && c.items) || []).length, 0); st.opus = !!ent.opus; } }   // local085: จำนวนรายการตามผลที่ใช้จริง
@@ -13235,7 +13310,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       // local032: ขั้นตอนใดผิดพลาด → ไม่ทิ้งผลทั้งชุด: จับคู่ใหม่จาก Excel + ผล AI ที่อ่านสำเร็จแล้ว (Header ที่ยังไม่ยืนยัน = ไม่เติม Permit) เพื่อให้ EXPORT ได้ · NETBAY เปิดไม่ได้จริง = แจ้งสาเหตุ ไม่สร้างไฟล์
       const L = D.live, why = emsg(e); if(!alive()) return null;
       try{ if(!L) throw e; const X = window.XLSX, nb2 = C.readNetbay(X, L.nbF.buf, L.nbF.name);
-        const fr = L.fs.filter(f => L.got.has(f.id)).map(f => ({ fid:f.id, name:f.name, result:L.got.get(f.id), sonnet:L.got.get(f.id), hdrChk:new Map() }));
+        const fr = L.fs.filter(f => L.got.has(f.id)).map(f => ({ fid:f.id, name:f.name, nPages:f.pages, result:L.got.get(f.id), sonnet:L.got.get(f.id), hdrChk:new Map() }));
         const res = await finish(X, L, nb2, L.F.form.length ? fr : null, L.formErr.concat(['ขั้นตอนตรวจสอบผิดพลาด: ' + why + ' — ใช้เฉพาะผลที่ตรวจสอบได้']), false); res._L = L; res._formRes = L.F.form.length ? fr : null; res._formErr = L.formErr;
         res.complete = false; res.name = mapName(res.nb, false, res.nbName); res.ai = !noAI; res.aiErr = 1;
         if(!alive()) return null;
@@ -13269,7 +13344,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       reportBad:rep ? rep.rows.filter(e => !e.ok).map(e => ({ inv:e.inv, item:e.item, topic:e.topic, netbay:e.netbay, form:e.form, stat:e.stat, mhs:e.mhs, mpm:e.mpm, why:e.why, ref:e.ref })) : [],
       errorRows:eRows, files:{ cipl:F.cipl.map(f => f.name), stat:cipls.map(c => ({ file:c.name, inv:c.inv, sheet:c.stat ? c.stat.sheet : '', rows:c.stat ? c.stat.rows : 0, err:c.statErr || '' })), form:F.form.map(f => ({ name:f.name, from:f.from, sha:f.sha, pages:f.pages, bytes:f.buf ? f.buf.length : 0, batches:f.batches || 1, error:f.error || '' })), skipped:D.skipped || [] },
       // หลักฐานการอ่าน FORM รายไฟล์: SHA-256 · หน้า PDF จริง · ประเภทของแต่ละหน้า · เลขหน้าที่พิมพ์บน FORM · Reference No. · Certification Date · Invoice · จำนวนรายการ
-      forms:(formRes || []).map(f => { const r = f.result || {}, src = (F.form.find(x => x.id === f.fid) || {}); return { file:f.name, sha:src.sha || '', pdfPages:src.pages || null, model:f.opus ? 'sonnet+opus' : 'sonnet',
+      forms:(formRes || []).map(f => { const r = f.result || {}, src = (F.form.find(x => x.id === f.fid) || {}); return { file:f.name, sha:src.sha || '', pdfPages:src.pages || null, model:f.opus ? 'sonnet+opus' : 'sonnet', audit:(a => ({ pagesTotal:a.nPages, pagesRead:a.read, pagesMissing:a.missing, certs:a.certs.map(c => ({ ref:c.raw, items:c.items, first:c.first, last:c.last, gaps:c.gaps, dup:c.dup, pages:c.pages, printedMissing:c.pmiss, emptyPages:c.empty, perPage:c.perPg, qty:c.qty, why:c.why })) }))(C.formAudit(r, src.pages || f.nPages || 0)),
         pages:(r.pages || []).map(p => ({ pg:p.pg, kind:p.kind, ref:p.reference_no || '', printed:p.page_x != null || p.page_y != null ? `${p.page_x == null ? '?' : p.page_x}/${p.page_y == null ? '?' : p.page_y}` : '' })),
         certificates:(r.certificates || []).map(c => ({ ref:c.reference_no, type:c.form_type, date:c.certification_date, dateText:c.certification_date_text, country:c.issued_country_iso2, invoices:c.invoice_numbers, items:(c.items || []).map(it => ({ item:it.item_no, pg:it.pg, po:(it.po_numbers || []).map(p => p && p.po), codes:it.product_codes, desc:it.description, hs:it.hs_text || it.hs6, crit:it.criteria, qty:it.qty_text || it.qty, unit:it.unit, cartons:it.cartons })) })) }; }),
       ai:(formRes || []).map(f => ({ file:f.name, model:f.opus ? 'sonnet+opus' : 'sonnet' })), header:(formRes || []).flatMap(f => (f.hdrLog || []).map(x => ({ file:f.name, ...x }))), itemCheck:(formRes || []).filter(f => f.itemCheck).map(f => ({ file:f.name, ...f.itemCheck })), counts:D.counts, errors:formErr, issues:notes.map(x => ({ k:x.k, text:x.text, n:x.n, where:x.where })), rows:S.evidence }); } catch(e){}
