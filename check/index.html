@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local142"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local142.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local143"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local143.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -8452,8 +8452,13 @@ function termAutoCur(k,S,v){ const el=document.getElementById('chke-term-'+k+'Cu
 const TERM_FW_PCT = 0.03;
 const TERM_FW_PCT_FOB = 0.10;   /* [local047] Normal % + FOB */
 const TERM_FW = { auto:false, fill:'' };
+/* ★ [local143] เงื่อนไขแยกอิสระ: Rate Source = Import + MODE = Normal % + TERM = FOB (ครบ 3 ข้อเท่านั้น) → F/W = 0 เสมอ · ช่อง Disabled · ไม่คิดจาก % · ไม่เป็นฐานคำนวณ */
+function termNpFobImp(){ const t=(document.getElementById('chke-term')||{}).value||'EXW'; return termFxSrc()==='Import' && TERM_STATE.mode==='Normal %' && t==='FOB'; }
 function termFwUpdate(){
   const el=document.getElementById('chke-term-fw'); if(!el) return;
+  { const fc0=document.getElementById('chke-term-fwCur');
+    if(termNpFobImp()){ el.value='0.00'; el.readOnly=true; el.disabled=true; el.title='Import + Normal % + FOB: F/W = 0 (ไม่นำมาคำนวณ)'; if(fc0) fc0.disabled=true; TERM_FW.zero=true; TERM_FW.auto=false; TERM_FW.fill=''; TERM_FW.curKey=''; return; }
+    if(TERM_FW.zero){ TERM_FW.zero=false; el.disabled=false; el.readOnly=false; el.title=''; if(el.value==='0.00') el.value=''; if(fc0) fc0.disabled=false; } }
   const term=(document.getElementById('chke-term')||{}).value||'EXW';
   const ef=(term==='EXW'||term==='FCA'), md=TERM_STATE.mode;
   const pct = (md==='Express' && ef) ? TERM_FW_PCT : (md==='Normal %' ? (ef ? TERM_FW_PCT : (term==='FOB' ? TERM_FW_PCT_FOB : null)) : null);   /* ★ [local047] Normal %: EXW/FCA 3% · FOB 10% · Express เดิม · Normal ไม่มี */
@@ -8485,7 +8490,7 @@ function termFrgPctUpdate(){
       let ov=0, fv=0; const ac=termCurOf('amount'), o=termIn('chke-term-oth');
       if(o.bad) warn='Other_OTH ไม่ใช่ตัวเลข';
       else if(!o.empty && o.v!==0){ if(termCurOf('oth')!==ac) warn='สกุล Other_OTH ('+termCurOf('oth')+') ≠ Amount ('+ac+')'; else ov=o.v; }
-      if(!warn){ const f=termIn('chke-term-fw');
+      if(!warn && !termNpFobImp()){ const f=termIn('chke-term-fw');   /* ★ [local143] Import + Normal % + FOB: ไม่อ่าน F/W (fv = 0) */
         if(f.bad) warn='F/W ไม่ใช่ตัวเลข'; else if(f.empty) warn='F/W ว่าง';
         else if(f.v!==0 && termCurOf('fw')!==ac) warn='สกุล F/W ('+termCurOf('fw')+') ≠ Amount ('+ac+')'; else fv=f.v; }
       if(!warn) v=termR2((a.v+fv+ov)*TERM_FRG_PCT).toFixed(2);
@@ -8720,7 +8725,10 @@ function termCalcRun(){
     const M=termFxMaster(); if(!M) return '⚠️ ไม่พบ MASTER อัตราแลกเปลี่ยน เดือน '+termFxMonthText(key);
     if(!M.codes[termCurOf(k)]) return '⚠️ ไม่พบสกุล '+termCurOf(k)+' ใน MASTER '+termFxMonthText(key)+' ('+TERM_LBL[k]+' Rate)'; return ''; };
   const rateEmpty=(k,id)=>{ const why=fxWhy(k); if(why){ if(fxErr.indexOf(why)<0) fxErr.push(why); errIds.push(id); return true; } return false; };
-  for(const k of use){ const r=termIn('chke-term-'+k);
+  const npFob0=termNpFobImp();   /* ★ [local143] */
+  for(const k of use){
+    if(npFob0 && (k==='fw'||k==='fwRate')){ if(k==='fw'){ inp.fw=0; inp.fwRaw='0.00'; } else { const r0=termIn('chke-term-fwRate'); inp.fwRate=(r0.v!=null)?r0.v:null; inp.fwRateRaw=r0.raw||''; } continue; }   /* ★ [local143] F/W = 0 เสมอ · ไม่บังคับ Rate */
+    const r=termIn('chke-term-'+k);
     if(r.empty){ if(!(/Rate$/.test(k) && rateEmpty(k.replace(/Rate$/,''),'chke-term-'+k))) addErr(TERM_LBL[k],'chke-term-'+k); }
     else if(r.bad) addErr(TERM_LBL[k],'chke-term-'+k,'ไม่ใช่ตัวเลข'); else inp[k]=r.v;
     inp[k+'Raw']=r.raw; }
@@ -8769,7 +8777,8 @@ function termCalcRun(){
   A.oth  = (opt.oth !=null) ? termR2(opt.oth *opt.othRate/termFxUnit('oth')) : null;
   if(!ex && (TERM_STATE.mode==='Normal' || TERM_STATE.mode==='Normal %') && (term==='EXW'||term==='FCA')) A.ins=termR2((A.amtThb + (A.fw||0) + (A.oth||0))*TERM_INS_PCT);   /* ★ [local095] สูตรเดียวกับ Ins_OTH Auto (THB ต่อช่องก่อนรวม) · แทนสูตรเดิม (Amount + F/W) × Amount Rate */
   if(xFrg && inp.frg!=null) A.frg=termR2(inp.frg*inp.frgRate/termFxUnit('frg'));
-  if(term==='FOB' && use.includes('fw') && inp.fw!=null) A.fw=termR2(inp.fw*inp.fwRate/termFxUnit('fw'));        /* ★ [local047] Normal % FOB: F/W THB (termCalc ข้าม FOB) · Ins FOB เดิมไม่รวม F/W */                                  /* [local041] Frg_OTH เท่านั้น · A.cif (CIF = Amt.THB / DAP ว่าง) ไม่แตะ */
+  if(npFob0) A.fw=0;   /* ★ [local143] Import + Normal % + FOB: F/W THB = 0 เสมอ */
+  else if(term==='FOB' && use.includes('fw') && inp.fw!=null) A.fw=termR2(inp.fw*inp.fwRate/termFxUnit('fw'));        /* ★ [local047] Normal % FOB: F/W THB (termCalc ข้าม FOB) · Ins FOB เดิมไม่รวม F/W */                                  /* [local041] Frg_OTH เท่านั้น · A.cif (CIF = Amt.THB / DAP ว่าง) ไม่แตะ */
   const calcRows=[];
   if(ex) calcRows.push(term==='EXW'?['F/W_OTH',A.fw]:['Frg_OTH',A.frg],['TOTAL FOB THB',A.cif]);   /* ★ [local063] */
   else if(term==='CIF') calcRows.push(['Amount CIF THB',A.cif]);
@@ -8953,7 +8962,7 @@ function termTermReset(){
   TERM_AIR.last=null; if(TERM_AIR.auto) termAirExit(); TERM_AIR.prevCur='';
   TERM_FW.auto=false; TERM_FW.fill=''; TERM_INS.auto=false; TERM_INS.fill=''; TERM_INS.curKey=''; TERM_INS.manual=false; TERM_PDF.oth='';   /* ★ [local097] Reset สกุลกลับ USD → ล้าง Key เพื่อให้ Ins Auto ตั้งสกุล (THB) ใหม่ */
   TERM_FRGP.auto=false; TERM_FRGP.fill=''; { const re=document.getElementById('chke-term-frg'); if(re){ re.readOnly=false; re.placeholder=''; re.title=''; } }   /* ★ [local066] Frg 10% Auto State ล้างครบ */
-  { const ie=document.getElementById('chke-term-ins'); if(ie){ ie.readOnly=false; ie.placeholder=''; ie.title=''; } const fe=document.getElementById('chke-term-fw'); if(fe) fe.readOnly=false; }
+  { const ie=document.getElementById('chke-term-ins'); if(ie){ ie.readOnly=false; ie.placeholder=''; ie.title=''; } const fe=document.getElementById('chke-term-fw'); if(fe){ fe.readOnly=false; fe.disabled=false; fe.title=''; } TERM_FW.zero=false; }   /* ★ [local143] */
   for(const k of TERM_FX_KEYS){ const el=document.getElementById('chke-term-'+k+'Cur'); if(el){ el.disabled=false; termFxSetCur(k,'USD'); } }
   termFxApply();
   const ma=document.getElementById('chke-term-m-air'); if(ma) ma.innerHTML='';
