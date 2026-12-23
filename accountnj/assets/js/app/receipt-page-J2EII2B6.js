@@ -3313,3 +3313,15 @@ async function KN1031RUN(btn) {
   document.addEventListener("keydown", function (ev) { ev.key === "Escape" && close(); });
   window.addEventListener("resize", close); window.addEventListener("scroll", close, !0); window.addEventListener("hashchange", close);
 })();
+/* \u2550\u2550\u2550 V.1037 (local1037) \u00b7 FINANCE \u2014 RECEIPT : \u0e2a\u0e35\u0e1b\u0e38\u0e48\u0e21\u0e0a\u0e38\u0e14\u0e2d\u0e2d\u0e01\u0e43\u0e1a\u0e40\u0e2a\u0e23\u0e47\u0e08 (\u0e41\u0e16\u0e1a #rcp795-bar) \u2014 \u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a\u0e1b\u0e38\u0e48\u0e21 "\u0e25\u0e49\u0e32\u0e07\u0e04\u0e49\u0e19\u0e2b\u0e32" (\u0e2a\u0e35\u0e17\u0e36\u0e1a \u00b7 \u0e15\u0e31\u0e27\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e02\u0e32\u0e27\u0e2b\u0e19\u0e32 \u00b7 \u0e02\u0e2d\u0e1a\u0e21\u0e19)
+   \u0e40\u0e09\u0e1e\u0e32\u0e30 CSS \u0e02\u0e2d\u0e07 4 \u0e1b\u0e38\u0e48\u0e21 (\u0e23\u0e30\u0e1a\u0e38\u0e14\u0e49\u0e27\u0e22 id) \u00b7 \u0e44\u0e21\u0e48\u0e41\u0e01\u0e49\u0e40\u0e07\u0e37\u0e48\u0e2d\u0e19\u0e44\u0e02\u0e01\u0e32\u0e23\u0e17\u0e33\u0e07\u0e32\u0e19 / \u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e02\u0e49\u0e32\u0e21\u0e2b\u0e19\u0e49\u0e32 / \u0e01\u0e32\u0e23\u0e2d\u0e2d\u0e01\u0e43\u0e1a\u0e40\u0e2a\u0e23\u0e47\u0e08 \u00b7 \u0e1b\u0e38\u0e48\u0e21 "\u0e25\u0e49\u0e32\u0e07\u0e04\u0e49\u0e19\u0e2b\u0e32" (\u0e41\u0e14\u0e07) \u0e41\u0e25\u0e30\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21 "\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23" \u0e04\u0e07\u0e40\u0e14\u0e34\u0e21 \u2550\u2550\u2550 */
+(function () {
+  try {
+    if (document.getElementById("st1037")) return; var s = document.createElement("style"); s.id = "st1037";
+    var b = function (id, c, h) { var k = "#rcp795-bar #" + id; return k + "{background:" + c + "!important;border:1px solid " + c + "!important;color:#fff!important;font-weight:700!important;white-space:nowrap;box-sizing:border-box;border-radius:8px!important;height:34px;min-height:34px;padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;opacity:1}"
+      + k + ":hover:not(:disabled){background:" + h + "!important;border-color:" + h + "!important}" + k + ":disabled{opacity:.5!important;cursor:not-allowed}"; };
+    s.textContent = "#rcp795-bar{gap:8px;align-items:center}"
+      + b("rcp795-btn", "#2563EB", "#1D4ED8") + b("rcp795-allp", "#15803D", "#166534") + b("rcp969", "#7E22CE", "#6B21A8") + b("rcp795-clear", "#C2410C", "#9A3412");
+    document.head.appendChild(s);
+  } catch (e) {}
+})();
