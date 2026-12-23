@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="nj-build" content="local143"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local143.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
+<meta name="nj-build" content="local144"><!-- ★ [local117] เลขรุ่นของไฟล์นี้ (ตรงกับ Deploy github local144.zip) — ป้ายมุมขวาบนอ่านจากไฟล์บนเว็บไซต์จริง -->
 <meta name="viewport" content="width=1440,initial-scale=1.0,user-scalable=yes">
 <title>ตรวจใบขน — N.J. Logistics</title>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -12765,11 +12765,17 @@ window.ELENON_CORE = (function(){
     if (x.thm.st === 'none') return { st: 'none', txt: x.code ? 'ไม่พบ Part ใน MASTER พิกัด ELE NON' : 'ไม่มี Product Code' };
     if (b.st === 'empty') return { st: 'empty', txt: 'ไม่พบ BOIdescription ใน MASTER' };
     if (b.st === 'conflict') return { st: 'conflict', txt: 'พบ BOIdescription หลายค่า (' + b.opts.map(o => o.v).join(' | ') + ')' };
-    return boiKey(x.desc) === boiKey(b.v) ? { st: 'ok' } : { st: 'diff', txt: 'Description ไม่ตรงกัน' }; }
+    return String(x.desc == null ? '' : x.desc).replace(/^\s+|\s+$/g, '') === String(b.v) ? { st: 'ok' } : { st: 'diff', txt: 'Description ไม่ตรงกัน' }; }   /* ★ [local144] เทียบตรงทุกตัวอักษร (ตัวพิมพ์ · ช่องว่าง · ขีด · อักขระพิเศษ) — ไม่ปรับข้อความให้ตรงกันเอง */
+  /* ★ [local144] ผลตรวจ Description (Eng) ครบทุก ITEM — หน้าจอและ Sheet CHECK RESULT ใช้ชุดนี้ชุดเดียว · k: ok = ถูก · bad = ผิด · nm = ไม่พบข้อมูล MASTER */
+  function checkRows(items){ return exportOrder(items).map((x, i) => { const c = descCheck(x), b = (x.thm && x.thm.bx) || {}, base = { no: i + 1, inv: x.inv || '', code: x.code || '', pdf: x.desc == null ? '' : String(x.desc) };
+      if (c.st === 'ok') return Object.assign(base, { k: 'ok', topic: '-', master: b.v, st: 'ถูก', note: '' });
+      if (c.st === 'diff') return Object.assign(base, { k: 'bad', topic: 'Description (Eng)', master: b.v, st: 'ผิด', note: 'EXPORT ใช้ค่า MASTER' });
+      return Object.assign(base, { k: 'nm', topic: 'Description (Eng)', master: '', st: 'ไม่พบข้อมูล MASTER',
+        note: c.st === 'off' ? 'อ่าน MASTER พิกัด ELE NON ไม่สำเร็จ — ยังตรวจไม่ได้' : c.st === 'conflict' ? c.txt + ' — ต้องเลือกค่าที่ถูกต้อง · Description (Eng) เว้นว่าง' : (c.st === 'empty' ? 'ไม่พบ BOIdescription ใน MASTER' : (x.code ? 'ไม่พบ Product Code ใน MASTER' : 'ไม่มี Product Code')) + ' · Description (Eng) เว้นว่าง' }); }); }
   function descRows(items){ const out = []; exportOrder(items).forEach((x, i) => { const c = descCheck(x); if (c.st === 'ok' || c.st === 'off') return; const b = x.thm.bx;
       out.push({ no: i + 1, inv: x.inv, code: x.code, item: String(i + 1), topic: 'Description (Eng)', pdf: x.desc || '(ว่าง)', pl: c.st === 'diff' ? b.v : '(เว้นว่าง)', diff: '-', st: c.txt, sev: 'err', kind: c.st,
         note: 'Product Code ' + (x.code || '(ว่าง)') + ' · ' + (c.st === 'diff' ? 'ตรวจพบ Description (Eng) ไม่ตรงกับ MASTER — ระบบใช้ BOIdescription จาก MASTER พิกัด ELE NON ในการ EXPORT EXCEL' : 'Description (Eng) เว้นว่าง — ไม่นำ Description จาก INVOICE มาใช้แทน') }); }); return out; }
-  return { pickBoi, descCheck, descRows, attachWeights, nvPlWeights, nvInvWeights, wsMake, pickHs, parsePlWeightSheet, pickTh, nvNum, nvDate, nvCoo, parseInvSheetN, parseInvoiceTextPdf, parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, parseRohligPdf, rgApplyCpn, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
+  return { checkRows, pickBoi, descCheck, descRows, attachWeights, nvPlWeights, nvInvWeights, wsMake, pickHs, parsePlWeightSheet, pickTh, nvNum, nvDate, nvCoo, parseInvSheetN, parseInvoiceTextPdf, parseInvXls, xlClone, PT_TH, plTotal, parseRohligPL, parseRohligPdf, rgApplyCpn, plInvDiff, errReport, plReport, codeDiff, plCodes, exportOrder, descOut, hsKey, flagItem, applyRecheck, makeChunksRange, qpBad, T, codeKey, ordKey, num, rnd, dmy, badCode, invCmp, makeChunks, mergeFile, validate, parsePL, solveGroup, matchPL, pickMaster, buildRows, totals, HEAD };
 })();
 </script>
 <script id="elenon-ui">
@@ -13507,7 +13513,7 @@ window.ELENON_CORE = (function(){
     const manual = new Set(iss.filter(i => i.lvl === 'warn' || i.lvl === 'hard').map(i => (i.file || '') + '|' + (i.pg || '') + '|' + (i.code || '') + '|' + (i.inv || '')));
     const hsc = hsCount(AN.v.items), conn = iss.some(i => i.conn);
     /* ★ [local119] ตรวจ PDF เทียบ PL ทุกรายการ · ★ [local120] รวม MASTER / AI / น้ำหนัก เป็นรายงานค่าผิดชุดเดียว (หน้าจอ = Sheet 2) */
-    const prep = C.errReport(AN.v.items, AN.plFiles, AN.mi, { gw: rows.length && gw.any ? gw.v : null }); prep.dRows = C.descRows(AN.v.items);   /* ★ [local142] รายการ Description (Eng) ที่ไม่ตรง MASTER → Sheet รายงานค่าผิด */   /* ★ [local121] ตรวจ 6 หัวข้อ PDF เทียบ PL (หน้าจอ = Sheet 2) */
+    const prep = C.errReport(AN.v.items, AN.plFiles, AN.mi, { gw: rows.length && gw.any ? gw.v : null }); prep.dRows = C.descRows(AN.v.items); prep.cRows = C.checkRows(AN.v.items);   /* ★ [local144] */   /* ★ [local142] รายการ Description (Eng) ที่ไม่ตรง MASTER → Sheet รายงานค่าผิด */   /* ★ [local121] ตรวจ 6 หัวข้อ PDF เทียบ PL (หน้าจอ = Sheet 2) */
     S.last = { R, rows, invoices: AN.v.invoices, status, fresh: true, hsc, conn, rep: prep, gw, nvBad,
       iss, plFiles: AN.plFiles, nItems: AN.v.items.length, itemsBad: AN.v.items.filter(x => iss.some(i => i.lvl === 'hard' && i.it === x)).length };   /* ★ [local131] ข้อมูลสำหรับหน้าต่างยืนยัน EXPORT ขณะมี ERROR */
     renderTot(rows, gw);
@@ -13646,12 +13652,29 @@ window.ELENON_CORE = (function(){
       + (wr.length ? ' · ⚠️ ' + esc(wr.join(' | ')) : '') + '</div>';
   }
   /* ★ [local142] ตารางฟ้อง Description (Eng) บนหน้าจอ — เฉพาะรายการที่ต่าง / ไม่มีค่าใน MASTER (สีแดง) */
+  /* ★ [local144] ตารางผลตรวจ Description (Eng) ครบทุก ITEM (ถูก / ผิด / ไม่พบ MASTER) + ตัวกรอง + จำนวนสรุป — ข้อมูลชุดเดียวกับ Sheet CHECK RESULT */
+  const CHK_C = { ok: '#15803d', bad: '#b91c1c', nm: '#c2410c' }, CHK_H = ['ITEM', 'INVOICE Number', 'Product Code', 'หัวข้อที่ผิด', 'Description จาก INVOICE', 'BOIdescription จาก MASTER', 'สถานะ', 'หมายเหตุ'];
   function dBlock(AN){
-    const rows = C.descRows(AN.v.items); if (!rows.length) return ''; const nd = rows.filter(r => r.kind === 'diff').length;
-    return '<div class="el-run-note" id="elenon-d-sum" style="color:#b91c1c"><b>ตรวจพบ Description (Eng) ไม่ตรงกับ MASTER ' + nd + ' รายการ' + (rows.length > nd ? ' · ไม่มีค่าใน MASTER ' + (rows.length - nd) + ' รายการ' : '') + '</b> — ระบบจะใช้ BOIdescription จาก MASTER พิกัด ELE NON ในการ EXPORT EXCEL (ยังกด EXPORT ได้ทันที)</div>'
-      + '<div class="el-run-err" id="elenon-d-tb"><table><thead><tr><th>ITEM</th><th>INVOICE Number</th><th>Product Code</th><th>หัวข้อที่ผิด</th><th>Description จาก INVOICE</th><th>BOIdescription จาก MASTER</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody>'
-      + rows.map(r => '<tr style="color:#b91c1c"><td class="p">' + r.no + '</td><td class="p">' + esc(r.inv) + '</td><td class="p">' + esc(r.code || '(ว่าง)') + '</td><td>Description (Eng)</td><td>' + esc(r.pdf) + '</td><td>' + esc(r.pl) + '</td><td><b>' + esc(r.st) + '</b></td><td>' + (r.kind === 'diff' ? 'EXPORT ใช้ค่า MASTER' : 'Description (Eng) เว้นว่าง') + '</td></tr>').join('')
+    const rows = C.checkRows(AN.v.items); if (!rows.length) return ''; const n = k => rows.filter(r => r.k === k).length, nb = n('bad'), nn = n('nm'), f = S.chkF && rows.some(r => r.k === S.chkF) ? S.chkF : 'all';
+    const btn = (k, t, c) => '<button type="button" data-chkf="' + k + '" style="margin-right:6px;padding:2px 10px;border:1px solid ' + c + ';border-radius:12px;cursor:pointer;font-weight:700;color:' + (f === k ? '#fff' : c) + ';background:' + (f === k ? c : '#fff') + '">' + t + '</button>';
+    return ((nb || nn) ? '<div class="el-run-note" id="elenon-d-sum" style="color:#b91c1c"><b>ตรวจพบ Description (Eng) ไม่ตรงกับ MASTER ' + nb + ' รายการ' + (nn ? ' · ไม่พบข้อมูล MASTER ' + nn + ' รายการ' : '') + '</b> — ระบบจะใช้ BOIdescription จาก MASTER พิกัด ELE NON ในการ EXPORT EXCEL (ยังกด EXPORT ได้ทันที)</div>' : '')
+      + '<div class="el-run-note" id="elenon-chk-sum"><b>ผลตรวจ Description (Eng): ทั้งหมด ' + rows.length + ' รายการ</b> · <span style="color:' + CHK_C.ok + ';font-weight:700">🟢 ถูก ' + n('ok') + ' รายการ</span> · <span style="color:' + CHK_C.bad + ';font-weight:700">🔴 ผิด ' + nb + ' รายการ</span> · <span style="color:' + CHK_C.nm + ';font-weight:700">🟠 ไม่พบ MASTER ' + nn + ' รายการ</span></div>'
+      + '<div class="el-run-note" id="elenon-chk-f">' + btn('all', 'ทั้งหมด', '#374151') + btn('ok', 'ถูก', CHK_C.ok) + btn('bad', 'ผิด', CHK_C.bad) + btn('nm', 'ไม่พบ MASTER', CHK_C.nm) + '</div>'
+      + '<div class="el-run-err" id="elenon-d-tb"><table><thead><tr>' + CHK_H.map(t => '<th>' + t + '</th>').join('') + '</tr></thead><tbody>'
+      + rows.map(r => '<tr data-chk="' + r.k + '" style="color:' + CHK_C[r.k] + (f === 'all' || f === r.k ? '' : ';display:none') + '"><td class="p">' + r.no + '</td><td class="p">' + esc(r.inv) + '</td><td class="p">' + esc(r.code) + '</td><td>' + esc(r.topic) + '</td><td style="white-space:pre-wrap">' + esc(r.pdf) + '</td><td style="white-space:pre-wrap">' + esc(r.master) + '</td><td><b>' + esc(r.st) + '</b></td><td>' + esc(r.note) + '</td></tr>').join('')
       + '</tbody></table></div>';
+  }
+  /* ★ [local144] Sheet CHECK RESULT — 8 หัวข้อ · ครบทุก ITEM · สีสถานะ · เส้นตารางทุกช่อง · หัวตารางตัวหนา + Filter (ต่อท้ายชีตเดิม ไม่แตะ Sheet1 / รายงานค่าผิด) */
+  function chkSheet(wb, rows){
+    rows = rows || []; const ws = wb.addWorksheet('CHECK RESULT'), ln = { style: 'thin', color: { argb: 'FF404040' } }, bd = { top: ln, left: ln, bottom: ln, right: ln }, FC = { ok: 'FF15803D', bad: 'FFB91C1C', nm: 'FFC2410C' };
+    CHK_H.forEach((t, k) => { const c = ws.getCell(1, k + 1); c.value = t; c.font = { bold: true }; c.border = bd; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
+    ws.getRow(1).height = 20;
+    rows.forEach((r, i) => { [r.no, r.inv, r.code, r.topic, r.pdf, r.master, r.st, r.note].forEach((v, k) => { const c = ws.getCell(i + 2, k + 1);
+      if (k === 0) c.value = v; else { c.numFmt = '@'; c.value = String(v == null ? '' : v); }
+      c.border = bd; c.font = { color: { argb: FC[r.k] }, bold: k === 6 }; c.alignment = { vertical: 'top', wrapText: k >= 4, horizontal: k === 0 ? 'center' : 'left' }; }); });
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1 + Math.max(rows.length, 1), column: CHK_H.length } };
+    ws.views = [{ state: 'frozen', xSplit: 0, ySplit: 1, topLeftCell: 'A2', activeCell: 'A2' }];
+    [7, 18, 16, 18, 42, 42, 22, 44].forEach((w, k) => { ws.getColumn(k + 1).width = w; });
   }
   /* ★ [local121] Sheet 2 — รายงานค่าผิด 9 คอลัมน์ · ชุดเดียวกับตารางหน้าจอ · เส้นกรอบทุกเซลล์ (ไม่ใช่ Gridlines) · รหัสเป็นข้อความ */
   const REP_H = ['No.', 'Invoice No.', 'ITEM', 'หัวข้อผิด', 'INVOICE PDF', 'PACKING LIST / MASTER', 'ผลต่าง', 'สถานะ', 'หมายเหตุ'], REP_W = [6, 13, 12, 20, 34, 34, 18, 15, 70];
@@ -13705,6 +13728,7 @@ window.ELENON_CORE = (function(){
         c.alignment = { horizontal: 'right' }; if (x.k === 7) c.numFmt = '0.000'; }); }
     repSheet(wb, rep, invs, draft);   /* ★ [local120] Sheet 2 — รายงานค่าผิด (ไม่แตะ Sheet 1) */
     if (draft) draftSheets(wb, draft, rows);   /* ★ [local131] DRAFT — UNVERIFIED: ชีตสถานะการส่งออก + PL SOURCE (เฉพาะกรณีอ่าน Invoice ไม่ได้เลย) */
+    chkSheet(wb, rep && rep.cRows);   /* ★ [local144] Sheet CHECK RESULT (ชีตสุดท้าย) */
     const buf = await wb.xlsx.writeBuffer();
     const p = n => String(n).padStart(2, '0'), d = new Date(), nos = invs.map(v => v.inv);
     const name = (draft ? 'DRAFT-UNVERIFIED_' : '') + 'ELE NON_' + (nos.length ? (nos.length > 1 ? nos[0] + '-' + nos[nos.length - 1] : nos[0]) : 'INVOICE') + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.xlsx';
@@ -13879,6 +13903,9 @@ window.ELENON_CORE = (function(){
       AN.v.items.forEach(x => { if (x.code !== code || !x.thm || x.thm.st === 'off') return; const rows = x.thm.rows, hx = isHs ? C.pickHs(x.code, rows, S.hsPick.get(code)) : x.thm.hx, bx = isBoi ? C.pickBoi(x.code, rows, S.boiPick.get(code)) : x.thm.bx; if (!isHs && !isBoi) x.thm = C.pickTh(x.code, rows, S.thPick.get(code)); x.thm.hx = hx; x.thm.bx = bx; masterOf(x); });
       if (isHs){ const A0 = auth(); if (A0 && A0.token){ const gen = S.gen; await hsAttach(AN.v.items, R, A0.token); if (gen !== S.gen || S.busy || exporting || S.last !== L) return; } }   /* พิกัดเปลี่ยน → ค้น MASTER HS CODE ใหม่ (Stat / Privilege / Seq) */
       finish(R, AN); });
+    $('elenon-run').addEventListener('click', e => { const b = e.target.closest('button[data-chkf]'); if (!b) return; const f = b.getAttribute('data-chkf'); S.chkF = f;   /* ★ [local144] ตัวกรองผลตรวจ: ทั้งหมด / ถูก / ผิด / ไม่พบ MASTER */
+      $('elenon-run').querySelectorAll('#elenon-d-tb tr[data-chk]').forEach(tr => { tr.style.display = (f === 'all' || tr.getAttribute('data-chk') === f) ? '' : 'none'; });
+      $('elenon-run').querySelectorAll('#elenon-chk-f button[data-chkf]').forEach(x => { const on = x === b, c = x.style.borderColor; x.style.background = on ? c : '#fff'; x.style.color = on ? '#fff' : c; }); });
     $('elenon-run').addEventListener('click', e => { if (e.target.closest('#elenon-btn-over2') && !S.busy){ S.allowOver = true; process(); } });   /* ★ [local126] */
     $('elenon-run').addEventListener('click', e => { if (!e.target.closest('#elenon-btn-reread') || S.busy || !S.last || !S.last.errKeys) return;   /* ★ [local128] อ่านซ้ำเฉพาะ Invoice ที่ ERROR */
       S.reread = new Set([...(S.reread || [])].concat(S.last.errKeys)); S.rereadN = (S.rereadN || 0) + 1; S.failed = null; process(); });
