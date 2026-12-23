@@ -76,8 +76,8 @@ function css() {
     ".xp717-msg{padding:8px 10px;color:#64748b}.xp717-msg.err{color:#b91c1c}.xp717-ro[hidden]{display:none}.xp717-ro{display:inline-flex;height:22px;padding:0 8px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:11.5px;font-weight:700;align-items:center}",
     ".xp717-pend{font-size:11.5px;color:#92400e;margin-top:6px}",
     /* V.733 : เก็บลูกค้าไม่ได้ (Checkbox กลางคอลัมน์) + หมายเหตุ · Desktop : ตาราง Scroll แนวนอนภายใน Section เมื่อพื้นที่ไม่พอ */
-    "@media (min-width:761px){.xp717-tb{min-width:1240px}}",
-    ".xp717-tb td.cc{text-align:center}.xp717-cc{width:20px;height:20px;margin:0;accent-color:#dc2626;cursor:pointer;vertical-align:middle}.xp717-cc:disabled{cursor:not-allowed}",
+    "@media (min-width:761px){.xp717-tb{min-width:1320px}}",
+    ".xp717-tb th.cs1035-h{text-align:center;white-space:nowrap}.xp717-cc.cs1035{accent-color:#2563eb}.xp717-tb td.cc{text-align:center}.xp717-cc{width:20px;height:20px;margin:0;accent-color:#dc2626;cursor:pointer;vertical-align:middle}.xp717-cc:disabled{cursor:not-allowed}",
     ".xp717-tb tr.cc733>td{background:#fff7f7}.xp717-tb input.bad+.xp717-nr{display:block}.xp717-nr{display:none;color:#dc2626;font-size:11.5px;font-weight:600;margin-top:3px;white-space:normal}",
     ".xp717-tb .ro.nt{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}",
     ".xp717-ov{position:fixed;inset:0;z-index:10080;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px}",
@@ -153,6 +153,7 @@ async function download(f) {
 /* ── สถานะ / แสดงผล ── */
 var K = 0;
 function row(x) { return { key: "k" + (++K), id: x && x.id || null, description: x ? String(x.description || "") : "", pay: x && x.pay_amount != null ? Number(x.pay_amount).toFixed(2) : "", collect: x && x.collect_amount != null ? Number(x.collect_amount).toFixed(2) : "",
+  cs: !!(x && x.cs_claim),   /* V.1035 : CS ตั้งเบิก (รายรายการ) */
   cc: !!(x && x.cannot_collect), note: x && x.note != null ? String(x.note) : "",   /* V.733 */
   files: ((x && x.files) || []).map(function (f) { return { id: f.id, name: f.name, size: f.size, path: f.path, mime: f.mime }; }), bad: {} }; }
 function totals(st) { var p = 0, c = 0; st.items.forEach(function (it) { var a = num(it.pay), b = num(it.collect); p += a && !isNaN(a) ? a : 0; c += b && !isNaN(b) ? b : 0; }); return { n: st.items.length, p: Math.round(p * 100) / 100, c: Math.round(c * 100) / 100 }; }
@@ -161,14 +162,15 @@ function bodyHTML(st) {
   if (st.err) return '<div class="xp717-msg err">' + esc(st.err) + "</div>";
   if (!st.loaded) return '<div class="xp717-msg">กำลังโหลด…</div>';
   var ed = st.edit, t = totals(st);
-  var h = '<div class="xp717-tw"><table class="xp717-tb"><thead><tr><th style="width:34px">#</th><th>รายละเอียด <span class="req">*</span></th><th style="width:150px">ยอดจ่าย (บาท) <span class="req">*</span></th><th style="width:140px">เก็บลูกค้าได้ (บาท)</th><th style="width:96px">เก็บลูกค้าไม่ได้</th><th style="width:220px">หมายเหตุ' + (st.items.some(function (x) { return x.cc; }) ? ' <span class="req">*</span>' : "") + '</th><th style="width:230px">ไฟล์แนบ</th><th style="width:290px">จัดการ</th></tr></thead><tbody>';
-  if (!st.items.length) h += '<tr><td colspan="8" class="xp717-em">ยังไม่มีรายการ — กด "เพิ่มรายการ" เพื่อเริ่ม</td></tr>';
+  var h = '<div class="xp717-tw"><table class="xp717-tb"><thead><tr><th style="width:34px">#</th><th>รายละเอียด <span class="req">*</span></th><th style="width:150px">ยอดจ่าย (บาท) <span class="req">*</span></th><th style="width:140px">เก็บลูกค้าได้ (บาท)</th><th style="width:96px" class="cs1035-h">CS ตั้งเบิก</th><th style="width:96px">เก็บลูกค้าไม่ได้</th><th style="width:220px">หมายเหตุ' + (st.items.some(function (x) { return x.cc; }) ? ' <span class="req">*</span>' : "") + '</th><th style="width:230px">ไฟล์แนบ</th><th style="width:290px">จัดการ</th></tr></thead><tbody>';
+  if (!st.items.length) h += '<tr><td colspan="9" class="xp717-em">ยังไม่มีรายการ — กด "เพิ่มรายการ" เพื่อเริ่ม</td></tr>';
   st.items.forEach(function (it, i) {
     var nf = it.files.length;
     h += '<tr data-k="' + it.key + '"' + (it.cc ? ' class="cc733"' : "") + '><td class="c">' + (i + 1) + "</td>" +
       '<td data-l="รายละเอียด *">' + (ed ? '<input class="xp717-i' + (it.bad.d ? " bad" : "") + '" data-f="description" maxlength="300" value="' + esc(it.description) + '" placeholder="เช่น ค่ามัดจำตู้">' : '<span class="ro">' + esc(it.description || "-") + "</span>") + "</td>" +
       '<td data-l="ยอดจ่าย (บาท) *">' + (ed ? '<input class="xp717-i r' + (it.bad.p ? " bad" : "") + '" data-f="pay" inputmode="decimal" value="' + esc(it.pay === "" ? "" : fm(it.pay)) + '" placeholder="0.00">' : '<span class="ro r">' + fm(it.pay) + "</span>") + "</td>" +
       '<td data-l="เก็บลูกค้าได้ (บาท)">' + (ed ? '<input class="xp717-i r' + (it.bad.c ? " bad" : "") + '" data-f="collect" inputmode="decimal" value="' + esc(it.collect === "" ? "" : fm(it.collect)) + '" placeholder="0.00">' : '<span class="ro r">' + fm(it.collect) + "</span>") + "</td>" +
+      '<td data-l="CS ตั้งเบิก" class="cc"><input type="checkbox" class="xp717-cc cs1035" data-f="cs" aria-label="CS ตั้งเบิก"' + (it.cs ? " checked" : "") + (ed ? "" : " disabled") + "></td>" +   /* V.1035 */
       '<td data-l="เก็บลูกค้าไม่ได้" class="cc"><input type="checkbox" class="xp717-cc" data-f="cc" aria-label="เก็บลูกค้าไม่ได้"' + (it.cc ? " checked" : "") + (ed ? "" : " disabled") + "></td>" +
       '<td data-l="หมายเหตุ' + (it.cc ? " *" : "") + '">' + (ed ? '<input class="xp717-i' + (it.bad.n ? " bad" : "") + '" data-f="note" maxlength="500" value="' + esc(it.note) + '" placeholder="' + (it.cc ? "ระบุเหตุผลที่ไม่สามารถเก็บเงินจากลูกค้าได้" : "") + '" title="' + esc(it.note) + '"><span class="xp717-nr">กรุณาระบุเหตุผลที่ไม่สามารถเก็บเงินจากลูกค้าได้</span>' : '<span class="ro nt">' + esc(it.note || "-") + "</span>") + "</td>" +
       '<td data-l="ไฟล์แนบ"><div class="xp717-fs">' + it.files.map(function (f, j) {
@@ -179,7 +181,7 @@ function bodyHTML(st) {
       '<button type="button" class="xp717-b d" data-d' + (nf ? "" : " disabled") + ">" + IC.dl + "โหลดไฟล์</button>" +
       '<button type="button" class="xp717-b x" data-x' + (ed ? "" : " disabled") + ">" + IC.del + "ลบ</button></div></td></tr>";
   });
-  h += "</tbody>" + (st.items.length ? '<tfoot><tr><td></td><td style="text-align:right">รวม</td><td class="r">' + fm(t.p) + '</td><td class="r">' + fm(t.c) + "</td><td></td><td></td><td></td><td></td></tr></tfoot>" : "") + "</table></div>";
+  h += "</tbody>" + (st.items.length ? '<tfoot><tr><td></td><td style="text-align:right">รวม</td><td class="r">' + fm(t.p) + '</td><td class="r">' + fm(t.c) + "</td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>" : "") + "</table></div>";
   var pend = st.items.reduce(function (a, it) { return a + it.files.filter(function (f) { return f.file; }).length; }, 0);
   if (ed && (pend || st.delItems.length || st.delFiles.length)) h += '<div class="xp717-pend">มีการเปลี่ยนแปลงที่ยังไม่บันทึก' + (pend ? " · ไฟล์รออัปโหลด " + pend + " ไฟล์" : "") + " — กด บันทึก เพื่อบันทึก</div>";
   return h;
@@ -243,6 +245,7 @@ function wire(st) {
 }
 /* V.733 : ติ๊ก / ยกเลิก เก็บลูกค้าไม่ได้ (แยกอิสระต่อแถว · ยกเลิกแล้วคงหมายเหตุเดิม ไม่ล้าง) */
 function cc733(st, it, x) {
+  if (x.dataset.f === "cs") { if (!st.edit) { x.checked = !!it.cs; return; } if (!!it.cs !== !!x.checked) { it.cs = !!x.checked; dirty(st); } return; }   /* V.1035 : CS ตั้งเบิก — อิสระจาก เก็บลูกค้าไม่ได้ · ไม่วาดตารางใหม่ */
   if (!st.edit) { x.checked = it.cc; return; }
   if (it.cc === !!x.checked) return;
   it.cc = !!x.checked; it.bad = {}; dirty(st); paint(st);
@@ -311,7 +314,7 @@ export async function after717(root, jobId) {
   if (!st.dirty && !pend && !st.delItems.length && !st.delFiles.length) return !0;
   if (!validate(st)) return !1;
   try {
-    var r = await RPC("njacc_xp717_save", { p: { job_id: jobId, items: st.items.map(function (it) { return { key: it.key, id: it.id, description: String(it.description).trim(), pay_amount: String(num(it.pay) == null ? "" : num(it.pay).toFixed(2)), collect_amount: String(num(it.collect) == null ? "0" : num(it.collect).toFixed(2)), cannot_collect: !!it.cc, note: String(it.note || "").trim() }; }),
+    var r = await RPC("njacc_xp717_save", { p: { job_id: jobId, items: st.items.map(function (it) { return { key: it.key, id: it.id, description: String(it.description).trim(), pay_amount: String(num(it.pay) == null ? "" : num(it.pay).toFixed(2)), collect_amount: String(num(it.collect) == null ? "0" : num(it.collect).toFixed(2)), cannot_collect: !!it.cc, cs_claim: !!it.cs /* V.1035 */, note: String(it.note || "").trim() }; }),
       delete_items: st.delItems, delete_files: st.delFiles, src: st.src } });
     var map = {}; ((r && r.items) || []).forEach(function (x) { map[x.key] = x.id; });
     st.items.forEach(function (it) { it.id = map[it.key] || it.id; }); st.delItems = []; st.delFiles = [];

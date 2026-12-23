@@ -1051,6 +1051,7 @@ var AD698 = (function () {
       ".ad698-st{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;color:#1e3a8a}",
       ".ad698-add{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border:1px solid #2563eb;border-radius:8px;background:#fff;color:#1d4ed8;font-weight:600;font-size:13px;cursor:pointer}",
       ".ad698-add:hover{background:#eff6ff}",
+      ".ad698-sub .cs1035-l{display:inline-flex;align-items:center;gap:7px;margin:0 auto 0 14px;padding:3px 10px 3px 6px;border-radius:8px;cursor:pointer;user-select:none;white-space:nowrap}.ad698-sub .cs1035-l:hover{background:#eff6ff}.ad698-sub .cs1035-l.ro{cursor:default}.ad698-sub .cs1035-l.ro:hover{background:none}.ad698-sub .cs1035-l input{width:20px;height:20px;margin:0;accent-color:#2563eb;cursor:inherit}.ad698-sub .cs1035-l b{font-weight:700;font-size:14px;color:#1d4ed8}",   /* V.1035 */
       ".ad698-tw{overflow-x:auto;max-width:100%;border:1px solid #e2e8f0;border-radius:8px;-webkit-overflow-scrolling:touch}",
       ".ad698-tb{width:100%;min-width:1180px;border-collapse:collapse;font-size:13px}",
       ".ad698-tb th{background:#f1f5f9;color:#334155;font-weight:600;text-align:left;padding:7px 6px;white-space:nowrap;border-bottom:1px solid #e2e8f0}",
@@ -1252,7 +1253,7 @@ var AD698 = (function () {
         '<div class="ad698-sum">' + sumHTML(st) + "</div>";
     }
     el.innerHTML = '<div class="ad698-h"><span class="ad698-hi">' + IC.wal + '</span><span class="ad698-ht">เบิกเงินสำรองจ่าย</span><span data-s7="chip">' + chip7(st) + "</span>" + (st.roNow ? '<span class="ad698-ro">' + (st.rq && st.rq.req && !st.view ? "ล็อก — ส่งคำขออนุมัติแล้ว" : "อ่านอย่างเดียว") + "</span>" : "") + "</div>" +
-      '<div class="ad698-sub"><span class="ad698-st">' + IC.card + "รายการจ่าย (Payment Items)</span>" + (st.roNow || !st.loaded ? "" : '<button type="button" class="ad698-add" data-a6="add">+ เพิ่มรายการ</button>') + "</div>" +
+      '<div class="ad698-sub"><span class="ad698-st">' + IC.card + "รายการจ่าย (Payment Items)</span>" + (st.loaded ? '<label class="cs1035-l' + (st.roNow ? " ro" : "") + '"><input type="checkbox" data-cs1035' + (st.cs ? " checked" : "") + (st.roNow ? " disabled" : "") + "><b>CS ตั้งเบิก</b></label>" : "")/* V.1035 */ + (st.roNow || !st.loaded ? "" : '<button type="button" class="ad698-add" data-a6="add">+ เพิ่มรายการ</button>') + "</div>" +
       body +
       '<div class="ad698-nh" role="button" tabindex="0" data-a6="tg" aria-expanded="' + (st.open ? "true" : "false") + '" title="กาง / พับ"><i>' + IC.note + "</i>หมายเหตุ / TIMELINE<span class=\"ad698-chv\">" + IC.chv + "</span></div>" +
       '<div class="ad698-ng"' + (st.open ? "" : " hidden") + '><div class="ad698-box s"><div class="ad698-bh"><span>' + IC.sum + 'สรุปข้อมูลอัตโนมัติ (AUTO SUMMARY)</span><button type="button" class="ad698-cp" data-a6="cpsum">' + IC.cp + 'COPY ข้อความ</button></div><pre class="ad698-pre" data-s6="txt">' + esc(summary(st)) + "</pre></div>" +
@@ -1291,6 +1292,7 @@ var AD698 = (function () {
       it[k] = f.value; st.dirty = !0; upd(st);
     });
     el.addEventListener("change", function (ev) {
+      var c1035 = ev.target.matches && ev.target.matches("input[data-cs1035]") ? ev.target : null; if (c1035) { if (st.roNow) { c1035.checked = !!st.cs; return; } st.cs = !!c1035.checked; st.dirty = !0; return; }   /* V.1035 : CS ตั้งเบิก ระดับ JOB */
       var f = ev.target.closest && ev.target.closest("[data-f6]"); if (!f || st.roNow) return;
       var tr = f.closest("tr[data-i]"), it = tr && st.items[Number(tr.dataset.i)]; if (!it) return;
       var k = f.dataset.f6;
@@ -1323,7 +1325,7 @@ var AD698 = (function () {
     try {
       var r = await rpc("njacc_adv698_get", { p_job: st.jobId });
       if (!st.el || !st.el.isConnected) return;
-      st.items = ((r && r.items) || []).map(norm); st.updatedAt = r && r.updated_at || null; st.updatedBy = r && r.updated_by || ""; st.timeline = (r && r.timeline) || [];
+      st.items = ((r && r.items) || []).map(norm); st.updatedAt = r && r.updated_at || null; st.updatedBy = r && r.updated_by || ""; st.timeline = (r && r.timeline) || []; st.cs = !!(r && r.cs_claim);   /* V.1035 */
       st.loaded = !0; st.dirty = !1;
     } catch (e) { st.err = errMsg(e).replace(/^เบิกเงินสำรองจ่าย : /, "โหลดเบิกเงินสำรองจ่ายไม่ได้ — "); }
     render(st); st.loaded && loadRq(st);
@@ -1516,7 +1518,7 @@ var AD698 = (function () {
       live(st);
       var jid = st.jobId || null;
       if (CARRY && KEEP && CARRY.jobId === jid && Date.now() - CARRY.at < 18e5) {
-        st.items = CARRY.items; st.dirty = CARRY.dirty; st.updatedAt = CARRY.updatedAt; st.updatedBy = CARRY.updatedBy; st.timeline = CARRY.timeline; st.loaded = CARRY.loaded; st.err = CARRY.err;
+        st.items = CARRY.items; st.cs = !!CARRY.cs; st.dirty = CARRY.dirty; st.updatedAt = CARRY.updatedAt; st.updatedBy = CARRY.updatedBy; st.timeline = CARRY.timeline; st.loaded = CARRY.loaded; st.err = CARRY.err;
         CARRY = null; KEEP = !1; render(st);
         !st.loaded && st.jobId && load(st); st.loaded && loadRq(st);
       } else { CARRY = null; KEEP = !1; load(st); }
@@ -1532,8 +1534,8 @@ var AD698 = (function () {
     if (!st.jobId || !st.loaded) return !0;
     if (st.dirty && !isRo(st)) {
       try {
-        var res = await rpc("njacc_adv698_save", { p: { id: st.jobId, src: st.src, expected_updated_at: st.updatedAt || null, items: st.items.filter(used).map(pack) } });
-        st.items = ((res && res.items) || []).map(norm); st.updatedAt = res && res.updated_at || st.updatedAt; st.dirty = !1;
+        var res = await rpc("njacc_adv698_save", { p: { id: st.jobId, src: st.src, expected_updated_at: st.updatedAt || null, items: st.items.filter(used).map(pack), cs_claim: !!st.cs /* V.1035 */ } });
+        st.items = ((res && res.items) || []).map(norm); res && res.cs_claim != null && (st.cs = !!res.cs_claim); st.updatedAt = res && res.updated_at || st.updatedAt; st.dirty = !1;
         render(st);
       } catch (e) { try { P(errMsg(e), "err"); } catch (_e) {} return !1; }
     }
@@ -1543,7 +1545,7 @@ var AD698 = (function () {
   /* Print Preview (DOCUMENT) : เก็บสถานะหน้าจอปัจจุบันไว้ — กลับจาก Preview แล้วรายการที่ยังไม่บันทึกไม่หาย */
   function carry(root, jobId) {
     var st = root && root.__ad698; KEEP = !1;
-    CARRY = st ? { jobId: jobId ? String(jobId) : (st.jobId || null), items: st.items.map(function (x) { return Object.assign({}, x); }), dirty: st.dirty, updatedAt: st.updatedAt,
+    CARRY = st ? { jobId: jobId ? String(jobId) : (st.jobId || null), items: st.items.map(function (x) { return Object.assign({}, x); }), dirty: st.dirty, updatedAt: st.updatedAt, cs: !!st.cs /* V.1035 */,
       updatedBy: st.updatedBy, timeline: st.timeline, loaded: st.loaded, err: st.err, at: Date.now(), ctx: ctx(st) } : null;
   }
   function keep() { KEEP = !0; }
@@ -1567,7 +1569,7 @@ var AD698 = (function () {
       st.el.classList.add("ad698-pv");
       body.appendChild(st.el);
       if (CARRY && CARRY.jobId === jid) {
-        st.items = CARRY.items.map(function (x) { return Object.assign({}, x); }); st.updatedAt = CARRY.updatedAt; st.updatedBy = CARRY.updatedBy || profileName(); st.timeline = CARRY.timeline; st.loaded = CARRY.loaded || !jid; st.err = CARRY.err;
+        st.items = CARRY.items.map(function (x) { return Object.assign({}, x); }); st.cs = !!CARRY.cs; st.updatedAt = CARRY.updatedAt; st.updatedBy = CARRY.updatedBy || profileName(); st.timeline = CARRY.timeline; st.loaded = CARRY.loaded || !jid; st.err = CARRY.err;
         if (!job) st.job = { data_type: CARRY.ctx.mode, job_no: CARRY.ctx.job, company_invoice: CARRY.ctx.comp, customer_name: CARRY.ctx.cust, house_bl_no: CARRY.ctx.hbl };
         render(st); loadRq(st);
       } else load(st);

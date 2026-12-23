@@ -237,7 +237,7 @@ function rowHTML(x, i) {
   if (S.tab === "REJECTED") return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(x.rejected_at)) + "</td>" + job + co + hb + colTd719(x) + gtTd784(x) + billTd719(x) + "<td>" + esc(x.rejected_by || "-") + '</td><td><span class="ca7-el" title="' + esc(x.reject_reason || "") + '">' + esc(x.reject_reason || "-") + "</span></td><td>" + jobSt(x) + "</td>" + vw + "</tr>";
   var pend = x.status === "PENDING", il1026 = IL1026(x, pend), inv = il1026.length ? il1026.map(function (n) { return '<span class="ca7-inv">' + esc(n) + "</span>"; }).join("<br>") : "—";   /* V.1026 */
   return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(pend ? x.requested_at : x.approved_at)) + "</td>" + job + co + hb + '<td class="r">' + (pend ? "-" : fm(x.total_real)) + "</td>" + colTd719(x) + gtTd784(x) + billTd719(x) +   /* V.719 : ซ่อนยอดขอเบิก / ยอดจ่ายจริง */
-    "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + DT1027(x, il1026) + NC960(x) + vw + "</tr>";   /* V.960 */
+    "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + DT1027(x, il1026) + NC960(x) + CS1035(x) + vw + "</tr>";   /* V.960 */
 }
 function ty735(x) {   /* V.735 : ประเภทจริงของคำขอ (njacc_cash_adv704_list.types = รายการเบิกของ JOB เดียวกัน · จับคู่ด้วย JOB ID ที่ Server) · ไม่ซ้ำ คั่นด้วย , · ไม่มี = - */
   var seen = {}, t = ((x && x.types) || []).map(function (v) { return String(v == null ? "" : v).trim(); }).filter(function (v) { if (!v || seen[v]) return !1; seen[v] = 1; return !0; }).join(", ");
@@ -253,11 +253,11 @@ function headHTML() {   /* V.705 : คอลัมน์ตามภาพล่
   var A = '<th class="c" style="width:38px">#</th><th style="width:116px">' + TABS[S.tab][1] + '</th><th style="width:140px">JOB No.</th><th class="ca7-nmh">Company</th><th class="ca7-nmh">Customer</th><th style="width:110px">House B/L</th><th style="width:110px">ผู้ส่งคำขอ</th><th style="width:120px">ประเภท</th>';   /* V.735 : ประเภท (DOCUMENT → ADVANCE → เบิกเงินสำรองจ่าย) ต่อจากผู้ส่งคำขอ */
   var B719 = '<th class="r" style="width:110px">ยอดรวมเก็บลูกค้า</th><th class="r" style="width:104px">Grand Total</th><th style="width:118px">เก็บลูกค้าแล้ว</th>';   /* V.784 : + Grand Total */   /* V.719 */
   if (S.tab === "REJECTED") return A + B719 + '<th style="width:110px">ผู้ไม่อนุมัติ</th><th>เหตุผล</th><th style="width:110px">สถานะ JOB</th><th style="width:70px">จัดการ</th>';
-  return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + (S.tab === "DEPOSIT" ? '<th style="width:92px">DATE</th>' : "")/* V.1027 */ + NH960() + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
+  return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + (S.tab === "DEPOSIT" ? '<th style="width:92px">DATE</th>' : "")/* V.1027 */ + NH960() + '<th class="cs1035-h" style="width:96px;text-align:center">CS ตั้งเบิก</th>'/* V.1035 */ + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
 }
 function bodyHTML() {
   if (S.err) return '<div class="ca7-tw"><div class="ca7-em">' + esc(S.err) + "</div></div>";
-  var cols = 15 + (S.tab === "APPROVED" || S.tab === "DEPOSIT" ? 1 : 0), rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
+  var cols = 15 + (S.tab === "APPROVED" || S.tab === "DEPOSIT" ? 1 : 0) + (S.tab !== "REJECTED" ? 1 : 0)/* V.1035 */, rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
   var from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length;
   return '<div class="ca7-tw"><table class="ca7-t" data-tb="' + S.tab + '"><thead><tr>' + headHTML() + "</tr></thead><tbody>" +
     (rows || '<tr><td colspan="' + cols + '" class="ca7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody></table></div>" +
@@ -911,6 +911,8 @@ function MD960(title, bodyHTML, okLabel, okClass, onOk) {
   document.addEventListener("keydown", kd); document.body.appendChild(ov);
   return ov;
 }
+/* V.1035 : CS ตั้งเบิก — สถานะจาก JOB ADVANCE ต้นทาง (njacc_cash_adv807_list.cs1035) · ติ๊ก = ข้อความ · ไม่ติ๊ก / ข้อมูลเก่า = ช่องว่างจริง */
+function CS1035(x) { return '<td class="cs1035-c" style="text-align:center;white-space:nowrap">' + (x && x.cs1035 === true ? '<b style="color:#1d4ed8;font-weight:700">CS ตั้งเบิก</b>' : "") + "</td>"; }
 function NH960() { return S && S.tab === "APPROVED" ? '<th style="width:186px">หมายเหตุ</th>' : ""; }
 function NC960(x) {
   if (!S || S.tab !== "APPROVED") return "";
