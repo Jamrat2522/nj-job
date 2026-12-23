@@ -452,7 +452,8 @@ function PK570(g,btn,go){try{
 /* ═══ V.941 (RUN-940) · ACCOUNTING — SERVICE / ADVANCE หน้าต่างแก้ไข : ตรวจข้อมูลซ้ำกับ JOB อื่น (ประเภทเดียวกัน)
    Invoice No. · เลขใบขนสินค้า · House B/L No. · Customer Job No. — ตรวจเมื่อเปิด / กรอกหรือแก้ไข 4 หัวข้อ / กด SAVE / กด POST (ค่าในช่องขณะนั้น)
    ซ้ำ = ตารางแจ้งเตือน + POST ถูกล็อก (SAVE ได้ตามเดิม) · ตรวจไม่สำเร็จ = แจ้ง ERROR + ห้าม POST · Backend ตรวจซ้ำอีกครั้งก่อนออกเลข (njacc_dup940_guard) ═══ */
-var FK940 = [["srcinv", "source_invoice_no"], ["decl", "customs_declaration_no"], ["hbl", "house_bl_no"], ["cjob", "customer_job_no"]];
+var FK940 = [["srcinv", "source_invoice_no"], ["decl", "customs_declaration_no"], ["hbl", "house_bl_no"]];   /* V.1033 (RUN-1033) : \u0e44\u0e21\u0e48\u0e15\u0e23\u0e27\u0e08\u0e0b\u0e49\u0e33 Customer Job No. (\u0e0b\u0e49\u0e33\u0e44\u0e14\u0e49\u0e44\u0e21\u0e48\u0e08\u0e33\u0e01\u0e31\u0e14 \u00b7 \u0e44\u0e21\u0e48\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19 \u00b7 \u0e44\u0e21\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e23\u0e30\u0e1a\u0e38\u0e40\u0e2b\u0e15\u0e38\u0e1c\u0e25) */
+var ND1033 = function (r) { try { if (r && Array.isArray(r.dups)) r.dups = r.dups.filter(function (d) { return d && d.field !== "customer_job_no"; }); } catch (e) {} return r; };
 var CJ945 = "customer_job_no";   /* V.945 (RUN-944) : Customer Job No. ซ้ำ = แจ้งเตือนเท่านั้น ไม่ล็อก POST */
 /* ═══ V.947 (RUN-946) : ข้อมูลซ้ำทั้ง 4 หัวข้อ (ประเภทเดียวกัน / ข้าม SERVICE–ADVANCE / ข้ามโหมด) = แจ้งเตือนสีเหลือง + บังคับระบุเหตุผลก่อน POST
    ไม่มีเหตุผล = ล็อก POST · มีเหตุผล = POST ได้ทันที (njacc_dup946_post — Backend ตรวจซ้ำ + บันทึกประวัติ) · SAVE ได้ตามเดิม · TIMELINE ประวัติ POST ข้อมูลซ้ำ ═══ */
@@ -547,7 +548,7 @@ function DW940(g, jobId, ch) {
       var my = ++st.seq; st.state = "checking";
       try {
         var p = { job_id: jobId }, v = useVals ? vals() : null; v && (p.values = v);
-        var r = await RPC886("njacc_dup940_check", { p: p });
+        var r = ND1033(await RPC886("njacc_dup940_check", { p: p }));
         if (my !== st.seq) return st.state;
         var all = r && Array.isArray(r.dups) ? r.dups : [];
         st.state = all.length ? "dup" : "ok"; draw(r); relock();
@@ -561,8 +562,8 @@ function DW940(g, jobId, ch) {
       }
     };
     pn.addEventListener("input", function (e) { if (e.target && e.target.id === "dup947-r") { st.r = String(e.target.value || ""); relock(); } });
-    md.addEventListener("input", function (e) { var id = e.target && e.target.id || ""; if (!/^bmd-(srcinv|decl|hbl|cjob)$/.test(id)) return; clearTimeout(st.tm); st.tm = setTimeout(function () { run(!0); }, 450); }, !0);
-    md.addEventListener("change", function (e) { var id = e.target && e.target.id || ""; if (!/^bmd-(srcinv|decl|hbl|cjob)$/.test(id)) return; clearTimeout(st.tm); run(!0); }, !0);
+    md.addEventListener("input", function (e) { var id = e.target && e.target.id || ""; if (!/^bmd-(srcinv|decl|hbl)$/.test(id)) return; clearTimeout(st.tm); st.tm = setTimeout(function () { run(!0); }, 450); }, !0);
+    md.addEventListener("change", function (e) { var id = e.target && e.target.id || ""; if (!/^bmd-(srcinv|decl|hbl)$/.test(id)) return; clearTimeout(st.tm); run(!0); }, !0);
     md.addEventListener("click", function (e) {
       var sv = e.target && e.target.closest && e.target.closest("#bm-draft");
       if (sv) { setTimeout(function () { run(!0); }, 60); return; }   /* SAVE ทำงานตามเดิม (บันทึกได้แม้ข้อมูลซ้ำ / ยังไม่ระบุเหตุผล) แล้วตรวจซ้ำ */
