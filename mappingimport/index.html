@@ -933,6 +933,11 @@ body.legacy-active .content-area { display: none !important; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11"/><line x1="12" y1="11" x2="12" y2="11"/><line x1="16" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="8" y2="15"/><line x1="12" y1="15" x2="12" y2="15"/><line x1="16" y1="15" x2="16" y2="18"/><line x1="8" y1="18" x2="12" y2="18"/></svg>
       <span class="label">เฉลี่ยยอดเงิน Excel</span>
     </a>
+    <div class="sb-section">🗃️ MASTER</div>
+    <a class="sb-item" data-nav="master_2017" onclick="switchCustomer('master_2017')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+      <span class="label">MASTER 2017</span>
+    </a>
 </div>
 
 <!-- ── ADMIN BOTTOM SECTION ── -->
@@ -2093,6 +2098,20 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view table.fc-tbl td{white-space:pre-wrap;word-break:break-word} #fc-view table.fc-tbl td.c{text-align:center;white-space:nowrap} #fc-view table.fc-tbl td.n{white-space:nowrap;word-break:normal} #fc-view td.s-ok{background:#C6EFCE!important;color:#006100;text-align:center} #fc-view td.s-bad{text-align:center}
     #fc-view .fc-sub{color:#475569;font-size:12px} #fc-view .fc-iss{font-size:12px;color:#92400e;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:6px 10px;margin:6px 0} #fc-view .fc-iss summary{cursor:pointer;font-weight:700} #fc-view .fc-iss ul{margin:6px 0 0 18px;padding:0;max-height:180px;overflow:auto}
     #fc-view table.fc-tbl tbody tr:hover td{background:#eff6ff}
+    /* [504] ผลตรวจ HS CODE × MASTER 2017 — ช่องสถานะเดิม (คลิกดูรายละเอียด) */
+    #fc-view table.fc-tbl td.st.s-hs{white-space:normal;min-width:118px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+    #fc-view td.s-warn{background:#FFE0B2!important;color:#974706;text-align:center}
+    #fc-view .fc-hsm{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:9000;padding:14px}
+    #fc-view .fc-hsm.on{display:flex}
+    #fc-view .fc-hsm .card{background:#fff;color:#0f172a;border-radius:12px;padding:16px;width:min(640px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:12.5px}
+    #fc-view .fc-hsm h3{margin:0 0 8px;font-size:15px;color:#1e3a8a}
+    #fc-view .fc-hsm .res{font-weight:800;font-size:14px;border-radius:8px;padding:6px 10px;margin-bottom:8px}
+    #fc-view .fc-hsm .res.g{background:#C6EFCE;color:#006100} #fc-view .fc-hsm .res.o{background:#FFE0B2;color:#974706} #fc-view .fc-hsm .res.r{background:#FFC7CE;color:#9C0006}
+    #fc-view .fc-hsm table{border-collapse:collapse;width:100%;margin:4px 0 8px}
+    #fc-view .fc-hsm th,#fc-view .fc-hsm td{border:1px solid #cbd5e1;padding:4px 8px;text-align:left;vertical-align:top}
+    #fc-view .fc-hsm th{background:#f1f5f9;white-space:nowrap;width:150px} #fc-view .fc-hsm table.pr th{width:auto;background:#1F4E78;color:#fff}
+    #fc-view .fc-hsm .mono{font-family:'IBM Plex Mono',monospace;font-weight:600}
+    #fc-view .fc-hsm .btns{display:flex;justify-content:flex-end;margin-top:8px}
     #fc-view td.s-na{background:#E7E6E6!important;color:#404040;text-align:center} #fc-view .fc-sum b.na{color:#475569} #fc-view .fc-log{font-size:12px;margin-top:8px} #fc-view .fc-log summary{cursor:pointer;font-weight:700;color:#1e3a8a}
     #fc-view table.fc-tbl td.st{font-weight:800;white-space:nowrap} #fc-view td.s-bad{background:#FFC7CE!important;color:#9C0006} #fc-view td.s-miss{background:#FFE0B2!important;color:#974706} #fc-view td.s-unv{background:#FFF2CC!important;color:#7F6000}
     /* ───────── [503] แก้ปัญหาเลื่อนหน้าจอไม่ได้ (เฉพาะเมนู ตรวจ Form) ─────────
@@ -2122,6 +2141,90 @@ body.legacy-active .content-area { display: none !important; }
   </div>
   <div class="fc-panel" id="fc-result" style="display:none"></div>
 </div><!-- /fc-view -->
+
+<!-- ══════════ [504] MASTER 2017 — AHTN 2017 ↔ AHTN 2022 (กลุ่ม MASTER · nav master_2017 · m17*) ══════════ -->
+<div class="doa-view" id="m17-view">
+  <style>
+    #m17-view{gap:10px}
+    #m17-view .m17-panel{background:#fff;border:1px solid #dbe3ef;border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.06);padding:12px;color:#0f172a;min-width:0}
+    #m17-view .m17-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:800;color:#1e3a8a}
+    #m17-view .m17-head small{font-size:11.5px;font-weight:600;color:#475569}
+    #m17-view .m17-total{margin-left:auto;font-size:12.5px;font-weight:700;color:#0f172a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:3px 12px;white-space:nowrap}
+    #m17-view .m17-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+    #m17-view .m17-bar input[type=search],#m17-view .m17-bar select{height:34px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;font-size:12.5px;background:#fff;color:#0f172a}
+    #m17-view .m17-bar input[type=search]{flex:1;min-width:180px}
+    #m17-view .m17-msg{font-size:12.5px;color:#334155;white-space:pre-wrap;margin-top:8px;min-height:18px}
+    #m17-view .m17-msg.err{color:#b91c1c;font-weight:600} #m17-view .m17-msg.ok{color:#15803d;font-weight:600}
+    #m17-view .m17-file{font-size:12px;color:#1e3a8a;background:#F5F9FF;border:1px dashed #9DB6DE;border-radius:8px;padding:6px 10px;margin-top:8px;display:none}
+    #m17-view .m17-wrap{overflow:auto;max-height:calc(100vh - 300px);min-height:180px;border:1px solid #94a3b8;border-radius:8px;margin-top:10px}
+    #m17-view table.m17-tbl{border-collapse:collapse;width:100%;font-size:12px;background:#fff;color:#0f172a}
+    #m17-view table.m17-tbl th,#m17-view table.m17-tbl td{border:1px solid #cbd5e1;padding:4px 8px;text-align:left;white-space:nowrap;background:#fff}
+    #m17-view table.m17-tbl th{background:#1F4E78;color:#fff;position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 #94a3b8}
+    #m17-view table.m17-tbl td.c{text-align:center} #m17-view table.m17-tbl td.code{font-family:'IBM Plex Mono',monospace;font-weight:600}
+    #m17-view table.m17-tbl tbody tr:hover td{background:#eff6ff}
+    #m17-view .m17-ex{color:#b45309;font-weight:700} #m17-view .m17-res-ok{color:#15803d} #m17-view .m17-res-w{color:#b45309;font-weight:600}
+    #m17-view .m17-act button{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer;margin-right:4px}
+    #m17-view .m17-act button.del{border-color:#fecaca;color:#b91c1c} #m17-view .m17-act button:hover{background:#f1f5f9}
+    #m17-view .m17-pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:8px;font-size:12px;color:#475569;flex-wrap:wrap}
+    #m17-view .m17-pager button{font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer}
+    #m17-view .m17-pager button:disabled{opacity:.4;cursor:not-allowed}
+    #m17-view .m17-modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:9000;padding:14px}
+    #m17-view .m17-modal.on{display:flex}
+    #m17-view .m17-card{background:#fff;color:#0f172a;border-radius:12px;padding:16px;width:min(460px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+    #m17-view .m17-card h3{margin:0 0 10px;font-size:15px;color:#1e3a8a}
+    #m17-view .m17-card label{display:block;font-size:12px;font-weight:700;color:#334155;margin-top:8px}
+    #m17-view .m17-card input[type=text],#m17-view .m17-card select{width:100%;height:34px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;font-size:13px;box-sizing:border-box;background:#fff;color:#0f172a}
+    #m17-view .m17-card .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    #m17-view .m17-card .chk{display:flex;align-items:center;gap:6px;font-weight:600;margin-top:6px}
+    #m17-view .m17-card .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+    #m17-view .m17-card .ferr{color:#b91c1c;font-size:12px;font-weight:600;margin-top:8px;min-height:16px;white-space:pre-wrap}
+  </style>
+  <div class="m17-panel">
+    <div class="m17-head">🗃️ MASTER 2017 <small>ตารางเปรียบเทียบพิกัด AHTN 2017 ↔ AHTN 2022 · เก็บบน Server ใช้ร่วมกันทุกเครื่อง · ใช้ตรวจ HS CODE ในเมนู ตรวจ Form</small>
+      <span class="m17-total" id="m17-total">กำลังโหลด…</span></div>
+    <div class="m17-bar">
+      <button class="btn" id="m17-btn-upload">📎 UPLOAD EXCEL</button>
+      <button class="btn btn-primary" id="m17-btn-import" disabled>⬆ IMPORT DATA</button>
+      <button class="btn btn-success" id="m17-btn-export">⬇ EXPORT EXCEL</button>
+      <button class="btn" id="m17-btn-add">＋ เพิ่มข้อมูล</button>
+      <input type="search" id="m17-q" placeholder="ค้นหา HS CODE 2017 / 2022 (พิมพ์มีจุดหรือไม่มีจุดก็ได้) · พิมพ์ ex = เฉพาะรายการ EX" autocomplete="off"/>
+      <select id="m17-dir" title="ทิศทางการเปรียบเทียบ">
+        <option value="">ทุกทิศทาง</option>
+        <option value="2017&gt;2022">2017 → 2022</option>
+        <option value="2022&gt;2017">2022 → 2017</option>
+      </select>
+    </div>
+    <input type="file" id="m17-input" accept=".xlsx,.xls" style="display:none"/>
+    <div class="m17-file" id="m17-file"></div>
+    <div class="m17-msg" id="m17-msg"></div>
+    <div class="m17-wrap">
+      <table class="m17-tbl">
+        <thead><tr><th>ลำดับ</th><th>HS CODE 2017</th><th>HS CODE 2022</th><th>AHTN 2017</th><th>AHTN 2022</th><th>เงื่อนไข EX</th><th>ทิศทางการเปรียบเทียบ</th><th>ผลตรวจสอบคู่พิกัด</th><th>หน้า PDF อ้างอิง</th><th>วันที่อัปเดต</th><th>จัดการ</th></tr></thead>
+        <tbody id="m17-body"><tr><td colspan="11" class="c">กำลังโหลด…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="m17-pager"><span id="m17-range"></span>
+      <button id="m17-first">« หน้าแรก</button><button id="m17-prev">‹ ก่อนหน้า</button><button id="m17-next">ถัดไป ›</button><button id="m17-last">หน้าสุดท้าย »</button></div>
+  </div>
+  <div class="m17-modal" id="m17-modal">
+    <div class="m17-card">
+      <h3 id="m17-f-title">เพิ่มข้อมูล MASTER 2017</h3>
+      <label>ทิศทางการเปรียบเทียบ</label>
+      <select id="m17-f-dir"><option value="2017&gt;2022">2017 → 2022</option><option value="2022&gt;2017">2022 → 2017</option></select>
+      <div class="row2">
+        <div><label>HS CODE 2017 (8 หลัก)</label><input type="text" id="m17-f-a" maxlength="12" placeholder="เช่น 0106.12.00" autocomplete="off"/>
+          <label class="chk"><input type="checkbox" id="m17-f-xa"/> ex (บางส่วนของพิกัด 2017)</label></div>
+        <div><label>HS CODE 2022 (8 หลัก)</label><input type="text" id="m17-f-b" maxlength="12" placeholder="เช่น 0106.12.10" autocomplete="off"/>
+          <label class="chk"><input type="checkbox" id="m17-f-xb"/> ex (บางส่วนของพิกัด 2022)</label></div>
+      </div>
+      <label>ผลตรวจสอบคู่พิกัด</label>
+      <select id="m17-f-res"><option>พบทั้งสองฝั่ง</option><option>พบเฉพาะฝั่งนี้</option><option>จำนวนครั้งต่างกัน</option><option>ไม่มีคู่เทียบ</option></select>
+      <label>หน้า PDF อ้างอิง</label><input type="text" id="m17-f-pg" maxlength="5" inputmode="numeric" autocomplete="off"/>
+      <div class="ferr" id="m17-f-err"></div>
+      <div class="btns"><button class="btn btn-ghost" id="m17-f-cancel">ยกเลิก</button><button class="btn btn-primary" id="m17-f-save">💾 บันทึก</button></div>
+    </div>
+  </div>
+</div><!-- /m17-view -->
 <div class="doa-view" id="pg-view">
 
   <style>
@@ -3636,6 +3739,21 @@ function switchCustomer(key){
   _curNav = key;
   // ── [492] ตรวจ Form (DOA Report) ──
   { const fcv = document.getElementById('fc-view'); if(fcv && key !== 'form_check') fcv.classList.remove('active'); }
+  // ── [504] MASTER 2017 (กลุ่ม MASTER) ──
+  { const mv = document.getElementById('m17-view'); if(mv && key !== 'master_2017') mv.classList.remove('active'); }
+  if(key === 'master_2017'){
+    document.querySelectorAll('.sb-item[data-nav]').forEach(el=>{ el.classList.toggle('active', el.dataset.nav===key); });
+    document.body.classList.remove('legacy-active');
+    document.body.classList.add('doa-active');
+    document.querySelectorAll('.doa-view').forEach(el=>{ if(el.id !== 'm17-view') el.classList.remove('active'); });
+    { const lv = document.getElementById('legacy-view'); if(lv) lv.classList.remove('active'); }
+    if(typeof schwCloseModal === 'function') schwCloseModal();
+    const mv = document.getElementById('m17-view'); if(mv) mv.classList.add('active');
+    const tt = document.getElementById('topbar-title'); if(tt) tt.textContent = 'MASTER 2017';
+    const tb = document.getElementById('topbar-badge'); if(tb){ tb.textContent = 'MASTER · AHTN 2017 ↔ 2022'; tb.className = 'topbar-badge'; }
+    try{ m17Open(); }catch(_){}   /* ทุกครั้งที่เข้าเมนู: ดึงข้อมูลล่าสุดจาก Server */
+    return;
+  }
   if(key === 'form_check'){
     document.querySelectorAll('.sb-item[data-nav]').forEach(el=>{ el.classList.toggle('active', el.dataset.nav===key); });
     document.body.classList.remove('legacy-active');
@@ -29213,7 +29331,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local503';
+const DEPLOY_VERSION = 'local504';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36216,7 +36334,234 @@ window.__pdiStampNo=pdiStampNo;
 </script>
 
 <script>
+/* ══════════ [504] MASTER 2017 (กลุ่ม MASTER · nav master_2017 · m17*) ══════════
+   ตารางเปรียบเทียบพิกัด AHTN 2017 ↔ AHTN 2022 — เก็บถาวรบน Supabase (ตาราง nj_m17_pairs · ฟังก์ชัน nj_m17_*)
+   UPLOAD EXCEL → IMPORT DATA (ส่งเป็นชุด ไม่จำกัดจำนวนรายการ) · EXPORT EXCEL · ค้นหา · เพิ่ม · แก้ไข · ลบ (SUPER_ADMIN — ตรวจสิทธิ์ที่ Server)
+   HS CODE เก็บเป็น TEXT 8 หลัก (รักษาเลข 0 นำหน้า · ตัดจุด/ช่องว่างก่อนเทียบ · ไม่เติม/ไม่ตัดเลข) · เครื่องหมาย ex เก็บแยกจากรหัส
+   ไม่เรียก AI · ไม่แตะ MASTER / HS CODE ของโหมดอื่น (nj_tx_hs_* · rpa_hs_master) */
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const PAGE = 100, CHUNK = 2000, XPAGE = 5000;
+const DIRS = ['2017>2022', '2022>2017'], DIR_TXT = { '2017>2022':'2017 → 2022', '2022>2017':'2022 → 2017' }, DIR_SHEET = { '2017>2022':'2017 เทียบ 2022', '2022>2017':'2022 เทียบ 2017' };
+const S = { q:'', dir:'', off:0, total:0, grand:null, rows:[], canDel:false, busy:false, staged:null, editId:null, seq:0, rpc:null, err:'' };
+const rpc = (fn, body) => (S.rpc || txDbRpc)(fn, body);
+const fmt = c => /^\d{8}$/.test(c) ? c.slice(0, 4) + '.' + c.slice(4, 6) + '.' + c.slice(6) : '';
+const norm = v => String(v == null ? '' : v).replace(/[.\s]/g, '');                 /* ตัดจุดและช่องว่างเท่านั้น — ไม่เติมและไม่ตัดตัวเลข */
+const isEx = v => /^\s*ex(\s|$|[^a-z])/i.test(String(v == null ? '' : v));
+const exTxt = r => r.ex2017 && r.ex2022 ? 'ex 2017 · ex 2022' : r.ex2017 ? 'ex 2017' : r.ex2022 ? 'ex 2022' : '–';
+const dt = v => { const d = v ? new Date(v) : null; if(!d || isNaN(d)) return '–'; const p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+function msg(t, cls){ const e = $('m17-msg'); if(!e) return; e.textContent = t || ''; e.className = 'm17-msg' + (cls ? ' ' + cls : ''); }
+const errText = e => String((e && e.message) || e || 'ไม่ทราบสาเหตุ');
+
+/* ───────── อ่านไฟล์ Excel ต้นแบบ (AHTN_2017_2022.xlsx · 2 Sheet) ─────────
+   หาแถวหัวตารางจากชื่อคอลัมน์ "รหัส 2017" / "รหัส 2022" — คอลัมน์ไหนมาก่อน = ทิศทางของ Sheet นั้น
+   คืนแถว [direction, hs2017, hs2022, ex2017, ex2022, pair_result, pdf_page, dup_no] */
+function parseSheet(aoa, name){
+  const find = (row, rx) => { for(let i = 0; i < row.length; i++) if(typeof row[i] === 'string' && rx.test(row[i].trim())) return i; return -1; };
+  let h = -1, c17 = -1, c22 = -1;
+  for(let r = 0; r < Math.min(aoa.length, 40); r++){ const row = aoa[r] || []; const a = find(row, /รหัส\s*2017/), b = find(row, /รหัส\s*2022/); if(a >= 0 && b >= 0){ h = r; c17 = a; c22 = b; break; } }
+  if(h < 0) return { name, skip:true, rows:[], bad:[] };
+  const H = aoa[h], t17 = find(H, /^AHTN\s*2017/i), t22 = find(H, /^AHTN\s*2022/i), cr = find(H, /ผลเทียบ|ผลตรวจ/), cp = find(H, /หน้า/);
+  const dir = c17 < c22 ? '2017>2022' : '2022>2017', rows = [], bad = [], seen = new Map();
+  const code = (row, c, t, lab, at) => {
+    const v = row[c], s = typeof v === 'string' ? norm(v) : (v == null ? '' : '#');     /* ตัวเลข (ไม่ใช่ข้อความ) อาจเสียเลข 0 นำหน้าไปแล้ว → ใช้ข้อความ AHTN แทน ไม่เติม 0 เอง */
+    if(/^\d{8}$/.test(s)) return s;
+    const tt = t >= 0 ? String(row[t] == null ? '' : row[t]).replace(/^\s*ex\s*/i, '').replace(/\D/g, '') : '';
+    if(/^\d{8}$/.test(tt)) return tt;
+    if(s === '' || s === '-' || s === '–') return '';
+    bad.push('Sheet "' + name + '" แถว ' + at + ': ' + lab + ' = "' + String(v) + '" ไม่ใช่รหัส 8 หลัก'); return null;
+  };
+  for(let r = h + 1; r < aoa.length; r++){
+    const row = aoa[r] || []; if(!row.some(v => v != null && String(v).trim() !== '')) continue;
+    const a = code(row, c17, t17, 'รหัส 2017', r + 1), b = code(row, c22, t22, 'รหัส 2022', r + 1);
+    if(a == null || b == null) continue;
+    if(!a && !b){ bad.push('Sheet "' + name + '" แถว ' + (r + 1) + ': ไม่มีรหัสพิกัดทั้งสองฝั่ง'); continue; }
+    const xa = t17 >= 0 && isEx(row[t17]), xb = t22 >= 0 && isEx(row[t22]);
+    const res = cr >= 0 ? String(row[cr] == null ? '' : row[cr]).trim() : '';
+    const pv = cp >= 0 ? row[cp] : null, pn = pv == null || String(pv).trim() === '' ? 0 : Number(pv);
+    if(!Number.isInteger(pn) || pn < 0 || pn > 99999){ bad.push('Sheet "' + name + '" แถว ' + (r + 1) + ': หน้า PDF = "' + String(pv) + '" ไม่ถูกต้อง'); continue; }
+    const k = [dir, a, b, xa, xb, pn].join('|'), n = (seen.get(k) || 0) + 1; seen.set(k, n);
+    rows.push([dir, a, b, xa, xb, res, pn, n]);
+  }
+  return { name, dir, rows, bad };
+}
+function parseBook(wb){
+  const sheets = wb.SheetNames.map(n => parseSheet(XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:null }), n)).filter(x => !x.skip);
+  const dirs = sheets.map(x => x.dir), dupDir = dirs.filter((d, i) => dirs.indexOf(d) !== i);
+  const bad = sheets.reduce((a, x) => a.concat(x.bad), []);
+  if(!sheets.length) bad.push('ไม่พบหัวตาราง "รหัส 2017 (8 หลัก)" และ "รหัส 2022 (8 หลัก)" ใน Sheet ใดเลย — กรุณาใช้ไฟล์รูปแบบเดียวกับ AHTN_2017_2022.xlsx');
+  if(dupDir.length) bad.push('พบ Sheet ที่เป็นทิศทางเดียวกันมากกว่า 1 Sheet (' + DIR_TXT[dupDir[0]] + ')');
+  return { sheets, bad, rows:sheets.reduce((a, x) => a.concat(x.rows), []) };
+}
+
+/* ───────── ตาราง / ค้นหา / แบ่งหน้า ───────── */
+async function load(){
+  const my = ++S.seq; S.err = '';
+  try{
+    const j = await rpc('nj_m17_list', { p_q:S.q, p_dir:S.dir, p_offset:S.off, p_limit:PAGE });
+    if(my !== S.seq) return;
+    S.rows = j.rows || []; S.total = Number(j.total) || 0; S.canDel = j.can_delete === true;
+    if(!S.q && !S.dir) S.grand = S.total;
+    else if(S.grand == null){ try{ const st = await rpc('nj_m17_stats', {}); if(my === S.seq) S.grand = Number(st.total) || 0; }catch(_){ } }
+  }catch(e){ if(my !== S.seq) return; S.rows = []; S.total = 0; S.err = 'โหลด MASTER 2017 ไม่สำเร็จ: ' + errText(e); }
+  render();
+}
+function render(){
+  const b = $('m17-body'); if(!b) return;
+  if(S.err) b.innerHTML = '<tr><td colspan="11" class="c" style="color:#b91c1c;font-weight:600">' + esc(S.err) + '</td></tr>';
+  else if(!S.rows.length) b.innerHTML = '<tr><td colspan="11" class="c">' + (S.q || S.dir ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีข้อมูล — กด UPLOAD EXCEL แล้วกด IMPORT DATA') + '</td></tr>';
+  else b.innerHTML = S.rows.map((r, i) => '<tr><td class="c">' + (S.off + i + 1).toLocaleString() + '</td><td class="code">' + esc(r.hs2017 || '–') + '</td><td class="code">' + esc(r.hs2022 || '–') + '</td><td>' + esc(r.ahtn2017 || '–') + '</td><td>' + esc(r.ahtn2022 || '–')
+    + '</td><td class="' + (r.ex2017 || r.ex2022 ? 'm17-ex' : 'c') + '">' + esc(exTxt(r)) + '</td><td>' + esc(DIR_TXT[r.direction] || r.direction) + '</td><td class="' + (r.pair_result === 'พบทั้งสองฝั่ง' ? 'm17-res-ok' : 'm17-res-w') + '">' + esc(r.pair_result || '–')
+    + '</td><td class="c">' + esc(r.pdf_page == null ? '–' : r.pdf_page) + '</td><td>' + esc(dt(r.updated_at)) + '</td><td class="m17-act"><button type="button" data-edit="' + r.id + '">แก้ไข</button>'
+    + (S.canDel ? '<button type="button" class="del" data-del="' + r.id + '">ลบ</button>' : '') + '</td></tr>').join('');
+  const t = $('m17-total'); if(t) t.textContent = S.err ? 'โหลดไม่สำเร็จ' : 'รายการทั้งหมด ' + (S.grand == null ? S.total : S.grand).toLocaleString() + ' รายการ' + ((S.q || S.dir) ? ' · พบ ' + S.total.toLocaleString() : '');
+  const last = Math.max(0, Math.floor((S.total - 1) / PAGE) * PAGE), rg = $('m17-range');
+  if(rg) rg.textContent = S.total ? 'แสดง ' + (S.off + 1).toLocaleString() + '–' + Math.min(S.off + PAGE, S.total).toLocaleString() + ' จาก ' + S.total.toLocaleString() : '';
+  [['m17-first', S.off <= 0], ['m17-prev', S.off <= 0], ['m17-next', S.off >= last], ['m17-last', S.off >= last]].forEach(x => { const e = $(x[0]); if(e) e.disabled = S.busy || x[1]; });
+  const im = $('m17-btn-import'); if(im) im.disabled = S.busy || !(S.staged && S.staged.rows.length && !S.staged.bad.length);
+  ['m17-btn-upload', 'm17-btn-export', 'm17-btn-add'].forEach(id => { const e = $(id); if(e) e.disabled = S.busy; });
+}
+function go(off){ if(S.busy) return; const last = Math.max(0, Math.floor((S.total - 1) / PAGE) * PAGE); S.off = Math.min(Math.max(0, off), last); load(); }
+async function open(){ S.off = 0; S.grand = null; if(!S.busy && !S.staged) msg(''); await load(); }                    /* เรียกทุกครั้งที่เข้าเมนู = ข้อมูลล่าสุดจาก Server เสมอ */
+
+/* ───────── UPLOAD EXCEL → IMPORT DATA ───────── */
+function showFile(){ const e = $('m17-file'); if(!e) return; const st = S.staged;
+  if(!st){ e.style.display = 'none'; e.textContent = ''; return; }
+  e.style.display = 'block';
+  e.textContent = '📎 ' + st.name + ' — ' + st.sheets.map(x => 'Sheet "' + x.name + '" (' + DIR_TXT[x.dir] + ') ' + x.rows.length.toLocaleString() + ' รายการ').join(' · ') + ' · รวม ' + st.rows.length.toLocaleString() + ' รายการ'; }
+async function pick(file){
+  if(!file || S.busy) return; S.staged = null; showFile(); render();
+  try{
+    if(!/\.(xlsx|xls)$/i.test(file.name)) throw new Error('รองรับเฉพาะไฟล์ Excel (.xlsx / .xls)');
+    const u8 = new Uint8Array(await file.arrayBuffer()), zip = u8[0] === 0x50 && u8[1] === 0x4B, ole = u8[0] === 0xD0 && u8[1] === 0xCF;
+    if(!zip && !ole) throw new Error('เนื้อไฟล์ไม่ใช่ Excel (.xlsx / .xls)');
+    if(typeof XLSX === 'undefined') throw new Error('โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ กรุณาโหลดหน้าเว็บใหม่');
+    let wb; try{ wb = XLSX.read(u8, { type:'array' }); }catch(_){ throw new Error('อ่านไฟล์ Excel ไม่สำเร็จ'); }
+    const p = parseBook(wb); S.staged = { name:file.name, sheets:p.sheets, rows:p.rows, bad:p.bad }; showFile();
+    if(p.bad.length) msg('ไฟล์มีข้อมูลที่ไม่ถูกต้อง ' + p.bad.length + ' จุด — ยังไม่นำเข้า (ระบบไม่แก้/ไม่เดาข้อมูลให้)\n• ' + p.bad.slice(0, 12).join('\n• ') + (p.bad.length > 12 ? '\n… และอีก ' + (p.bad.length - 12) + ' จุด' : ''), 'err');
+    else msg('อ่านไฟล์แล้ว ' + p.rows.length.toLocaleString() + ' รายการ จาก ' + p.sheets.length + ' Sheet — กด IMPORT DATA เพื่อบันทึกลง Server (รายการที่มีอยู่แล้วจะไม่ถูกเพิ่มซ้ำ)', 'ok');
+  }catch(e){ S.staged = null; showFile(); msg(errText(e), 'err'); }
+  render();
+}
+async function doImport(){
+  const st = S.staged; if(S.busy || !st || !st.rows.length || st.bad.length) return;
+  S.busy = true; render(); let ins = 0, upd = 0, unc = 0, sent = 0;
+  try{
+    for(let i = 0; i < st.rows.length; i += CHUNK){
+      msg('กำลังนำเข้า ' + sent.toLocaleString() + ' / ' + st.rows.length.toLocaleString() + ' รายการ…');
+      const part = st.rows.slice(i, i + CHUNK), j = await rpc('nj_m17_import', { p_rows:part, p_file:st.name });
+      ins += j.inserted || 0; upd += j.updated || 0; unc += j.unchanged || 0; sent += part.length;
+    }
+    S.staged = null; showFile(); S.busy = false; S.off = 0; S.grand = null; await load();
+    msg('IMPORT สำเร็จ — ส่ง ' + sent.toLocaleString() + ' รายการ · เพิ่มใหม่ ' + ins.toLocaleString() + ' · อัปเดต ' + upd.toLocaleString() + ' · มีอยู่แล้ว (ไม่เพิ่มซ้ำ) ' + unc.toLocaleString(), 'ok');
+  }catch(e){ S.busy = false; S.grand = null; await load();
+    msg('IMPORT ไม่สำเร็จ (ส่งไปแล้ว ' + sent.toLocaleString() + ' จาก ' + st.rows.length.toLocaleString() + ' รายการ · กด IMPORT DATA ซ้ำได้ รายการที่เข้าแล้วจะไม่ซ้ำ)\n' + errText(e), 'err'); }
+}
+
+/* ───────── EXPORT EXCEL — รูปแบบเดียวกับไฟล์ต้นแบบ (2 Sheet) นำกลับมา UPLOAD ได้ ───────── */
+async function fetchAll(onStep){
+  const all = []; let total = Infinity;
+  for(let off = 0; off < total; off += XPAGE){ const j = await rpc('nj_m17_list', { p_q:'', p_dir:'', p_offset:off, p_limit:XPAGE }); total = Number(j.total) || 0; (j.rows || []).forEach(r => all.push(r)); if(onStep) onStep(all.length, total); if(!(j.rows || []).length) break; }
+  if(all.length !== total) throw new Error('ดึงข้อมูลได้ ' + all.length + ' จาก ' + total + ' รายการ (ข้อมูลเปลี่ยนระหว่างส่งออก) กรุณากด EXPORT ใหม่');
+  return all;
+}
+async function buildXlsx(all){
+  if(typeof ExcelJS === 'undefined') throw new Error('โหลดตัวสร้างไฟล์ Excel (ExcelJS) ไม่สำเร็จ กรุณาโหลดหน้าเว็บใหม่');
+  const wb = new ExcelJS.Workbook(), bd = { style:'thin', color:{ argb:'FF7F7F7F' } }, border = { top:bd, left:bd, bottom:bd, right:bd };
+  DIRS.forEach(d => {
+    const L = d === '2017>2022' ? ['2017', '2022'] : ['2022', '2017'], ws = wb.addWorksheet(DIR_SHEET[d], { views:[{ state:'frozen', ySplit:7 }] });
+    ws.getCell('B2').value = 'ตารางเปรียบเทียบพิกัดศุลกากร AHTN ' + L[0] + ' กับ AHTN ' + L[1]; ws.getCell('B2').font = { bold:true, size:14 };
+    ws.getCell('B3').value = DIR_SHEET[d];
+    ws.getCell('B5').value = 'MASTER 2017 — ส่งออกจากระบบ MAPPING IMPORT';
+    ws.getCell('B6').value = 'เครื่องหมาย ex หมายถึงสินค้าเพียงบางส่วนของพิกัดนั้น';
+    ['รหัส ' + L[0] + ' (8 หลัก)', 'รหัส ' + L[1] + ' (8 หลัก)', 'AHTN ' + L[0], 'AHTN ' + L[1], 'ผลเทียบสองฝั่งใน PDF', 'หน้า PDF'].forEach((h, i) => { const c = ws.getRow(7).getCell(i + 2); c.value = h;
+      c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF1F4E78' } }; c.font = { bold:true, color:{ argb:'FFFFFFFF' } }; c.border = border; c.alignment = { horizontal:'center', vertical:'middle' }; });
+    let ri = 8;
+    all.filter(r => r.direction === d).forEach(r => {
+      const A = d === '2017>2022' ? [r.hs2017, r.hs2022, r.ex2017, r.ex2022] : [r.hs2022, r.hs2017, r.ex2022, r.ex2017];
+      const t = (c, x) => c ? (x ? 'ex ' : '') + fmt(c) : (r.pair_result || '-');
+      const vals = [A[0] || null, A[1] || null, t(A[0], A[2]), t(A[1], A[3]), r.pair_result || '', r.pdf_page == null ? null : Number(r.pdf_page)], row = ws.getRow(ri++);
+      vals.forEach((v, i) => { const c = row.getCell(i + 2); c.value = v; if(i < 4) c.numFmt = '@'; c.border = border; });   /* รหัสเป็นข้อความ — เลข 0 นำหน้าอยู่ครบ */
+    });
+    [3, 20, 20, 16, 16, 24, 10].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  });
+  return wb.xlsx.writeBuffer();
+}
+async function doExport(){
+  if(S.busy) return; S.busy = true; render();
+  try{
+    msg('กำลังดึงข้อมูลทั้งหมดเพื่อส่งออก…');
+    const all = await fetchAll((n, t) => msg('กำลังดึงข้อมูล ' + n.toLocaleString() + ' / ' + t.toLocaleString() + ' รายการ…'));
+    if(!all.length) throw new Error('ยังไม่มีข้อมูลใน MASTER 2017');
+    const buf = await buildXlsx(all), d = new Date(), p = n => String(n).padStart(2, '0');
+    const name = 'MASTER_2017_AHTN_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.xlsx';
+    const url = URL.createObjectURL(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    msg('ส่งออก ' + name + ' — ' + all.length.toLocaleString() + ' รายการ (2 Sheet)', 'ok');
+  }catch(e){ msg('EXPORT ไม่สำเร็จ: ' + errText(e), 'err'); }
+  S.busy = false; render();
+}
+
+/* ───────── เพิ่ม / แก้ไข / ลบ ───────── */
+function openForm(r){
+  S.editId = r ? r.id : null;
+  $('m17-f-title').textContent = r ? 'แก้ไขข้อมูล MASTER 2017' : 'เพิ่มข้อมูล MASTER 2017';
+  $('m17-f-dir').value = r ? r.direction : '2017>2022'; $('m17-f-a').value = r ? (r.ahtn2017 || r.hs2017 || '') : ''; $('m17-f-b').value = r ? (r.ahtn2022 || r.hs2022 || '') : '';
+  $('m17-f-xa').checked = !!(r && r.ex2017); $('m17-f-xb').checked = !!(r && r.ex2022);
+  { const sel = $('m17-f-res'), v = r ? (r.pair_result || '') : 'พบทั้งสองฝั่ง'; if(!Array.from(sel.options).some(o => o.value === v)){ const o = document.createElement('option'); o.textContent = v; sel.appendChild(o); } sel.value = v; }
+  $('m17-f-pg').value = r && r.pdf_page != null ? r.pdf_page : ''; $('m17-f-err').textContent = '';
+  $('m17-modal').classList.add('on');
+}
+function closeForm(){ $('m17-modal').classList.remove('on'); S.editId = null; }
+function formRow(){
+  const a = norm($('m17-f-a').value), b = norm($('m17-f-b').value), pg = String($('m17-f-pg').value || '').trim(), bad = [];
+  if(a && !/^\d{8}$/.test(a)) bad.push('HS CODE 2017 ต้องเป็นตัวเลข 8 หลัก (กรอก "' + $('m17-f-a').value + '") — ระบบไม่เติมหรือตัดเลขให้');
+  if(b && !/^\d{8}$/.test(b)) bad.push('HS CODE 2022 ต้องเป็นตัวเลข 8 หลัก (กรอก "' + $('m17-f-b').value + '") — ระบบไม่เติมหรือตัดเลขให้');
+  if(!a && !b) bad.push('ต้องกรอก HS CODE อย่างน้อย 1 ฝั่ง');
+  if(pg && !/^\d{1,5}$/.test(pg)) bad.push('หน้า PDF ต้องเป็นตัวเลข');
+  return { bad, row:{ direction:$('m17-f-dir').value, hs2017:a, hs2022:b, ex2017:$('m17-f-xa').checked, ex2022:$('m17-f-xb').checked, pair_result:$('m17-f-res').value, pdf_page:pg } };
+}
+async function saveForm(){
+  if(S.busy) return; const f = formRow(); if(f.bad.length){ $('m17-f-err').textContent = f.bad.join('\n'); return; }
+  S.busy = true; const id = S.editId;
+  try{ await rpc('nj_m17_save', { p_id:id, p_row:f.row }); S.busy = false; closeForm(); S.grand = null; await load(); msg(id ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มข้อมูลแล้ว', 'ok'); }
+  catch(e){ S.busy = false; $('m17-f-err').textContent = errText(e); render(); }
+}
+async function del(id){
+  if(S.busy) return; const r = S.rows.find(x => String(x.id) === String(id)); if(!r) return;
+  if(!S.canDel){ msg('ลบข้อมูลได้เฉพาะ SUPER_ADMIN เท่านั้น', 'err'); return; }
+  if(!confirm('ยืนยันลบรายการนี้ออกจาก MASTER 2017 ถาวร?\n' + DIR_TXT[r.direction] + ' · 2017 = ' + (r.hs2017 || '–') + ' · 2022 = ' + (r.hs2022 || '–'))) return;
+  S.busy = true; render();
+  try{ await rpc('nj_m17_delete', { p_id:r.id }); S.busy = false; S.grand = null; if(S.rows.length === 1 && S.off > 0) S.off -= PAGE; await load(); msg('ลบรายการแล้ว', 'ok'); }
+  catch(e){ S.busy = false; render(); msg('ลบไม่สำเร็จ: ' + errText(e), 'err'); }
+}
+
+/* ───────── ผูกหน้าจอ ───────── */
+function init(){
+  if(!$('m17-view')) return; let tm = null;
+  $('m17-btn-upload').addEventListener('click', () => { if(!S.busy) $('m17-input').click(); });
+  $('m17-input').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; pick(f); });
+  $('m17-btn-import').addEventListener('click', doImport);
+  $('m17-btn-export').addEventListener('click', doExport);
+  $('m17-btn-add').addEventListener('click', () => { if(!S.busy) openForm(null); });
+  $('m17-q').addEventListener('input', ev => { clearTimeout(tm); const v = ev.target.value; tm = setTimeout(() => { S.q = v.trim(); S.off = 0; load(); }, 300); });
+  $('m17-dir').addEventListener('change', ev => { S.dir = ev.target.value; S.off = 0; load(); });
+  $('m17-first').addEventListener('click', () => go(0)); $('m17-prev').addEventListener('click', () => go(S.off - PAGE));
+  $('m17-next').addEventListener('click', () => go(S.off + PAGE)); $('m17-last').addEventListener('click', () => go(Infinity));
+  $('m17-body').addEventListener('click', ev => { const t = ev.target; if(!t || !t.getAttribute) return;
+    const e = t.getAttribute('data-edit'), d = t.getAttribute('data-del');
+    if(e){ const r = S.rows.find(x => String(x.id) === e); if(r && !S.busy) openForm(r); } else if(d) del(d); });
+  $('m17-f-cancel').addEventListener('click', closeForm); $('m17-f-save').addEventListener('click', saveForm);
+  $('m17-modal').addEventListener('click', ev => { if(ev.target === $('m17-modal')) closeForm(); });
+}
+init();
+window.m17Open = open; window.__M17 = { S, parseSheet, parseBook, buildXlsx, fetchAll, fmt, norm, load, pick, doImport, doExport, saveForm, openForm, del };
+})();
+
 /* ══════════ [503] ตรวจ Form (DOA Report · nav form_check · fc*) ══════════
+   [504] หัวข้อ 9. H. S. Code: ตรวจร่วมกับ MASTER 2017 (AHTN 2017 ↔ 2022) — Batch ครั้งเดียวจาก Database (nj_m17_lookup) ไม่เรียก AI · ผล 🟢 / 🟠 / 🔴 แสดงในช่องสถานะเดิม · คลิกผลเพื่อดูรายละเอียด
    [503] แก้ปัญหาเลื่อนหน้าจอขึ้นลงไม่ได้ — CSS เฉพาะเมนูนี้ (`:has(> #fc-view.active)`) ไม่แตะ CSS ส่วนกลาง · ตารางยังเลื่อนในกล่องได้ และเลื่อนสุดแล้วหน้าหลักเลื่อนต่อ
    [502] หน้ารายงาน: แต่ละส่วนเป็นกล่องเลื่อนในตัว (สูงตามจอ) · หัวตาราง 9 คอลัมน์และหัวข้อส่วนติดบนขณะเลื่อน · ไฮไลต์แถวที่ชี้ — แก้เฉพาะการแสดงผล ไม่แตะข้อมูล / ผลตรวจ / Excel
    [501] รายงานและ Excel แยกเป็นส่วน: รายการตรวจผิด (บน) → รายการที่ยังยืนยันไม่ได้ (ถ้ามี) → รายการตรวจถูก (ล่าง) · ใช้ sections() ชุดเดียวกันทั้งสองที่จึงตรงกัน 100%
@@ -36283,6 +36628,28 @@ function sections(R){
   out.push({ key:'ok', cls:'ok', ic:'✓', label:'รายการตรวจถูก', rows:rows.filter(r => r.st === S_OK) });
   return out.filter(x => x.rows.length);
 }
+/* [504] หน้าต่างรายละเอียดผลตรวจ HS CODE × MASTER 2017 — แสดงตามข้อมูลจริงเท่านั้น */
+function hsDetail(i){
+  const R = FC.last, r = R && R.rows[i]; if(!r || !r.m17) return; const j = r.m17, h = r.hs || {};
+  let m = $('fc-hsm'); if(!m){ m = document.createElement('div'); m.id = 'fc-hsm'; m.className = 'fc-hsm'; ($('fc-view') || document.body).appendChild(m); m.addEventListener('click', ev => { if(ev.target === m || (ev.target.getAttribute && ev.target.getAttribute('data-close'))) m.classList.remove('on'); }); }
+  const u = a => Array.from(new Set(a.filter(Boolean))), P = j.pairs || [], A = j.all || [], dirT = d => d === '2017>2022' ? '2017 → 2022' : '2022 → 2017';
+  const exT = x => x[3] && x[4] ? 'ex 2017 · ex 2022' : x[3] ? 'ex 2017' : x[4] ? 'ex 2022' : '–';
+  const list = (P.length ? P : A).slice(0, 80), pg = u(P.map(x => x[6] != null ? String(x[6]) : ''));
+  const row = (k, v, mono) => '<tr><th>' + esc(k) + '</th><td' + (mono ? ' class="mono"' : '') + '>' + esc(v == null || v === '' ? '–' : v) + '</td></tr>';
+  m.innerHTML = '<div class="card"><h3>รายละเอียดผลตรวจ HS CODE · ' + esc(r.topic) + '</h3><div class="res ' + esc(r.m17col) + '">' + esc(r.stTxt) + '</div><table>'
+    + row('ITEM INVOICE', r.iItem) + row('ITEM FORM', r.fItem) + row('INVOICE / FORM NUMBER', r.inv + ' / ' + r.form)
+    + row('HS CODE INVOICE', T(h.i) + (j.Y && j.Y !== T(h.i) ? '  →  ' + j.Y : ''), 1) + row('HS CODE FORM', T(h.f) + (j.X && j.X !== T(h.f) ? '  →  ' + j.X : ''), 1)
+    + row('HS CODE 2017', u(P.map(x => x[1])).join(', '), 1) + row('HS CODE 2022', u(P.map(x => x[2])).join(', '), 1)
+    + row('เงื่อนไข EX', P.length ? u(P.map(exT)).join(' / ') : '–')
+    + row('หน้าเอกสารอ้างอิง', [r.ref, pg.length ? 'ตารางเปรียบเทียบพิกัด 2017-2022 (PDF) หน้า ' + pg.join(', ') : ''].filter(Boolean).join(' · '))
+    + row('ระดับที่ตรวจได้', j.lvl === 8 ? '8 หลัก' : j.lvl === 6 ? '6 หลัก' : '–') + row('เหตุผลของผลการตรวจสอบ', r.why) + '</table>'
+    + '<b>' + (P.length ? 'รายการคู่พิกัดที่พบทั้งหมด (' + P.length + ' รายการ)' : A.length ? 'รายการใน MASTER 2017 ที่เกี่ยวข้องกับพิกัดนี้ (' + A.length + ' รายการ · ไม่พบคู่ที่ตรงกับเอกสาร)' : 'รายการคู่พิกัดที่พบทั้งหมด: –' + (j.c === 'ok' ? ' (พิกัดตรงกันโดยตรง ไม่ต้องใช้ MASTER)' : '')) + '</b>'
+    + (list.length ? '<table class="pr"><thead><tr><th>HS CODE 2017</th><th>HS CODE 2022</th><th>เงื่อนไข EX</th><th>ทิศทาง</th><th>ผลตรวจสอบคู่พิกัด</th><th>หน้า PDF</th></tr></thead><tbody>'
+      + list.map(x => '<tr><td class="mono">' + esc(x[1] || '–') + '</td><td class="mono">' + esc(x[2] || '–') + '</td><td>' + esc(exT(x)) + '</td><td>' + esc(dirT(x[0])) + '</td><td>' + esc(x[5] || '–') + '</td><td>' + esc(x[6] == null ? '–' : x[6]) + '</td></tr>').join('') + '</tbody></table>'
+      + ((P.length ? P : A).length > list.length ? '<div>… แสดง ' + list.length + ' จาก ' + (P.length ? P : A).length + ' รายการ</div>' : '') : '')
+    + '<div class="btns"><button type="button" class="btn btn-primary" data-close="1">ปิด</button></div></div>';
+  m.classList.add('on');
+}
 function renderResult(){
   const el = $('fc-result'); if(!el) return;
   const R = FC.last; if(!R){ el.style.display = 'none'; el.innerHTML = ''; return; }
@@ -36291,7 +36658,7 @@ function renderResult(){
   if(R.issues.length) h += '<details class="fc-iss"' + (R.issues.length <= 8 ? ' open' : '') + '><summary>ปัญหาการอ่านที่ต้องตรวจสอบ ' + R.issues.length + ' รายการ — รายการที่ยังยืนยันไม่ได้แสดงสถานะ – (ยังไม่ตัดสินถูก/ผิด ไม่เดาค่า)</summary><ul>'
     + R.issues.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>';
   const tr = r => '<tr><td class="c">' + esc(r.iItem) + '</td><td class="n">' + esc(r.inv) + '</td><td class="c">' + esc(r.fItem) + '</td><td class="n">' + esc(r.form) + '</td><td class="n">' + esc(r.topic) + '</td><td>' + esc(r.vb) + '</td><td>' + esc(r.vf) + '</td><td>' + esc(r.vi)
-      + '</td><td class="st ' + (r.st === S_OK ? 's-ok' : r.st === S_NG ? 's-bad' : 's-na') + '" title="' + esc(r.why) + '">' + esc(r.st) + '</td></tr>';
+      + '</td><td class="st ' + (r.m17 ? ({ g:'s-ok', r:'s-bad', o:'s-warn' })[r.m17col] + ' s-hs" data-hs="' + R.rows.indexOf(r) : (r.st === S_OK ? 's-ok' : r.st === S_NG ? 's-bad' : 's-na')) + '" title="' + esc((r.m17 ? 'คลิกเพื่อดูรายละเอียด · ' : '') + r.why) + '">' + esc(r.stTxt || r.st) + '</td></tr>';   /* [504] หัวข้อ HS CODE แสดงผลตรวจ MASTER ในช่องสถานะเดิม */
   sections(R).forEach(g => {                                                  /* [501] ผิดอยู่บน · ถูกอยู่ล่าง — แถวและคอลัมน์เหมือนเดิมทุกประการ */
     h += '<div class="fc-sec-group">'                                       /* [503] หัวข้อ + ตาราง อยู่ในกล่องเดียวกัน */
       + '<div class="fc-sec ' + g.cls + '"><span class="ic">' + g.ic + '</span>' + esc(g.label) + ' (' + g.rows.length + ' รายการ)'
@@ -36608,6 +36975,92 @@ async function opusFull(){
    ตัวเปรียบเทียบ / การจับคู่รายการใช้ของเดิมทั้งหมด (eqA · eqAddr · contains · eqArt · eqHs · dcmp · pickM) — ไม่ใช้ Excel ตัดสินผล (ไม่มี X)
    สถานะที่แสดง: ถูก = ผลเดิม PASS · ผิด = MISMATCH / MISSING / NEED REVIEW — ผลเดิมเก็บไว้ที่ raw และเหตุผลที่ why (ไม่สูญหาย)
    fixOut = [] → เก็บ "จุดเสี่ยง" (อ่านไม่ชัด / เอกสารขัดแย้งกัน) ให้ Opus ตรวจซ้ำ */
+/* ───────── [504] HS CODE × MASTER 2017 (AHTN 2017 ↔ 2022) ─────────
+   ตัดสินจากค่าที่อ่านได้จากเอกสารเท่านั้น — MASTER ใช้ "ยืนยันความสัมพันธ์ของคู่พิกัด" ไม่ใช้เติม/แทนค่าในเอกสาร
+   ตรวจสองทิศทางเสมอ (FORM อาจเป็นปี 2017 หรือ 2022 ก็ได้) · ไม่เติม 0 · ไม่ตัดเลข · 6 หลัก = ตรวจได้ระดับ 6 หลักเท่านั้น */
+const hsD = s => { let d = String(s == null ? '' : s).replace(/\D/g, ''); if(d.length >= 12 && /^0000/.test(d)) d = d.slice(4); return d; };
+const M17_LAB = { ok:['g', '🟢 ตรงกัน'], mok:['g', '🟢 ตรงตาม MASTER 2017/2022'], multi:['o', '🟠 พบหลายพิกัด'], ex:['o', '🟠 พิกัดตรงบางส่วน (EX)'], six:['o', '🟠 ตรวจสอบได้เพียง 6 หลัก'],
+  nomaster:['o', '🟠 ไม่พบข้อมูล MASTER'], nodoc:['o', '🟠 ไม่พบ HS CODE ในเอกสาร'], mchk:['o', '🟠 ข้อมูล MASTER ต้องตรวจสอบเพิ่มเติม'], mfail:['o', '🟠 ตรวจ MASTER 2017 ไม่ได้'], bad:['r', '🔴 พิกัดไม่ตรงกัน'] };
+const M17_BOTH = 'พบทั้งสองฝั่ง';
+/* แถวจาก Server = [direction, hs2017, hs2022, ex2017, ex2022, pair_result, pdf_page, id] */
+function m17Index(list){
+  const I = { by17:new Map(), by22:new Map(), p17:new Map(), p22:new Map(), n:0 }, add = (m, k, r) => { if(!k) return; let a = m.get(k); if(!a) m.set(k, a = []); a.push(r); };
+  (list || []).forEach(r => { I.n++; add(I.by17, r[1], r); add(I.by22, r[2], r); add(I.p17, r[1] && r[1].slice(0, 6), r); add(I.p22, r[2] && r[2].slice(0, 6), r); });
+  return I;
+}
+function m17Judge(fRaw, iRaw, M){
+  const X = hsD(fRaw), Y = hsD(iRaw), uniq = a => Array.from(new Set(a));
+  const out = (c, why, ex) => Object.assign({ c, col:M17_LAB[c][0], label:M17_LAB[c][1], why, X, Y, lvl:8, pairs:[], all:[] }, ex || {});
+  if(X.length < 6 || Y.length < 6) return out('nodoc', [X.length < 6 ? (X ? 'FORM ระบุ HS CODE ไม่ครบ 6 หลัก ("' + T(fRaw) + '")' : 'FORM ไม่ระบุ HS CODE') : '', Y.length < 6 ? (Y ? 'INVOICE ระบุ HS CODE ไม่ครบ 6 หลัก ("' + T(iRaw) + '")' : 'INVOICE ไม่ระบุ HS CODE') : ''].filter(Boolean).join(' · ') + ' — ไม่เดาและไม่นำ MASTER มาเติมแทน', { lvl:0 });
+  const I = M && M.idx, mfail = lvl => out('mfail', 'HS CODE ในเอกสารต่างกัน (FORM ' + X + ' / INVOICE ' + Y + ') แต่ตรวจกับ MASTER 2017 ไม่ได้: ' + ((M && M.err) || 'โหลด MASTER ไม่สำเร็จ') + ' — ยังไม่ตัดสินว่าตรงกัน', { lvl });
+  const byId = a => { const m = new Map(); a.forEach(r => m.set(r[7] != null ? r[7] : r.join('|'), r)); return Array.from(m.values()); };
+  if(X.length === 8 && Y.length === 8){
+    if(X === Y) return out('ok', 'HS CODE 8 หลักตรงกันทุกหลัก (' + X + ')');
+    if(!M || !M.ok) return mfail(8);
+    const all = byId([].concat(I.by17.get(X) || [], I.by22.get(X) || [], I.by17.get(Y) || [], I.by22.get(Y) || []));
+    const pairs = all.filter(r => (r[1] === X && r[2] === Y) || (r[1] === Y && r[2] === X));
+    if(pairs.length){
+      const ors = uniq(pairs.map(r => r[1] + '>' + r[2]));                                /* คู่อาจพบได้ทั้ง FORM=2017 และ FORM=2022 — ตรวจทุกแบบ ไม่เลือกรายการแรก */
+      const incons = ors.some(o => { const g = pairs.filter(r => r[1] + '>' + r[2] === o); return g.some(r => r[5] !== M17_BOTH) || uniq(g.map(r => r[0])).length < 2; });
+      const isEx = pairs.some(r => r[3] || r[4]);
+      const multi = ors.some(o => { const a = o.slice(0, 8), b = o.slice(9); return uniq((I.by17.get(a) || []).map(r => r[2]).filter(Boolean)).length > 1 || uniq((I.by22.get(b) || []).map(r => r[1]).filter(Boolean)).length > 1; });
+      const head = 'พบคู่พิกัดใน MASTER 2017: ' + ors.map(o => '2017 = ' + o.slice(0, 8) + ' ↔ 2022 = ' + o.slice(9)).join(' / ');
+      if(incons) return out('mchk', head + ' แต่ข้อมูล MASTER สองฝั่งไม่ตรงกัน (' + uniq(pairs.map(r => r[5] || 'ไม่ระบุผลเทียบ')).join(' / ') + ') — ต้องตรวจสอบเพิ่มเติม ไม่ตัดสินว่าถูกอัตโนมัติ', { pairs, all });
+      if(isEx) return out('ex', head + ' โดยมีเครื่องหมาย ex (ครอบคลุมสินค้าเพียงบางส่วนของพิกัด)' + (multi ? ' และพิกัดนี้สัมพันธ์กับหลายพิกัด' : '') + ' — กรุณาตรวจสอบรายละเอียดสินค้าเพิ่มเติม ไม่ตัดสินว่าถูกต้อง 100% อัตโนมัติ', { pairs, all });
+      if(multi) return out('multi', head + ' — พบคู่พิกัดใน MASTER แต่พิกัดนี้สัมพันธ์กับหลายพิกัด กรุณาตรวจสอบรายละเอียดสินค้า', { pairs, all });
+      return out('mok', head + ' — คู่พิกัดชัดเจนทั้งสองทิศทาง ไม่มี ex และไม่มีหลายพิกัด', { pairs, all });
+    }
+    if(all.some(r => !r[1] || !r[2])) return out('mchk', 'MASTER 2017 มีรายการ "ไม่มีคู่เทียบ" ของพิกัดนี้ และไม่พบคู่ ' + X + ' ↔ ' + Y + ' — ต้องตรวจสอบเพิ่มเติม', { all });
+    const inM = c => I.by17.has(c) || I.by22.has(c), miss = [X, Y].filter(c => !inM(c));
+    if(miss.length) return out('nomaster', 'ไม่พบข้อมูลอ้างอิงใน MASTER 2017 ของพิกัด ' + miss.join(' และ ') + ' (FORM ' + X + ' / INVOICE ' + Y + ')', { all });
+    return out('bad', 'HS CODE ต่างกัน (FORM ' + X + ' / INVOICE ' + Y + ') และ MASTER 2017 มีข้อมูลของทั้งสองพิกัดครบ แต่ไม่พบว่าเป็นคู่พิกัดที่สัมพันธ์กัน', { all });
+  }
+  const px = X.slice(0, 6), py = Y.slice(0, 6), odd = [X, Y].filter(c => c.length !== 6 && c.length !== 8);
+  const note = odd.length ? ' (รหัส ' + odd.join(', ') + ' ไม่ใช่รูปแบบ 6 หรือ 8 หลัก — เทียบเฉพาะ 6 หลักแรก ไม่ตัดเลขในเอกสาร)' : '';
+  if(px === py){
+    if(X.length === 6 && Y.length === 6) return out('ok', 'HS CODE 6 หลักตรงกันทุกหลัก (' + X + ')', { lvl:6 });
+    return out('six', '6 หลักแรกตรงกัน (' + px + ') แต่เอกสารไม่ได้ระบุ 8 หลักครบทั้งสองฝั่ง (FORM ' + X + ' / INVOICE ' + Y + ') — ตรวจได้เพียงระดับ 6 หลัก ยังไม่สรุปว่าพิกัด 8 หลักตรงกัน' + note, { lvl:6 });
+  }
+  if(!M || !M.ok) return mfail(6);
+  const all6 = byId([].concat(I.p17.get(px) || [], I.p22.get(px) || [], I.p17.get(py) || [], I.p22.get(py) || []));
+  const pairs6 = all6.filter(r => r[1] && r[2] && ((r[1].slice(0, 6) === px && r[2].slice(0, 6) === py) || (r[1].slice(0, 6) === py && r[2].slice(0, 6) === px)));
+  if(pairs6.length) return out('six', 'พบคู่พิกัดใน MASTER 2017 ที่ระดับ 6 หลัก (' + px + ' ↔ ' + py + ' · ' + pairs6.length + ' คู่) แต่เอกสารไม่ได้ระบุ 8 หลักครบทั้งสองฝั่ง — ตรวจได้เพียงระดับ 6 หลัก' + note, { lvl:6, pairs:pairs6, all:all6 });
+  const in6 = c => I.p17.has(c) || I.p22.has(c), miss6 = [px, py].filter(c => !in6(c));
+  if(miss6.length) return out('nomaster', 'ไม่พบข้อมูลอ้างอิงใน MASTER 2017 ของพิกัด 6 หลัก ' + miss6.join(' และ ') + ' (FORM ' + X + ' / INVOICE ' + Y + ')' + note, { lvl:6, all:all6 });
+  return out('bad', 'HS CODE 6 หลักต่างกัน (FORM ' + X + ' / INVOICE ' + Y + ') และไม่พบคู่พิกัดที่สัมพันธ์กันใน MASTER 2017' + note, { lvl:6, all:all6 });
+}
+/* รหัสที่ต้องถาม MASTER ของ 1 รายการ (ตรงกันอยู่แล้ว = ไม่ต้องถาม) */
+function m17Need(f, i){ const X = hsD(f), Y = hsD(i); if(X.length < 6 || Y.length < 6) return [];
+  if(X.length === 8 && Y.length === 8) return X === Y ? [] : [X, Y];
+  return X.slice(0, 6) === Y.slice(0, 6) ? [] : [X.slice(0, 6), Y.slice(0, 6)]; }
+/* ตรวจทุก ITEM ที่จับคู่แล้วกับ MASTER 2017 ด้วยคำขอ Batch เดียว (ไม่ Query ทีละ ITEM · ไม่เรียก AI) แล้วเขียนผลลงแถวหัวข้อ 9 เดิม */
+async function hsMaster(R){
+  const hr = R.rows.filter(r => r.t === 9 && r.hs); R.m17 = { rows:hr.length, asked:0, calls:0, ok:true, err:'', total:null };
+  if(!hr.length) return R;
+  const need = new Set(); hr.forEach(r => { if(!r.hs.fu && !r.hs.iu) m17Need(r.hs.f, r.hs.i).forEach(c => need.add(c)); });
+  let M = { ok:true, err:'', idx:m17Index([]) }; R.m17.asked = need.size;
+  if(need.size){
+    try{
+      const codes = Array.from(need), got = new Map(); let total = 0;
+      for(let i = 0; i < codes.length; i += 8000){ const j = await (FC.m17Fetch || (c => txDbRpc('nj_m17_lookup', { p_codes:c })))(codes.slice(i, i + 8000)); R.m17.calls++;
+        if(!j || !Array.isArray(j.rows)) throw new Error('ฐานข้อมูลตอบกลับไม่ถูกต้อง'); total = Number(j.total) || 0; j.rows.forEach(a => got.set(a[7], a)); }
+      R.m17.total = total;
+      if(!(total > 0)) M = { ok:false, err:'MASTER 2017 ยังไม่มีข้อมูล (กรุณา IMPORT ที่เมนู MASTER 2017)', idx:m17Index([]) };
+      else M = { ok:true, err:'', idx:m17Index(Array.from(got.values())) };
+    }catch(e){ M = { ok:false, err:String((e && e.message) || e || 'โหลด MASTER ไม่สำเร็จ'), idx:m17Index([]) }; }
+  }
+  R.m17.ok = M.ok; R.m17.err = M.err;
+  hr.forEach(r => {
+    const h = r.hs, was = r.st;
+    const j = (h.fu || h.iu) ? { c:'nodoc', col:'o', label:M17_LAB.nodoc[1], why:[h.fu ? 'FORM อ่าน HS CODE ไม่ชัด' : '', h.iu ? 'INVOICE อ่าน HS CODE ไม่ชัด' : ''].filter(Boolean).join(' · ') + ' — ไม่เดาค่า', X:hsD(h.f), Y:hsD(h.i), lvl:0, pairs:[], all:[] } : m17Judge(h.f, h.i, M);
+    r.m17 = j;
+    if(was === S_NA && j.col !== 'o'){ r.m17col = 'o'; r.stTxt = '🟠 ' + j.label.replace(/^\S+\s*/, '') + ' (ยังยืนยันการอ่านไม่ได้)'; r.why = [j.why, r.why].filter(Boolean).join(' · '); }   /* ค่าที่ Opus ยังไม่ยืนยัน = ไม่ตัดสินเขียว/แดง */
+    else { r.m17col = j.col; r.st = j.col === 'g' ? S_OK : j.col === 'r' ? S_NG : S_NA; r.stTxt = j.label; r.why = j.col === 'g' ? j.why : [j.why, r.why].filter(Boolean).join(' · '); }
+  });
+  R.counts = { [S_OK]:R.rows.filter(r => r.st === S_OK).length, [S_NG]:R.rows.filter(r => r.st === S_NG).length, na:R.rows.filter(r => r.st === S_NA).length, total:R.rows.length };
+  if(!M.ok) R.issues.unshift('⚠ ตรวจ HS CODE กับ MASTER 2017 ไม่ได้: ' + M.err + ' — รายการที่ HS CODE ในเอกสารต่างกันแสดงสถานะ 🟠 (ไม่แสดงว่าตรงกันโดยอัตโนมัติ)');
+  return R;
+}
 const TOPICS = ['1. Exporter’s (1)', '2. Consignee’s (2)', '3. Departure Date (3)', "4. Vessel's Name (3)", '5. Port of Discharge (3)', '6. Marks (6)', '7. Description (7)', '8. Art No: (7)',
   '9. H. S. Code: (7)', '10. Third-Party Operator (7)', '11. Total: Carton (7)', '12. Quantity (9)', '13. Invoices (10)', '14. Date Invoice (10)'];
 const XB = [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], XI = [1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1];      /* ตาราง X: B/L · INVOICE (FORM = X ทุกหัวข้อ) */
@@ -36689,7 +37142,8 @@ function compare(fixOut){
     return s >= 0.6 ? { unv:'ที่อยู่ไม่เหมือนกันทุกคำ (คำที่ตรงกัน ' + k + ' จาก Form ' + A.size + ' / เอกสาร ' + B.size + ' คำ) — ต้องตรวจด้วยตา' } : false; };
   const contains = (a, b) => { const x = nA(a), y = nA(b); return !!x && !!y && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0); };
   const eqArt = (a, b) => artK(a) === artK(b) ? true : (artZ(a) && artZ(a) === artZ(b)) ? { unv:'รหัสสินค้าต่างกันที่เลขศูนย์นำหน้า ("' + T(a) + '" / "' + T(b) + '")' } : false;
-  const eqHs = (a, b) => { const x = hs6(a), y = hs6(b); return (!x || !y) ? { unv:'รหัส HS ไม่ครบ 6 หลัก' } : x === y; };
+  const eqHs = (a, b) => { const x = hsD(a), y = hsD(b); if(x.length < 6 || y.length < 6) return { unv:'รหัส HS ไม่ครบ 6 หลัก' };   /* [504] ครบ 8 หลักทั้งสองฝั่ง = เทียบครบ 8 หลัก · นอกนั้นเทียบ 6 หลักแรก (ผลสุดท้ายของหัวข้อนี้ตัดสินร่วมกับ MASTER 2017 ใน hsMaster) */
+    const n = (x.length === 8 && y.length === 8) ? 8 : 6; return x.slice(0, n) === y.slice(0, n); };
   const dcmp = (a, b) => { const x = dateK(a), y = dateK(b); return (!x || !y) ? null : x === y; };
   /* Third-Party Operator (7): ชื่อผู้ขายใน Invoice ต้องอยู่ในข้อความ Third-Party Operator ของ Form และที่อยู่ผู้ขายต้องตรงทุกคำ (เกณฑ์เดียวกับที่อยู่) */
   const eqTpo = (a, b, x) => { if(!nA(x.nm)) return { unv:'Invoice ไม่ระบุชื่อผู้ขาย (Seller)' }; if(nA(a).indexOf(nA(x.nm)) < 0) return false;
@@ -36797,6 +37251,8 @@ function compare(fixOut){
           put(7, desc, [sI(vI('description'), eqA)]);
           if(art.v || art.u) put(8, art, [sI(vI('art_no'), eqArt)]);
           put(9, fv(it, 'hs_code'), [sI(vI('tariff_no'), eqHs)]);
+          if(ii){ const hr9 = rows[rows.length - 1], xf = fv(it, 'hs_code'), xi = fv(ii, 'tariff_no');      /* [504] เฉพาะ ITEM ที่จับคู่กันแล้ว — เก็บค่าที่อ่านได้ไว้ตรวจกับ MASTER 2017 (ไม่เปลี่ยนค่าในเอกสาร) */
+            if(hr9 && hr9.t === 9) hr9.hs = { f:xf.v, fu:xf.u, i:xi.v, iu:xi.u, pf:it.page || '', pi:ii.page || '' }; }
           put(12, qty, [sI(vI('quantity'), (a, b) => near(num(a), num(b, dec)))]);
         });
         /* สินค้าใน Invoice ที่ไม่มีใน Form ฉบับนี้ — ฟ้องในหัวข้อ 7. Description (ไม่สร้างหัวข้อใหม่) */
@@ -36850,12 +37306,14 @@ async function buildXlsx(R){
   });
   flat.forEach(({ r, at }) => {
     const ri = at;
-    const xr = ws.getRow(ri + 2), vals = [r.iItem, r.inv, r.fItem, r.form, r.topic, r.vb, r.vf, r.vi, r.st];
+    const xr = ws.getRow(ri + 2), vals = [r.iItem, r.inv, r.fItem, r.form, r.topic, r.vb, r.vf, r.vi, r.stTxt || r.st];   /* [504] หัวข้อ HS CODE = ผลตรวจ MASTER เดียวกับหน้าจอ */
     vals.forEach((v, i) => { const c = xr.getCell(i + 1); c.value = String(v); c.numFmt = '@'; c.border = border; c.font = { name:'Calibri', size:11 };
       c.alignment = { vertical:'top', wrapText:true, horizontal:(i === 0 || i === 2 || i === 8) ? 'center' : 'left' }; });
     const s = xr.getCell(9), ok = r.st === S_OK, ng = r.st === S_NG;
     s.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:ok ? 'FFC6EFCE' : ng ? 'FFFFC7CE' : 'FFE7E6E6' } }; s.font = { name:'Calibri', size:11, bold:true, color:{ argb:ok ? 'FF006100' : ng ? 'FF9C0006' : 'FF404040' } };
-    if(!ok && r.why) s.note = { texts:[{ text:r.why }] };                        /* ผิด / ยังยืนยันไม่ได้: เหตุผลอยู่ใน Comment */ 
+    if(r.m17){ const C = ({ g:['FFC6EFCE', 'FF006100'], r:['FFFFC7CE', 'FF9C0006'], o:['FFFFE0B2', 'FF974706'] })[r.m17col];      /* [504] สีตามผลตรวจบนหน้าจอ: เขียว / ส้ม / แดง */
+      s.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:C[0] } }; s.font = { name:'Calibri', size:11, bold:true, color:{ argb:C[1] } }; s.alignment = { vertical:'top', wrapText:true, horizontal:'center' }; }
+    if((!ok || (r.m17 && r.m17.c !== 'ok')) && r.why) s.note = { texts:[{ text:r.why }] };                        /* ผิด / ยังยืนยันไม่ได้: เหตุผลอยู่ใน Comment */ 
   });
   W.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
   ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:Math.max(ri, 1) + 1, column:9 } };
@@ -36922,6 +37380,7 @@ async function check(){
       if(st.halted){ agg.halted = true; break; }
     }
     FC.fix = agg; let R = compare(null);                                      /* ผลสุดท้าย: ค่าที่ยังยืนยันไม่ได้ = "–" (ไม่ตัดสิน) */
+    setStatus('กำลังตรวจ HS CODE กับ MASTER 2017…'); await hsMaster(R);          /* [504] Database Batch ครั้งเดียว · ไม่เรียก AI · โหลด MASTER ไม่ได้ = 🟠 ไม่ใช่เขียว */
     if(agg.failed || agg.halted) R.issues.unshift('Opus ตรวจซ้ำไม่สำเร็จ ' + agg.failed + ' ช่อง' + (agg.halted ? ' (ระบบ AI หยุดระหว่างตรวจซ้ำ)' : '') + ' — รายการที่ยังไม่ยืนยันแสดงสถานะ – และยังไม่ตัดสินถูก/ผิด');
     if(agg.skipped) R.issues.unshift('Opus ไม่ได้ตรวจซ้ำ ' + agg.skipped + ' ช่อง (เกินจำนวนหน้าต่อรอบ) — รายการที่เกี่ยวข้องแสดงสถานะ –');
     R.fix = FC.fix; FC.last = R; render();                                    /* 11) แสดงรายงาน ถูก / ผิด บนหน้าจอ */
@@ -36937,6 +37396,7 @@ async function check(){
 
 /* ───────── ผูกหน้าจอ ───────── */
 function init(){
+  { const fr = $('fc-result'); if(fr) fr.addEventListener('click', ev => { const td = ev.target && ev.target.closest ? ev.target.closest('td[data-hs]') : null; if(td) hsDetail(+td.getAttribute('data-hs')); }); }   /* [504] คลิกผลตรวจ HS CODE = เปิดรายละเอียด */
   Object.keys(SLOTS).forEach(k => {
     const drop = $('fc-drop-' + k), inp = $('fc-input-' + k); if(!drop || !inp) return;
     drop.addEventListener('click', () => { if(!FC.busy) inp.click(); });
@@ -36948,7 +37408,7 @@ function init(){
   });
   render();
 }
-window.fcRemove = remove; window.fcReset = reset; window.fcCheck = check; window.fcExport = exportNow; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo, gapOf, FLAB };
+window.fcRemove = remove; window.fcReset = reset; window.fcCheck = check; window.fcExport = exportNow; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo, gapOf, FLAB, hsD, m17Index, m17Judge, m17Need, hsMaster, hsDetail, compare, buildXlsx, sections, renderResult, M17_LAB };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
