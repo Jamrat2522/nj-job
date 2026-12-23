@@ -773,7 +773,7 @@ html, body { overflow-x: hidden !important; }
 <body>
 
 <!-- ══ DEPLOY VERSION (แสดงมุมขวาบน) ══ -->
-<div id="deployVerBadge" data-version="local307" style="position:fixed;top:4px;right:8px;z-index:300;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.3px;color:#F5A623;background:#111827;border:1px solid #374151;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:2px 8px;white-space:nowrap;">Deploy github local307</div>
+<div id="deployVerBadge" data-version="local308" style="position:fixed;top:4px;right:8px;z-index:300;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.3px;color:#F5A623;background:#111827;border:1px solid #374151;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:2px 8px;white-space:nowrap;">Deploy github local308</div>
 
 <!-- ══ LOGIN ══ -->
 <div id="loginScreen">
@@ -1152,6 +1152,7 @@ html, body { overflow-x: hidden !important; }
                 <th class="num l-num">ยอดใช้เงินจริง (บาท)</th>
                 <th class="num l-num">คงเหลือหลังรายการ (บาท)</th>
                 <th class="l-remark">หมายเหตุ</th>
+                <th class="l-act">จัดการ</th>
               </tr>
             </thead>
             <tbody id="dsv_tbody"></tbody>
@@ -1928,6 +1929,23 @@ html, body { overflow-x: hidden !important; }
   </div>
 </div>
 
+<!-- local308 : สลิป — แนบ / ดู / ดาวน์โหลด / ลบ -->
+<div class="mo dsv-mo" id="dsv_slipMo" style="z-index:926;" role="dialog" aria-modal="true" aria-labelledby="dsv_slipTitle">
+  <div class="md" style="max-width:1040px;">
+    <div class="md-hd"><div class="md-title" id="dsv_slipTitle">📎 สลิป</div><button class="md-x" type="button" id="dsv_slipX">&times;</button></div>
+    <div class="dsv-err" id="dsv_slipErr" style="display:none;"></div>
+    <div class="dsv-slip-body">
+      <div class="dsv-slip-list" id="dsv_slipList"></div>
+      <div class="dsv-slip-view" id="dsv_slipView"></div>
+    </div>
+    <div class="dsv-mo-foot">
+      <button class="dsv-btn dsv-btn-in" type="button" id="dsv_slipAdd">📎 แนบเพิ่มเติม</button>
+      <button class="dsv-btn dsv-btn-light" type="button" id="dsv_slipClose">ปิด</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="dsv_slipFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple style="display:none;">
+
 <!-- ประวัติรับเงิน / ใช้เงิน (TRANSACTIONS) -->
 <div class="mo dsv-mo" id="dsv_txMo" style="z-index:925;" role="dialog" aria-modal="true" aria-labelledby="dsv_txTitle">
   <div class="md" style="max-width:1180px;">
@@ -2313,6 +2331,39 @@ html, body { overflow-x: hidden !important; }
 #tab-dsvload .dsv-table tfoot td{ background:#D6E4FA; font-weight:800; border-top:2px solid #1E3A8A; border-right:1px solid #B8C6D9; border-bottom:none; }
 #tab-dsvload .dsv-table tfoot td:last-child{ border-right:none; }
 #tab-dsvload .dsv-table tfoot td.l-stk{ background:#D6E4FA; }
+/* ══ local308 : คอลัมน์ที่ 11 "จัดการ" (สลิป) — ปรับสัดส่วนคอลัมน์ให้ครบ 11 คอลัมน์โดยไม่เพิ่มความสูงแถว ══ */
+#tab-dsvload .dsv-table th.l-date{ width:7.5%; }   #tab-dsvload .dsv-table th.l-item{ width:12.3%; }
+#tab-dsvload .dsv-table th.l-cons{ width:10%; }    #tab-dsvload .dsv-table th.l-bl{ width:8.8%; }
+#tab-dsvload .dsv-table th.l-detail{ width:7.6%; } #tab-dsvload .dsv-table th.l-mode{ width:4.5%; }
+#tab-dsvload .dsv-table th.l-num{ width:10%; }     #tab-dsvload .dsv-table th.l-remark{ width:5.8%; }
+#tab-dsvload .dsv-table th.l-act{ width:13.5%; }
+#tab-dsvload .dsv-table th.l-stk2, #tab-dsvload .dsv-table td.l-stk2{ left:7.5%; }
+#tab-dsvload .dsv-table tbody td.dsv-slipcell{ padding:0 4px; text-overflow:clip; cursor:default; }
+#tab-dsvload .dsv-slipbar{ display:flex; align-items:center; justify-content:center; gap:2px; height:28px; }
+#tab-dsvload .dsv-slipbar button{ height:22px; min-width:22px; padding:0 2px; border-radius:6px; border:1px solid #CBD5E1; background:#FFFFFF; color:#1E293B;
+  font:inherit; font-size:12px; line-height:1; cursor:pointer; white-space:nowrap; }
+#tab-dsvload .dsv-slipbar button:hover{ background:#EFF6FF; border-color:#93C5FD; }
+#tab-dsvload .dsv-slipbar button.s-add{ background:#1D4ED8; border-color:#1D4ED8; color:#FFFFFF; font-weight:700; padding:0 8px; }
+#tab-dsvload .dsv-slipbar button.s-add:hover{ background:#1E40AF; }
+#tab-dsvload .dsv-slipbar button.s-del{ background:#FEF2F2; border-color:#FCA5A5; color:#DC2626; }
+#tab-dsvload .dsv-slipbar button.s-del:hover{ background:#FEE2E2; }
+#tab-dsvload .dsv-slipbar .s-n{ font-size:11px; font-weight:800; color:#1D4ED8; background:#DBEAFE; border-radius:10px; padding:2px 5px; margin-right:1px; white-space:nowrap; }
+#tab-dsvload .dsv-slipbar.is-busy{ opacity:.55; pointer-events:none; }
+.dsv-mo .dsv-slip-body{ display:grid; grid-template-columns:300px minmax(0,1fr); gap:12px; min-height:420px; }
+.dsv-mo .dsv-slip-list{ display:flex; flex-direction:column; gap:6px; max-height:62vh; overflow:auto; }
+.dsv-mo .dsv-slip-item{ border:1px solid #CBD5E1; border-radius:9px; padding:7px 9px; cursor:pointer; background:#FFFFFF; }
+.dsv-mo .dsv-slip-item.on{ border-color:#1D4ED8; background:#EFF6FF; }
+.dsv-mo .dsv-slip-item b{ display:block; font-size:13px; color:#0F172A; overflow-wrap:anywhere; }
+.dsv-mo .dsv-slip-item small{ display:block; font-size:11.5px; color:#64748B; margin-top:2px; }
+.dsv-mo .dsv-slip-acts{ display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+.dsv-mo .dsv-slip-acts button{ height:26px; padding:0 9px; border-radius:7px; border:1px solid #CBD5E1; background:#FFFFFF; font:inherit; font-size:12px; cursor:pointer; }
+.dsv-mo .dsv-slip-acts button.s-del, .dsv-mo .dsv-slip-acts button.s-yes{ background:#FEF2F2; border-color:#FCA5A5; color:#DC2626; font-weight:700; }
+.dsv-mo .dsv-slip-confirm{ margin-top:6px; padding:6px 8px; border-radius:7px; background:#FEF2F2; border:1px solid #FCA5A5; font-size:12.5px; color:#991B1B; }
+.dsv-mo .dsv-slip-view{ border:1px solid #CBD5E1; border-radius:9px; background:#F8FAFC; display:flex; align-items:center; justify-content:center; min-height:420px; max-height:62vh; overflow:auto; }
+.dsv-mo .dsv-slip-view img{ max-width:100%; max-height:60vh; display:block; }
+.dsv-mo .dsv-slip-view iframe{ width:100%; height:60vh; border:0; }
+.dsv-mo .dsv-slip-view .dsv-slip-hint{ color:#64748B; font-size:13px; padding:16px; text-align:center; }
+@media (max-width:760px){ .dsv-mo .dsv-slip-body{ grid-template-columns:1fr; } }
 </style>
 
 <div class="toast" id="toast"></div>
@@ -6465,13 +6516,163 @@ window.renderShipClose = renderShipClose;
     return _loadChain;
   }
 
+  // ─── local308 : สลิปแนบรายการ (ตาราง dsv_slips + Supabase Storage bucket ส่วนตัว "dsv-slips") ─────────
+  const SLIP_BUCKET = 'dsv-slips', SLIP_MAX = 10 * 1024 * 1024;
+  const SLIP_MIME = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', pdf:'application/pdf' };
+  const SLIP = { rows:[], err:'', ref:null, sel:null, ask:null, target:null, busy:false };
+  async function slipFetch(){
+    try{
+      return await sb.from('dsv_slips').select('id,job_id,tx_id,path,file_name,mime_type,size_bytes,uploaded_by,uploaded_at')
+        .eq('app_code', APP).eq('is_deleted', false).order('id',{ascending:true});
+    }catch(e){ return { data:null, error:e }; }
+  }
+  function slipStore(sr){
+    if(sr && !sr.error){ SLIP.rows = sr.data || []; SLIP.err = ''; return; }
+    SLIP.rows = [];
+    const m = String((sr && sr.error && sr.error.message) || '').toLowerCase();
+    SLIP.err = /does not exist|relation|not found|schema cache/.test(m)
+      ? 'ยังไม่ได้เปิดใช้ระบบแนบสลิป — ต้องรันไฟล์ RUN-308-dsv-slips.sql ที่ Supabase ก่อน'
+      : ('โหลดข้อมูลสลิปไม่สำเร็จ: ' + ((sr && sr.error && sr.error.message) || ''));
+  }
+  // ผูกสลิปกับ ID ของรายการโดยตรง : แถว JOB → job_id · แถวรับเงิน/ปรับปรุง → tx_id
+  const slipRefOfRow = r => (r.kind === 'job') ? { t:'J', id:Number(r.job.id) } : { t:'T', id:Number(r.tx.id) };
+  const slipsOf  = ref => SLIP.rows.filter(x => ref.t === 'J' ? String(x.job_id) === String(ref.id) : String(x.tx_id) === String(ref.id));
+  const slipSize = n => { n = Number(n) || 0; return n >= 1048576 ? (n/1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB'; };
+  function slipLabel(ref){
+    if(ref.t === 'J'){ const j = jobById(ref.id); return j ? ('JOB ' + j.job_no + ' — ' + (j.consignee || '')) : 'JOB'; }
+    const t = DSV.tx.find(x => String(x.id) === String(ref.id));
+    return t ? ('รับเงินลูกค้า ' + (t.tx_no || '') + ' — ' + (t.customer_name || '') + ' ' + money(t.amount_in) + ' บาท') : 'รายการรับเงิน';
+  }
+  function slipCellHtml(ref){
+    const n = slipsOf(ref).length, a = `data-st="${ref.t}" data-sid="${ref.id}"`;
+    if(!n) return `<div class="dsv-slipbar" ${a}><button type="button" class="s-add" data-slip="add" title="แนบสลิป (JPG / PNG / PDF)">📎 แนบสลิป</button></div>`;
+    return `<div class="dsv-slipbar" ${a}><span class="s-n" title="จำนวนไฟล์ที่แนบ">${n} ไฟล์</span>`
+      + `<button type="button" data-slip="view" title="ดูสลิป">👁</button>`
+      + `<button type="button" data-slip="dl" title="ดาวน์โหลด">⬇</button>`
+      + `<button type="button" data-slip="add" title="แนบเพิ่มเติม">📎</button>`
+      + (isSuper() ? `<button type="button" class="s-del" data-slip="del" title="ลบสลิป (เฉพาะ SUPER_ADMIN)">🗑</button>` : '')
+      + `</div>`;
+  }
+  // อัปเดตเฉพาะรายการที่เปลี่ยน (ไม่โหลดข้อมูลทั้งหน้าใหม่ ไม่กระทบยอดเงิน)
+  function slipRefresh(ref){
+    if(PG.V){ PG.V.rows.forEach((r, i) => { const x = slipRefOfRow(r); if(x.t === ref.t && String(x.id) === String(ref.id)) PG.html[i] = pgRowHtml(r); }); }
+    document.querySelectorAll(`#dsv_tbody .dsv-slipbar[data-st="${ref.t}"][data-sid="${ref.id}"]`).forEach(el => { el.outerHTML = slipCellHtml(ref); });
+    if(SLIP.ref && SLIP.ref.t === ref.t && String(SLIP.ref.id) === String(ref.id) && $('dsv_slipMo') && $('dsv_slipMo').classList.contains('open')) slipRenderMo();
+  }
+  function slipPick(ref){
+    if(!canUse()){ say('กรุณาเข้าสู่ระบบก่อน','err'); return; }
+    if(SLIP.err){ say(SLIP.err,'err'); return; }
+    SLIP.target = ref; const f = $('dsv_slipFile'); if(f){ f.value = ''; f.click(); }
+  }
+  async function slipUpload(ref, files){
+    if(!files || !files.length || SLIP.busy) return;
+    const list = Array.prototype.slice.call(files), bad = [];
+    const ok = list.filter(f => {
+      const ext = String(f.name || '').split('.').pop().toLowerCase(), mime = SLIP_MIME[ext];
+      if(!mime || (f.type && f.type !== mime && !(mime === 'image/jpeg' && f.type === 'image/jpg'))){ bad.push(f.name + ' (รองรับเฉพาะ JPG / PNG / PDF)'); return false; }
+      if(f.size > SLIP_MAX){ bad.push(f.name + ' (เกิน 10 MB)'); return false; }
+      if(!f.size){ bad.push(f.name + ' (ไฟล์ว่าง)'); return false; }
+      return true;
+    });
+    if(!ok.length){ say('แนบไม่ได้: ' + bad.join(', '), 'err'); return; }
+    SLIP.busy = true; let done = 0; const fail = bad.slice();
+    document.querySelectorAll(`#dsv_tbody .dsv-slipbar[data-st="${ref.t}"][data-sid="${ref.id}"]`).forEach(el => el.classList.add('is-busy'));
+    try{
+      for(const f of ok){
+        const ext = String(f.name).split('.').pop().toLowerCase(), mime = SLIP_MIME[ext];
+        const path = (ref.t === 'J' ? 'job/' : 'tx/') + ref.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 10) + '.' + ext;
+        try{
+          const up = await sb.storage.from(SLIP_BUCKET).upload(path, f, { contentType: mime, upsert: false, cacheControl: '3600' });   // ไฟล์ต้นฉบับ ไม่บีบอัด
+          if(up.error) throw up.error;
+          const row = { app_code: APP, job_id: ref.t === 'J' ? Number(ref.id) : null, tx_id: ref.t === 'T' ? Number(ref.id) : null,
+                        bucket: SLIP_BUCKET, path: path, file_name: String(f.name).slice(0, 200), mime_type: mime, size_bytes: f.size, uploaded_by: actorName() };
+          const ins = await sb.from('dsv_slips').insert([row]).select().single();
+          if(ins.error) throw ins.error;
+          SLIP.rows.push(ins.data); done++;
+          const j = ref.t === 'J' ? jobById(ref.id) : null;
+          await audit('SLIP_UPLOAD', 'SLIP', ins.data.id, j ? j.job_no : null, null, null, ins.data);
+        }catch(e){ fail.push(f.name + ' (' + String((e && e.message) || e) + ')'); }
+      }
+    } finally { SLIP.busy = false; }
+    slipRefresh(ref);
+    if(done && !fail.length) say('แนบสลิป ' + done + ' ไฟล์ ✓');
+    else if(done) say('แนบสำเร็จ ' + done + ' ไฟล์ · ไม่สำเร็จ: ' + fail.join(', '), 'warn');
+    else say('แนบสลิปไม่สำเร็จ: ' + fail.join(', '), 'err');
+  }
+  async function slipDownload(sl){
+    try{
+      const r = await sb.storage.from(SLIP_BUCKET).download(sl.path);   // ไฟล์ต้นฉบับ
+      if(r.error) throw r.error;
+      const url = URL.createObjectURL(r.data), a = document.createElement('a');
+      a.href = url; a.download = sl.file_name || 'slip'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    }catch(e){ say('ดาวน์โหลดไม่สำเร็จ: ' + String((e && e.message) || e), 'err'); }
+  }
+  async function slipPreview(sl){
+    const v = $('dsv_slipView'); if(!v) return;
+    v.innerHTML = '<div class="dsv-slip-hint">⏳ กำลังเปิดไฟล์...</div>';
+    try{
+      const r = await sb.storage.from(SLIP_BUCKET).createSignedUrl(sl.path, 300);   // ลิงก์ชั่วคราว 5 นาที (bucket ส่วนตัว)
+      if(r.error) throw r.error;
+      if(!SLIP.sel || String(SLIP.sel) !== String(sl.id)) return;
+      const u = esc(r.data.signedUrl);
+      v.innerHTML = sl.mime_type === 'application/pdf' ? `<iframe src="${u}" title="${esc(sl.file_name)}"></iframe>` : `<img src="${u}" alt="${esc(sl.file_name)}">`;
+    }catch(e){ v.innerHTML = '<div class="dsv-slip-hint">เปิดไฟล์ไม่สำเร็จ: ' + esc(String((e && e.message) || e)) + '</div>'; }
+  }
+  function slipRenderMo(){
+    const ref = SLIP.ref; if(!ref) return;
+    const items = slipsOf(ref);
+    $('dsv_slipTitle').textContent = '📎 สลิป — ' + slipLabel(ref) + ' (' + items.length + ' ไฟล์)';
+    showErr('dsv_slipErr', '');
+    if(!items.some(x => String(x.id) === String(SLIP.sel))) SLIP.sel = null;
+    $('dsv_slipList').innerHTML = items.length ? items.map(x => {
+      const on = String(x.id) === String(SLIP.sel), ask = String(x.id) === String(SLIP.ask);
+      return `<div class="dsv-slip-item ${on ? 'on' : ''}" data-id="${x.id}">
+        <b>${x.mime_type === 'application/pdf' ? '📄' : '🖼'} ${esc(x.file_name)}</b>
+        <small>${slipSize(x.size_bytes)} · แนบโดย ${esc(x.uploaded_by || '-')} · ${esc(tsText(x.uploaded_at))}</small>
+        <div class="dsv-slip-acts">
+          <button type="button" data-slip="open" data-id="${x.id}">👁 ดู</button>
+          <button type="button" data-slip="get" data-id="${x.id}">⬇ ดาวน์โหลด</button>
+          ${isSuper() ? `<button type="button" class="s-del" data-slip="ask" data-id="${x.id}">🗑 ลบ</button>` : ''}
+        </div>
+        ${ask ? `<div class="dsv-slip-confirm">ยืนยันลบไฟล์ “${esc(x.file_name)}” ? (ลบเฉพาะไฟล์นี้ ไม่กระทบ JOB / รายการรับเงิน / ยอดเงิน)
+          <div class="dsv-slip-acts"><button type="button" class="s-yes" data-slip="yes" data-id="${x.id}">ยืนยันลบ</button><button type="button" data-slip="no">ยกเลิก</button></div></div>` : ''}
+      </div>`; }).join('') : '<div class="dsv-slip-hint">ยังไม่มีสลิป — กด “📎 แนบเพิ่มเติม”</div>';
+    if(!SLIP.sel) $('dsv_slipView').innerHTML = '<div class="dsv-slip-hint">เลือกไฟล์ทางซ้ายเพื่อดูสลิป</div>';
+  }
+  function slipOpenMo(ref, autoOpen){
+    if(SLIP.err){ say(SLIP.err,'err'); return; }
+    SLIP.ref = ref; SLIP.ask = null; SLIP.sel = null;
+    slipRenderMo(); openMo('dsv_slipMo');
+    const items = slipsOf(ref);
+    if(autoOpen && items.length){ SLIP.sel = items[0].id; slipRenderMo(); slipPreview(items[0]); }
+  }
+  async function slipDelete(id){
+    if(!isSuper()){ showErr('dsv_slipErr', 'ลบสลิปได้เฉพาะ SUPER_ADMIN เท่านั้น'); return; }
+    const sl = SLIP.rows.find(x => String(x.id) === String(id)); if(!sl || SLIP.busy) return;
+    SLIP.busy = true;
+    try{
+      // ตรวจสิทธิ์ซ้ำที่ฝั่งฐานข้อมูล (RPC) + บันทึกผู้ลบ/วันเวลา — ไม่แตะ dsv_jobs / dsv_tx
+      const { data, error } = await sb.rpc('dsv_slip_delete', { p_slip_id: Number(sl.id), p_actor: actor(), p_reason: 'ลบสลิปจากหน้ารายการทั้งหมด' });
+      if(error) throw error;
+      if(!data || data.ok !== true){ showErr('dsv_slipErr', (data && data.message) || 'ลบสลิปไม่สำเร็จ'); return; }
+      SLIP.rows = SLIP.rows.filter(x => String(x.id) !== String(id));
+      if(String(SLIP.sel) === String(id)){ SLIP.sel = null; }
+      SLIP.ask = null;
+      slipRefresh(SLIP.ref);
+      say('ลบสลิป “' + (sl.file_name || '') + '” แล้ว ✓');
+    }catch(e){ showErr('dsv_slipErr', 'ลบสลิปไม่สำเร็จ: ' + String((e && e.message) || e)); }
+    finally{ SLIP.busy = false; }
+  }
+
   async function _load(){
     DSV.loading = true;
     setStatus('⏳ กำลังโหลดข้อมูล DSV LOAD ...', 'info');
     try{
-      const [jr, tr] = await Promise.all([
+      const [jr, tr, sr] = await Promise.all([
         sb.from('dsv_jobs').select('*').eq('app_code', APP).order('open_date',{ascending:false}).order('id',{ascending:false}),
-        sb.from('dsv_tx').select('*').eq('app_code', APP).order('tx_date',{ascending:true}).order('id',{ascending:true})
+        sb.from('dsv_tx').select('*').eq('app_code', APP).order('tx_date',{ascending:true}).order('id',{ascending:true}),
+        slipFetch()
       ]);
       const err = jr.error || tr.error;
       if(err){
@@ -6485,6 +6686,7 @@ window.renderShipClose = renderShipClose;
       }
       DSV.jobs   = jr.data || [];
       DSV.tx     = tr.data || [];
+      slipStore(sr);
       DSV.loaded = true;
       setStatus('', '');
       compute(); render();
@@ -6762,6 +6964,7 @@ window.renderShipClose = renderShipClose;
         <td class="num l-num dsv-l-out">${r.outAmt !== 0 ? money(r.outAmt) : '-'}</td>
         <td class="num l-num ${balCls(r.bal)}">${money(r.bal)}</td>
         ${tx(x.remark, '')}
+        <td class="dsv-slipcell">${slipCellHtml(slipRefOfRow(r))}</td>
       </tr>`;
   }
   // local305 : กล่องแสดงข้อความเต็มของช่องที่ถูกย่อ
@@ -6826,10 +7029,11 @@ window.renderShipClose = renderShipClose;
         <td class="num dsv-l-out">${money(V.sOut)}</td>
         <td class="num ${balCls(L.bal)}">${money(L.bal)}</td>
         <td></td>
+        <td></td>
       </tr>` : '';
     }
     if(!rows.length){
-      tb.innerHTML = `<tr><td colspan="10"><div class="dsv-empty">${L.rows.length ? 'ไม่พบรายการตามเงื่อนไขที่เลือก' : 'ยังไม่มีรายการ'}</div></td></tr>`;
+      tb.innerHTML = `<tr><td colspan="11"><div class="dsv-empty">${L.rows.length ? 'ไม่พบรายการตามเงื่อนไขที่เลือก' : 'ยังไม่มีรายการ'}</div></td></tr>`;
       DSV.page = 1; if(pg) pg.innerHTML = pgPagerHtml();
       return;
     }
@@ -8102,6 +8306,19 @@ window.renderShipClose = renderShipClose;
     // local301 : คลิกแถวรายการ → รายละเอียดงาน (เมนูจัดการอยู่ในนั้น) / รายการรับเงิน → ประวัติรับเงิน
     on('dsv_tbody','click', e=>{
       if(e.target.closest('button[data-act]')) return;
+      const sb1 = e.target.closest('button[data-slip]');
+      if(sb1){                                                    // local308 : ปุ่มจัดการสลิปในแถว
+        e.stopPropagation();
+        const bar = sb1.closest('.dsv-slipbar'), ref = { t: bar.dataset.st, id: Number(bar.dataset.sid) }, items = slipsOf(ref);
+        switch(sb1.dataset.slip){
+          case 'add':  slipPick(ref); break;
+          case 'view': slipOpenMo(ref, true); break;
+          case 'dl':   if(items.length === 1) slipDownload(items[0]); else slipOpenMo(ref, false); break;   // หลายไฟล์ → เลือกดาวน์โหลดทีละไฟล์
+          case 'del':  slipOpenMo(ref, false); break;                                                      // เลือกไฟล์ที่จะลบ + ยืนยันทุกครั้ง
+        }
+        return;
+      }
+      if(e.target.closest('td.dsv-slipcell')) return;
       const cut = e.target.closest('td.l-clip.is-cut');
       if(cut){ e.stopPropagation(); tipShow(cut); return; }      // local305 : ข้อความยาว → แสดงข้อความเต็ม
       const tr = e.target.closest('tr.dsv-lrow'); if(!tr) return;
@@ -8123,6 +8340,22 @@ window.renderShipClose = renderShipClose;
       }
     });
     on('dsv_lSort','change', ()=>{ DSV.page = 1; renderTable(); });
+    // local308 : สลิป
+    on('dsv_slipFile','change', e=>{ const ref = SLIP.target; const fs = e.target.files; if(ref && fs && fs.length) slipUpload(ref, fs); });
+    on('dsv_slipX','click', ()=>closeMo('dsv_slipMo'));
+    on('dsv_slipClose','click', ()=>closeMo('dsv_slipMo'));
+    on('dsv_slipAdd','click', ()=>{ if(SLIP.ref) slipPick(SLIP.ref); });
+    on('dsv_slipList','click', e=>{
+      const b = e.target.closest('button[data-slip]'), it = e.target.closest('.dsv-slip-item');
+      const id = b ? b.dataset.id : (it ? it.dataset.id : null);
+      const sl = id ? SLIP.rows.find(x => String(x.id) === String(id)) : null;
+      const act = b ? b.dataset.slip : (it ? 'open' : '');
+      if(act === 'open' && sl){ SLIP.sel = sl.id; SLIP.ask = null; slipRenderMo(); slipPreview(sl); }
+      else if(act === 'get' && sl){ slipDownload(sl); }
+      else if(act === 'ask' && sl){ SLIP.ask = sl.id; slipRenderMo(); }
+      else if(act === 'no'){ SLIP.ask = null; slipRenderMo(); }
+      else if(act === 'yes' && sl){ slipDelete(sl.id); }
+    });
     // local304 : เปลี่ยนหน้า — แสดงผลจากข้อมูลในหน่วยความจำทันที
     on('dsv_pager','click', e=>{
       const b = e.target.closest('button[data-pg]'); if(!b || b.disabled) return;
@@ -8220,7 +8453,7 @@ window.renderShipClose = renderShipClose;
   window.renderDsvLoad = renderDsvLoad;
   // สำหรับการทดสอบอัตโนมัติ (ไม่กระทบการใช้งานจริง)
   window.__DSV_TEST__ = { DSV, compute, render, stat, fundBal, txLedger, r2, money, nextTxNo, filterJobs,
-                          sheets:{ sheet1, sheet2, sheet3, sheet4, sheet5 }, patchXlsx, readFilters, buildLedger, ledgerView, sheetAll, rowFields };
+                          sheets:{ sheet1, sheet2, sheet3, sheet4, sheet5 }, patchXlsx, readFilters, buildLedger, ledgerView, sheetAll, rowFields, SLIP };
 })();
 
 </script>
