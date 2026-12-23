@@ -773,7 +773,7 @@ html, body { overflow-x: hidden !important; }
 <body>
 
 <!-- ══ DEPLOY VERSION (แสดงมุมขวาบน) ══ -->
-<div id="deployVerBadge" data-version="local114" style="position:fixed;top:4px;right:8px;z-index:300;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.3px;color:#F5A623;background:#111827;border:1px solid #374151;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:2px 8px;white-space:nowrap;">Deploy github local114</div>
+<div id="deployVerBadge" data-version="local301" style="position:fixed;top:4px;right:8px;z-index:300;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.3px;color:#F5A623;background:#111827;border:1px solid #374151;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:2px 8px;white-space:nowrap;">Deploy github local301</div>
 
 <!-- ══ LOGIN ══ -->
 <div id="loginScreen">
@@ -1086,9 +1086,9 @@ html, body { overflow-x: hidden !important; }
           <div class="dsv-kpi k-gray dsv-kpi-hid114"><div class="dsv-kpi-l">งานทั้งหมด</div><div class="dsv-kpi-n" id="dsv_kJobs">0</div><div class="dsv-kpi-s">JOB</div></div>
           <div class="dsv-kpi k-orange dsv-kpi-hid114"><div class="dsv-kpi-l">กำลังดำเนินการ</div><div class="dsv-kpi-n" id="dsv_kActive">0</div><div class="dsv-kpi-s">JOB</div></div>
           <div class="dsv-kpi k-slate dsv-kpi-hid114"><div class="dsv-kpi-l">ปิดงานแล้ว</div><div class="dsv-kpi-n" id="dsv_kClosed">0</div><div class="dsv-kpi-s">JOB</div></div>
-          <div class="dsv-kpi k-blue"><div class="dsv-kpi-l">เงินรับจากลูกค้า</div><div class="dsv-kpi-n" id="dsv_kIn">0.00</div><div class="dsv-kpi-s">บาท</div></div>
-          <div class="dsv-kpi k-red"><div class="dsv-kpi-l">เงินใช้ไปแล้ว</div><div class="dsv-kpi-n" id="dsv_kOut">0.00</div><div class="dsv-kpi-s">บาท</div></div>
-          <div class="dsv-kpi k-green"><div class="dsv-kpi-l">เงินคงเหลือ</div><div class="dsv-kpi-n" id="dsv_kBal">0.00</div><div class="dsv-kpi-s">บาท</div></div>
+          <div class="dsv-kpi k-blue"><div class="dsv-kpi-l">🔵 รับเงินจากลูกค้า</div><div class="dsv-kpi-n" id="dsv_kIn">0.00</div><div class="dsv-kpi-s">บาท</div></div>
+          <div class="dsv-kpi k-orange"><div class="dsv-kpi-l">🟠 ใช้เงินจริงรวม</div><div class="dsv-kpi-n" id="dsv_kOut">0.00</div><div class="dsv-kpi-s">บาท</div></div>
+          <div class="dsv-kpi k-green" id="dsv_kBalBox"><div class="dsv-kpi-l">🟢 เงินคงเหลือจริง</div><div class="dsv-kpi-n" id="dsv_kBal">0.00</div><div class="dsv-kpi-s" id="dsv_kBalSub">บาท</div></div>
           <div class="dsv-kpi k-plan dsv-kpi-hid114"><div class="dsv-kpi-l">ยอดค่าใช้จ่ายตามแผน</div><div class="dsv-kpi-n" id="dsv_kPlan">0.00</div><div class="dsv-kpi-s">บาท · Grand Total</div></div>
           <div class="dsv-kpi k-planbal dsv-kpi-hid114"><div class="dsv-kpi-l">ยอดตามแผนคงเหลือ</div><div class="dsv-kpi-n" id="dsv_kPlanBal">0.00</div><div class="dsv-kpi-s">บาท · แผน − ใช้จริง</div></div>
         </div>
@@ -1098,8 +1098,8 @@ html, body { overflow-x: hidden !important; }
 
         <!-- ── ปุ่มทำงาน ── -->
         <div class="dsv-toolbar">
-          <button type="button" id="dsv_newJobBtn" class="dsv-btn dsv-btn-add">➕ เปิดงานใหม่</button>
-          <button type="button" id="dsv_fundInBtn" class="dsv-btn dsv-btn-in">💰 รับเงินจากลูกค้า</button>
+          <button type="button" id="dsv_newJobBtn" class="dsv-btn dsv-btn-add">➕ เปิดงาน</button>
+          <button type="button" id="dsv_fundInBtn" class="dsv-btn dsv-btn-in">💰 รับเงินเพิ่ม</button>
           <button type="button" id="dsv_txBtn" class="dsv-btn dsv-btn-light">📜 ประวัติรับเงิน / ใช้เงิน</button>
           <button type="button" id="dsv_exportBtn" class="dsv-btn dsv-btn-export">📊 EXPORT EXCEL</button>
           <div class="dsv-spacer"></div>
@@ -1108,9 +1108,9 @@ html, body { overflow-x: hidden !important; }
 
         <!-- ── ตัวกรอง ── -->
         <div class="dsv-filters">
-          <input type="search" id="dsv_q" class="dsv-q" placeholder="🔍 ค้นหา Job No. / Consignee / B/L / Detail" autocomplete="off"/>
+          <input type="search" id="dsv_q" class="dsv-q" placeholder="🔍 ค้นหา Job No. / Consignee / B/L / ชื่อลูกค้า" autocomplete="off"/>
           <select id="dsv_fMode"><option value="">Mode: ทั้งหมด</option><option value="SEA">SEA</option><option value="AIR">AIR</option><option value="LAND">LAND</option></select>
-          <span class="dsv-date"><span>วันที่เปิดงาน</span><input type="date" id="dsv_fFrom" title="จากวันที่"/><span>ถึง</span><input type="date" id="dsv_fTo" title="ถึงวันที่"/></span>
+          <span class="dsv-date"><span>วันที่</span><input type="date" id="dsv_fFrom" title="จากวันที่"/><span>ถึง</span><input type="date" id="dsv_fTo" title="ถึงวันที่"/></span>
           <select id="dsv_fSort">
             <option value="date_desc">เรียง: วันที่ล่าสุด</option>
             <option value="date_asc">เรียง: วันที่เก่าสุด</option>
@@ -1119,6 +1119,7 @@ html, body { overflow-x: hidden !important; }
             <option value="used_desc">เรียง: ใช้เงินแล้ว มาก→น้อย</option>
             <option value="job_asc">เรียง: Job No. A→Z</option>
           </select>
+          <select id="dsv_lSort" title="ลำดับรายการ"><option value="asc">เรียง: เก่า → ใหม่</option><option value="desc">เรียง: ใหม่ → เก่า</option></select>
           <select id="dsv_fSize"><option value="20">20 แถว/หน้า</option><option value="50">50 แถว/หน้า</option><option value="100">100 แถว/หน้า</option><option value="0">แสดงทั้งหมด</option></select>
           <button type="button" id="dsv_clearBtn" class="dsv-btn dsv-btn-light dsv-btn-sm">ล้างตัวกรอง</button>
         </div>
@@ -1135,27 +1136,17 @@ html, body { overflow-x: hidden !important; }
         </div>
 
         <div class="dsv-status" id="dsv_status" style="display:none;"></div>
-        <div class="dsv-caption" id="dsv_caption">รายการงาน — กำลังดำเนินการ</div>
+        <div class="dsv-caption" id="dsv_caption">รายการทั้งหมด (0 JOB)</div>
 
         <div class="dsv-tablewrap">
           <table class="dsv-table">
             <thead>
               <tr>
-                <th class="c-sel"><input type="checkbox" id="dsv_selAll" title="เลือกทั้งหน้า"/></th>
-                <th class="c-item">Item</th>
-                <th>วันที่เปิดงาน</th>
-                <th>Consignee</th>
-                <th>B/L</th>
-                <th>Detail</th>
-                <th>Mode</th>
-                <th>Job No.</th>
-                <th class="num">Grand Total</th>
-                <th class="num">ใช้เงินแล้ว</th>
-                <th class="num">ยอดตามแผนคงเหลือ</th>
-                <th>สถานะการใช้เงิน</th>
-                <th>สถานะส่งใบเสร็จ</th>
-                <th>ผู้เปิดงาน</th>
-                <th class="c-act">จัดการ</th>
+                <th class="l-date">วันที่</th>
+                <th class="l-item">JOB NO. / รายการ</th>
+                <th class="num l-num">รับเข้า</th>
+                <th class="num l-num">ใช้จริง</th>
+                <th class="num l-num">คงเหลือ</th>
               </tr>
             </thead>
             <tbody id="dsv_tbody"></tbody>
@@ -1837,7 +1828,7 @@ html, body { overflow-x: hidden !important; }
       <div class="dsv-fg"><label>B/L</label><input type="text" id="dsv_j_bl" placeholder="เลข B/L" autocomplete="off"/></div>
       <div class="dsv-fg dsv-fg-wide"><label>Detail</label><input type="text" id="dsv_j_detail" placeholder="รายละเอียดงาน" autocomplete="off"/></div>
       <div class="dsv-fg"><label>Mode</label><select id="dsv_j_mode"><option value="SEA">SEA</option><option value="AIR">AIR</option><option value="LAND">LAND</option></select></div>
-      <div class="dsv-fg"><label>Grand Total (ยอดตามแผน)</label><input type="number" id="dsv_j_gt" step="0.01" min="0" placeholder="0.00" inputmode="decimal"/></div>
+      <div class="dsv-fg"><label id="dsv_j_gtLbl">Grand Total (ยอดตามแผน)</label><input type="number" id="dsv_j_gt" step="0.01" min="0" placeholder="0.00" inputmode="decimal"/></div>
       <div class="dsv-fg dsv-fg-wide"><label>หมายเหตุ</label><textarea id="dsv_j_remark" rows="2" placeholder="รายละเอียดเพิ่มเติม"></textarea></div>
       <div class="dsv-fg dsv-fg-wide" id="dsv_j_reasonWrap" style="display:none;"><label>เหตุผลการแก้ไข <b>*</b></label><input type="text" id="dsv_j_reason" placeholder="ระบุเหตุผล (บันทึกลง Audit Log)" autocomplete="off"/></div>
     </div>
@@ -2029,6 +2020,35 @@ html, body { overflow-x: hidden !important; }
 @media (max-width:1180px){ #tab-dsvload .dsv-kpis{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:860px){ #tab-dsvload .dsv-kpis{ grid-template-columns:1fr; } }
 @media (max-width:860px){ #tab-dsvload .dsv-kpis > .dsv-kpi .dsv-kpi-n{ font-size:26px; } }
+/* ── local301 : หน้าเดียวเห็นยอดครบ — รายการทั้งหมด 5 คอลัมน์ · ซ่อนแท็บ/ปุ่มรอง (ข้อมูลและฟังก์ชันเดิมยังอยู่) ── */
+#tab-dsvload #dsv_tabs, #tab-dsvload #dsv_funds, #tab-dsvload #dsv_txBtn,
+#tab-dsvload #dsv_fMode, #tab-dsvload #dsv_fSort, #tab-dsvload #dsv_fSize, #tab-dsvload #dsv_pager{ display:none !important; }
+#tab-dsvload .dsv-kpis > .dsv-kpi .dsv-kpi-n{ font-size:34px; font-weight:800; }
+#tab-dsvload .dsv-kpi.k-red{ background:#FEF2F2; border-color:#FECACA; }
+#tab-dsvload .dsv-kpi.k-gray{ background:#F8FAFC; border-color:#E2E8F0; }
+#tab-dsvload .k-gray .dsv-kpi-l, #tab-dsvload .k-gray .dsv-kpi-n{ color:#64748B; }
+#tab-dsvload #dsv_kBalBox.k-red .dsv-kpi-s{ color:#DC2626; font-weight:700; }
+#tab-dsvload div.dsv-tablewrap{ max-height:max(320px, calc(100vh - 400px)); }
+#tab-dsvload .dsv-table{ table-layout:fixed; min-width:0; }
+#tab-dsvload .dsv-table th.l-date{ width:110px; }
+#tab-dsvload .dsv-table th.l-num{ width:17%; }
+#tab-dsvload .dsv-table td.l-num{ font-size:14.5px; }
+#tab-dsvload .dsv-table tr.dsv-lrow{ cursor:pointer; }
+#tab-dsvload .dsv-litem b{ display:block; font-weight:700; color:#0F172A; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tab-dsvload .dsv-litem small{ display:block; font-size:12px; color:#64748B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tab-dsvload .dsv-litem .dsv-lin{ color:#1D4ED8; }
+#tab-dsvload .dsv-l-in{ color:#1D4ED8; font-weight:700; }
+#tab-dsvload .dsv-l-out{ color:#C2410C; font-weight:700; }
+#tab-dsvload .dsv-l-pos, .dsv-mo .dsv-l-pos{ color:#15803D; font-weight:800; }
+#tab-dsvload .dsv-l-neg, .dsv-mo .dsv-l-neg{ color:#DC2626; font-weight:800; }
+#tab-dsvload .dsv-l-zero, .dsv-mo .dsv-l-zero{ color:#64748B; font-weight:800; }
+#tab-dsvload .dsv-table tfoot td{ position:sticky; bottom:0; background:#EEF2FF; font-weight:800; border-top:2px solid #C7D2FE; }
+.dsv-mo .dsv-vacts{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+.dsv-mo .dsv-balprev{ margin-top:6px; padding:8px 10px; border-radius:8px; background:#F8FAFC; border:1px solid #E2E8F0; font-size:13.5px; }
+@media (max-width:860px){ #tab-dsvload .dsv-kpis{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  #tab-dsvload .dsv-kpis > .dsv-kpi{ padding:9px 8px; } #tab-dsvload .dsv-kpis > .dsv-kpi .dsv-kpi-l{ font-size:11px; }
+  #tab-dsvload .dsv-kpis > .dsv-kpi .dsv-kpi-n{ font-size:clamp(10px,3.1vw,26px); white-space:nowrap; letter-spacing:-.3px; } #tab-dsvload .dsv-kpis > .dsv-kpi .dsv-kpi-s{ font-size:10.5px; } }
+@media (max-width:640px){ #tab-dsvload .dsv-table{ min-width:540px; } #tab-dsvload .dsv-table th.l-date{ width:78px; } }
 
 /* ── วงเงินคงเหลือแยกบัญชี ── */
 #tab-dsvload .dsv-funds{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
@@ -6279,7 +6299,7 @@ window.renderShipClose = renderShipClose;
 
   const DSV = {
     jobs: [], tx: [],
-    tab: 'active', page: 1, size: 20,
+    tab: 'all', page: 1, size: 20,
     loaded: false, loading: false, bound: false, busy: false,
     view: [],                 // รายการหลังกรอง (ใช้ทั้งตารางและ Export)
     stats: new Map(),         // job_id -> {used, planBal, expStatus}
@@ -6408,6 +6428,37 @@ window.renderShipClose = renderShipClose;
   const totIn   = () => r2(liveTx().reduce((s,t)=> s + Number(t.amount_in ||0), 0));
   const totOut  = () => r2(liveTx().reduce((s,t)=> s + Number(t.amount_out||0), 0));
 
+  // ─── local301 : LEDGER รายการทั้งหมด (รับเข้า / ใช้จริง / คงเหลือหลังทำรายการ) ─────────
+  // • รายการเงินจริงทุกรายการ (IN / OUT / ADJ ที่ไม่ถูกยกเลิก) = 1 แถว
+  // • งานเดิมที่ยังไม่เคยมีรายการเงินเลย → ใช้ Grand Total เป็น "ใช้จริง" (แสดงผลเท่านั้น ไม่เขียนฐานข้อมูล)
+  // • เรียงตามวันที่ทำรายการ → เวลาบันทึกจริง → ลำดับ id
+  const jobHasTx  = j => DSV.tx.some(t => String(t.job_id) === String(j.id));
+  const legacyUsed= j => jobHasTx(j) ? 0 : r2(j.grand_total);
+  function buildLedger(){
+    const rows = [];
+    const liveJob = new Set();
+    liveTx().forEach(t => {
+      if(t.job_id) liveJob.add(String(t.job_id));
+      rows.push({ kind:'tx', date:String(t.tx_date||''), ts:String(t.created_at||''), seq:1, id:Number(t.id)||0,
+                  tx:t, job: t.job_id ? jobById(t.job_id) : null,
+                  inAmt:r2(t.amount_in), outAmt:r2(t.amount_out) });
+    });
+    DSV.jobs.forEach(j => {
+      if(liveJob.has(String(j.id))) return;
+      rows.push({ kind:'job', date:String(j.open_date||''), ts:String(j.created_at||''), seq:0, id:Number(j.id)||0,
+                  tx:null, job:j, inAmt:0, outAmt:legacyUsed(j), legacy:!jobHasTx(j) });
+    });
+    rows.sort((a,b)=> a.date.localeCompare(b.date) || a.ts.localeCompare(b.ts) || (a.seq-b.seq) || (a.id-b.id));
+    let bal = 0, sIn = 0, sOut = 0;
+    rows.forEach(r => { sIn = r2(sIn + r.inAmt); sOut = r2(sOut + r.outAmt); bal = r2(bal + r.inAmt - r.outAmt); r.bal = bal; });
+    return { rows:rows, in:sIn, out:sOut, bal:bal };
+  }
+  const ledgerBal = () => buildLedger().bal;
+  const balCls    = v => (v > 0 ? 'dsv-l-pos' : (v < 0 ? 'dsv-l-neg' : 'dsv-l-zero'));
+  const shortTxt  = v => (v < 0 ? ` (ขาดเงิน ${money(Math.abs(v))} บาท)` : '');
+  const balHtml   = v => `<b class="${balCls(v)}">${money(v)}</b>${v < 0 ? ` <span class="dsv-l-neg">ขาดเงิน ${money(Math.abs(v))} บาท</span>` : ''}`;
+  const d2        = s => isIso(s) ? (s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4)) : '';
+
   // ─── ตัวกรอง ─────────────────────────────────────────────────────────
   function readFilters(){
     return {
@@ -6505,7 +6556,15 @@ window.renderShipClose = renderShipClose;
     set('dsv_tAll',     String(cnt('all')));
 
     const TAB_LABEL = {active:'กำลังดำเนินการ',unused:'ยังไม่ใช้เงิน',partial:'ใช้เงินบางส่วน',full:'ใช้เงินครบ',waitrcpt:'รอส่งใบเสร็จ',closed:'ปิดงานแล้ว',all:'ทั้งหมด'};
-    const cap = $('dsv_caption'); if(cap) cap.textContent = 'รายการงาน — ' + (TAB_LABEL[DSV.tab]||'');
+    // local301 : Dashboard 3 ช่องใช้ยอดเดียวกับตารางรายการ (คงเหลือ = รับสะสม − ใช้จริงสะสม รวมรายการปรับปรุง)
+    const L = buildLedger();
+    set('dsv_kIn',  money(L.in));
+    set('dsv_kOut', money(L.out));
+    set('dsv_kBal', money(L.bal));
+    const bx = $('dsv_kBalBox');
+    if(bx){ bx.classList.remove('k-green','k-gray','k-red'); bx.classList.add(L.bal > 0 ? 'k-green' : (L.bal < 0 ? 'k-red' : 'k-gray')); }
+    set('dsv_kBalSub', L.bal < 0 ? ('ขาดเงิน ' + money(Math.abs(L.bal)) + ' บาท') : 'บาท');
+    const cap = $('dsv_caption'); if(cap) cap.textContent = 'รายการทั้งหมด (' + DSV.jobs.length + ' JOB)';
 
     DSV.view = filterJobs(DSV.tab);
     renderTable();
@@ -6513,74 +6572,60 @@ window.renderShipClose = renderShipClose;
 
   function renderTable(){
     const tb = $('dsv_tbody'), tf = $('dsv_tfoot'); if(!tb) return;
-    const all   = DSV.view;
-    const size  = DSV.size > 0 ? DSV.size : (all.length || 1);
-    const pages = Math.max(1, Math.ceil(all.length / size));
-    if(DSV.page > pages) DSV.page = pages;
-    const start = (DSV.page - 1) * size;
-    const rows  = DSV.size > 0 ? all.slice(start, start + size) : all;
+    const L = buildLedger();
+    const f = readFilters();
+    let rows = L.rows.filter(r => {
+      if(f.from && r.date < f.from) return false;
+      if(f.to   && r.date > f.to)   return false;
+      if(f.q){
+        const j = r.job || {}, t = r.tx || {};
+        const hay = [j.job_no, j.consignee, j.bl_no, j.detail, t.customer_name, t.tx_no, t.ref_no, t.expense_type, t.description]
+          .map(x=>String(x||'').toLowerCase()).join(' | ');
+        if(!hay.includes(f.q)) return false;
+      }
+      return true;
+    });
+    if((($('dsv_lSort')||{}).value || 'asc') === 'desc') rows = rows.slice().reverse();
+    const pg = $('dsv_pager'); if(pg) pg.innerHTML = '';
 
-    if(!all.length){
-      tb.innerHTML = `<tr><td colspan="15"><div class="dsv-empty">ไม่พบรายการงานตามเงื่อนไขที่เลือก</div></td></tr>`;
+    if(!rows.length){
+      tb.innerHTML = `<tr><td colspan="5"><div class="dsv-empty">${L.rows.length ? 'ไม่พบรายการตามเงื่อนไขที่เลือก' : 'ยังไม่มีรายการ'}</div></td></tr>`;
       if(tf) tf.innerHTML = '';
-      if(typeof renderPager==='function') renderPager('dsv_pager', 1, 1, 0, ()=>{});
       return;
     }
 
-    const sup = isSuper();
-    tb.innerHTML = rows.map((j, i) => {
-      const s  = stat(j);
-      const eb = EXP_BDG[s.expStatus] || EXP_BDG.unused;
-      const closed = j.status === 'CLOSED';
-      const rcpt = closed
-        ? `<span class="dsv-bdg b-sent">🟢 ส่งใบเสร็จแล้ว</span>`
-        : `<span class="dsv-bdg b-wait">🟠 รอส่งใบเสร็จ</span>`;
-      const acts = [
-        `<button type="button" class="dsv-ia a-view"  data-act="view"  data-id="${j.id}">ดูรายละเอียด</button>`,
-        closed ? '' : `<button type="button" class="dsv-ia a-pay" data-act="pay" data-id="${j.id}">บันทึกใช้เงิน</button>`,
-        `<button type="button" class="dsv-ia a-edit"  data-act="edit"  data-id="${j.id}">แก้ไข</button>`,
-        closed
-          ? `<button type="button" class="dsv-ia a-open"  data-act="reopen" data-id="${j.id}">เปิดงานอีกครั้ง</button>`
-          : `<button type="button" class="dsv-ia a-close" data-act="close"  data-id="${j.id}">ปิดงาน</button>`,
-        sup ? `<button type="button" class="dsv-ia a-del" data-act="del" data-id="${j.id}">ลบ</button>` : ''
-      ].join('');
-      return `<tr>
-        <td class="c-sel"><input type="checkbox" class="dsv-rowsel" data-id="${j.id}"/></td>
-        <td class="c-item">${start + i + 1}</td>
-        <td class="ctr">${esc(thDate(j.open_date))}</td>
-        <td class="wrap">${esc(j.consignee)}</td>
-        <td>${esc(j.bl_no)}</td>
-        <td class="wrap">${esc(j.detail)}</td>
-        <td class="ctr">${esc(j.mode)}</td>
-        <td><b>${esc(j.job_no)}</b></td>
-        <td class="num">${money(j.grand_total)}</td>
-        <td class="num dsv-money-out">${money(s.used)}</td>
-        <td class="num ${s.planBal < 0 ? 'dsv-money-out' : 'dsv-money-bal'}">${money(s.planBal)}</td>
-        <td class="ctr"><span class="dsv-bdg ${eb[0]}">${eb[1]}</span></td>
-        <td class="ctr">${rcpt}</td>
-        <td>${esc(j.created_by)}</td>
-        <td class="c-act">${acts}</td>
+    tb.innerHTML = rows.map(r => {
+      const t = r.tx, j = r.job;
+      let item;
+      if(t && t.kind === 'IN'){
+        item = `<b class="dsv-lin">รับเงินลูกค้า</b><small>${esc(t.customer_name || (j ? j.job_no : ''))}</small>`;
+      } else if(t && t.kind === 'ADJ'){
+        item = `<b>ปรับปรุง${j ? ' · ' + esc(j.job_no) : ''}</b><small>${esc(t.description || t.expense_type || '')}</small>`;
+      } else {
+        const extra = (t && t.expense_type && t.expense_type !== 'ยอดใช้เงินจริง') ? ' · ' + t.expense_type : '';
+        item = `<b>${esc(j ? j.job_no : (t ? t.tx_no : ''))}</b><small>${esc((j ? j.consignee : (t ? t.customer_name : '')) + extra)}</small>`;
+      }
+      const attr = j ? `data-ljob="${j.id}"` : `data-ltx="${t ? t.id : ''}"`;
+      return `<tr class="dsv-lrow" ${attr} title="${j ? 'คลิกเพื่อดูรายละเอียดงานและเมนูจัดการ' : 'คลิกเพื่อดูประวัติรับเงิน / ใช้เงิน'}">
+        <td class="ctr">${esc(d2(r.date))}</td>
+        <td class="dsv-litem">${item}</td>
+        <td class="num l-num dsv-l-in">${r.inAmt  > 0 ? money(r.inAmt)  : '-'}</td>
+        <td class="num l-num dsv-l-out">${r.outAmt > 0 ? money(r.outAmt) : '-'}</td>
+        <td class="num l-num ${balCls(r.bal)}">${money(r.bal)}</td>
       </tr>`;
     }).join('');
 
-    // แถวรวม — รวมทุกรายการที่ผ่านตัวกรอง (ไม่ใช่เฉพาะหน้านี้)
     if(tf){
-      const sGt   = r2(all.reduce((s,j)=> s + Number(j.grand_total||0), 0));
-      const sUsed = r2(all.reduce((s,j)=> s + stat(j).used, 0));
-      const sBal  = r2(all.reduce((s,j)=> s + stat(j).planBal, 0));
+      const sIn  = r2(rows.reduce((x,r)=> x + r.inAmt, 0));
+      const sOut = r2(rows.reduce((x,r)=> x + r.outAmt, 0));
+      const filtered = rows.length !== L.rows.length;
       tf.innerHTML = `<tr>
-        <td colspan="8" style="text-align:right;">รวม ${all.length} รายการ (ทุกหน้าตามตัวกรอง)</td>
-        <td class="num">${money(sGt)}</td>
-        <td class="num">${money(sUsed)}</td>
-        <td class="num">${money(sBal)}</td>
-        <td colspan="4"></td>
+        <td colspan="2" style="text-align:right;">รวม ${rows.length} รายการ${filtered ? ' (ตามตัวกรอง)' : ''} · คงเหลือปัจจุบัน</td>
+        <td class="num dsv-l-in">${money(sIn)}</td>
+        <td class="num dsv-l-out">${money(sOut)}</td>
+        <td class="num ${balCls(L.bal)}">${money(L.bal)}</td>
       </tr>`;
     }
-
-    if(typeof renderPager==='function'){
-      renderPager('dsv_pager', DSV.page, pages, all.length, p => { DSV.page = p; renderTable(); });
-    }
-    const sa = $('dsv_selAll'); if(sa) sa.checked = false;
   }
 
   // ─── เลขที่รายการ ─────────────────────────────────────────────────────
@@ -6619,7 +6664,8 @@ window.renderShipClose = renderShipClose;
   function openJobMo(job){
     if(!canUse()){ say('กรุณาเข้าสู่ระบบ','err'); return; }
     const edit = !!job;
-    $('dsv_jobTitle').textContent = edit ? ('✏️ แก้ไขงาน — ' + job.job_no) : '➕ เปิดงานใหม่';
+    $('dsv_jobTitle').textContent = edit ? ('✏️ แก้ไขงาน — ' + job.job_no) : '➕ เปิดงาน';
+    { const gl = $('dsv_j_gtLbl'); if(gl) gl.innerHTML = edit ? 'Grand Total (ยอดตามแผน)' : 'ยอดใช้เงินจริง (บาท)'; }
     $('dsv_jobSave').textContent  = edit ? '💾 บันทึกการแก้ไข' : '💾 บันทึกเปิดงาน';
     setVal('dsv_j_id',     edit ? job.id : '');
     setVal('dsv_j_date',   edit ? job.open_date : todayBKK());
@@ -6640,10 +6686,25 @@ window.renderShipClose = renderShipClose;
         ? `ผู้เปิดงาน: <b>${esc(job.created_by)}</b> · วันที่บันทึก: <b>${tsText(job.created_at)}</b>`
           + (job.updated_by ? ` · แก้ไขล่าสุดโดย <b>${esc(job.updated_by)}</b> เมื่อ <b>${tsText(job.updated_at)}</b>` : '')
           + (stat(job).used > 0 ? `<br><span style="color:#B91C1C;">งานนี้มีการใช้เงินแล้ว ${money(stat(job).used)} บาท — การแก้ Grand Total จะเปลี่ยนเฉพาะ "ยอดตามแผน" ไม่กระทบยอดเงินที่จ่ายจริงและยอดคงเหลือของลูกค้า</span>` : '')
-        : `ผู้เปิดงาน: <b>${esc(actorName())}</b> · วันที่บันทึก: บันทึกอัตโนมัติเมื่อกดบันทึก`;
+        : `ผู้เปิดงาน: <b>${esc(actorName())}</b> · วันที่บันทึก: บันทึกอัตโนมัติเมื่อกดบันทึก<div class="dsv-balprev" id="dsv_j_prev"></div>`;
     }
+    if(!edit) jobPreview();
     openMo('dsv_jobMo');
     setTimeout(()=>{ const f = $(edit ? 'dsv_j_cons' : 'dsv_j_jobno'); if(f) f.focus(); }, 50);
+  }
+
+  // local301 : แสดงยอดคงเหลือก่อน/หลังหักเงินขณะกรอก (เปิดงานใหม่เท่านั้น)
+  function jobPreview(){
+    const el = $('dsv_j_prev'); if(!el || val('dsv_j_id')) return;
+    const a = num('dsv_j_gt'); const amt = Number.isFinite(a) && a > 0 ? r2(a) : 0;
+    const before = ledgerBal(), after = r2(before - amt);
+    el.innerHTML = `เงินคงเหลือก่อนหัก ${balHtml(before)} → หลังหัก ${balHtml(after)}<br><span style="color:#64748B;">บันทึกแล้วระบบหักเงินกองกลางให้อัตโนมัติ ไม่ต้องกด "บันทึกใช้เงิน" ซ้ำ</span>`;
+  }
+  function inPreview(){
+    const el = $('dsv_i_prev'); if(!el) return;
+    const a = num('dsv_i_amt'); const amt = Number.isFinite(a) && a > 0 ? r2(a) : 0;
+    const before = ledgerBal(), after = r2(before + amt);
+    el.innerHTML = `เงินคงเหลือเดิม ${balHtml(before)} → หลังรับเงิน ${balHtml(after)}`;
   }
 
   async function saveJob(){
@@ -6661,8 +6722,9 @@ window.renderShipClose = renderShipClose;
     if(!isIso(date)){ bad('dsv_j_date',true); err = 'กรุณาเลือกวันที่เปิดงาน'; } else bad('dsv_j_date',false);
     if(!jobNo){ bad('dsv_j_jobno',true); err = err || 'กรุณากรอก Job No.'; } else bad('dsv_j_jobno',false);
     if(!cons){ bad('dsv_j_cons',true); err = err || 'กรุณากรอก Consignee'; } else bad('dsv_j_cons',false);
-    if(!Number.isFinite(gt) && val('dsv_j_gt')!==''){ bad('dsv_j_gt',true); err = err || 'Grand Total ไม่ถูกต้อง'; } else bad('dsv_j_gt',false);
-    if((Number.isFinite(gt) ? gt : 0) < 0){ bad('dsv_j_gt',true); err = err || 'Grand Total ต้องไม่ติดลบ'; }
+    const gtName = edit ? 'Grand Total' : 'ยอดใช้เงินจริง';
+    if(!Number.isFinite(gt) && val('dsv_j_gt')!==''){ bad('dsv_j_gt',true); err = err || (gtName + ' ไม่ถูกต้อง'); } else bad('dsv_j_gt',false);
+    if((Number.isFinite(gt) ? gt : 0) < 0){ bad('dsv_j_gt',true); err = err || (gtName + ' ต้องไม่ติดลบ'); }
     if(edit && !reason){ bad('dsv_j_reason',true); err = err || 'กรุณาระบุเหตุผลการแก้ไข'; } else bad('dsv_j_reason',false);
     if(err){ showErr('dsv_j_err','⚠ ' + err); return; }
 
@@ -6694,7 +6756,24 @@ window.renderShipClose = renderShipClose;
         const { data, error } = await sb.from('dsv_jobs').insert([payload]).select().single();
         if(error) throw error;
         await audit('JOB_CREATE','JOB', data.id, jobNo, null, null, data);
-        say('เปิดงานใหม่แล้ว ✓');
+        // local301 : หักเงินกองกลางอัตโนมัติด้วยยอดใช้เงินจริง — ไม่ต้องกด "บันทึกใช้เงิน" ซ้ำ (ติดลบได้)
+        const amt = r2(payload.grand_total);
+        if(amt > 0){
+          const before = ledgerBal();
+          try{
+            const tx = await insertTx({
+              app_code: APP, tx_date: date, kind: 'OUT', fund_type: 'POOL', job_id: Number(data.id),
+              customer_name: cons, expense_type: 'ยอดใช้เงินจริง', description: 'หักเงินอัตโนมัติเมื่อเปิดงาน',
+              amount_in: 0, amount_out: amt, ref_no: '', bank_channel: '',
+              remark: payload.remark || '', created_by: actorName()
+            });
+            await audit('EXPENSE_OUT','TX', tx.id, jobNo, 'AUTO: เปิดงาน', null, tx);
+            const after = r2(before - amt);
+            say(`เปิดงาน ${jobNo} ✓ หักเงิน ${money(amt)} บาท · คงเหลือ ${money(before)} → ${money(after)}${shortTxt(after)}`, after < 0 ? 'warn' : 'ok');
+          }catch(e2){
+            say('เปิดงานแล้ว แต่สร้างรายการหักเงินอัตโนมัติไม่สำเร็จ: ' + String((e2 && e2.message) || e2) + ' — เปิดรายละเอียดงานแล้วกด "บันทึกใช้เงิน"', 'err');
+          }
+        } else say('เปิดงาน ' + jobNo + ' แล้ว ✓');
       }
       closeMo('dsv_jobMo');
       await load();
@@ -6720,7 +6799,9 @@ window.renderShipClose = renderShipClose;
     ['dsv_i_date','dsv_i_cust','dsv_i_amt','dsv_i_job'].forEach(i=>bad(i,false));
     showErr('dsv_i_err','');
     const m = $('dsv_i_meta');
-    if(m) m.innerHTML = `ผู้บันทึก: <b>${esc(actorName())}</b> · เงินกองกลางคงเหลือปัจจุบัน <b>${money(fundBal('POOL'))}</b> บาท`;
+    if(m) m.innerHTML = `ผู้บันทึก: <b>${esc(actorName())}</b><div class="dsv-balprev" id="dsv_i_prev"></div>`;
+    { const tt = $('dsv_inTitle'); if(tt) tt.textContent = '💰 รับเงินเพิ่ม'; const fw = $('dsv_i_fund') && $('dsv_i_fund').closest('.dsv-fg'); if(fw) fw.style.display = 'none'; }
+    inPreview();
     openMo('dsv_inMo');
     setTimeout(()=>{ const f=$('dsv_i_cust'); if(f) f.focus(); }, 50);
   }
@@ -6749,11 +6830,12 @@ window.renderShipClose = renderShipClose;
         ref_no: val('dsv_i_ref'), bank_channel: val('dsv_i_bank'),
         remark: val('dsv_i_remark'), created_by: actorName()
       };
+      const balBefore = ledgerBal();
       const data = await insertTx(row);
       const j = fund === 'JOB' ? jobById(jobId) : null;
       await audit('FUND_IN','TX', data.id, j ? j.job_no : null, null, null, data);
       closeMo('dsv_inMo');
-      say('บันทึกรับเงิน ' + money(amt) + ' บาท แล้ว ✓');
+      { const balAfter = r2(balBefore + amt); say(`รับเงิน ${money(amt)} บาท ✓ คงเหลือ ${money(balBefore)} → ${money(balAfter)}${shortTxt(balAfter)}`, balAfter < 0 ? 'warn' : 'ok'); }
       await load();
     }catch(e){
       showErr('dsv_i_err','⚠ บันทึกไม่สำเร็จ: ' + String((e && e.message) || e));
@@ -6780,7 +6862,7 @@ window.renderShipClose = renderShipClose;
   // ─── 3) บันทึกใช้เงิน ────────────────────────────────────────────────
   function fundOptionsFor(job){
     // แหล่งวงเงินที่ใช้กับ JOB นี้ได้: เงินกองกลาง + เงินเฉพาะของ JOB นี้เท่านั้น
-    const out = [{ key:'POOL', label:'เงินกองกลาง', bal: fundBal('POOL') }];
+    const out = [{ key:'POOL', label:'เงินกองกลาง', bal: ledgerBal() }];
     const jk = 'JOB:' + job.id;
     if(DSV.funds.has(jk)) out.push({ key: jk, label: 'เงินเฉพาะ JOB ' + job.job_no, bal: fundBal(jk) });
     return out;
@@ -6821,9 +6903,9 @@ window.renderShipClose = renderShipClose;
     if(!fkey){ bad('dsv_o_fund',true); err = err||'กรุณาเลือกแหล่งวงเงิน'; } else bad('dsv_o_fund',false);
     if(err){ showErr('dsv_o_err','⚠ ' + err); return; }
 
-    // ห้ามใช้เงินเกินวงเงินที่ใช้ได้ (ยอดคงเหลือติดลบไม่ได้)
+    // local301 : เงินกองกลาง (POOL) ใช้เกินได้ ยอดคงเหลือติดลบได้ — เงินเฉพาะ JOB ยังห้ามใช้เกินตามเดิม
     const avail = fundBal(fkey);
-    if(amt > avail){
+    if(fkey !== 'POOL' && amt > avail){
       bad('dsv_o_amt',true);
       const fl = (DSV.funds.get(fkey)||{}).label || fkey;
       showErr('dsv_o_err', `⚠ ใช้เงินเกินวงเงินที่มี — ${fl} คงเหลือ ${money(avail)} บาท แต่ขอจ่าย ${money(amt)} บาท`);
@@ -7016,7 +7098,19 @@ window.renderShipClose = renderShipClose;
       : `<tr><td colspan="9"><div class="dsv-empty">ยังไม่มีประวัติการเงินของงานนี้</div></td></tr>`;
 
     $('dsv_viewTitle').textContent = '🔎 รายละเอียดงาน — ' + job.job_no;
+    const vClosed = job.status === 'CLOSED';
+    const vActs = [
+      vClosed ? '' : `<button type="button" class="dsv-btn dsv-btn-out dsv-btn-sm" data-act="pay" data-id="${job.id}">➖ บันทึกใช้เงินเพิ่ม</button>`,
+      `<button type="button" class="dsv-btn dsv-btn-light dsv-btn-sm" data-act="edit" data-id="${job.id}">✏️ แก้ไข</button>`,
+      vClosed ? `<button type="button" class="dsv-btn dsv-btn-light dsv-btn-sm" data-act="reopen" data-id="${job.id}">เปิดงานอีกครั้ง</button>`
+              : `<button type="button" class="dsv-btn dsv-btn-close dsv-btn-sm" data-act="close" data-id="${job.id}">✅ ปิดงาน</button>`,
+      `<button type="button" class="dsv-btn dsv-btn-light dsv-btn-sm" data-act="txlog" data-id="${job.id}">📜 ประวัติรับเงิน / ใช้เงิน</button>`,
+      isSuper() ? `<button type="button" class="dsv-btn dsv-btn-danger dsv-btn-sm" data-act="del" data-id="${job.id}">ลบ</button>` : ''
+    ].join('');
+    const vLegacy = !jobHasTx(job) && r2(job.grand_total) > 0
+      ? `<div class="dsv-balprev">งานเดิมยังไม่มีรายการจ่ายเงินจริง — หน้ารายการใช้ Grand Total <b>${money(job.grand_total)}</b> บาท เป็นยอด "ใช้จริง" (แสดงผลเท่านั้น)</div>` : '';
     $('dsv_viewBody').innerHTML = `
+      <div class="dsv-vacts">${vActs}</div>${vLegacy}
       <div class="dsv-vsec">
         <h4>ข้อมูลงาน</h4>
         <div class="dsv-vgrid">
@@ -7474,6 +7568,85 @@ window.renderShipClose = renderShipClose;
     return { ws: out.ws, name:'FUND TRANSACTIONS', freezeRow:HR+1, headerRow:HR+1, lastCol:H.length-1, lastRow:out.maxR };
   }
 
+  // ── local300 : ลำดับ element ของ worksheet ตามมาตรฐาน Open XML (ECMA-376 CT_Worksheet) ──
+  // Root Cause เดิม: printOptions/pageSetup/headerFooter ถูกต่อท้ายหลัง ignoredErrors → Excel แจ้ง Repair
+  const WS_ORDER = ['sheetPr','dimension','sheetViews','sheetFormatPr','cols','sheetData','sheetCalcPr','sheetProtection',
+    'protectedRanges','scenarios','autoFilter','sortState','dataConsolidate','customSheetViews','mergeCells','phoneticPr',
+    'conditionalFormatting','dataValidations','hyperlinks','printOptions','pageMargins','pageSetup','headerFooter',
+    'rowBreaks','colBreaks','customProperties','cellWatches','ignoredErrors','smartTags','drawing','legacyDrawing',
+    'legacyDrawingHF','picture','oleObjects','controls','webPublishItems','tableParts','extLst'];
+  const WS_MULTI = { cols:1, conditionalFormatting:1 };   // element ที่มาตรฐานอนุญาตให้ซ้ำได้
+
+  // แยก element ระดับบนสุดของ <worksheet> → { head, items:[{name,xml}], foot }
+  function splitSheetXml(xml){
+    const m0 = /<worksheet\b[^>]*>/.exec(xml);
+    const end = xml.lastIndexOf('</worksheet>');
+    if(!m0 || end < 0) throw new Error('ไม่พบ <worksheet>');
+    const head = xml.slice(0, m0.index + m0[0].length), foot = xml.slice(end);
+    const items = [];
+    let i = m0.index + m0[0].length;
+    while(i < end){
+      if(xml[i] !== '<') throw new Error('พบข้อความนอก element ที่ตำแหน่ง ' + i);
+      const nm = /^<([A-Za-z][\w:.-]*)/.exec(xml.slice(i, i + 80));
+      if(!nm) throw new Error('Tag ไม่ถูกต้องที่ตำแหน่ง ' + i);
+      const name = nm[1];
+      const gt = xml.indexOf('>', i);
+      if(gt < 0 || gt >= end) throw new Error('Tag ไม่ปิด: ' + name);
+      let stop;
+      if(xml[gt - 1] === '/') stop = gt + 1;
+      else {
+        const close = '</' + name + '>';
+        const c = xml.indexOf(close, gt);          // element ระดับบนสุดของ worksheet ไม่ซ้อนชื่อเดียวกัน
+        if(c < 0 || c >= end) throw new Error('ไม่พบ ' + close);
+        stop = c + close.length;
+      }
+      items.push({ name:name, xml:xml.slice(i, stop) });
+      i = stop;
+    }
+    return { head:head, items:items, foot:foot };
+  }
+
+  // เรียงลำดับใหม่แบบ stable — ไม่แก้เนื้อหาใน element ใดเลย
+  function fixSheetOrder(xml){
+    const p = splitSheetXml(xml);
+    p.items.forEach((it, k) => {
+      it.k = k; it.o = WS_ORDER.indexOf(it.name);
+      if(it.o < 0) throw new Error('element ไม่รู้จัก: ' + it.name);
+    });
+    p.items.sort((a, b) => (a.o - b.o) || (a.k - b.k));
+    return p.head + p.items.map(it => it.xml).join('') + p.foot;
+  }
+
+  // ตรวจก่อนดาวน์โหลด: ลำดับถูก / ไม่มี Tag ซ้ำ / XML well-formed — ผิดให้ throw (patchXlsx จะใช้ไฟล์ต้นฉบับแทน)
+  function checkSheetXml(xml, label){
+    const p = splitSheetXml(xml);
+    let prev = -1; const seen = {};
+    p.items.forEach(it => {
+      const o = WS_ORDER.indexOf(it.name);
+      if(o < 0) throw new Error(label + ': element ไม่รู้จัก ' + it.name);
+      if(o < prev) throw new Error(label + ': ลำดับ element ผิดที่ ' + it.name);
+      if(seen[it.name] && !WS_MULTI[it.name]) throw new Error(label + ': Tag ซ้ำ ' + it.name);
+      seen[it.name] = 1; prev = o;
+    });
+    if(!seen.sheetData) throw new Error(label + ': ไม่มี sheetData');
+    checkWellFormed(xml, label);
+  }
+  function checkWorkbookXml(xml){
+    const seen = {};
+    (xml.match(/<definedName\b[^>]*>/g) || []).forEach(t => {
+      const key = (/name="([^"]*)"/.exec(t) || [])[1] + '|' + ((/localSheetId="([^"]*)"/.exec(t) || [])[1] || '');
+      if(seen[key]) throw new Error('workbook: definedName ซ้ำ ' + key);
+      seen[key] = 1;
+    });
+    if((xml.match(/<definedNames>/g) || []).length > 1) throw new Error('workbook: definedNames ซ้ำ');
+    checkWellFormed(xml, 'workbook');
+  }
+  function checkWellFormed(xml, label){
+    if(typeof DOMParser === 'undefined') return;
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if(doc.getElementsByTagName('parsererror').length) throw new Error(label + ': XML ไม่ well-formed');
+  }
+
   // ── Patch XLSX : Freeze Panes / Print Area / Print Titles / แนวนอน / เลขหน้า ──
   // ไลบรารี xlsx-js-style เขียนค่าเหล่านี้ไม่ได้ จึงแก้ XML ในไฟล์ .xlsx โดยตรง
   // ใช้ XLSX.CFB ที่มากับไลบรารีเดิม — ไม่เพิ่ม dependency ใหม่
@@ -7503,6 +7676,9 @@ window.renderShipClose = renderShipClose;
         if(xml.indexOf('<pageSetup') < 0) xml = xml.replace('</worksheet>', tail + '</worksheet>');
         // fitToPage ต้องเปิดใน sheetPr ด้วย
         if(xml.indexOf('<sheetPr') < 0) xml = xml.replace(/(<worksheet[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+        // local300: เรียง element ให้ตรงลำดับ Open XML (CT_Worksheet) + ตรวจก่อนดาวน์โหลด
+        xml = fixSheetOrder(xml);
+        checkSheetXml(xml, m.name);
         setXml(o, xml);
       });
 
@@ -7517,6 +7693,7 @@ window.renderShipClose = renderShipClose;
         let xml = wbo.xml;
         if(xml.indexOf('<definedNames>') >= 0) xml = xml.replace('<definedNames>', '<definedNames>' + dn);
         else if(xml.indexOf('<sheets>') >= 0)  xml = xml.replace('</sheets>', '</sheets><definedNames>' + dn + '</definedNames>');
+        checkWorkbookXml(xml);
         setXml(wbo, xml);
       }
 
@@ -7613,6 +7790,31 @@ window.renderShipClose = renderShipClose;
       }
     });
 
+    // local301 : คลิกแถวรายการ → รายละเอียดงาน (เมนูจัดการอยู่ในนั้น) / รายการรับเงิน → ประวัติรับเงิน
+    on('dsv_tbody','click', e=>{
+      if(e.target.closest('button[data-act]')) return;
+      const tr = e.target.closest('tr.dsv-lrow'); if(!tr) return;
+      if(tr.dataset.ljob){ const job = jobById(tr.dataset.ljob); if(job) openViewMo(job); }
+      else openTxMo();
+    });
+    on('dsv_viewBody','click', e=>{
+      const b = e.target.closest('button[data-act]'); if(!b) return;
+      const job = jobById(b.dataset.id);
+      if(!job){ say('ไม่พบงาน กรุณาโหลดข้อมูลใหม่','err'); return; }
+      closeMo('dsv_viewMo');
+      switch(b.dataset.act){
+        case 'pay':    openOutMo(job);  break;
+        case 'edit':   openJobMo(job);  break;
+        case 'close':  openCloseMo(job);break;
+        case 'reopen': askReopen(job);  break;
+        case 'del':    askDelete(job);  break;
+        case 'txlog':  openTxMo();      break;
+      }
+    });
+    on('dsv_lSort','change', ()=> renderTable());
+    on('dsv_j_gt','input', jobPreview);
+    on('dsv_i_amt','input', inPreview);
+
     // modal : เปิดงาน / แก้ไข
     on('dsv_jobX','click', ()=>closeMo('dsv_jobMo'));
     on('dsv_jobCancel','click', ()=>closeMo('dsv_jobMo'));
@@ -7687,7 +7889,7 @@ window.renderShipClose = renderShipClose;
   window.renderDsvLoad = renderDsvLoad;
   // สำหรับการทดสอบอัตโนมัติ (ไม่กระทบการใช้งานจริง)
   window.__DSV_TEST__ = { DSV, compute, render, stat, fundBal, txLedger, r2, money, nextTxNo, filterJobs,
-                          sheets:{ sheet1, sheet2, sheet3, sheet4, sheet5 }, patchXlsx, readFilters };
+                          sheets:{ sheet1, sheet2, sheet3, sheet4, sheet5 }, patchXlsx, readFilters, buildLedger };
 })();
 
 </script>
