@@ -237,7 +237,7 @@ function rowHTML(x, i) {
   if (S.tab === "REJECTED") return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(x.rejected_at)) + "</td>" + job + co + hb + colTd719(x) + gtTd784(x) + billTd719(x) + "<td>" + esc(x.rejected_by || "-") + '</td><td><span class="ca7-el" title="' + esc(x.reject_reason || "") + '">' + esc(x.reject_reason || "-") + "</span></td><td>" + jobSt(x) + "</td>" + vw + "</tr>";
   var pend = x.status === "PENDING", il1026 = IL1026(x, pend), inv = il1026.length ? il1026.map(function (n) { return '<span class="ca7-inv">' + esc(n) + "</span>"; }).join("<br>") : "—";   /* V.1026 */
   return tr722 + no + '<td style="white-space:nowrap">' + esc(dtm(pend ? x.requested_at : x.approved_at)) + "</td>" + job + co + hb + '<td class="r">' + (pend ? "-" : fm(x.total_real)) + "</td>" + colTd719(x) + gtTd784(x) + billTd719(x) +   /* V.719 : ซ่อนยอดขอเบิก / ยอดจ่ายจริง */
-    "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + DT1027(x, il1026) + NC960(x) + CS1035(x) + vw + "</tr>";   /* V.960 */
+    "<td>" + (pend ? '<span class="ca7-bd b">รออนุมัติ</span>' : payBadge(x)) + "</td><td>" + inv + "</td>" + NJC1043(x)/* V.1043 */ + DT1027(x, il1026) + NC960(x) + CS1035(x) + RVC1043(x)/* V.1043 */ + vw + "</tr>";   /* V.960 */
 }
 function ty735(x) {   /* V.735 : ประเภทจริงของคำขอ (njacc_cash_adv704_list.types = รายการเบิกของ JOB เดียวกัน · จับคู่ด้วย JOB ID ที่ Server) · ไม่ซ้ำ คั่นด้วย , · ไม่มี = - */
   var seen = {}, t = ((x && x.types) || []).map(function (v) { return String(v == null ? "" : v).trim(); }).filter(function (v) { if (!v || seen[v]) return !1; seen[v] = 1; return !0; }).join(", ");
@@ -253,11 +253,11 @@ function headHTML() {   /* V.705 : คอลัมน์ตามภาพล่
   var A = '<th class="c" style="width:38px">#</th><th style="width:116px">' + TABS[S.tab][1] + '</th><th style="width:140px">JOB No.</th><th class="ca7-nmh">Company</th><th class="ca7-nmh">Customer</th><th style="width:110px">House B/L</th><th style="width:110px">ผู้ส่งคำขอ</th><th style="width:120px">ประเภท</th>';   /* V.735 : ประเภท (DOCUMENT → ADVANCE → เบิกเงินสำรองจ่าย) ต่อจากผู้ส่งคำขอ */
   var B719 = '<th class="r" style="width:110px">ยอดรวมเก็บลูกค้า</th><th class="r" style="width:104px">Grand Total</th><th style="width:118px">เก็บลูกค้าแล้ว</th>';   /* V.784 : + Grand Total */   /* V.719 */
   if (S.tab === "REJECTED") return A + B719 + '<th style="width:110px">ผู้ไม่อนุมัติ</th><th>เหตุผล</th><th style="width:110px">สถานะ JOB</th><th style="width:70px">จัดการ</th>';
-  return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + (S.tab === "DEPOSIT" ? '<th style="width:92px">DATE</th>' : "")/* V.1027 */ + NH960() + '<th class="cs1035-h" style="width:96px;text-align:center">CS ตั้งเบิก</th>'/* V.1035 */ + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
+  return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + NJH1043()/* V.1043 */ + (S.tab === "DEPOSIT" ? '<th style="width:92px">DATE</th>' : "")/* V.1027 */ + NH960() + '<th class="cs1035-h" style="width:96px;text-align:center">CS ตั้งเบิก</th>'/* V.1035 */ + RVH1043()/* V.1043 */ + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
 }
 function bodyHTML() {
   if (S.err) return '<div class="ca7-tw"><div class="ca7-em">' + esc(S.err) + "</div></div>";
-  var cols = 15 + (S.tab === "APPROVED" || S.tab === "DEPOSIT" ? 1 : 0) + (S.tab !== "REJECTED" ? 1 : 0)/* V.1035 */, rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
+  var cols = 15 + (S.tab === "APPROVED" || S.tab === "DEPOSIT" ? 1 : 0) + (S.tab !== "REJECTED" ? 1 : 0)/* V.1035 */ + (S.tab === "APPROVED" ? 2 : 0)/* V.1043 */, rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
   var from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length;
   return '<div class="ca7-tw"><table class="ca7-t" data-tb="' + S.tab + '"><thead><tr>' + headHTML() + "</tr></thead><tbody>" +
     (rows || '<tr><td colspan="' + cols + '" class="ca7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody></table></div>" +
@@ -932,7 +932,7 @@ function CB960(x) {
     return '<span class="ca7-cl960" title="ปิดงานเมื่อ ' + esc(dtm(x.closed_at960)) + (x.closed_by960 ? " โดย " + esc(x.closed_by960) : "") + '">ปิดงานแล้ว</span>'
       + (S.sup ? '<button type="button" class="ca7-b" data-ro960="' + esc(x.req_id) + '" title="เปิดงานอีกครั้ง (SUPER_ADMIN)">↩ เปิดงานอีกครั้ง</button>' : "");
   }
-  return '<button type="button" class="ca7-b" data-cl960="' + esc(x.req_id) + '" title="ปิดงาน — ซ่อนจากรายงานติดตาม (ไม่เปลี่ยนสถานะการเงิน)">✔ ปิดงาน</button>';
+  return WB1043(x)/* V.1043 */ + '<button type="button" class="ca7-b" data-cl960="' + esc(x.req_id) + '" title="ปิดงาน — ซ่อนจากรายงานติดตาม (ไม่เปลี่ยนสถานะการเงิน)">✔ ปิดงาน</button>';
 }
 function FR960(id) { return (S && S.rows || []).filter(function (r) { return String(r.req_id) === String(id); })[0] || null; }
 function KP960(x) {
@@ -963,9 +963,71 @@ function OE960(id) {
   var ta = ov.querySelector("textarea");
   if (ta) { ta.value = String(x.note960 || ""); ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }
 }
+/* ═══ V.1043 (local1043 · RUN-1043) · CASH ADVANCE → แท็บ "อนุมัติแล้ว" เท่านั้น
+   (1) คอลัมน์ INVOICE NJ (ต่อจาก INVOICE ADV) = เลข INVOICE ของ JOB SERVICE ที่ Company + House B/L ตรงกัน (njacc_cash_adv807_list.nj1043 · จับคู่ที่ฐานข้อมูล · ระบุไม่ได้ / ยังไม่มีเลข = "-")
+   (2) ปุ่มปิดงาน → หน้าต่างเลือกประเภท SER / AD (ไม่มีค่าเริ่มต้น) · AD = ปิดทันที · SER = ปิดทันทีเมื่อมี INVOICE NJ แล้ว ไม่มี = ป้ายส้ม "รอ INVOICE NJ" รายการยังอยู่ และหายเองเมื่อมีเลข
+   (3) คอลัมน์ "ชื่อกดรับชุดงาน" (ต่อจาก CS ตั้งเบิก) = ผู้กดรับชุดงานจริง (recv_by965 เดิม) · ยังไม่มี = "-"
+   ฐานข้อมูลยังไม่รัน RUN-1043 (ไม่มีคีย์ ctype1043) = ปุ่มปิดงานใช้หน้าต่างยืนยันเดิม · แท็บอื่น / EXPORT / การเงิน ไม่เปลี่ยน ═══ */
+function AP1043() { return !!S && S.tab === "APPROVED"; }
+function ST1043() {
+  try { if (document.getElementById("st1043-css")) return; var e = document.createElement("style"); e.id = "st1043-css";
+    e.textContent = ".ca7-w1043{display:inline-block;padding:1px 8px;border-radius:999px;background:#F97316;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;margin-right:4px}"
+      + ".ca7-t td.nj1043-c{white-space:nowrap}.ca7-t td.rv1043-c{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}"
+      + ".pk1043{display:flex;flex-direction:column;gap:10px;margin-top:4px}.pk1043 label{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid #E2E8F0;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700;color:#0F172A}"
+      + ".pk1043 label:hover{background:#F8FAFC}.pk1043 input{width:17px;height:17px;margin:0;flex:none}.pk1043 i{flex:none;width:14px;height:14px;border-radius:50%;display:inline-block}"
+      + ".pk1043 label.s i{background:#2563EB}.pk1043 label.a i{background:#F97316}.pk1043 label.s.on{border-color:#2563EB;background:#EFF6FF}.pk1043 label.a.on{border-color:#F97316;background:#FFF7ED}"
+      + ".pk1043 small{display:block;font-weight:400;color:#64748B;font-size:12px;margin-top:2px}.pk1043-j{color:#475569;font-size:13px;margin-bottom:8px}"
+      + ".ca960-ft button[data-ok]:disabled{opacity:.5;cursor:not-allowed}";
+    document.head.appendChild(e); } catch (x) {}
+}
+function NJH1043() { return AP1043() ? '<th style="width:124px">INVOICE NJ</th>' : ""; }
+function NJC1043(x) {
+  if (!AP1043()) return ""; ST1043();
+  var v = x && x.nj1043, nos = v && v.state === "one" && Array.isArray(v.nos) ? v.nos.filter(function (n) { return String(n == null ? "" : n).trim() !== ""; }) : [];
+  var ti = v && v.state === "multi" ? "พบ JOB SERVICE หลายรายการที่ Company และ House B/L ตรงกัน — ระบุ INVOICE NJ ไม่ได้" : v && v.state === "one" && v.job_no ? "JOB SERVICE " + v.job_no : "";
+  return '<td class="nj1043-c"' + (ti ? ' title="' + esc(ti) + '"' : "") + ">" + (nos.length ? nos.map(function (n) { return '<span class="ca7-inv">' + esc(n) + "</span>"; }).join("<br>") : "-") + "</td>";
+}
+function RVH1043() { return AP1043() ? '<th style="width:118px">ชื่อกดรับชุดงาน</th>' : ""; }
+function RVC1043(x) {
+  if (!AP1043()) return ""; ST1043();
+  var n = x && x.recv_at965 ? String(x.recv_by965 || "").trim() : "";
+  return '<td class="rv1043-c"' + (n ? ' title="' + esc(n + " · รับชุดงานเมื่อ " + dtm(x.recv_at965)) + '"' : "") + ">" + esc(n || "-") + "</td>";
+}
+function WB1043(x) {   /* ป้ายส้ม : เลือกปิดงานแบบ SER แล้ว ยังไม่มี INVOICE NJ */
+  if (!AP1043() || !x || x.closed_at960 || x.ctype1043 !== "SER") return ""; ST1043();
+  return '<span class="ca7-w1043" title="' + esc("ปิดงานแบบ SER" + (x.ctype_by1043 ? " โดย " + x.ctype_by1043 : "") + (x.ctype_at1043 ? " · " + dtm(x.ctype_at1043) : "") + " — รายการจะปิดเองเมื่อ ACCOUNTING — SERVICE ออกเลข INVOICE NJ") + '">รอ INVOICE NJ</span>';
+}
+function PK1043(id) {   /* หน้าต่างเลือกประเภทการปิดงาน */
+  var x = FR960(id); if (!x) return; ST1043();
+  var ov = MD960("กรุณาเลือกประเภทการปิดงาน",
+    '<div class="pk1043-j">JOB <b>' + esc(x.job_no || "-") + "</b></div>"
+    + '<div class="pk1043" role="radiogroup" aria-label="ประเภทการปิดงาน">'
+    + '<label class="s"><input type="radio" name="pk1043" value="SER"><i></i><span>SER — SERVICE<small>ปิดงานเมื่อมีเลข INVOICE NJ (ยังไม่มี = รายการยังอยู่ แสดง “รอ INVOICE NJ” และปิดเองเมื่อออกเลข)</small></span></label>'
+    + '<label class="a"><input type="radio" name="pk1043" value="AD"><i></i><span>AD — ADVANCE<small>ปิดงานทันที รายการหายจากหน้าต่างนี้</small></span></label></div>',
+    "ยืนยันปิดงาน", "d", async function (o) {
+      var c = o.querySelector('input[name="pk1043"]:checked'), ty = c && c.value;
+      if (ty !== "SER" && ty !== "AD") { toast("กรุณาเลือก SER หรือ AD ก่อนยืนยัน", "err"); return !0; }
+      try {
+        var r = await rpc("njacc_adv960_close", { p: { req_id: id, close: !0, close_type: ty } });
+        x.ctype1043 = (r && r.close_type) || ty; r && r.nj && (x.nj1043 = r.nj);
+        if (r && r.changed) { x.ctype_at1043 = new Date().toISOString(); x.ctype_by1043 = r.type_by || x.ctype_by1043 || null; }
+        if (r && r.closed) {
+          x.closed_at960 = r.closed_at || new Date().toISOString(); x.closed_by960 = r.closed_by || x.closed_by960 || null;
+          if (!(S.f && S.f.sc960)) KP960(x);
+          paint(); toast("ปิดงานแล้ว (" + x.ctype1043 + ") — " + (x.job_no || ""), "ok");
+        } else { paint(); toast("บันทึกปิดงานแบบ SER แล้ว — " + (x.job_no || "") + " รอ INVOICE NJ (รายการจะปิดเองเมื่อออกเลข)", "ok"); }
+        return !1;
+      } catch (e) { toast("ปิดงานไม่สำเร็จ — " + (e && e.message || e), "err"); return !0; }
+    });
+  try {
+    var ok = ov.querySelector("[data-ok]"); ok.disabled = !0;
+    ov.querySelectorAll('input[name="pk1043"]').forEach(function (i) { i.addEventListener("change", function () { ok.disabled = !ov.querySelector('input[name="pk1043"]:checked'); ov.querySelectorAll(".pk1043 label").forEach(function (l) { l.classList.toggle("on", !!l.querySelector("input:checked")); }); }); });
+  } catch (e) {}
+}
 function OC960(id, close) {
   /* ยืนยันปิดงาน / เปิดงานอีกครั้ง */
   var x = FR960(id); if (!x) return;
+  if (close && AP1043() && Object.prototype.hasOwnProperty.call(x, "ctype1043")) { PK1043(id); return; }   /* V.1043 */
   var msg = close
     ? "ปิดงาน <b>" + esc(x.job_no || "") + "</b> ?<br><br>รายการจะหายจากรายงานติดตามทันที และเรียกดูย้อนหลังได้จาก Checkbox “แสดงงานปิดแล้ว”<br>สถานะจ่ายเงิน / วางบิล / INVOICE ADV และข้อมูลเดิมทั้งหมดไม่เปลี่ยนแปลง"
     : "เปิดงาน <b>" + esc(x.job_no || "") + "</b> กลับเข้าสู่รายงานตามเงื่อนไขปกติ ?<br><br>ระบบจะบันทึกประวัติการเปลี่ยนสถานะไว้";
@@ -976,7 +1038,7 @@ function OC960(id, close) {
         x.closed_at960 = (r && r.closed_at) || new Date().toISOString(); x.closed_by960 = (r && r.closed_by) || null;
         if (!(S.f && S.f.sc960)) KP960(x);   /* ไม่ได้ติ๊ก "แสดงงานปิดแล้ว" = หายจากตารางทันที */
         paint(); toast("ปิดงานแล้ว — " + (x.job_no || ""), "ok");
-      } else { toast("เปิดงานอีกครั้งแล้ว — " + (x.job_no || ""), "ok"); load(); }
+      } else { x.ctype1043 !== void 0 && (x.ctype1043 = null); toast("เปิดงานอีกครั้งแล้ว — " + (x.job_no || ""), "ok"); load(); }
       return !1;
     } catch (e) { toast((close ? "ปิดงานไม่สำเร็จ — " : "เปิดงานไม่สำเร็จ — ") + (e && e.message || e), "err"); return !0; }
   });

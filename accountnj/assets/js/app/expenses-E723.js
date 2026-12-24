@@ -230,24 +230,27 @@ function t934(v) {
 }
 function td934(v) { var s = String(v == null ? "" : v).trim(); return '<td class="ex934"' + (s ? ' title="' + esc(s) + '"' : "") + ">" + esc(t934(s)) + "</td>"; }
 function td802(v) { var s = String(v == null ? "" : v).trim(); return '<td class="ex802"' + (s ? ' title="' + esc(s) + '"' : "") + ">" + esc(t802(s)) + "</td>"; }
+/* ═══ V.1042 (local1042 · RUN-1042) · EXPENSES หน้ารายการ : คอลัมน์ "วันที่ JOB" ต่อจาก JOB No. (ทั้งแท็บเก็บลูกค้าได้ / เก็บลูกค้าไม่ได้)
+   ค่า = job_date ของ JOB (วันที่งาน) จาก njacc_exp723_list · DD/MM/YYYY · ไม่มีค่า / รูปแบบไม่ถูกต้อง = "-" (ไม่ใช้วันที่ POST / INVOICE แทน) · EXPORT EXCEL / ค้นหา / ตัวกรอง / ยอดรวม เดิม ═══ */
+function dj1042(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? "" : v).trim()); return m ? m[3] + "/" + m[2] + "/" + m[1] : "-"; }
 function rowHTML(x, i) {
   var nf = (x.files || []).length, no = S.off + i + 1;
-  return '<tr data-i="' + i + '" tabindex="0"><td class="c">' + no + '</td><td class="nw"><a href="#/job/' + esc(x.job_id) + '" data-lk>' + esc(x.job_no) + "</a></td>" +
+  return '<tr data-i="' + i + '" tabindex="0"><td class="c">' + no + '</td><td class="nw"><a href="#/job/' + esc(x.job_id) + '" data-lk>' + esc(x.job_no) + "</a></td>" + '<td class="c nw ex1042">' + esc(dj1042(x.job_date)) + "</td>" +   /* V.1042 : วันที่ JOB */
     td802(x.company) + td802(x.customer) + (S.tab === "CC" ? td934(x.hbl) : '<td class="nw">' + esc(x.hbl || "-") + "</td>") +   /* V.934 */
     '<td><span class="ex7-el">' + esc(x.description) + '</span></td><td class="r">' + fm(x.pay_amount) + '</td><td class="r">' + fm(x.collect_amount) + '</td><td class="c">' + badge(x) + '</td><td class="nw c">' + (x.cannot_collect && x.appr995 ? '<span class="ex7-bd g" data-ap995 title="' + esc("อนุมัติโดย " + (x.appr995.by || "-") + (x.appr995.at ? " · " + dts(x.appr995.at) : "")) + '">✓ ' + TX995.AP + "</span>" : esc(invNo(x) || "")) + "</td>" +
     '<td><div class="ex7-act">' + ACT995(x) +   /* V.727 : List View แสดงเฉพาะปุ่มลบ — ดูไฟล์ / โหลดไฟล์ อยู่ในหน้าต่างรายละเอียด EXPENSES */
     (SUP971() ? '<button type="button" class="ex7-ab x" data-a="x" title="ลบออกจาก EXPENSES">' + IC.del + "ลบ</button>" : (ACT995(x) ? "" : '<span class="t-xs t-3">—</span>')) + "</div></td></tr>";   /* V.971 : ลบ = SUPER_ADMIN เท่านั้น */
 }
 function bodyHTML() {
-  var H = ["#", "JOB No.", "Company", "Customer", "House B/L", "รายละเอียด", "ยอดเงิน", "เก็บลูกค้าได้", "สถานะวางบิล", "INVOICE NJ", "จัดการ"];
-  var W = [44, 130, 120, 120, S.tab === "CC" ? 120 : 130/* V.934 */, 0, 110, 110, 130, 130, W995()];   /* V.802 : Company / Customer = 120px (10 ตัวอักษร + ...) */   /* V.727 : คอลัมน์จัดการ = ปุ่มลบปุ่มเดียว */
+  var H = ["#", "JOB No.", "วันที่ JOB"/* V.1042 */, "Company", "Customer", "House B/L", "รายละเอียด", "ยอดเงิน", "เก็บลูกค้าได้", "สถานะวางบิล", "INVOICE NJ", "จัดการ"];
+  var W = [44, 112, 90/* V.1042 : + วันที่ JOB 90px · JOB No. 130 → 112 · INVOICE NJ 130 → 120 (ลดการบีบช่องรายละเอียด) */, 120, 120, S.tab === "CC" ? 120 : 130/* V.934 */, 0, 110, 110, 130, 120, W995()];   /* V.802 : Company / Customer = 120px (10 ตัวอักษร + ...) */   /* V.727 : คอลัมน์จัดการ = ปุ่มลบปุ่มเดียว */
   var rows = S.rows.map(rowHTML).join(""), sm = S.sum || {};
   var n = Math.max(1, Math.ceil((S.total || 0) / S.lim)), c = Math.floor(S.off / S.lim) + 1, from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length, pg = [], k;
   for (k = 1; k <= n; k++) if (k === 1 || k === n || Math.abs(k - c) <= 2) pg.push(k); else if (pg[pg.length - 1] !== "…") pg.push("…");
   return (S.err ? '<div class="ex7-err">' + esc(S.err) + "</div>" : "") +
-    '<div class="ex7-tw"><table class="ex7-t"><thead><tr>' + H.map(function (h, j) { return "<th" + (j === 4 && S.tab === "CC" ? ' class="ex934"' : "")/* V.934 */ + (W[j] ? ' style="width:' + W[j] + 'px"' : "") + ">" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    (rows || '<tr><td colspan="11" class="ex7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody>" +
-    '<tfoot><tr><td colspan="6" class="c">รวม</td><td class="r">' + fm(sm.pay) + '</td><td class="r">' + fm(sm.collect) + '</td><td class="r" title="ยอดเก็บลูกค้าได้ที่ตรงกับ INVOICE แล้ว">' + fm(sm.billed) + "</td><td></td><td></td></tr></tfoot></table></div>" +
+    '<div class="ex7-tw"><table class="ex7-t"><thead><tr>' + H.map(function (h, j) { return "<th" + (j === 5/* V.1042 : House B/L เลื่อนไป 1 ช่อง */ && S.tab === "CC" ? ' class="ex934"' : "")/* V.934 */ + (W[j] ? ' style="width:' + W[j] + 'px"' : "") + ">" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    (rows || '<tr><td colspan="12" class="ex7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody>" +
+    '<tfoot><tr><td colspan="7" class="c">รวม</td><td class="r">' + fm(sm.pay) + '</td><td class="r">' + fm(sm.collect) + '</td><td class="r" title="ยอดเก็บลูกค้าได้ที่ตรงกับ INVOICE แล้ว">' + fm(sm.billed) + "</td><td></td><td></td></tr></tfoot></table></div>" +
     '<div class="ex7-pg">แสดง <select data-lim>' + [10, 20, 50, 100].map(function (v) { return '<option value="' + v + '"' + (S.lim === v ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select> รายการต่อหน้า" +
     "<span>แสดง " + from + " - " + to + " จาก " + (S.total || 0) + ' รายการ</span><span class="ex7-pn"><button type="button" data-pg="1"' + (c <= 1 ? " disabled" : "") + ' aria-label="หน้าแรก">«</button><button type="button" data-pg="' + (c - 1) + '"' + (c <= 1 ? " disabled" : "") + ' aria-label="ก่อนหน้า">‹</button>' +
     pg.map(function (p) { return p === "…" ? "<span>…</span>" : '<button type="button" data-pg="' + p + '"' + (p === c ? ' class="on"' : "") + ">" + p + "</button>"; }).join("") +
