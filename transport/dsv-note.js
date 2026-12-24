@@ -1,4 +1,4 @@
-/* ═══ ★ [local315] TRANSPORT — DSV LOAD : PASTE JOB NO. · ใบวางบิล + ใบส่ง · ทะเบียนใบส่ง (ไฟล์แยก dsv-note.js · IIFE · id/class dsvn-*)
+/* ═══ ★ [local316] TRANSPORT — DSV LOAD : PASTE JOB NO. · AUTO MATCH JOB NO. · ใบวางบิล + ใบส่ง · ทะเบียนใบส่ง (ไฟล์แยก dsv-note.js · IIFE · id/class dsvn-*)
    • งานเอกสารเท่านั้น: ไม่เขียน dsv_jobs / dsv_tx · ไม่คำนวณยอดเงินของ DSV LOAD · ไม่หักเงิน · ไม่คืนเงิน
    • เชื่อม JOB ด้วย Primary Key (dsv_jobs.id) · เขียนข้อมูลใบส่งผ่าน RPC dsv_note_* เท่านั้น (ตรวจสิทธิ์ที่ฐานข้อมูล · Transaction เดียว)
    • ตาราง: dsv_notes / dsv_note_items / dsv_note_files (RUN-314-dsv-notes.sql + RUN-315-dsv-billing.sql)
@@ -16,13 +16,13 @@
   /* วันที่เปิดงาน มาก → น้อย · ไม่มีวันที่เปิดงาน = ท้ายสุด (ไม่เดาวันที่) */
   const byOpenDesc = (a, b) => String(b.open_date || '').localeCompare(String(a.open_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')) || String(b.job_no || '').localeCompare(String(a.job_no || ''));
   const normJob = x => String(x == null ? '' : x).replace(/\u00a0/g, ' ').trim().toUpperCase();
-  const METHOD = { MANUAL: 'เลือกเอง', PASTE: 'PASTE JOB NO.', AUTO: 'AUTO MATCH INVOICE' };
+  const METHOD = { MANUAL: 'เลือกเอง', PASTE: 'PASTE JOB NO.', AUTO: 'AUTO MATCH JOB NO.' };
   const PER = 10, BUCKET = 'dsv-slips', MAXF = 10 * 1024 * 1024, MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf' };
   const ST_NOTE = { ISSUED: ['🟠 รอส่ง', 'w'], DELIVERED: ['🟢 ส่งแล้ว', 'g'], CANCELLED: ['🔴 ยกเลิก', 'r'] };
   const ST_JOB = { NONE: ['🟠 รอออกใบส่ง', 'w'], ISSUED: ['🔵 ออกใบส่งแล้ว', 'b'], DELIVERED: ['🟢 ส่งลูกค้าแล้ว', 'g'] };
 
   const N = { view: 'all', notes: [], items: [], files: [], byJob: new Map(), ok: null, err: '', loading: null, sel: new Map(), cust: '', custTouched: false, remark: '',
-              pf: { q: '', mode: '', from: '', to: '' }, pp: 1, method: 'MANUAL', onlySel: false, rf: { q: '', from: '', to: '', st: '' }, rp: 1, busy: false, built: false, sig: '' };
+              pf: { q: '', mode: '', from: '', to: '' }, pp: 1, method: 'MANUAL', onlySel: false, auto: null, rf: { q: '', from: '', to: '', st: '' }, rp: 1, busy: false, built: false, sig: '' };
 
   /* ── ข้อมูล ── */
   async function fetchNotes(){
@@ -94,6 +94,8 @@
   .dsvn-scope .dsvn-list em{font-style:normal;font-size:11.5px;color:#475569;flex:none}
   .dsvn-pres{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px} .dsvn-pres div{border:1px solid #CBD5E1;border-radius:8px;padding:6px 8px;font-size:12.5px;font-weight:700;background:#F8FAFC} .dsvn-pres b{font-size:16px;color:#1E3A8A}
   .dsvn-page .ref{font-size:11.5px;color:#475569;margin:-4px 0 8px} .dsvn-page .ref b{color:#0F172A}
+  .dsvn-auto{margin-top:10px;border:1.5px solid #CBD5E1;border-radius:9px;padding:8px 10px;font-size:13px} .dsvn-auto div{display:flex;justify-content:space-between;gap:8px;padding:1px 0} .dsvn-auto span{color:#475569;font-weight:700} .dsvn-auto b{font-variant-numeric:tabular-nums} .dsvn-auto .st{justify-content:center;font-weight:800;margin-top:4px}
+  .dsvn-auto.g{border-color:#16A34A;background:#F0FDF4} .dsvn-auto.g .st{color:#15803D} .dsvn-auto.w{border-color:#EA580C;background:#FFF7ED} .dsvn-auto.w .st{color:#C2410C} .dsvn-auto.r{border-color:#DC2626;background:#FEF2F2} .dsvn-auto.r .st{color:#B91C1C}
   .dsvn-b:disabled{opacity:.45;cursor:not-allowed} .dsvn-b.pri{background:#1E3A8A;border-color:#1E3A8A;color:#fff} .dsvn-b.ok{background:#15803D;border-color:#15803D;color:#fff} .dsvn-b.red{background:#DC2626;border-color:#DC2626;color:#fff}
   .dsvn-scope .dsvn-act{display:flex;gap:4px;flex-wrap:nowrap;justify-content:center} .dsvn-scope .dsvn-act button{height:28px;padding:0 7px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
   .dsvn-scope .dsvn-act button:hover:not(:disabled){background:#EFF6FF;border-color:#93C5FD} .dsvn-scope .dsvn-act button:disabled{opacity:.35;cursor:not-allowed}
@@ -149,21 +151,25 @@
     return pending().filter(j => (!f.mode || j.mode === f.mode) && (!f.from || String(j.open_date) >= f.from) && (!f.to || String(j.open_date) <= f.to) && (!q || [j.job_no, j.consignee, j.bl_no, j.mode].some(x => String(x || '').toLowerCase().includes(q))))
       .filter(j => !N.onlySel || N.sel.has(String(j.id))).sort(byOpenDesc); }
   const selList = () => [...N.sel.values()].sort(byOpenDesc);
+  const toSt = x => Math.round((Number(x) || 0) * 100);   /* หน่วยสตางค์ (จำนวนเต็ม) */
+  const autoShort = () => N.method === 'AUTO' && N.auto && toSt(selTotal()) < N.auto.target;   /* AUTO MATCH: ยอดต่ำกว่ายอดที่ต้องการ = ห้ามออกใบวางบิล */
+  function autoBox(){ if (N.method !== 'AUTO' || !N.auto) return ''; const got = toSt(selTotal()), d = got - N.auto.target, c = d === 0 ? ['g', '🟢 ยอดตรงกันพอดี'] : d > 0 ? ['w', '🟠 ยอดเกินจากที่กำหนด'] : ['r', '🔴 ยอดไม่เพียงพอ'];
+    return '<div class="dsvn-auto ' + c[0] + '" id="dsvn_autobox"><div><span>ยอดเงินที่ต้องการ</span><b>' + money(N.auto.target / 100) + ' บาท</b></div><div><span>ยอด JOB ที่จับคู่ได้</span><b>' + money(got / 100) + ' บาท</b></div><div><span>ผลต่าง</span><b>' + (d >= 0 ? '+' : '−') + money(Math.abs(d) / 100) + ' บาท</b></div><div><span>จำนวน JOB</span><b>' + N.sel.size + ' JOB</b></div><div class="st">' + c[1] + (d < 0 ? ' — ล็อกปุ่มออกใบวางบิล' : '') + '</div></div>'; }
   const selTotal = () => r2([...N.sel.values()].reduce((s, j) => s + Number(j.grand_total || 0), 0));
   function sumHtml(){ const list = selList();
     return '<h3>สรุปใบวางบิล / ใบส่ง</h3><div class="bd"><label for="dsvn_cust">ชื่อบริษัทลูกค้า (ผู้รับใบวางบิล · 1 รายต่อ 1 ชุดเอกสาร)</label><input type="text" id="dsvn_cust" maxlength="200" autocomplete="off" value="' + esc(N.cust) + '" placeholder="ระบุชื่อลูกค้า"/>'
       + '<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:#475569">วิธีเลือกรายการ: <b style="color:#1E3A8A">' + METHOD[N.method] + '</b> · ยอด = ยอดใช้เงินจริงของ JOB</div>'
-      + '<div class="dsvn-list" id="dsvn_list">' + (list.length ? list.map(j => '<div><em>' + (dmy(j.open_date) || 'ไม่มีวันที่') + '</em><span title="' + esc(j.job_no) + '">' + esc(j.job_no) + '</span><i>' + money(j.grand_total) + '</i><button type="button" data-un="' + j.id + '" title="นำออกจากรายการเลือก">✕</button></div>').join('') : '<div class="none">ยังไม่ได้เลือก JOB</div>') + '</div>'
+      + autoBox() + '<div class="dsvn-list" id="dsvn_list">' + (list.length ? list.map(j => '<div><em>' + (dmy(j.open_date) || 'ไม่มีวันที่') + '</em><span title="' + esc(j.job_no) + '">' + esc(j.job_no) + '</span><i>' + money(j.grand_total) + '</i><button type="button" data-un="' + j.id + '" title="นำออกจากรายการเลือก">✕</button></div>').join('') : '<div class="none">ยังไม่ได้เลือก JOB</div>') + '</div>'
       + '<div class="dsvn-tot"><span>รวม</span><span id="dsvn_selN">' + list.length + ' JOB</span></div><div class="dsvn-tot big"><span>GRAND TOTAL</span><span id="dsvn_selT">' + money(selTotal()) + ' บาท</span></div>'
-      + '<div class="dsvn-btns"><button type="button" class="dsvn-b" id="dsvn_clr"' + (list.length ? '' : ' disabled') + '>ล้างการเลือก</button><button type="button" class="dsvn-b ok" id="dsvn_go"' + (list.length && N.ok ? '' : ' disabled') + '>ตรวจสอบและออกใบวางบิล</button></div></div>'; }
+      + '<div class="dsvn-btns"><button type="button" class="dsvn-b" id="dsvn_clr"' + (list.length ? '' : ' disabled') + '>ล้างการเลือก</button><button type="button" class="dsvn-b ok" id="dsvn_go"' + (list.length && N.ok && !autoShort() ? '' : ' disabled') + '>ตรวจสอบและออกใบวางบิล</button></div></div>'; }
   function drawPend(){ const all = pendFiltered(), P = Math.max(1, Math.ceil(all.length / PER)); N.pp = Math.min(Math.max(1, N.pp), P); const rows = all.slice((N.pp - 1) * PER, N.pp * PER), f = N.pf;
     if (!N.custTouched && !N.cust) N.cust = defaultCust();
     const allSel = all.length > 0 && all.every(j => N.sel.has(String(j.id)));
     $('dsvn_view').innerHTML = (N.ok === false ? '<div class="dsvn-warn">⚠️ ' + esc(N.err) + '</div>' : '')
       + '<div class="dsvn-f"><input type="search" id="dsvn_pq" placeholder="🔍 ค้นหา JOB NO. / CONSIGNEE / B/L / MODE" value="' + esc(f.q) + '"/><select id="dsvn_pm"><option value="">Mode: ทั้งหมด</option>' + ['SEA', 'AIR', 'LAND'].map(m => '<option' + (f.mode === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>'
       + '<span>วันที่</span><input type="date" id="dsvn_pf" value="' + f.from + '"/><span>ถึง</span><input type="date" id="dsvn_pt" value="' + f.to + '"/><button type="button" class="dsvn-b" id="dsvn_pc">ล้างค้นหา</button></div>'
-      + '<div class="dsvn-f dsvn-top"><button type="button" class="dsvn-b pur" id="dsvn_paste">🟣 PASTE JOB NO.</button><button type="button" class="dsvn-b pri" id="dsvn_auto">🔵 AUTO MATCH INVOICE</button><button type="button" class="dsvn-b" id="dsvn_selall">☑ เลือกทั้งหมด</button><button type="button" class="dsvn-b" id="dsvn_clr2"' + (N.sel.size ? '' : ' disabled') + '>ล้างการเลือก</button>'
-      + '<button type="button" class="dsvn-b' + (N.onlySel ? ' on' : '') + '" id="dsvn_only">' + (N.onlySel ? '☑' : '☐') + ' แสดงเฉพาะรายการที่เลือก</button><button type="button" class="dsvn-b ok" id="dsvn_go2"' + (N.sel.size && N.ok ? '' : ' disabled') + '>🟢 ตรวจสอบและออกใบวางบิล</button></div>'
+      + '<div class="dsvn-f dsvn-top"><button type="button" class="dsvn-b pur" id="dsvn_paste">🟣 PASTE JOB NO.</button><button type="button" class="dsvn-b pri" id="dsvn_auto">🔵 AUTO MATCH JOB NO.</button><button type="button" class="dsvn-b" id="dsvn_selall">☑ เลือกทั้งหมด</button><button type="button" class="dsvn-b" id="dsvn_clr2"' + (N.sel.size ? '' : ' disabled') + '>ล้างการเลือก</button>'
+      + '<button type="button" class="dsvn-b' + (N.onlySel ? ' on' : '') + '" id="dsvn_only">' + (N.onlySel ? '☑' : '☐') + ' แสดงเฉพาะรายการที่เลือก</button><button type="button" class="dsvn-b ok" id="dsvn_go2"' + (N.sel.size && N.ok && !autoShort() ? '' : ' disabled') + '>🟢 ตรวจสอบและออกใบวางบิล</button></div>'
       + '<div class="dsvn-grid"><div><div class="dsvn-tw"><table class="dsvn-t"><thead><tr><th style="width:74px"><label style="display:flex;gap:5px;align-items:center;justify-content:center;cursor:pointer"><input type="checkbox" id="dsvn_all"' + (allSel ? ' checked' : '') + ' title="เลือกทั้งหมดตามผลการค้นหา"/> เลือก</label></th><th>วันที่เปิดงาน</th><th>JOB NO.</th><th>CONSIGNEE</th><th>B/L</th><th>DETAIL</th><th>MODE</th><th>ยอดใช้เงินจริง (บาท)</th><th>หมายเหตุ</th></tr></thead><tbody>'
       + (rows.length ? rows.map(j => { const on = N.sel.has(String(j.id)); return '<tr class="' + (on ? 'sel' : '') + '" data-j="' + j.id + '"><td class="c"><input type="checkbox" data-sel="' + j.id + '"' + (on ? ' checked' : '') + '/></td><td class="c">' + (dmy(j.open_date) || '<b style="color:#B91C1C" title="ไม่มีวันที่เปิดงาน">⚠ ไม่มีวันที่</b>') + '</td><td title="' + esc(j.job_no) + '"><b>' + esc(j.job_no) + '</b></td><td title="' + esc(j.consignee) + '">' + esc(j.consignee) + '</td><td title="' + esc(j.bl_no) + '">' + esc(j.bl_no) + '</td><td title="' + esc(j.detail) + '">' + esc(j.detail) + '</td><td class="c">' + esc(j.mode) + '</td><td class="n">' + money(j.grand_total) + '</td><td title="' + esc(j.remark) + '">' + esc(j.remark) + '</td></tr>'; }).join('')
         : '<tr><td colspan="9"><div class="dsvn-empty">' + (pending().length ? 'ไม่พบ JOB ตามเงื่อนไขที่ค้นหา' : 'ไม่มี JOB ที่รอออกใบส่ง') + '</div></td></tr>')
@@ -171,7 +177,7 @@
   function refreshSum(){ const c = $('dsvn_cust'), keep = c && document.activeElement === c ? [c.selectionStart, c.selectionEnd] : null; const s = $('dsvn_sum'); if (s) s.innerHTML = sumHtml(); if (keep){ const n = $('dsvn_cust'); n.focus(); try { n.setSelectionRange(keep[0], keep[1]); } catch (_) {} }
     document.querySelectorAll('#dsvn_view tr[data-j]').forEach(tr => { const on = N.sel.has(tr.dataset.j); tr.classList.toggle('sel', on); tr.querySelector('input').checked = on; });
     const a = $('dsvn_all'), all = pendFiltered(); if (a) a.checked = all.length > 0 && all.every(j => N.sel.has(String(j.id)));
-    ['dsvn_clr2', 'dsvn_go2'].forEach(i => { const b = $(i); if (b) b.disabled = !N.sel.size || (i === 'dsvn_go2' && !N.ok); }); if (N.onlySel) drawPend(); }
+    ['dsvn_clr2', 'dsvn_go2'].forEach(i => { const b = $(i); if (b) b.disabled = !N.sel.size || (i === 'dsvn_go2' && (!N.ok || autoShort())); }); if (N.onlySel) drawPend(); }
 
   /* ── 🟢 ทะเบียนใบส่ง ── */
   function regFiltered(){ const f = N.rf, q = f.q.trim().toLowerCase();
@@ -232,17 +238,17 @@
   function closeMo(){ $('dsvn_ov').classList.remove('show'); $('dsvn_mo').innerHTML = ''; }
   const moErr = t => { const e = $('dsvn_er'); if (e) e.textContent = t || ''; };
   function preview(){
-    if (!N.sel.size) return; if (!N.cust.trim()){ say('กรุณาระบุชื่อลูกค้าผู้รับเอกสาร', 'err'); const c = $('dsvn_cust'); if (c) c.focus(); return; }
+    if (!N.sel.size) return; if (autoShort()){ say('ยอด JOB ที่เลือกต่ำกว่ายอดเงินที่ต้องการ — ออกใบวางบิลไม่ได้', 'err'); return; } if (!N.cust.trim()){ say('กรุณาระบุชื่อลูกค้าผู้รับเอกสาร', 'err'); const c = $('dsvn_cust'); if (c) c.focus(); return; }
     const noDate = selList().filter(j => !j.open_date).length;
     const render = () => { $('dsvn_pv').innerHTML = bothDocs(docOfSel()).join(''); };
-    openMo('<h3><span>🔎 PREVIEW ใบวางบิล + ใบส่ง — ตรวจสอบก่อนยืนยัน (ยังไม่บันทึก · ยังไม่ออกเลข)</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd" style="padding:10px 18px"><div id="dsvn_pvsum" style="display:flex;gap:16px;flex-wrap:wrap;font-weight:700"><span>บริษัทลูกค้า: <b style="color:#1E3A8A">' + esc(N.cust.trim()) + '</b></span><span>วิธีเลือกรายการ: <b>' + METHOD[N.method] + '</b></span><span>วันที่ออกเอกสาร: <b>' + dmy(today()) + '</b></span><span>จำนวน JOB: <b>' + N.sel.size + '</b></span><span>ยอดรวม (ยอดใช้เงินจริง): <b style="color:#1E3A8A">' + money(selTotal()) + ' บาท</b></span></div>' + (noDate ? '<div class="er">⚠ มี ' + noDate + ' JOB ที่ไม่มีวันที่เปิดงาน — แสดงไว้ท้ายสุด</div>' : '') + '<label for="dsvn_rm">หมายเหตุในเอกสาร (ถ้ามี)</label><input type="text" id="dsvn_rm" maxlength="300" value="' + esc(N.remark) + '"/><div class="er" id="dsvn_er"></div></div><div class="dsvn-pvwrap" id="dsvn_pv"></div>'
+    openMo('<h3><span>🔎 PREVIEW ใบวางบิล + ใบส่ง — ตรวจสอบก่อนยืนยัน (ยังไม่บันทึก · ยังไม่ออกเลข)</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd" style="padding:10px 18px"><div id="dsvn_pvsum" style="display:flex;gap:16px;flex-wrap:wrap;font-weight:700"><span>บริษัทลูกค้า: <b style="color:#1E3A8A">' + esc(N.cust.trim()) + '</b></span><span>วิธีเลือกรายการ: <b>' + METHOD[N.method] + '</b></span><span>วันที่ออกเอกสาร: <b>' + dmy(today()) + '</b></span><span>จำนวน JOB: <b>' + N.sel.size + '</b></span><span>ยอดรวม (ยอดใช้เงินจริง): <b style="color:#1E3A8A">' + money(selTotal()) + ' บาท</b></span>' + (N.method === 'AUTO' && N.auto ? '<span>ยอดที่ต้องการ: <b>' + money(N.auto.target / 100) + '</b> · ผลต่าง: <b>+' + money((toSt(selTotal()) - N.auto.target) / 100) + '</b> <small>(ไม่แสดงในเอกสาร)</small></span>' : '') + '</div>' + (noDate ? '<div class="er">⚠ มี ' + noDate + ' JOB ที่ไม่มีวันที่เปิดงาน — แสดงไว้ท้ายสุด</div>' : '') + '<label for="dsvn_rm">หมายเหตุในเอกสาร (ถ้ามี)</label><input type="text" id="dsvn_rm" maxlength="300" value="' + esc(N.remark) + '"/><div class="er" id="dsvn_er"></div></div><div class="dsvn-pvwrap" id="dsvn_pv"></div>'
       + '<div class="ft"><button type="button" class="dsvn-b" id="dsvn_back">กลับไปแก้ไข</button><button type="button" class="dsvn-b ok" id="dsvn_ok">ยืนยันออกใบวางบิลและใบส่ง</button></div>', true);
     render(); $('dsvn_x').onclick = $('dsvn_back').onclick = () => { if (!N.busy) closeMo(); };
     $('dsvn_rm').oninput = e => { N.remark = e.target.value; render(); };
     $('dsvn_ok').onclick = issue;
   }
   async function issue(){
-    if (N.busy) return; const b = B(), btn = $('dsvn_ok'); N.busy = true; btn.disabled = true; $('dsvn_back').disabled = true; btn.textContent = '⏳ กำลังบันทึก...'; moErr('');
+    if (N.busy) return; if (autoShort()) return moErr('🔴 ยอด JOB ที่เลือกต่ำกว่ายอดเงินที่ต้องการ — ออกใบวางบิลไม่ได้'); const b = B(), btn = $('dsvn_ok'); N.busy = true; btn.disabled = true; $('dsvn_back').disabled = true; btn.textContent = '⏳ กำลังบันทึก...'; moErr('');
     try {
       const ids = [...N.sel.values()].map(j => Number(j.id));
       const { data, error } = await b.sb.rpc('dsv_note_issue2', { p_job_ids: ids, p_customer: N.cust.trim(), p_remark: N.remark.trim(), p_actor: b.actor(), p_actor_name: b.actorName(), p_method: N.method, p_expect_total: selTotal() });
@@ -251,7 +257,7 @@
         if (data && Array.isArray(data.dups) && data.dups.length) m = data.dups.map(d => 'JOB ' + d.job_no + ' ออกใบส่งแล้ว\nเลขที่ใบส่ง ' + d.note_no + (d.bill_no ? ' · เลขที่ใบวางบิล ' + d.bill_no : '')).join('\n');
         if (error && /dsv_note_issue2|schema cache|does not exist/i.test(String(error.message || ''))) m = 'ยังไม่ได้ติดตั้งฐานข้อมูลใบวางบิล — ต้องรัน RUN-315-dsv-billing.sql ที่ Supabase ก่อน';
         moErr('🔴 ' + m + '\n(ไม่มีการบันทึกใบส่ง — กรุณาตรวจสอบรายการที่เลือก)'); await fetchNotes(); counts(); return; }
-      N.sel.clear(); N.remark = ''; N.method = 'MANUAL'; N.onlySel = false; closeMo(); say('ออกใบวางบิล ' + data.bill_no + ' และใบส่ง ' + data.note_no + ' แล้ว ✓ (' + data.job_count + ' JOB · ' + money(data.grand_total) + ' บาท)');
+      N.sel.clear(); N.remark = ''; N.method = 'MANUAL'; N.auto = null; N.onlySel = false; closeMo(); say('ออกใบวางบิล ' + data.bill_no + ' และใบส่ง ' + data.note_no + ' แล้ว ✓ (' + data.job_count + ' JOB · ' + money(data.grand_total) + ' บาท)');
       await fetchNotes(); N.rp = 1; setView('reg'); if (b.redraw) b.redraw();
     } catch (e){ moErr('🔴 ' + String(e && e.message || e)); }
     finally { N.busy = false; const k = $('dsvn_ok'); if (k){ k.disabled = false; k.textContent = 'ยืนยันออกใบวางบิลและใบส่ง'; } const bk = $('dsvn_back'); if (bk) bk.disabled = false; }
@@ -347,6 +353,7 @@
     $('dsvn_x').onclick = $('dsvn_cl').onclick = () => { closeMo(); draw(); }; $('dsvn_pclr').onclick = () => { ta.value = ''; ta.oninput(); $('dsvn_pres').innerHTML = ''; moErr(''); ta.focus(); };
     $('dsvn_pgo').onclick = () => { if (!pasteParse(ta.value).length) return moErr('กรุณาวางเลข JOB NO. อย่างน้อย 1 รายการ');
       if (N.method !== 'PASTE' && N.sel.size && !window.confirm('มีรายการที่เลือกไว้ด้วยวิธี "' + METHOD[N.method] + '" ' + N.sel.size + ' JOB\n\nกด ตกลง = ล้างรายการเดิมแล้วใช้ PASTE JOB NO.\nกด ยกเลิก = คงรายการเดิม และเพิ่ม JOB ที่วางเข้าไป')) { /* คงรายการเดิม + เพิ่ม */ } else if (N.method !== 'PASTE') N.sel.clear();
+      N.auto = null;
       moErr(''); const R = pasteCheck(ta.value); R.ok.forEach(j => N.sel.set(String(j.id), j)); if (R.ok.length || N.sel.size) N.method = 'PASTE';
       const bad = [].concat(R.nf.map(x => [x, 'ไม่พบข้อมูล']), R.amb.map(x => [x, 'พบเลข JOB นี้มากกว่า 1 รายการในระบบ — ไม่เลือก (ไม่เดา)']), R.issued.map(x => [x.job, 'ออกใบส่งแล้ว · เลขที่ใบส่ง ' + x.note + (x.bill ? ' · เลขที่ใบวางบิล ' + x.bill : '')]), R.dup.map(x => [x, 'เลข JOB ซ้ำในรายการที่วาง (เลือกครั้งเดียว)']));
       N.pasteBad = bad.map(b => b[0]);
@@ -358,16 +365,69 @@
       counts(); };
   }
   function fallbackCopy(t){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (_) {} a.remove(); }
+  /* ── 🔵 AUTO MATCH JOB NO. : เลขอ้างอิง = JOB NO. · ยอดเงิน = ยอดใช้เงินจริง · วันที่ = วันที่เปิดงาน (ไม่ใช้ข้อมูล INVOICE / โหมดอื่น)
+        หาชุด JOB ที่ยอดรวม ≥ ยอดที่ต้องการ และเกินน้อยที่สุด "จริง" (คำนวณทุกผลรวมที่เป็นไปได้ด้วยหน่วยสตางค์จำนวนเต็ม — ไม่ใช่บวกทีละรายการแล้วหยุด)
+        ยอดรวมเท่ากันหลายชุด → เลือกชุดที่วันที่เปิดงานล่าสุดก่อน (ไล่เทียบจาก JOB ล่าสุดไปเก่าสุด) · คำนวณใน Web Worker หน้าจอไม่ค้าง ยกเลิกได้ ── */
+  function dsvSolve(vals, T, prog){   /* vals: สตางค์ เรียง เก่า → ใหม่ · คืน { ok, picks:[ลำดับใน vals], sum } */
+    var n = vals.length, S = 0, i, k; for (i = 0; i < n; i++) S += vals[i];
+    if (S < T) return { ok: false, short: true, total: S };
+    var g = 0, a, b, t; for (i = 0; i < n; i++){ a = g; b = vals[i]; while (b){ t = a % b; a = b; b = t; } g = a; }
+    var v = new Array(n), mx = 0; for (i = 0; i < n; i++){ v[i] = vals[i] / g; if (v[i] > mx) mx = v[i]; }
+    var Tg = Math.ceil(T / g), Sg = S / g, direct = (Tg + mx) <= (Sg - Tg + 1), size = (direct ? Tg + mx : Sg - Tg) + 1;
+    if (size > 140e6) return { ok: false, tooBig: true };
+    var idx, NONE = n < 255 ? 255 : 65535; try { idx = n < 255 ? new Uint8Array(size) : new Uint16Array(size); } catch (e){ return { ok: false, tooBig: true }; }
+    idx.fill(NONE); idx[0] = 0;   /* idx[s] = ใช้ JOB เก่าสุดกี่รายการแรกจึงเริ่มทำยอด s ได้ */
+    var W = (size + 31) >>> 5, B = new Uint32Array(W + 1), hi = 0; B[0] = 1;
+    for (k = 1; k <= n; k++){ var x = v[k - 1], ws = x >>> 5, bs = x & 31, top = Math.min(size - 1, hi + x);
+      for (var w = top >>> 5; w >= ws; w--){ var val = B[w - ws] << bs; if (bs && w - ws - 1 >= 0) val |= B[w - ws - 1] >>> (32 - bs);
+        var nw = val & ~B[w]; if (nw){ B[w] |= nw; var base = w * 32; while (nw){ var low = nw & -nw, pos = base + 31 - Math.clz32(low); nw ^= low; if (pos < size) idx[pos] = k; } } }
+      hi = top; if (prog && (k & 7) === 0) prog(k / n); }
+    var picks = [], r, e, sum;
+    if (direct){ r = Tg; while (idx[r] === NONE) r++; sum = r * g;   /* ยอดรวมน้อยที่สุดที่ ≥ ยอดที่ต้องการ */
+      for (i = n; i >= 1; i--){ if (r >= v[i - 1] && idx[r - v[i - 1]] <= i - 1){ picks.push(i - 1); r -= v[i - 1]; } } }   /* ไล่จาก JOB ล่าสุด: เลือกได้ให้เลือกก่อน */
+    else { e = Sg - Tg; while (idx[e] === NONE) e--; sum = S - e * g;   /* ยอดที่ "ไม่เลือก" มากที่สุดที่ทำให้ยอดรวมยัง ≥ ยอดที่ต้องการ */
+      for (i = n; i >= 1; i--){ if (idx[e] <= i - 1) picks.push(i - 1); else e -= v[i - 1]; } }   /* ไล่จาก JOB ล่าสุด: คงไว้ได้ให้คงไว้ก่อน */
+    return { ok: true, picks: picks, sum: sum };
+  }
+  const parseAmt = t => { const x = String(t || '').replace(/[,\s]/g, ''); return /^\d+(\.\d{1,2})?$/.test(x) ? Math.round(Number(x) * 100) : NaN; };
+  function autoPool(f){ const c = String(f.cons || ''); return pending().filter(j => toSt(j.grand_total) > 0 && (!c || String(j.consignee || '') === c) && (!f.from || String(j.open_date || '') >= f.from) && (!f.to || String(j.open_date || '') <= f.to)).sort(byOpenDesc); }
   function autoMo(){
-    openMo('<h3><span>🔵 AUTO MATCH INVOICE</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd"><div style="font-weight:800;color:#B45309">ยังใช้งานไม่ได้ — ยังไม่มีข้อมูล INVOICE ที่เชื่อมกับ JOB ของ DSV LOAD</div><ul style="margin:8px 0 0 18px;padding:0;color:#475569"><li>JOB ของ DSV LOAD ยังไม่มีช่อง INVOICE NO. / INVOICE DATE / ยอดเงิน INVOICE</li><li>ระบบไม่เดาการจับคู่ INVOICE กับ JOB</li><li>ระหว่างนี้ใช้ 🟣 PASTE JOB NO. หรือเลือก Checkbox เพื่อออกใบวางบิลจากยอดใช้เงินจริงได้</li></ul></div><div class="ft"><button type="button" class="dsvn-b" id="dsvn_cl">ปิด</button></div>');
-    $('dsvn_x').onclick = $('dsvn_cl').onclick = closeMo;
+    const cons = [...new Set(pending().map(j => String(j.consignee || '')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+    openMo('<h3><span>🔵 AUTO MATCH JOB NO. — จับคู่ JOB ตามยอดเงินที่ต้องการ</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd">ระบบค้นหา JOB ที่รอออกใบส่งทุกหน้า แล้วรวม “ยอดใช้เงินจริง (บาท)” ให้ <b>ไม่ต่ำกว่า</b> ยอดที่กรอก และเกินน้อยที่สุด (ไม่แบ่งยอด JOB · ไม่เลือกซ้ำ · ไม่รวมรายการรับเงิน)'
+      + '<label for="dsvn_at">ยอดเงินที่ต้องการวางบิล (บาท)</label><input type="text" id="dsvn_at" inputmode="decimal" autocomplete="off" placeholder="เช่น 530,000.00" style="font-size:18px;font-weight:800;text-align:right" value="' + (N.auto ? money(N.auto.target / 100) : '') + '"/>'
+      + '<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px"><div><label for="dsvn_ac">CONSIGNEE (เลือกได้)</label><select id="dsvn_ac" style="width:100%;height:34px;border:1px solid #CBD5E1;border-radius:8px;font:inherit"><option value="">ทั้งหมด</option>' + cons.map(c => '<option>' + esc(c) + '</option>').join('') + '</select></div>'
+      + '<div><label for="dsvn_af">วันที่เปิดงาน ตั้งแต่</label><input type="date" id="dsvn_af" value="' + N.pf.from + '"/></div><div><label for="dsvn_ato">ถึง</label><input type="date" id="dsvn_ato" value="' + N.pf.to + '"/></div></div>'
+      + '<div id="dsvn_ainfo" style="margin-top:8px;color:#475569;font-weight:700"></div><div class="er" id="dsvn_er"></div><div id="dsvn_aprog" style="display:none;margin-top:6px"><div style="height:10px;border-radius:6px;background:#E2E8F0;overflow:hidden"><i id="dsvn_abar" style="display:block;height:100%;width:0;background:#1D4ED8"></i></div><div style="margin-top:4px;font-weight:700;color:#1D4ED8">⏳ กำลังค้นหาชุดผลรวมที่ดีที่สุด... <button type="button" class="dsvn-b" id="dsvn_acancel" style="height:28px;margin-left:8px">ยกเลิกการประมวลผล</button></div></div></div>'
+      + '<div class="ft"><button type="button" class="dsvn-b" id="dsvn_aclr">ล้างข้อมูล</button><button type="button" class="dsvn-b" id="dsvn_cl">ปิด</button><button type="button" class="dsvn-b pri" id="dsvn_ago">จับคู่ JOB อัตโนมัติ</button></div>');
+    const at = $('dsvn_at'), F = () => ({ cons: $('dsvn_ac').value, from: $('dsvn_af').value, to: $('dsvn_ato').value }); let wk = null;
+    const info = () => { const p = autoPool(F()); $('dsvn_ainfo').textContent = 'JOB ที่เข้าเงื่อนไข ' + p.length + ' JOB · ยอดใช้เงินจริงรวม ' + money(p.reduce((s, j) => s + toSt(j.grand_total), 0) / 100) + ' บาท'; };
+    const stop = () => { if (wk){ try { wk.terminate(); } catch (_) {} wk = null; } $('dsvn_aprog').style.display = 'none'; $('dsvn_ago').disabled = false; };
+    info(); at.focus(); ['dsvn_ac', 'dsvn_af', 'dsvn_ato'].forEach(i => $(i).onchange = info);
+    at.onblur = () => { const c = parseAmt(at.value); if (!isNaN(c)) at.value = money(c / 100); };
+    $('dsvn_x').onclick = $('dsvn_cl').onclick = () => { stop(); closeMo(); }; $('dsvn_acancel').onclick = () => { stop(); moErr('ยกเลิกการประมวลผลแล้ว — ยังไม่มีการเลือก JOB'); };
+    $('dsvn_aclr').onclick = () => { stop(); at.value = ''; $('dsvn_ac').value = ''; $('dsvn_af').value = ''; $('dsvn_ato').value = ''; moErr(''); info(); at.focus(); };
+    const done = (res, pool, T) => { stop();
+      if (!res || !res.ok){ if (res && res.short) return moErr('🔴 ยอด JOB คงเหลือไม่เพียงพอสำหรับวางบิล\nยอดที่ต้องการ ' + money(T / 100) + ' บาท\nยอด JOB ที่มีอยู่ ' + money(res.total / 100) + ' บาท\nยอดเงินที่ขาด ' + money((T - res.total) / 100) + ' บาท'); return moErr('🔴 คำนวณไม่สำเร็จ — ข้อมูลมากเกินกว่าเครื่องนี้จะค้นหาชุดที่ดีที่สุดได้ (ยังไม่มีการเลือก JOB) · ลองกำหนดช่วงวันที่เปิดงานหรือ CONSIGNEE ให้แคบลง'); }
+      const asc = pool.slice().reverse(), pick = res.picks.map(i => asc[i]), sum = pick.reduce((s, j) => s + toSt(j.grand_total), 0);
+      if (sum !== res.sum || sum < T) return moErr('🔴 ผลตรวจสอบยอดไม่ตรง — ยกเลิกการเลือก (ไม่มีการเลือก JOB)');   /* ตรวจยอดซ้ำก่อนใช้ผล */
+      N.sel.clear(); pick.forEach(j => N.sel.set(String(j.id), j)); N.method = 'AUTO'; N.auto = { target: T }; N.onlySel = true; N.pp = 1; closeMo(); draw();
+      say('AUTO MATCH: ' + pick.length + ' JOB · ' + money(sum / 100) + ' บาท (ผลต่าง +' + money((sum - T) / 100) + ')'); };
+    $('dsvn_ago').onclick = () => { moErr(''); const T = parseAmt(at.value); if (isNaN(T) || T <= 0) return moErr('กรุณากรอกยอดเงินที่ต้องการ (เช่น 530000 หรือ 530,000.00)');
+      at.value = money(T / 100); const pool = autoPool(F()); if (!pool.length) return moErr('ไม่มี JOB ที่รอออกใบส่งตามเงื่อนไขที่เลือก');
+      if (N.sel.size && !window.confirm('มีรายการที่เลือกไว้ ' + N.sel.size + ' JOB (วิธี "' + METHOD[N.method] + '")\n\nAUTO MATCH จะล้างรายการเดิมแล้วเลือกชุดใหม่ — ดำเนินการต่อ ?')) return;
+      const vals = pool.slice().reverse().map(j => toSt(j.grand_total)); $('dsvn_ago').disabled = true; $('dsvn_aprog').style.display = ''; $('dsvn_abar').style.width = '0';
+      try { const src = dsvSolve.toString() + ';self.onmessage=function(e){postMessage({res:dsvSolve(e.data.vals,e.data.T,function(p){postMessage({p:p})})})};';
+        wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+        wk.onmessage = e => { if (e.data.p != null){ const b = $('dsvn_abar'); if (b) b.style.width = Math.round(e.data.p * 100) + '%'; } else done(e.data.res, pool, T); };
+        wk.onerror = () => { stop(); moErr('🔴 คำนวณไม่สำเร็จ (ยังไม่มีการเลือก JOB)'); }; wk.postMessage({ vals, T });
+      } catch (_) { setTimeout(() => done(dsvSolve(vals, T), pool, T), 30); } };
   }
 
   /* ── Event ── */
   function onClick(e){ const t = e.target;
     const pg = t.closest('button[data-pg]'); if (pg){ const [k, v] = pg.dataset.pg.split(':'); if (k === 'p') N.pp = +v; else N.rp = +v; return draw(); }
     const un = t.closest('button[data-un]'); if (un){ N.sel.delete(String(un.dataset.un)); return refreshSum(); }
-    if (t.id === 'dsvn_clr' || t.id === 'dsvn_clr2'){ N.sel.clear(); N.method = 'MANUAL'; N.onlySel = false; return draw(); }
+    if (t.id === 'dsvn_clr' || t.id === 'dsvn_clr2'){ N.sel.clear(); N.method = 'MANUAL'; N.auto = null; N.onlySel = false; return draw(); }
     if (t.id === 'dsvn_go' || t.id === 'dsvn_go2') return preview();
     if (t.id === 'dsvn_paste') return pasteMo(); if (t.id === 'dsvn_auto') return autoMo();
     if (t.id === 'dsvn_selall'){ pendFiltered().forEach(j => N.sel.set(String(j.id), j)); return draw(); }
@@ -393,5 +453,5 @@
     if (N.loading || (N.ok !== null && Date.now() - (N.at || 0) < 1500)) return draw();   /* กันโหลดซ้ำถี่ ๆ ขณะพิมพ์ค้นหา */
     N.at = Date.now(); N.loading = fetchNotes().then(() => { N.loading = null; counts(); draw(); const b = B(); if (b && b.redraw && N.view === 'all') b.redraw(); });
   };
-  window.__dsvNoteTest = { N, docPages, docOfNote, fetchNotes, setView, pasteParse, pasteCheck, byOpenDesc };
+  window.__dsvNoteTest = { N, docPages, docOfNote, fetchNotes, setView, pasteParse, pasteCheck, byOpenDesc, dsvSolve, parseAmt };
 })();
