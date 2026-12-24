@@ -3280,9 +3280,28 @@ async function KN1031RUN(btn) {
   } catch (e) { k(String((e && e.message) || e), "err"); }
   finally { btn.isConnected && (btn.disabled = !1); }
 }
+/* ═══ V.1045 (local1045) · FINANCE → RECEIPT : เมนู SOA MAERSK ในปุ่ม EXPORT EXCEL (รอรับชำระ · ระบบใหม่ / ระบบเก่า ตามแถบย่อยที่เปิด)
+   ดึงทุกหน้าตามคำค้น / ตัวกรองปัจจุบันของหน้า เฉพาะลูกค้า Maersk (ตัวดึงเดิม RW902 · เติมเบอร์ตู้ / Contact person ด้วย EN902 เดิม) → แบบฟอร์ม SOA_WK9 เดิม · อ่านอย่างเดียว
+   Export SOA เดิมในเมนู MAERSK / EXCEL SOA DSV / SOA KN ไม่เปลี่ยน ═══ */
+async function MK1045RUN(btn) {
+  if (btn.disabled) return; btn.disabled = !0;
+  try {
+    if (I === "issued") throw new Error("ใช้ได้ในแท็บ รอรับชำระ");
+    let hit = null; try { hit = ((O797 && O797.pending && O797.pending.customers) || []).find((x) => x && NZ900(x.name) === MKNM900) || null; } catch (e) {}
+    let ids = hit && Array.isArray(hit.ids) ? hit.ids.map((z) => String(z || "")).filter(Boolean) : [];
+    if (!ids.length) { try { let m0 = ((L.masters && L.masters.customers) || []).find((c) => NZ900(c && c.name) === MKNM900); m0 && m0.id && (ids = [String(m0.id)]); } catch (e) {} }
+    let byname = !!(hit && hit.key);
+    if (!byname && !ids.length) throw new Error("ไม่พบลูกค้า " + MKNM + " ในรายการรอรับชำระของหน้านี้");
+    let g2 = { ok: !0, src: "pending", byname: byname, ids: byname ? [] : ids, idsx: ids.slice(), nkey: byname ? String(hit.key) : MKNM.toLowerCase(), name: (hit && hit.name) || MKNM, tab: "pending", sub: SRC837 };
+    let r = await RW902(null, g2), en = await EN902(g2, r.rows); AP902(r.rows, en.map);
+    let m = await import("./soa-export-IJ44BMZQ.js"), x = await m.exportSoaMaersk1045({ kind: SRC837 === "XLS" ? "RCP_XLS" : "RCP_ACC", rows: r.rows, strict: !0 });
+    k(m.soaMaerskMsg1045(x), "ok");
+  } catch (e) { let s = String((e && e.message) || e); k(s.slice(0, 1) === "❌" ? s : "SOA MAERSK ไม่สำเร็จ — " + s, "err"); }
+  finally { btn.isConnected && (btn.disabled = !1); }
+}
 (function () {
   if (typeof document === "undefined" || window.__dd1031r) return; window.__dd1031r = 1;
-  var MAIN = "#rp-xl734", DSV = "#rp-dsv1006", ITEMS = ["EXPORT EXCEL", "EXCEL SOA DSV", "SOA KN"], menu = null, owner = null;
+  var MAIN = "#rp-xl734", DSV = "#rp-dsv1006", ITEMS = ["EXPORT EXCEL", "EXCEL SOA DSV", "SOA KN", "SOA MAERSK"/* V.1045 */], menu = null, owner = null;
   var st = document.createElement("style"); st.textContent = "#rp-dsv1006{display:none!important}.dd1031{position:fixed;z-index:99999;min-width:200px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.18);padding:4px;font-family:inherit}.dd1031 button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:#14532d;cursor:pointer;white-space:nowrap}.dd1031 button svg{color:#16a34a;flex:none}.dd1031 button:hover,.dd1031 button:focus{background:#dcfce7;outline:0}"; document.head.appendChild(st);
   function close() { menu && menu.remove(); menu = null; owner = null; }
   function open(btn) {
@@ -3292,6 +3311,7 @@ async function KN1031RUN(btn) {
       b.onclick = function (ev) {
         ev.stopPropagation(); close(); if (btn.disabled) return;
         if (ix === 0) { btn.__dd1031 = 1; try { btn.click(); } finally { btn.__dd1031 = 0; } return; }   /* EXPORT EXCEL \u0e40\u0e14\u0e34\u0e21 */
+        if (ix === 3) { MK1045RUN(btn); return; }   /* V.1045 : SOA MAERSK */
         if (ix === 2) { KN1031RUN(btn); return; }                                                         /* SOA KN SERVICE DAY 30 */
         var tg = document.querySelector(DSV); if (!tg || tg.disabled) return; tg.click();                  /* EXCEL SOA DSV \u0e40\u0e14\u0e34\u0e21 */
         var tk = setInterval(function () { if (!tg.isConnected || !tg.disabled) { clearInterval(tk); btn.isConnected && (btn.disabled = !1); } else btn.disabled = !0; }, 150);

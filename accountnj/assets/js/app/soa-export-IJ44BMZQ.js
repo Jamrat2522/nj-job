@@ -1,4 +1,4 @@
-import{b as h}from"./chunk-FHYZBT2Q.js";import"./chunk-LAFWE2EM.js";import"./chunk-Q7FMECGI.js";import{a as ST627}from"./chunk-GDT6F23K.js";import{a as TS651}from"./chunk-OFOOXWUM.js";import{a as MO651,b as MC651}from"./chunk-LNP7HEMP.js";import{e as ES651}from"./chunk-NQOCXXA2.js";import{j as LC651}from"./chunk-6NADHKLT.js";import{h as IV651}from"./chunk-JXQJ6337.js";import{c as JD651}from"./chunk-VS5POHCJ.js";import{m as RPC947}from"./chunk-SGWIBJH6.js";var O="assets/templates/SOA_GOLDEN.xlsx",_=13,S=23,x=S-_+1,R=["C5","C6","C7","C8","R5","R6","R7","R8","J33","N33","O33","L37","L38"],b=e=>String(e||"").replace(/[\\/?*[\]:]/g," ").trim().slice(0,31),N=e=>"SOA_"+String(e||"").replace(/[\\/?*[\]:"<>|]/g,"_")+".xlsx";function p(e){if(!e)return null;let c=String(e),a=/^(\d{4})-(\d{2})-(\d{2})/.exec(c);if(a)return new Date(Date.UTC(+a[1],+a[2]-1,+a[3]));let s=new Date(c);return isNaN(s.getTime())?null:s}function n(e,c,a){e.getCell(c).value=a===void 0||a===""?null:a}async function A(e,c,a={}){let s=e&&e.invoice_no;if(!s||/^DRAFT-/.test(String(s)))throw new Error("\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35 Invoice No. \u0E08\u0E23\u0E34\u0E07 \u2014 \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E43\u0E1A\u0E27\u0E32\u0E07\u0E1A\u0E34\u0E25\u0E01\u0E48\u0E2D\u0E19\u0E08\u0E36\u0E07\u0E08\u0E30 Export \u0E44\u0E14\u0E49");let m=Array.isArray(e.items)?e.items.length:0;if(m>x&&a.noExpand627)throw new Error("SOA \u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A\u0E2A\u0E39\u0E07\u0E2A\u0E38\u0E14 "+x+" \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E43\u0E19\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19 \u2014 \u0E1E\u0E1A\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14 "+m+" \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23 \u0E01\u0E23\u0E38\u0E13\u0E32\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E01\u0E48\u0E2D\u0E19 Export");let d=a.ExcelJS||await h(),f=a.fetch||(t=>fetch(t)),u;try{let t=await f(a.templateUrl||O);if(!t||t.ok===!1)throw new Error("HTTP "+(t&&t.status));u=await t.arrayBuffer()}catch{throw new Error("\u0E42\u0E2B\u0E25\u0E14\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21 GOLDEN (SOA) \u0E44\u0E21\u0E48\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08 \u2014 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E01\u0E32\u0E23\u0E2A\u0E48\u0E07\u0E2D\u0E2D\u0E01")}let i=new d.Workbook;await i.xlsx.load(u);let o=i.worksheets[0];if(!o)throw new Error("\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21 GOLDEN (SOA) \u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07 \u2014 \u0E44\u0E21\u0E48\u0E1E\u0E1A Sheet");R.forEach(t=>n(o,t,null));for(let t=_;t<=S;t++)for(let l=1;l<=18;l++)o.getRow(t).getCell(l).value=null;n(o,"C5",e.customer_name),n(o,"C6",e.customer_address),n(o,"C7",e.customer_phone),n(o,"C8",e.customer_tax_id),n(o,"R5",s),n(o,"R6",null),n(o,"R7",null),n(o,"R8",e.customer_job_no),n(o,"P8","Kevin / PO No. :"),PB628(o,e);/* V.628 : R6 / R7 ว่าง · P8 ชื่อหัวข้อใหม่ · L37/L38 ผู้ POST / วันที่ POST จริง */let w=Array.isArray(e.items)?e.items.slice():[];w.sort((t,l)=>Number(t.line_no)-Number(l.line_no));let E=p(c&&c.job_date),xt627=Math.max(0,Math.max(w.length,CL650(c||{}).list.length)-x);/* V.650 : แถว = max(รายการ INVOICE, จำนวนตู้ ≤ 10) */xt627&&XR627(o,xt627);let F627=FL627(o,e,c||{},w,E,a),_627=0;return _627,o.eachRow({includeEmpty:!1},t=>{t.eachCell({includeEmpty:!1},l=>{let r=l.value;r&&typeof r=="object"&&r.formula!==void 0&&(l.value=r.sharedFormula!==void 0?{sharedFormula:r.sharedFormula,ref:r.ref}:{formula:r.formula,ref:r.ref})})}),i.calcProperties=i.calcProperties||{},i.calcProperties.fullCalcOnLoad=!0,o.name=b(s),{wb:i,sheetName:o.name,fileName:N(s),rows:w.length,warn:F627}}
+import{b as h,u as WK1045}from"./chunk-FHYZBT2Q.js";import"./chunk-LAFWE2EM.js";import"./chunk-Q7FMECGI.js";import{a as ST627}from"./chunk-GDT6F23K.js";import{a as TS651}from"./chunk-OFOOXWUM.js";import{a as MO651,b as MC651}from"./chunk-LNP7HEMP.js";import{e as ES651}from"./chunk-NQOCXXA2.js";import{j as LC651}from"./chunk-6NADHKLT.js";import{h as IV651}from"./chunk-JXQJ6337.js";import{c as JD651}from"./chunk-VS5POHCJ.js";import{m as RPC947}from"./chunk-SGWIBJH6.js";var O="assets/templates/SOA_GOLDEN.xlsx",_=13,S=23,x=S-_+1,R=["C5","C6","C7","C8","R5","R6","R7","R8","J33","N33","O33","L37","L38"],b=e=>String(e||"").replace(/[\\/?*[\]:]/g," ").trim().slice(0,31),N=e=>"SOA_"+String(e||"").replace(/[\\/?*[\]:"<>|]/g,"_")+".xlsx";function p(e){if(!e)return null;let c=String(e),a=/^(\d{4})-(\d{2})-(\d{2})/.exec(c);if(a)return new Date(Date.UTC(+a[1],+a[2]-1,+a[3]));let s=new Date(c);return isNaN(s.getTime())?null:s}function n(e,c,a){e.getCell(c).value=a===void 0||a===""?null:a}async function A(e,c,a={}){let s=e&&e.invoice_no;if(!s||/^DRAFT-/.test(String(s)))throw new Error("\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35 Invoice No. \u0E08\u0E23\u0E34\u0E07 \u2014 \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E43\u0E1A\u0E27\u0E32\u0E07\u0E1A\u0E34\u0E25\u0E01\u0E48\u0E2D\u0E19\u0E08\u0E36\u0E07\u0E08\u0E30 Export \u0E44\u0E14\u0E49");let m=Array.isArray(e.items)?e.items.length:0;if(m>x&&a.noExpand627)throw new Error("SOA \u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A\u0E2A\u0E39\u0E07\u0E2A\u0E38\u0E14 "+x+" \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E43\u0E19\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19 \u2014 \u0E1E\u0E1A\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14 "+m+" \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23 \u0E01\u0E23\u0E38\u0E13\u0E32\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E01\u0E48\u0E2D\u0E19 Export");let d=a.ExcelJS||await h(),f=a.fetch||(t=>fetch(t)),u;try{let t=await f(a.templateUrl||O);if(!t||t.ok===!1)throw new Error("HTTP "+(t&&t.status));u=await t.arrayBuffer()}catch{throw new Error("\u0E42\u0E2B\u0E25\u0E14\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21 GOLDEN (SOA) \u0E44\u0E21\u0E48\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08 \u2014 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E01\u0E32\u0E23\u0E2A\u0E48\u0E07\u0E2D\u0E2D\u0E01")}let i=new d.Workbook;await i.xlsx.load(u);let o=i.worksheets[0];if(!o)throw new Error("\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21 GOLDEN (SOA) \u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07 \u2014 \u0E44\u0E21\u0E48\u0E1E\u0E1A Sheet");R.forEach(t=>n(o,t,null));for(let t=_;t<=S;t++)for(let l=1;l<=18;l++)o.getRow(t).getCell(l).value=null;n(o,"C5",e.customer_name),n(o,"C6",e.customer_address),n(o,"C7",e.customer_phone),n(o,"C8",e.customer_tax_id),n(o,"R5",s),n(o,"R6",null),n(o,"R7",null),n(o,"R8",e.customer_job_no),n(o,"P8","Kevin / PO No. :"),PB628(o,e);/* V.628 : R6 / R7 ว่าง · P8 ชื่อหัวข้อใหม่ · L37/L38 ผู้ POST / วันที่ POST จริง */let w=Array.isArray(e.items)?e.items.slice():[];w.sort((t,l)=>Number(t.line_no)-Number(l.line_no));let E=p(c&&c.job_date),xt627=Math.max(0,Math.max(w.length,CL650(c||{}).list.length)-x);/* V.650 : แถว = max(รายการ INVOICE, จำนวนตู้ ≤ 10) */xt627&&XR627(o,xt627);let F627=FL627(o,e,c||{},w,E,a),_627=0;return _627,o.eachRow({includeEmpty:!1},t=>{t.eachCell({includeEmpty:!1},l=>{let r=l.value;r&&typeof r=="object"&&r.formula!==void 0&&(l.value=r.sharedFormula!==void 0?{sharedFormula:r.sharedFormula,ref:r.ref}:{formula:r.formula,ref:r.ref})})}),i.calcProperties=i.calcProperties||{},i.calcProperties.fullCalcOnLoad=!0,o.name=b(s),{wb:i,sheetName:o.name,fileName:N(s),rows:w.length,warn:F627}}
 /* V.627 : ACCOUNTING — SERVICE · EXPORT EXCEL (SOA_GOLDEN) — ดึงจาก INVOICE + JOB ที่เปิดอยู่ (ไม่อ่าน PDF) ให้ครบตาม Template
    A ลำดับ · B วันที่งาน · C ลูกค้า (Company Invoice code → ชื่อ → ชื่อลูกค้า) · D Description · E Booking → House · F Routing (export_location)
    G Container → Master · H Size / I Quantity (ระดับ JOB = แถวแรก · I25 = SUM(I) ไม่ซ้ำ) · N = SERVICE · R = ADVANCE (Other-NON VAT)
@@ -1151,3 +1151,91 @@ function KM1031(r) {
   let s = "SOA KN : " + r.name + " \u00b7 " + r.count.toLocaleString("th-TH") + " \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 (\u0e17\u0e38\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e32\u0e21\u0e04\u0e33\u0e04\u0e49\u0e19 / \u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e31\u0e08\u0e08\u0e38\u0e1a\u0e31\u0e19) \u00b7 Net amount " + r.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " \u00b7 Overdue " + r.overdue + " \u00b7 CREDIT NOTE " + r.cn + (r.note || "");
   return r.skipped.length ? s + " \u00b7 \u0e44\u0e21\u0e48\u0e23\u0e27\u0e21 " + r.skipped.length + " \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 : " + r.skipped.slice(0, 3).join(" \u00b7 ") + (r.skipped.length > 3 ? " \u2026" : "") : s;
 }
+
+/* ═══ V.1045 (local1045) · SOA MAERSK — เมนูในปุ่ม EXPORT EXCEL ของ FINANCE → RECEIPT และ FINANCE → ADVANCE (ระบบใหม่ / ระบบเก่า)
+   แบบฟอร์ม = SOA MAERSK (ชีต SOA_WK9 · 21 คอลัมน์ A–U) ของ FINANCE → RECEIPT : สร้างด้วยตัวสร้างชีตเดิมตัวเดียวกัน (WK1045 = ตัวสร้าง SOA_WK9 ของ Export SOA เดิม) ทั้ง 2 โหมด → รูปแบบเหมือนกันทุกประการ
+   แยกแหล่งข้อมูลตามโหมด : RECEIPT = INVOICE NJ ของ SERVICE (รายการรอรับชำระ) · ADVANCE = INVOICE ADV (รายการรอรับชำระของ ADVANCE) — เลข INVOICE / วันที่ INVOICE / ยอด / วันครบกำหนด ใช้ของรายการนั้นเองเท่านั้น
+   Invoice Date (E) = วันที่ออก INVOICE จริง · Due Date (F) = วันครบกำหนดจริงของรายการ · Payment Terms (K) = จำนวนวันระหว่าง Invoice Date ถึง Due Date จริง (ไม่กำหนดเครดิตตายตัว)
+   Kewill / PO Received Date (O) = Invoice Date · Kewill / PO requested Date (P) = O + 1 วันตามปฏิทิน (คำนวณแบบ UTC — ไม่คลาดจาก Timezone · ข้ามเดือน / ปี / 29 ก.พ. ได้) · ไม่มี Invoice Date = "-" ทั้ง E / O / P
+   1 INVOICE = 1 แถว (ไม่ซ้ำ ไม่นับยอดซ้ำ) · เฉพาะลูกค้า Maersk Logistics & Services (Thailand) Co., Ltd. · อ่านอย่างเดียว ไม่แตะสถานะ / ยอด · ไม่เรียกและไม่ถูกเรียกจาก SOA DSV / SOA KN / Export SOA เดิม ═══ */
+const MKN1045 = "MAERSK LOGISTICS & SERVICES (THAILAND) CO., LTD.";
+const mz1045 = (v) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").toUpperCase();
+function md1045(v) {   /* YYYY-MM-DD (พ.ศ. → ค.ศ.) → Date UTC เที่ยงคืน · ไม่ใช่วันที่จริง = null */
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? "" : v).trim()); if (!m) return null;
+  let y = +m[1]; y >= 2500 && (y -= 543);
+  let d = new Date(Date.UTC(y, +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === y && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && y >= 1990 ? d : null;
+}
+function mt1045() { return md1045(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())); }   /* วันนี้ (เวลาไทย) */
+function ma1045(n) { let e = Math.abs(n); return e < 3 ? "0 - 2 days" : e < 8 ? "3 - 7 days" : e < 16 ? "8 - 15 days" : e < 31 ? "16 - 30 days" : e < 61 ? "31-60 days" : e < 91 ? "61-90 days" : ">91 days"; }   /* ช่วงอายุหนี้ชุดเดียวกับแบบฟอร์มเดิม */
+function MK1045R(kind, o, today) {   /* แถวของหน้าจอ → รายการ SOA MAERSK · คืน {skip} หรือรายการ */
+  let inv = String(o && o.invoice_no != null ? o.invoice_no : "").replace(/\s+/g, " ").trim();
+  if (!inv || /^DRAFT-/i.test(inv)) return { skip: "ยังไม่มีเลข INVOICE จริง" };
+  let key, amt, idt, due, jdt = o.date;
+  if (kind === "RCP_ACC" || kind === "RCP_XLS") {   /* FINANCE → RECEIPT : INVOICE NJ ของ SERVICE */
+    key = o.invoice_id ? "I:" + o.invoice_id : o.rx823_id ? "X:" + o.rx823_id : "N:" + inv;
+    amt = o.net_payable; idt = o.invoice_date; due = o.due_date;
+  } else if (kind === "ADV_ACC") {                  /* FINANCE → ADVANCE ระบบใหม่ : INVOICE ADV */
+    key = "I:" + (o.invoice_id || inv);
+    let st = String(o.advance_status || "").toUpperCase(), ps = String(o.payment_status || "").toUpperCase(), is = String(o.invoice_status || "POSTED").toUpperCase();
+    if (st === "PAID" || st === "SETTLED" || ps === "PAID") return { skip: inv + " : ชำระแล้ว" };
+    if (is && is !== "POSTED" && is !== "ISSUED") return { skip: inv + " : สถานะ INVOICE " + is };
+    if (String(o.operational_status || "").toUpperCase() === "CANCELED") return { skip: inv + " : ยกเลิกแล้ว" };
+    amt = o.net_payable != null ? o.net_payable : o.advance_amount; idt = o.invoice_date; due = o.due_date;
+  } else if (kind === "ADV_XLS") {                  /* FINANCE → ADVANCE ระบบเก่า (UPLOAD EXCEL) : INVOICE ADV ของไฟล์ */
+    key = "A:" + (o.id || inv);
+    let why = String(o.reason || "");
+    if (/ใน ACCOUNTING|ออก RECEIPT ADVANCE แล้ว|ไม่มียอด ADVANCE/.test(why)) return { skip: inv + " : " + why };
+    amt = o.advance_amount; idt = o.invoice_date || o.doc_date; due = o.due_date; jdt = o.date || null;
+  } else return { skip: "ไม่รู้จักแหล่งข้อมูล" };
+  let di = md1045(idt), dd = md1045(due), days = di && dd ? Math.round((dd - di) / 864e5) : null, age = di && today ? Math.round((today - di) / 864e5) : "";
+  let n = amt === null || amt === void 0 || amt === "" ? null : Number(amt); n != null && !isFinite(n) && (n = null);
+  return { key: key, no: inv, inv: di, due: dd, req: di ? new Date(di.getTime() + 864e5) : null, terms: days != null && days >= 0 ? days + " Days" : "-", age: age, ageing: age === "" ? "" : ma1045(age), amt: n,
+    src: { date: jdt, invoice_no: inv, net_payable: n, job_no: o.job_no, container_no: o.container_no, house_bl_no: o.house_bl_no, master_bl_no: o.master_bl_no, customer_job_no: o.customer_job_no, case_no: o.case_no, company_contact: o.company_contact, etd: null, eta: null } };
+}
+async function MK1045WB(X, recs) {   /* ชีต SOA_WK9 จากตัวสร้างเดิม แล้วใส่เฉพาะคอลัมน์ E / F / K / L / N / O / P ตามกติกา V.1045 (รูปแบบเซลล์เดิมทุกช่อง) */
+  let wb = await WK1045(X, recs.map((r) => r.src), !0), ws = wb.getWorksheet("SOA_WK9");
+  if (!ws) throw new Error("SOA MAERSK : ไม่พบชีต SOA_WK9");
+  let put = (c, v) => { c.value = v === null || v === void 0 || v === "" ? null : v; }, cp = (d) => (d ? new Date(d.getTime()) : "-");
+  recs.forEach((r, i) => {
+    let row = ws.getRow(6 + i);
+    put(row.getCell(5), cp(r.inv)); put(row.getCell(6), cp(r.due)); put(row.getCell(11), r.terms); put(row.getCell(12), r.age); put(row.getCell(14), r.ageing);
+    put(row.getCell(15), cp(r.inv)); put(row.getCell(16), cp(r.req));
+  });
+  let n = Math.max((ws.rowCount || 0) - 5, 0);
+  if (n !== recs.length) throw new Error("❌ SOA MAERSK : จำนวนแถวในไฟล์ (" + n + ") ไม่เท่ากับจำนวนรายการ (" + recs.length + ") — ไม่ดาวน์โหลดไฟล์");
+  for (let i = 0; i < recs.length; i++) {   /* ตรวจซ้ำจากชีตจริงทุกแถว : O = E · P = O + 1 วัน · ไม่มีวันที่ผิดรูป */
+    let row = ws.getRow(6 + i), e = row.getCell(5).value, o = row.getCell(15).value, p = row.getCell(16).value, no = recs[i].no;
+    let isD = (v) => v instanceof Date && !isNaN(v.getTime()) && v.getUTCFullYear() >= 1990;
+    if (isD(e)) { if (!isD(o) || o.getTime() !== e.getTime() || !isD(p) || p.getTime() - o.getTime() !== 864e5) throw new Error("❌ SOA MAERSK : วันที่ของ " + no + " ไม่ผ่านการตรวจ (Received = Invoice Date · requested = Received + 1 วัน) — ไม่ดาวน์โหลดไฟล์"); }
+    else if (e !== "-" || o !== "-" || p !== "-") throw new Error("❌ SOA MAERSK : วันที่ของ " + no + " ไม่ถูกต้อง — ไม่ดาวน์โหลดไฟล์");
+  }
+  return wb;
+}
+async function MK1045(opt) {   /* opt = { kind : RCP_ACC | RCP_XLS | ADV_ACC | ADV_XLS, rows : รายการทุกหน้าตามคำค้น / ตัวกรองปัจจุบัน, strict } */
+  let kind = opt && opt.kind, mode = kind === "RCP_ACC" || kind === "RCP_XLS" ? "RECEIPT" : kind === "ADV_ACC" || kind === "ADV_XLS" ? "ADVANCE" : "";
+  if (!mode) throw new Error("SOA MAERSK : ไม่รู้จักแหล่งข้อมูล");
+  let list = ((opt && opt.rows) || []).slice(), today = mt1045(), seen = new Set(), skip = [], recs = [], other = 0;
+  list.forEach((o) => {
+    if (!o) return;
+    if (mz1045(kind === "ADV_XLS" ? (o.cust_name || o.customer_name) : o.customer_name) !== MKN1045) { other++; return; }
+    let r = MK1045R(kind, o, today);
+    if (r.skip) { skip.push(r.skip); return; }
+    if (seen.has(r.key)) return;   /* INVOICE เดียวกันหลาย JOB / หลายแถว = 1 แถว (ยอดไม่ซ้ำ) */
+    seen.add(r.key); recs.push(r);
+  });
+  if (other && opt.strict) throw new Error("❌ SOA MAERSK : พบรายการของลูกค้ารายอื่นปะปน " + other + " รายการ — ยกเลิกการส่งออก");
+  if (!recs.length) throw new Error("ไม่พบข้อมูล SOA MAERSK ของลูกค้า Maersk Logistics & Services (Thailand) Co., Ltd. ตามคำค้น / ตัวกรองปัจจุบัน");
+  let X = opt.ExcelJS || (await h()), wb = await MK1045WB(X, recs), buf = await wb.xlsx.writeBuffer();
+  let blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  let d = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()), name = "SOA_CHB_MAERSK_" + mode + "_" + d + ".xlsx";
+  if (!opt.noDownload) { let url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4); }
+  let tot = recs.reduce((s, r) => s + Math.round((r.amt || 0) * 100), 0) / 100;
+  return { name: name, mode: mode, kind: kind, count: recs.length, total: tot, skipped: skip, other: other, nodate: recs.filter((r) => !r.inv).length, blob: blob, recs: recs };
+}
+function MKM1045(r) {
+  let s = "SOA MAERSK (" + r.mode + ") : " + r.name + " · " + r.count.toLocaleString("th-TH") + " รายการ (ทุกหน้าตามคำค้น / ตัวกรองปัจจุบัน) · Amount " + r.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  r.nodate && (s += " · ไม่มี Invoice Date " + r.nodate + " รายการ (แสดง -)");
+  return r.skipped.length ? s + " · ไม่รวม " + r.skipped.length + " รายการ : " + r.skipped.slice(0, 3).join(" · ") + (r.skipped.length > 3 ? " …" : "") : s;
+}
+export { MK1045 as exportSoaMaersk1045, MKM1045 as soaMaerskMsg1045, MK1045R as soaMaerskRow1045, MK1045WB as buildSoaMaersk1045 };
