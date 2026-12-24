@@ -1,7 +1,8 @@
-/* ═══ ★ [local314] TRANSPORT — DSV LOAD : ระบบรวม JOB และออกใบส่งเอกสารให้ลูกค้า (ไฟล์แยก dsv-note.js · IIFE · id/class dsvn-*)
+/* ═══ ★ [local315] TRANSPORT — DSV LOAD : PASTE JOB NO. · ใบวางบิล + ใบส่ง · ทะเบียนใบส่ง (ไฟล์แยก dsv-note.js · IIFE · id/class dsvn-*)
    • งานเอกสารเท่านั้น: ไม่เขียน dsv_jobs / dsv_tx · ไม่คำนวณยอดเงินของ DSV LOAD · ไม่หักเงิน · ไม่คืนเงิน
    • เชื่อม JOB ด้วย Primary Key (dsv_jobs.id) · เขียนข้อมูลใบส่งผ่าน RPC dsv_note_* เท่านั้น (ตรวจสิทธิ์ที่ฐานข้อมูล · Transaction เดียว)
-   • ตาราง: dsv_notes / dsv_note_items / dsv_note_files (RUN-314-dsv-notes.sql) ═══ */
+   • ตาราง: dsv_notes / dsv_note_items / dsv_note_files (RUN-314-dsv-notes.sql + RUN-315-dsv-billing.sql)
+   • ทุกหน้าของระบบใบส่งเรียงตาม "วันที่เปิดงาน" ล่าสุด → เก่าสุด (วันเดียวกัน: เวลาเปิดงานล่าสุดก่อน → JOB NO. มาก → น้อย) เรียงทั้งชุดก่อนแบ่งหน้า ═══ */
 (function(){
   'use strict';
   const B = () => window.__dsvBridge || null;
@@ -12,12 +13,16 @@
   const dmy = s => /^\d{4}-\d{2}-\d{2}/.test(String(s || '')) ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + '/' + String(s).slice(0, 4) : '';
   const today = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } };
   const say = (m, t) => { const b = B(); if (b && b.say) b.say(m, t); };
+  /* วันที่เปิดงาน มาก → น้อย · ไม่มีวันที่เปิดงาน = ท้ายสุด (ไม่เดาวันที่) */
+  const byOpenDesc = (a, b) => String(b.open_date || '').localeCompare(String(a.open_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')) || String(b.job_no || '').localeCompare(String(a.job_no || ''));
+  const normJob = x => String(x == null ? '' : x).replace(/\u00a0/g, ' ').trim().toUpperCase();
+  const METHOD = { MANUAL: 'เลือกเอง', PASTE: 'PASTE JOB NO.', AUTO: 'AUTO MATCH INVOICE' };
   const PER = 10, BUCKET = 'dsv-slips', MAXF = 10 * 1024 * 1024, MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf' };
   const ST_NOTE = { ISSUED: ['🟠 รอส่ง', 'w'], DELIVERED: ['🟢 ส่งแล้ว', 'g'], CANCELLED: ['🔴 ยกเลิก', 'r'] };
   const ST_JOB = { NONE: ['🟠 รอออกใบส่ง', 'w'], ISSUED: ['🔵 ออกใบส่งแล้ว', 'b'], DELIVERED: ['🟢 ส่งลูกค้าแล้ว', 'g'] };
 
   const N = { view: 'all', notes: [], items: [], files: [], byJob: new Map(), ok: null, err: '', loading: null, sel: new Map(), cust: '', custTouched: false, remark: '',
-              pf: { q: '', mode: '', from: '', to: '' }, pp: 1, rf: { q: '', from: '', to: '', st: '' }, rp: 1, busy: false, built: false, sig: '' };
+              pf: { q: '', mode: '', from: '', to: '' }, pp: 1, method: 'MANUAL', onlySel: false, rf: { q: '', from: '', to: '', st: '' }, rp: 1, busy: false, built: false, sig: '' };
 
   /* ── ข้อมูล ── */
   async function fetchNotes(){
@@ -43,7 +48,7 @@
   const itemsOf = n => N.items.filter(i => String(i.note_id) === String(n.id)).sort((a, b) => a.line_no - b.line_no);
   const filesOf = n => N.files.filter(f => String(f.note_id) === String(n.id));
   /* สถานะใบส่งของ JOB — ใช้แสดงผลในหน้ารายการทั้งหมดเท่านั้น (ไม่ใช้เป็นเงื่อนไขตัด JOB) */
-  window.__dsvNoteInfo = function(jobId){ const x = N.byJob.get(String(jobId)); if (!x) return { no: '', st: 'NONE', label: ST_JOB.NONE[0], cls: ST_JOB.NONE[1] }; const k = x.note.status === 'DELIVERED' ? 'DELIVERED' : 'ISSUED'; return { no: x.note.note_no, st: k, label: ST_JOB[k][0], cls: ST_JOB[k][1] }; };
+  window.__dsvNoteInfo = function(jobId){ const x = N.byJob.get(String(jobId)); if (!x) return { no: '', bill: '', st: 'NONE', label: ST_JOB.NONE[0], cls: ST_JOB.NONE[1] }; const k = x.note.status === 'DELIVERED' ? 'DELIVERED' : 'ISSUED'; return { no: x.note.note_no, bill: x.note.bill_no || '', st: k, label: ST_JOB[k][0], cls: ST_JOB[k][1] }; };
   function defaultCust(){ const b = B(), tx = b ? (b.tx() || []) : []; for (let i = tx.length - 1; i >= 0; i--){ const t = tx[i]; if (!t.is_void && t.kind === 'IN' && String(t.customer_name || '').trim()) return String(t.customer_name).trim(); } return ''; }
 
   /* ── โครงหน้าจอ ── */
@@ -85,6 +90,10 @@
   .dsvn-scope .dsvn-tot{display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;color:#0F172A;margin:4px 0} .dsvn-scope .dsvn-tot.big{font-size:17px;color:#1E3A8A;border-top:2px solid #1E3A8A;padding-top:8px;margin-top:8px}
   .dsvn-scope .dsvn-btns{display:flex;gap:8px;margin-top:12px} .dsvn-scope .dsvn-btns button{flex:1}
   .dsvn-b{height:36px;padding:0 13px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .dsvn-b.pur{background:#6D28D9;border-color:#6D28D9;color:#fff} .dsvn-b.on{background:#DBEAFE;border-color:#1D4ED8;color:#1D4ED8}
+  .dsvn-scope .dsvn-list em{font-style:normal;font-size:11.5px;color:#475569;flex:none}
+  .dsvn-pres{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px} .dsvn-pres div{border:1px solid #CBD5E1;border-radius:8px;padding:6px 8px;font-size:12.5px;font-weight:700;background:#F8FAFC} .dsvn-pres b{font-size:16px;color:#1E3A8A}
+  .dsvn-page .ref{font-size:11.5px;color:#475569;margin:-4px 0 8px} .dsvn-page .ref b{color:#0F172A}
   .dsvn-b:disabled{opacity:.45;cursor:not-allowed} .dsvn-b.pri{background:#1E3A8A;border-color:#1E3A8A;color:#fff} .dsvn-b.ok{background:#15803D;border-color:#15803D;color:#fff} .dsvn-b.red{background:#DC2626;border-color:#DC2626;color:#fff}
   .dsvn-scope .dsvn-act{display:flex;gap:4px;flex-wrap:nowrap;justify-content:center} .dsvn-scope .dsvn-act button{height:28px;padding:0 7px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
   .dsvn-scope .dsvn-act button:hover:not(:disabled){background:#EFF6FF;border-color:#93C5FD} .dsvn-scope .dsvn-act button:disabled{opacity:.35;cursor:not-allowed}
@@ -138,71 +147,85 @@
   /* ── 🟠 รอออกใบส่ง ── */
   function pendFiltered(){ const f = N.pf, q = f.q.trim().toLowerCase();
     return pending().filter(j => (!f.mode || j.mode === f.mode) && (!f.from || String(j.open_date) >= f.from) && (!f.to || String(j.open_date) <= f.to) && (!q || [j.job_no, j.consignee, j.bl_no, j.mode].some(x => String(x || '').toLowerCase().includes(q))))
-      .sort((a, b) => String(a.open_date).localeCompare(String(b.open_date)) || (a.id - b.id)); }
+      .filter(j => !N.onlySel || N.sel.has(String(j.id))).sort(byOpenDesc); }
+  const selList = () => [...N.sel.values()].sort(byOpenDesc);
   const selTotal = () => r2([...N.sel.values()].reduce((s, j) => s + Number(j.grand_total || 0), 0));
-  function sumHtml(){ const list = [...N.sel.values()];
-    return '<h3>สรุปใบส่ง</h3><div class="bd"><label for="dsvn_cust">ชื่อลูกค้าผู้รับเอกสาร</label><input type="text" id="dsvn_cust" maxlength="200" autocomplete="off" value="' + esc(N.cust) + '" placeholder="ระบุชื่อลูกค้า"/>'
-      + '<div class="dsvn-list" id="dsvn_list">' + (list.length ? list.map(j => '<div><span title="' + esc(j.job_no) + '">' + esc(j.job_no) + '</span><i>' + money(j.grand_total) + '</i><button type="button" data-un="' + j.id + '" title="นำออกจากรายการเลือก">✕</button></div>').join('') : '<div class="none">ยังไม่ได้เลือก JOB</div>') + '</div>'
-      + '<div class="dsvn-tot"><span>รวม</span><span id="dsvn_selN">' + list.length + ' JOB</span></div><div class="dsvn-tot big"><span>ยอดรวม</span><span id="dsvn_selT">' + money(selTotal()) + ' บาท</span></div>'
-      + '<div class="dsvn-btns"><button type="button" class="dsvn-b" id="dsvn_clr"' + (list.length ? '' : ' disabled') + '>ล้างการเลือก</button><button type="button" class="dsvn-b pri" id="dsvn_go"' + (list.length && N.ok ? '' : ' disabled') + '>ตรวจสอบและออกใบส่ง</button></div></div>'; }
+  function sumHtml(){ const list = selList();
+    return '<h3>สรุปใบวางบิล / ใบส่ง</h3><div class="bd"><label for="dsvn_cust">ชื่อบริษัทลูกค้า (ผู้รับใบวางบิล · 1 รายต่อ 1 ชุดเอกสาร)</label><input type="text" id="dsvn_cust" maxlength="200" autocomplete="off" value="' + esc(N.cust) + '" placeholder="ระบุชื่อลูกค้า"/>'
+      + '<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:#475569">วิธีเลือกรายการ: <b style="color:#1E3A8A">' + METHOD[N.method] + '</b> · ยอด = ยอดใช้เงินจริงของ JOB</div>'
+      + '<div class="dsvn-list" id="dsvn_list">' + (list.length ? list.map(j => '<div><em>' + (dmy(j.open_date) || 'ไม่มีวันที่') + '</em><span title="' + esc(j.job_no) + '">' + esc(j.job_no) + '</span><i>' + money(j.grand_total) + '</i><button type="button" data-un="' + j.id + '" title="นำออกจากรายการเลือก">✕</button></div>').join('') : '<div class="none">ยังไม่ได้เลือก JOB</div>') + '</div>'
+      + '<div class="dsvn-tot"><span>รวม</span><span id="dsvn_selN">' + list.length + ' JOB</span></div><div class="dsvn-tot big"><span>GRAND TOTAL</span><span id="dsvn_selT">' + money(selTotal()) + ' บาท</span></div>'
+      + '<div class="dsvn-btns"><button type="button" class="dsvn-b" id="dsvn_clr"' + (list.length ? '' : ' disabled') + '>ล้างการเลือก</button><button type="button" class="dsvn-b ok" id="dsvn_go"' + (list.length && N.ok ? '' : ' disabled') + '>ตรวจสอบและออกใบวางบิล</button></div></div>'; }
   function drawPend(){ const all = pendFiltered(), P = Math.max(1, Math.ceil(all.length / PER)); N.pp = Math.min(Math.max(1, N.pp), P); const rows = all.slice((N.pp - 1) * PER, N.pp * PER), f = N.pf;
     if (!N.custTouched && !N.cust) N.cust = defaultCust();
     const allSel = all.length > 0 && all.every(j => N.sel.has(String(j.id)));
     $('dsvn_view').innerHTML = (N.ok === false ? '<div class="dsvn-warn">⚠️ ' + esc(N.err) + '</div>' : '')
       + '<div class="dsvn-f"><input type="search" id="dsvn_pq" placeholder="🔍 ค้นหา JOB NO. / CONSIGNEE / B/L / MODE" value="' + esc(f.q) + '"/><select id="dsvn_pm"><option value="">Mode: ทั้งหมด</option>' + ['SEA', 'AIR', 'LAND'].map(m => '<option' + (f.mode === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>'
       + '<span>วันที่</span><input type="date" id="dsvn_pf" value="' + f.from + '"/><span>ถึง</span><input type="date" id="dsvn_pt" value="' + f.to + '"/><button type="button" class="dsvn-b" id="dsvn_pc">ล้างค้นหา</button></div>'
+      + '<div class="dsvn-f dsvn-top"><button type="button" class="dsvn-b pur" id="dsvn_paste">🟣 PASTE JOB NO.</button><button type="button" class="dsvn-b pri" id="dsvn_auto">🔵 AUTO MATCH INVOICE</button><button type="button" class="dsvn-b" id="dsvn_selall">☑ เลือกทั้งหมด</button><button type="button" class="dsvn-b" id="dsvn_clr2"' + (N.sel.size ? '' : ' disabled') + '>ล้างการเลือก</button>'
+      + '<button type="button" class="dsvn-b' + (N.onlySel ? ' on' : '') + '" id="dsvn_only">' + (N.onlySel ? '☑' : '☐') + ' แสดงเฉพาะรายการที่เลือก</button><button type="button" class="dsvn-b ok" id="dsvn_go2"' + (N.sel.size && N.ok ? '' : ' disabled') + '>🟢 ตรวจสอบและออกใบวางบิล</button></div>'
       + '<div class="dsvn-grid"><div><div class="dsvn-tw"><table class="dsvn-t"><thead><tr><th style="width:74px"><label style="display:flex;gap:5px;align-items:center;justify-content:center;cursor:pointer"><input type="checkbox" id="dsvn_all"' + (allSel ? ' checked' : '') + ' title="เลือกทั้งหมดตามผลการค้นหา"/> เลือก</label></th><th>วันที่เปิดงาน</th><th>JOB NO.</th><th>CONSIGNEE</th><th>B/L</th><th>DETAIL</th><th>MODE</th><th>ยอดใช้เงินจริง (บาท)</th><th>หมายเหตุ</th></tr></thead><tbody>'
-      + (rows.length ? rows.map(j => { const on = N.sel.has(String(j.id)); return '<tr class="' + (on ? 'sel' : '') + '" data-j="' + j.id + '"><td class="c"><input type="checkbox" data-sel="' + j.id + '"' + (on ? ' checked' : '') + '/></td><td class="c">' + dmy(j.open_date) + '</td><td title="' + esc(j.job_no) + '"><b>' + esc(j.job_no) + '</b></td><td title="' + esc(j.consignee) + '">' + esc(j.consignee) + '</td><td title="' + esc(j.bl_no) + '">' + esc(j.bl_no) + '</td><td title="' + esc(j.detail) + '">' + esc(j.detail) + '</td><td class="c">' + esc(j.mode) + '</td><td class="n">' + money(j.grand_total) + '</td><td title="' + esc(j.remark) + '">' + esc(j.remark) + '</td></tr>'; }).join('')
+      + (rows.length ? rows.map(j => { const on = N.sel.has(String(j.id)); return '<tr class="' + (on ? 'sel' : '') + '" data-j="' + j.id + '"><td class="c"><input type="checkbox" data-sel="' + j.id + '"' + (on ? ' checked' : '') + '/></td><td class="c">' + (dmy(j.open_date) || '<b style="color:#B91C1C" title="ไม่มีวันที่เปิดงาน">⚠ ไม่มีวันที่</b>') + '</td><td title="' + esc(j.job_no) + '"><b>' + esc(j.job_no) + '</b></td><td title="' + esc(j.consignee) + '">' + esc(j.consignee) + '</td><td title="' + esc(j.bl_no) + '">' + esc(j.bl_no) + '</td><td title="' + esc(j.detail) + '">' + esc(j.detail) + '</td><td class="c">' + esc(j.mode) + '</td><td class="n">' + money(j.grand_total) + '</td><td title="' + esc(j.remark) + '">' + esc(j.remark) + '</td></tr>'; }).join('')
         : '<tr><td colspan="9"><div class="dsvn-empty">' + (pending().length ? 'ไม่พบ JOB ตามเงื่อนไขที่ค้นหา' : 'ไม่มี JOB ที่รอออกใบส่ง') + '</div></td></tr>')
       + '</tbody></table></div>' + pager(all.length, N.pp, 'p') + '</div><div class="dsvn-sum" id="dsvn_sum">' + sumHtml() + '</div></div>'; }
   function refreshSum(){ const c = $('dsvn_cust'), keep = c && document.activeElement === c ? [c.selectionStart, c.selectionEnd] : null; const s = $('dsvn_sum'); if (s) s.innerHTML = sumHtml(); if (keep){ const n = $('dsvn_cust'); n.focus(); try { n.setSelectionRange(keep[0], keep[1]); } catch (_) {} }
     document.querySelectorAll('#dsvn_view tr[data-j]').forEach(tr => { const on = N.sel.has(tr.dataset.j); tr.classList.toggle('sel', on); tr.querySelector('input').checked = on; });
-    const a = $('dsvn_all'), all = pendFiltered(); if (a) a.checked = all.length > 0 && all.every(j => N.sel.has(String(j.id))); }
+    const a = $('dsvn_all'), all = pendFiltered(); if (a) a.checked = all.length > 0 && all.every(j => N.sel.has(String(j.id)));
+    ['dsvn_clr2', 'dsvn_go2'].forEach(i => { const b = $(i); if (b) b.disabled = !N.sel.size || (i === 'dsvn_go2' && !N.ok); }); if (N.onlySel) drawPend(); }
 
   /* ── 🟢 ทะเบียนใบส่ง ── */
   function regFiltered(){ const f = N.rf, q = f.q.trim().toLowerCase();
     return N.notes.filter(n => (!f.st || n.status === f.st) && (!f.from || String(n.issue_date) >= f.from) && (!f.to || String(n.issue_date) <= f.to)
-      && (!q || [n.note_no, n.customer_name].concat(...itemsOf(n).map(i => [i.job_no, i.consignee, i.bl_no])).some(x => String(x || '').toLowerCase().includes(q))))
+      && (!q || [n.note_no, n.bill_no, n.customer_name].concat(...itemsOf(n).map(i => [i.job_no, i.consignee, i.bl_no])).some(x => String(x || '').toLowerCase().includes(q))))
       .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')) || (b.id - a.id)); }
   function drawReg(){ const all = regFiltered(), P = Math.max(1, Math.ceil(all.length / PER)); N.rp = Math.min(Math.max(1, N.rp), P); const rows = all.slice((N.rp - 1) * PER, N.rp * PER), f = N.rf, sup = B() && B().isSuper();
     $('dsvn_view').innerHTML = (N.ok === false ? '<div class="dsvn-warn">⚠️ ' + esc(N.err) + '</div>' : '')
-      + '<div class="dsvn-f"><input type="search" id="dsvn_rq" placeholder="🔍 ค้นหา เลขที่ใบส่ง / JOB NO. / CONSIGNEE / B/L / ชื่อลูกค้า" value="' + esc(f.q) + '"/><span>วันที่</span><input type="date" id="dsvn_rf" value="' + f.from + '"/><span>ถึง</span><input type="date" id="dsvn_rt" value="' + f.to + '"/>'
+      + '<div class="dsvn-f"><input type="search" id="dsvn_rq" placeholder="🔍 ค้นหา เลขที่ใบส่ง / เลขที่ใบวางบิล / JOB NO. / CONSIGNEE / B/L / บริษัทลูกค้า" value="' + esc(f.q) + '"/><span>วันที่</span><input type="date" id="dsvn_rf" value="' + f.from + '"/><span>ถึง</span><input type="date" id="dsvn_rt" value="' + f.to + '"/>'
       + '<select id="dsvn_rs"><option value="">สถานะ: ทั้งหมด</option>' + Object.keys(ST_NOTE).map(k => '<option value="' + k + '"' + (f.st === k ? ' selected' : '') + '>' + ST_NOTE[k][0] + '</option>').join('') + '</select><button type="button" class="dsvn-b" id="dsvn_rc">ล้างค้นหา</button></div>'
-      + '<div class="dsvn-tw"><table class="dsvn-t"><thead><tr><th>เลขที่ใบส่ง</th><th>วันที่ออกใบส่ง</th><th>ชื่อลูกค้า</th><th>จำนวน JOB</th><th>ยอดเงินรวม (บาท)</th><th>ผู้จัดทำ</th><th>วันที่ส่งลูกค้า</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>'
+      + '<div class="dsvn-tw"><table class="dsvn-t"><thead><tr><th>เลขที่ใบส่ง</th><th>เลขที่ใบวางบิล</th><th>วันที่ออกเอกสาร</th><th>บริษัทลูกค้า</th><th>วิธีเลือกรายการ</th><th>จำนวน JOB</th><th>ยอดวางบิลจริง (บาท)</th><th>ผู้จัดทำ</th><th>วันที่ส่งลูกค้า</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>'
       + (rows.length ? rows.map(n => { const nf = filesOf(n).length, s = ST_NOTE[n.status] || ST_NOTE.ISSUED, live = n.status !== 'CANCELLED';
-          return '<tr><td class="c"><b style="font-family:Consolas,Menlo,monospace">' + esc(n.note_no) + '</b></td><td class="c">' + dmy(n.issue_date) + '</td><td title="' + esc(n.customer_name) + '">' + esc(n.customer_name) + '</td><td class="c">' + n.job_count + '</td><td class="n">' + money(n.grand_total) + '</td><td title="' + esc(n.created_by_name) + '">' + esc(n.created_by_name || n.created_by) + '</td><td class="c">' + (dmy(n.delivered_date) || '—') + '</td><td class="c"><span class="dsvn-st ' + s[1] + '">' + s[0] + '</span></td>'
-            + '<td style="max-width:none;overflow:visible"><div class="dsvn-act" data-n="' + n.id + '"><button type="button" data-a="view" title="ดูรายละเอียด">👁 ดูรายละเอียด</button><button type="button" data-a="print" title="พิมพ์ PDF">🖨 พิมพ์</button><button type="button" data-a="pdf" title="ดาวน์โหลด PDF">📥 PDF</button><button type="button" data-a="xls" title="EXPORT EXCEL">📊 Excel</button>'
+          return '<tr><td class="c"><b style="font-family:Consolas,Menlo,monospace">' + esc(n.note_no) + '</b></td><td class="c"><b style="font-family:Consolas,Menlo,monospace">' + esc(n.bill_no || '—') + '</b></td><td class="c">' + dmy(n.issue_date) + '</td><td title="' + esc(n.customer_name) + '">' + esc(n.customer_name) + '</td><td class="c">' + esc(METHOD[n.select_method] || METHOD.MANUAL) + '</td><td class="c">' + n.job_count + '</td><td class="n">' + money(n.grand_total) + '</td><td title="' + esc(n.created_by_name) + '">' + esc(n.created_by_name || n.created_by) + '</td><td class="c">' + (dmy(n.delivered_date) || '—') + '</td><td class="c"><span class="dsvn-st ' + s[1] + '">' + s[0] + '</span></td>'
+            + '<td style="max-width:none;overflow:visible"><div class="dsvn-act" data-n="' + n.id + '"><button type="button" data-a="view" title="ดูรายละเอียด">👁 ดู</button><button type="button" data-a="pdfb" title="ใบวางบิล PDF"' + (n.bill_no ? '' : ' disabled') + '>📥 ใบวางบิล</button><button type="button" data-a="pdf" title="ใบส่ง PDF">📥 ใบส่ง</button><button type="button" data-a="print" title="พิมพ์ใบวางบิล + ใบส่ง">🖨</button><button type="button" data-a="xls" title="EXPORT EXCEL">📊 Excel</button>'
             + '<button type="button" data-a="att" title="แนบหลักฐานรับเอกสาร"' + (live ? '' : ' disabled') + '>📎 แนบ</button><button type="button" data-a="dlf" title="ดาวน์โหลดหลักฐาน"' + (nf ? '' : ' disabled') + '>⬇ หลักฐาน' + (nf ? ' (' + nf + ')' : '') + '</button>'
             + '<button type="button" data-a="deliver" title="ยืนยันส่งลูกค้าแล้ว"' + (n.status === 'ISSUED' ? '' : ' disabled') + '>✅ ส่งแล้ว</button>' + (sup ? '<button type="button" data-a="cancel" title="ยกเลิกใบส่ง (SUPER_ADMIN)"' + (live ? '' : ' disabled') + '>🚫 ยกเลิก</button>' : '') + '</div></td></tr>'; }).join('')
-        : '<tr><td colspan="9"><div class="dsvn-empty">' + (N.notes.length ? 'ไม่พบใบส่งตามเงื่อนไขที่ค้นหา' : 'ยังไม่มีใบส่ง') + '</div></td></tr>')
+        : '<tr><td colspan="11"><div class="dsvn-empty">' + (N.notes.length ? 'ไม่พบใบส่งตามเงื่อนไขที่ค้นหา' : 'ยังไม่มีใบส่ง') + '</div></td></tr>')
       + '</tbody></table></div>' + pager(all.length, N.rp, 'r'); }
   function draw(){ if (!N.built) return; counts(); if (N.view === 'pend') drawPend(); else if (N.view === 'reg') drawReg(); }
 
   /* ── เอกสารใบส่ง A4 (แบ่งหน้าอัตโนมัติจากความสูงจริงของแต่ละแถว) ── */
-  const HEAD = '<tr><th style="width:32px">NO.</th><th style="width:70px">DATE</th><th style="width:118px">JOB NO.</th><th style="width:112px">CONSIGNEE</th><th style="width:100px">B/L</th><th>DETAIL</th><th style="width:44px">MODE</th><th style="width:106px">AMOUNT (THB)</th></tr>';
-  const rowHtml = (it, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + dmy(it.open_date) + '</td><td>' + esc(it.job_no) + '</td><td>' + esc(it.consignee) + '</td><td>' + esc(it.bl_no) + '</td><td>' + esc(it.detail) + '</td><td class="c">' + esc(it.mode) + '</td><td class="n">' + money(it.amount) + '</td></tr>';
-  function docHead(d){ return '<div class="hd"><div class="lg">NJL</div><div><div class="co">N.J. LOGISTICS &amp; FRUITS CO., LTD.</div><div class="ti">ใบส่งมอบเอกสารและสรุปค่าใช้จ่าย</div><div class="en">DOCUMENT DELIVERY NOTE</div></div></div>'
-    + '<div class="meta"><div><small>ลูกค้า / Customer</small><b>' + esc(d.customer) + '</b></div><div><small>เลขที่ใบส่ง / Document No.</small><b>' + esc(d.no) + '</b></div><div><small>วันที่ออก / Issue Date</small><b>' + dmy(d.date) + '</b></div></div>'; }
-  function docFoot(d){ return '<div class="tot"><span>รวม ' + d.items.length + ' JOB</span><span>ยอดรวม / GRAND TOTAL (THB) &nbsp; ' + money(d.total) + '</span></div>'
+  const DOC = {
+    note: { ti: 'ใบส่งมอบเอกสารและสรุปค่าใช้จ่าย', en: 'DOCUMENT DELIVERY NOTE', noLb: 'เลขที่ใบส่ง / Document No.', dtLb: 'วันที่ออกใบส่ง / Issue Date', refLb: 'เลขที่ใบวางบิลอ้างอิง / Billing Note Ref.',
+      head: '<tr><th style="width:32px">NO.</th><th style="width:70px">วันที่เปิดงาน</th><th style="width:118px">JOB NO.</th><th style="width:112px">CONSIGNEE</th><th style="width:100px">B/L</th><th>DETAIL</th><th style="width:44px">MODE</th><th style="width:106px">AMOUNT (THB)</th></tr>',
+      row: (it, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + dmy(it.open_date) + '</td><td>' + esc(it.job_no) + '</td><td>' + esc(it.consignee) + '</td><td>' + esc(it.bl_no) + '</td><td>' + esc(it.detail) + '</td><td class="c">' + esc(it.mode) + '</td><td class="n">' + money(it.amount) + '</td></tr>',
+      sg: ['ผู้ส่งเอกสาร / Delivered by', 'ผู้รับเอกสาร / Received by', 'วันที่ส่งเอกสาร / Date', 'วันที่รับเอกสาร / Date'] },
+    bill: { ti: 'ใบวางบิล', en: 'BILLING NOTE', noLb: 'เลขที่ใบวางบิล / Billing Note No.', dtLb: 'วันที่วางบิล / Billing Date', refLb: 'เลขที่ใบส่งอ้างอิง / Delivery Note Ref.',
+      head: '<tr><th style="width:36px">NO.</th><th style="width:84px">วันที่เปิดงาน</th><th style="width:150px">JOB NO.</th><th>CONSIGNEE</th><th style="width:150px">B/L</th><th style="width:116px">AMOUNT (THB)</th></tr>',
+      row: (it, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + dmy(it.open_date) + '</td><td>' + esc(it.job_no) + '</td><td>' + esc(it.consignee) + '</td><td>' + esc(it.bl_no) + '</td><td class="n">' + money(it.amount) + '</td></tr>',
+      sg: ['ผู้วางบิล / Billed by', 'ผู้รับวางบิล / Received by', 'วันที่วางบิล / Date', 'วันที่รับวางบิล / Date'] } };
+  function docHead(d, k){ const K = DOC[k]; return '<div class="hd"><div class="lg">NJL</div><div><div class="co">N.J. LOGISTICS &amp; FRUITS CO., LTD.</div><div class="ti">' + K.ti + '</div><div class="en">' + K.en + '</div></div></div>'
+    + '<div class="meta"><div><small>บริษัทลูกค้า / Customer</small><b>' + esc(d.customer) + '</b></div><div><small>' + K.noLb + '</small><b>' + esc(k === 'bill' ? d.bill : d.no) + '</b></div><div><small>' + K.dtLb + '</small><b>' + dmy(d.date) + '</b></div></div>'
+    + '<div class="ref">' + K.refLb + ' : <b>' + esc(k === 'bill' ? d.no : d.bill) + '</b></div>'; }
+  function docFoot(d, k){ const K = DOC[k]; return '<div class="tot"><span>รวม ' + d.items.length + ' JOB</span><span>ยอดรวม / GRAND TOTAL (THB) &nbsp; ' + money(d.total) + '</span></div>'
     + '<div class="rm"><small>หมายเหตุ / Remarks</small>' + esc(d.remark || '') + '</div>'
-    + '<div class="sg"><div class="bx"><b>ผู้ส่งเอกสาร / Delivered by</b><p>ลงชื่อ / Signature</p><p>ชื่อ / Name</p><p>วันที่ส่งเอกสาร / Date</p></div><div class="bx"><b>ผู้รับเอกสาร / Received by</b><p>ลงชื่อ / Signature</p><p>ชื่อ / Name</p><p>วันที่รับเอกสาร / Date</p></div></div>'; }
-  function docPages(d){
-    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden'; document.body.appendChild(host);
-    host.innerHTML = '<div class="dsvn-page" style="height:auto"><div id="dsvn_mh">' + docHead(d) + '</div><table><thead id="dsvn_mth">' + HEAD + '</thead><tbody>' + d.items.map(rowHtml).join('') + '</tbody></table><div id="dsvn_mf">' + docFoot(d) + '</div></div>';
+    + '<div class="sg"><div class="bx"><b>' + K.sg[0] + '</b><p>ลงชื่อ / Signature</p><p>ชื่อ / Name</p><p>' + K.sg[2] + '</p></div><div class="bx"><b>' + K.sg[1] + '</b><p>ลงชื่อ / Signature</p><p>ชื่อ / Name</p><p>' + K.sg[3] + '</p></div></div>'; }
+  function docPages(d, k){
+    k = k || 'note'; const K = DOC[k], host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden'; document.body.appendChild(host);
+    host.innerHTML = '<div class="dsvn-page" style="height:auto"><div id="dsvn_mh">' + docHead(d, k) + '</div><table><thead id="dsvn_mth">' + K.head + '</thead><tbody>' + d.items.map(K.row).join('') + '</tbody></table><div id="dsvn_mf">' + docFoot(d, k) + '</div></div>';
     const hs = [...host.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect().height), hh = host.querySelector('#dsvn_mh').getBoundingClientRect().height + host.querySelector('#dsvn_mth').getBoundingClientRect().height, fh = host.querySelector('#dsvn_mf').getBoundingClientRect().height + 8;
     host.remove();
     const avail = 1123 - 44 - 40 - 26 - hh, pages = []; let cur = [], acc = 0;
     hs.forEach((h, i) => { if (cur.length && acc + h > avail){ pages.push(cur); cur = []; acc = 0; } cur.push(i); acc += h; });
-    pages.push(cur); let footOwn = false; if (acc + fh > avail){ footOwn = true; }   /* ท้ายเอกสารไม่พอ → ขึ้นหน้าใหม่ (ตารางไม่ทับช่องลงชื่อ) */
+    pages.push(cur); const footOwn = acc + fh > avail;   /* ท้ายเอกสารไม่พอ → ขึ้นหน้าใหม่ (ตารางไม่ทับช่องลงชื่อ) */
     const P = pages.length + (footOwn ? 1 : 0), out = [];
-    const pf = p => '<div class="pf"><span>NJL LOGISTICS · ' + esc(d.no) + '</span><span>หน้า ' + p + ' / ' + P + '</span></div>' + (d.cancelled ? '<div class="cx">ยกเลิก</div>' : '');
-    pages.forEach((idx, p) => out.push('<div class="dsvn-page">' + docHead(d) + '<table><thead>' + HEAD + '</thead><tbody>' + idx.map(i => rowHtml(d.items[i], i)).join('') + '</tbody></table>' + (!footOwn && p === pages.length - 1 ? docFoot(d) : '') + pf(p + 1) + '</div>'));
-    if (footOwn) out.push('<div class="dsvn-page">' + docHead(d) + docFoot(d) + pf(P) + '</div>');
+    const pf = p => '<div class="pf"><span>NJL LOGISTICS · ' + esc(k === 'bill' ? d.bill : d.no) + '</span><span>หน้า ' + p + ' / ' + P + '</span></div>' + (d.cancelled ? '<div class="cx">ยกเลิก</div>' : '');
+    pages.forEach((idx, p) => out.push('<div class="dsvn-page" data-k="' + k + '">' + docHead(d, k) + '<table><thead>' + K.head + '</thead><tbody>' + idx.map(i => K.row(d.items[i], i)).join('') + '</tbody></table>' + (!footOwn && p === pages.length - 1 ? docFoot(d, k) : '') + pf(p + 1) + '</div>'));
+    if (footOwn) out.push('<div class="dsvn-page" data-k="' + k + '">' + docHead(d, k) + docFoot(d, k) + pf(P) + '</div>');
     return out;
   }
-  const docOfNote = n => ({ no: n.note_no, date: n.issue_date, customer: n.customer_name, remark: n.remark, total: Number(n.grand_total), cancelled: n.status === 'CANCELLED', items: itemsOf(n) });
-  const docOfSel = () => { const items = [...N.sel.values()].sort((a, b) => String(a.open_date).localeCompare(String(b.open_date)) || (a.id - b.id)).map(j => ({ open_date: j.open_date, job_no: j.job_no, consignee: j.consignee, bl_no: j.bl_no, detail: j.detail, mode: j.mode, amount: r2(j.grand_total) }));
-    return { no: 'DSV-' + today().slice(0, 4) + today().slice(5, 7) + '-____', date: today(), customer: N.cust.trim(), remark: N.remark, total: selTotal(), items }; };
+  const docOfNote = n => ({ no: n.note_no, bill: n.bill_no || '—', date: n.issue_date, customer: n.customer_name, remark: n.remark, total: Number(n.grand_total), cancelled: n.status === 'CANCELLED', items: itemsOf(n) });
+  const docOfSel = () => { const ym = today().slice(0, 4) + today().slice(5, 7), items = selList().map(j => ({ open_date: j.open_date, job_no: j.job_no, consignee: j.consignee, bl_no: j.bl_no, detail: j.detail, mode: j.mode, amount: r2(j.grand_total) }));
+    return { no: 'DSV-' + ym + '-____', bill: 'DSVBN-' + ym + '-____', date: today(), customer: N.cust.trim(), remark: N.remark, total: selTotal(), items }; };
+  const bothDocs = d => docPages(d, 'bill').concat(docPages(d, 'note'));
 
   /* ── หน้าต่าง ── */
   function openMo(html, wide){ const m = $('dsvn_mo'); m.className = 'dsvn-mo' + (wide ? ' wide' : ''); m.innerHTML = html; $('dsvn_ov').classList.add('show'); }
@@ -210,9 +233,10 @@
   const moErr = t => { const e = $('dsvn_er'); if (e) e.textContent = t || ''; };
   function preview(){
     if (!N.sel.size) return; if (!N.cust.trim()){ say('กรุณาระบุชื่อลูกค้าผู้รับเอกสาร', 'err'); const c = $('dsvn_cust'); if (c) c.focus(); return; }
-    const render = () => { $('dsvn_pv').innerHTML = docPages(docOfSel()).join(''); };
-    openMo('<h3><span>🔎 PREVIEW ใบส่งเอกสาร — ตรวจสอบก่อนยืนยัน (ยังไม่บันทึก · ยังไม่ออกเลข)</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd" style="padding:10px 18px"><label for="dsvn_rm">หมายเหตุในใบส่ง (ถ้ามี)</label><input type="text" id="dsvn_rm" maxlength="300" value="' + esc(N.remark) + '"/><div class="er" id="dsvn_er"></div></div><div class="dsvn-pvwrap" id="dsvn_pv"></div>'
-      + '<div class="ft"><button type="button" class="dsvn-b" id="dsvn_back">กลับไปแก้ไข</button><button type="button" class="dsvn-b pri" id="dsvn_ok">ยืนยันออกใบส่ง</button></div>', true);
+    const noDate = selList().filter(j => !j.open_date).length;
+    const render = () => { $('dsvn_pv').innerHTML = bothDocs(docOfSel()).join(''); };
+    openMo('<h3><span>🔎 PREVIEW ใบวางบิล + ใบส่ง — ตรวจสอบก่อนยืนยัน (ยังไม่บันทึก · ยังไม่ออกเลข)</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd" style="padding:10px 18px"><div id="dsvn_pvsum" style="display:flex;gap:16px;flex-wrap:wrap;font-weight:700"><span>บริษัทลูกค้า: <b style="color:#1E3A8A">' + esc(N.cust.trim()) + '</b></span><span>วิธีเลือกรายการ: <b>' + METHOD[N.method] + '</b></span><span>วันที่ออกเอกสาร: <b>' + dmy(today()) + '</b></span><span>จำนวน JOB: <b>' + N.sel.size + '</b></span><span>ยอดรวม (ยอดใช้เงินจริง): <b style="color:#1E3A8A">' + money(selTotal()) + ' บาท</b></span></div>' + (noDate ? '<div class="er">⚠ มี ' + noDate + ' JOB ที่ไม่มีวันที่เปิดงาน — แสดงไว้ท้ายสุด</div>' : '') + '<label for="dsvn_rm">หมายเหตุในเอกสาร (ถ้ามี)</label><input type="text" id="dsvn_rm" maxlength="300" value="' + esc(N.remark) + '"/><div class="er" id="dsvn_er"></div></div><div class="dsvn-pvwrap" id="dsvn_pv"></div>'
+      + '<div class="ft"><button type="button" class="dsvn-b" id="dsvn_back">กลับไปแก้ไข</button><button type="button" class="dsvn-b ok" id="dsvn_ok">ยืนยันออกใบวางบิลและใบส่ง</button></div>', true);
     render(); $('dsvn_x').onclick = $('dsvn_back').onclick = () => { if (!N.busy) closeMo(); };
     $('dsvn_rm').oninput = e => { N.remark = e.target.value; render(); };
     $('dsvn_ok').onclick = issue;
@@ -221,20 +245,21 @@
     if (N.busy) return; const b = B(), btn = $('dsvn_ok'); N.busy = true; btn.disabled = true; $('dsvn_back').disabled = true; btn.textContent = '⏳ กำลังบันทึก...'; moErr('');
     try {
       const ids = [...N.sel.values()].map(j => Number(j.id));
-      const { data, error } = await b.sb.rpc('dsv_note_issue', { p_job_ids: ids, p_customer: N.cust.trim(), p_remark: N.remark.trim(), p_actor: b.actor(), p_actor_name: b.actorName() });
+      const { data, error } = await b.sb.rpc('dsv_note_issue2', { p_job_ids: ids, p_customer: N.cust.trim(), p_remark: N.remark.trim(), p_actor: b.actor(), p_actor_name: b.actorName(), p_method: N.method, p_expect_total: selTotal() });
       if (error || !data || data.ok !== true){
         let m = error ? (error.message || 'บันทึกไม่สำเร็จ') : (data && data.message) || 'บันทึกไม่สำเร็จ';
-        if (data && Array.isArray(data.dups) && data.dups.length) m = data.dups.map(d => 'JOB ' + d.job_no + ' ออกใบส่งแล้ว\nเลขที่ใบส่ง ' + d.note_no).join('\n');
+        if (data && Array.isArray(data.dups) && data.dups.length) m = data.dups.map(d => 'JOB ' + d.job_no + ' ออกใบส่งแล้ว\nเลขที่ใบส่ง ' + d.note_no + (d.bill_no ? ' · เลขที่ใบวางบิล ' + d.bill_no : '')).join('\n');
+        if (error && /dsv_note_issue2|schema cache|does not exist/i.test(String(error.message || ''))) m = 'ยังไม่ได้ติดตั้งฐานข้อมูลใบวางบิล — ต้องรัน RUN-315-dsv-billing.sql ที่ Supabase ก่อน';
         moErr('🔴 ' + m + '\n(ไม่มีการบันทึกใบส่ง — กรุณาตรวจสอบรายการที่เลือก)'); await fetchNotes(); counts(); return; }
-      N.sel.clear(); N.remark = ''; closeMo(); say('ออกใบส่ง ' + data.note_no + ' แล้ว ✓ (' + data.job_count + ' JOB · ' + money(data.grand_total) + ' บาท)');
+      N.sel.clear(); N.remark = ''; N.method = 'MANUAL'; N.onlySel = false; closeMo(); say('ออกใบวางบิล ' + data.bill_no + ' และใบส่ง ' + data.note_no + ' แล้ว ✓ (' + data.job_count + ' JOB · ' + money(data.grand_total) + ' บาท)');
       await fetchNotes(); N.rp = 1; setView('reg'); if (b.redraw) b.redraw();
     } catch (e){ moErr('🔴 ' + String(e && e.message || e)); }
-    finally { N.busy = false; const k = $('dsvn_ok'); if (k){ k.disabled = false; k.textContent = 'ยืนยันออกใบส่ง'; } const bk = $('dsvn_back'); if (bk) bk.disabled = false; }
+    finally { N.busy = false; const k = $('dsvn_ok'); if (k){ k.disabled = false; k.textContent = 'ยืนยันออกใบวางบิลและใบส่ง'; } const bk = $('dsvn_back'); if (bk) bk.disabled = false; }
   }
   function viewNote(n){ const it = itemsOf(n), s = ST_NOTE[n.status], fl = filesOf(n);
-    openMo('<h3><span>📄 ใบส่ง ' + esc(n.note_no) + '</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd"><div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>ลูกค้า: <b>' + esc(n.customer_name) + '</b></span><span>วันที่ออก: <b>' + dmy(n.issue_date) + '</b></span><span>ผู้จัดทำ: <b>' + esc(n.created_by_name || n.created_by) + '</b></span><span class="dsvn-st ' + s[1] + '">' + s[0] + '</span></div>'
+    openMo('<h3><span>📄 ใบส่ง ' + esc(n.note_no) + ' · ใบวางบิล ' + esc(n.bill_no || '—') + '</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd"><div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>ลูกค้า: <b>' + esc(n.customer_name) + '</b></span><span>วันที่ออกเอกสาร: <b>' + dmy(n.issue_date) + '</b></span><span>วิธีเลือกรายการ: <b>' + esc(METHOD[n.select_method] || METHOD.MANUAL) + '</b></span><span>ผู้จัดทำ: <b>' + esc(n.created_by_name || n.created_by) + '</b></span><span class="dsvn-st ' + s[1] + '">' + s[0] + '</span></div>'
       + (n.status === 'DELIVERED' ? '<div>ส่งลูกค้าวันที่ <b>' + dmy(n.delivered_date) + '</b> โดย ' + esc(n.delivered_by) + '</div>' : '') + (n.status === 'CANCELLED' ? '<div style="color:#B91C1C;font-weight:700">ยกเลิกโดย ' + esc(n.cancelled_by) + ' — เหตุผล: ' + esc(n.cancel_reason) + '</div>' : '')
-      + '<div class="dsvn-scope" style="margin-top:8px"><div class="dsvn-tw" style="max-height:46vh"><table class="dsvn-t"><thead><tr><th>NO.</th><th>DATE</th><th>JOB NO.</th><th>CONSIGNEE</th><th>B/L</th><th>DETAIL</th><th>MODE</th><th>AMOUNT (THB)</th></tr></thead><tbody>'
+      + '<div class="dsvn-scope" style="margin-top:8px"><div class="dsvn-tw" style="max-height:46vh"><table class="dsvn-t"><thead><tr><th>NO.</th><th>วันที่เปิดงาน</th><th>JOB NO.</th><th>CONSIGNEE</th><th>B/L</th><th>DETAIL</th><th>MODE</th><th>AMOUNT (THB)</th></tr></thead><tbody>'
       + it.map((x, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + dmy(x.open_date) + '</td><td><b>' + esc(x.job_no) + '</b></td><td>' + esc(x.consignee) + '</td><td>' + esc(x.bl_no) + '</td><td>' + esc(x.detail) + '</td><td class="c">' + esc(x.mode) + '</td><td class="n">' + money(x.amount) + '</td></tr>').join('')
       + '<tr><td colspan="7" style="text-align:right;font-weight:800">รวม ' + it.length + ' JOB · GRAND TOTAL</td><td class="n" style="font-size:14px;color:#1E3A8A">' + money(n.grand_total) + '</td></tr></tbody></table></div></div>'
       + (n.remark ? '<div style="margin-top:8px">หมายเหตุ: ' + esc(n.remark) + '</div>' : '') + '<div style="margin-top:8px">หลักฐานรับเอกสาร: ' + (fl.length ? fl.map(f => '<a href="#" data-f="' + f.id + '" style="margin-right:10px;font-weight:700">📎 ' + esc(f.file_name) + '</a>').join('') : '—') + '</div></div><div class="ft"><button type="button" class="dsvn-b" id="dsvn_cl">ปิด</button></div>', true);
@@ -277,39 +302,80 @@
   function saveBlob(blob, name){ const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 
   /* ── พิมพ์ / PDF / Excel (อ่านจากใบส่งเดิม — ไม่สร้างใบส่งใหม่ ไม่กระทบยอดเงิน) ── */
-  function printNote(n){ const pages = docPages(docOfNote(n)), fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
+  function printNote(n){ const dd = docOfNote(n), pages = n.bill_no ? bothDocs(dd) : docPages(dd, 'note'), fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
     const d = fr.contentWindow.document; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(n.note_no) + '</title><style>' + CSS + '@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff}.dsvn-page{box-shadow:none;margin:0;display:block;page-break-after:always;break-after:page}.dsvn-page:last-child{page-break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + pages.join('') + '</body></html>'); d.close();
     setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) {} setTimeout(() => fr.remove(), 60000); }, 350); }
   const H2C = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
   const loadJs = (src, test) => new Promise((ok, ng) => { if (test()) return ok(); const s = document.createElement('script'); s.src = src; s.onload = () => test() ? ok() : ng(new Error('load')); s.onerror = () => ng(new Error('โหลดตัวสร้าง PDF ไม่ได้ — ตรวจการเชื่อมต่ออินเทอร์เน็ต')); document.head.appendChild(s); });
-  async function pdfNote(n){ say('กำลังสร้าง PDF ' + n.note_no + ' ...');
+  async function pdfNote(n, k){ k = k || 'note'; const fn = k === 'bill' ? n.bill_no : n.note_no; say('กำลังสร้าง PDF ' + fn + ' ...');
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff';
     try { await loadJs(H2C, () => !!window.html2canvas); await loadJs(JSPDF, () => !!(window.jspdf && window.jspdf.jsPDF)); try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
-      host.innerHTML = docPages(docOfNote(n)).map(p => p.replace('class="dsvn-page"', 'class="dsvn-page" style="box-shadow:none;margin:0;display:block"')).join(''); document.body.appendChild(host);
+      host.innerHTML = docPages(docOfNote(n), k).map(p => p.replace('class="dsvn-page"', 'class="dsvn-page" style="box-shadow:none;margin:0;display:block" ')).join(''); document.body.appendChild(host);
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true }), pgs = [...host.querySelectorAll('.dsvn-page')];
       for (let i = 0; i < pgs.length; i++){ const cv = await window.html2canvas(pgs[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }); if (i) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297); }
-      pdf.save(n.note_no + '.pdf'); say('ดาวน์โหลด ' + n.note_no + '.pdf ✓');
+      pdf.save(fn + '.pdf'); say('ดาวน์โหลด ' + fn + '.pdf ✓');
     } catch (e){ say('สร้าง PDF ไม่สำเร็จ: ' + String(e && e.message || e), 'err'); } finally { host.remove(); } }
-  function xlsNote(n){ if (typeof XLSX === 'undefined') return say('โหลดตัวสร้าง Excel ไม่ได้', 'err'); const it = itemsOf(n), s = ST_NOTE[n.status][0].replace(/^\S+\s/, '');
-    const aoa = [['N.J. LOGISTICS & FRUITS CO., LTD.'], ['ใบส่งมอบเอกสารและสรุปค่าใช้จ่าย / DOCUMENT DELIVERY NOTE'], ['เลขที่ใบส่ง', n.note_no, '', 'วันที่ออกใบส่ง', dmy(n.issue_date), '', 'สถานะ', s], ['ชื่อลูกค้า', n.customer_name], [],
-      ['NO.', 'DATE', 'JOB NO.', 'CONSIGNEE', 'B/L', 'DETAIL', 'MODE', 'AMOUNT (THB)'], ...it.map((x, i) => [i + 1, dmy(x.open_date), x.job_no, x.consignee, x.bl_no, x.detail, x.mode, Number(x.amount)]), ['', '', '', '', '', '', 'รวม ' + it.length + ' JOB · GRAND TOTAL', Number(n.grand_total)], [], ['หมายเหตุ', n.remark || '']];
-    const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 24 }, { wch: 28 }, { wch: 22 }, { wch: 36 }, { wch: 26 }, { wch: 16 }]; ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }];
+  function xlsNote(n){ if (typeof XLSX === 'undefined') return say('โหลดตัวสร้าง Excel ไม่ได้', 'err'); const it = itemsOf(n), s = ST_NOTE[n.status][0].replace(/^\S+\s/, ''), wb = XLSX.utils.book_new();
     const bd = { style: 'thin', color: { rgb: 'B8C6D9' } }, box = { top: bd, bottom: bd, left: bd, right: bd };
-    for (let r = 5; r <= 6 + it.length; r++) for (let c = 0; c < 8; c++){ const a = XLSX.utils.encode_cell({ r, c }); if (!ws[a]) ws[a] = { t: 's', v: '' }; const head = r === 5, tot = r === 6 + it.length;
-      ws[a].s = { border: box, font: { bold: head || tot, color: { rgb: head ? 'FFFFFF' : '0F172A' } }, fill: head ? { fgColor: { rgb: '1E3A8A' } } : tot ? { fgColor: { rgb: 'EEF2FF' } } : undefined, alignment: { horizontal: head ? 'center' : c === 7 ? 'right' : (c < 2 || c === 6) && !tot ? 'center' : 'left', vertical: 'center', wrapText: true } }; if (c === 7 && !head){ ws[a].t = 'n'; ws[a].z = '#,##0.00'; } }
-    ['A1', 'A2'].forEach(a => { if (ws[a]) ws[a].s = { font: { bold: true, sz: a === 'A1' ? 14 : 12, color: { rgb: '1E3A8A' } }, alignment: { horizontal: 'center' } }; });
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ใบส่ง'); XLSX.writeFile(wb, n.note_no + '.xlsx', { bookType: 'xlsx', cellStyles: true }); say('EXPORT ' + n.note_no + '.xlsx ✓'); }
+    const sheet = (name, title, noLb, no, refLb, ref, heads, rowOf, widths) => { const C = heads.length;
+      const aoa = [['N.J. LOGISTICS & FRUITS CO., LTD.'], [title], [noLb, no, '', 'วันที่ออกเอกสาร', dmy(n.issue_date), '', 'สถานะ', s].slice(0, Math.max(C, 6)), ['บริษัทลูกค้า', n.customer_name, '', refLb, ref], [], heads, ...it.map(rowOf), [...new Array(C - 2).fill(''), 'รวม ' + it.length + ' JOB · GRAND TOTAL', Number(n.grand_total)], [], ['หมายเหตุ', n.remark || '']];
+      const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w => ({ wch: w })); ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: C - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: C - 1 } }];
+      for (let r = 5; r <= 6 + it.length; r++) for (let c = 0; c < C; c++){ const a = XLSX.utils.encode_cell({ r, c }); if (!ws[a]) ws[a] = { t: 's', v: '' }; const head = r === 5, tot = r === 6 + it.length;
+        ws[a].s = { border: box, font: { bold: head || tot, color: { rgb: head ? 'FFFFFF' : '0F172A' } }, fill: head ? { fgColor: { rgb: '1E3A8A' } } : tot ? { fgColor: { rgb: 'EEF2FF' } } : undefined, alignment: { horizontal: head ? 'center' : c === C - 1 ? 'right' : c < 2 && !tot ? 'center' : 'left', vertical: 'center', wrapText: true } }; if (c === C - 1 && !head){ ws[a].t = 'n'; ws[a].z = '#,##0.00'; } }
+      ['A1', 'A2'].forEach(a => { if (ws[a]) ws[a].s = { font: { bold: true, sz: a === 'A1' ? 14 : 12, color: { rgb: '1E3A8A' } }, alignment: { horizontal: 'center' } }; });
+      XLSX.utils.book_append_sheet(wb, ws, name); };
+    if (n.bill_no) sheet('ใบวางบิล', 'ใบวางบิล / BILLING NOTE', 'เลขที่ใบวางบิล', n.bill_no, 'เลขที่ใบส่งอ้างอิง', n.note_no, ['NO.', 'วันที่เปิดงาน', 'JOB NO.', 'CONSIGNEE', 'B/L', 'AMOUNT (THB)'], (x, i) => [i + 1, dmy(x.open_date), x.job_no, x.consignee, x.bl_no, Number(x.amount)], [14, 16, 26, 30, 30, 18]);
+    sheet('ใบส่ง', 'ใบส่งมอบเอกสารและสรุปค่าใช้จ่าย / DOCUMENT DELIVERY NOTE', 'เลขที่ใบส่ง', n.note_no, 'เลขที่ใบวางบิลอ้างอิง', n.bill_no || '—', ['NO.', 'วันที่เปิดงาน', 'JOB NO.', 'CONSIGNEE', 'B/L', 'DETAIL', 'MODE', 'AMOUNT (THB)'], (x, i) => [i + 1, dmy(x.open_date), x.job_no, x.consignee, x.bl_no, x.detail, x.mode, Number(x.amount)], [12, 16, 24, 28, 22, 36, 26, 16]);
+    XLSX.writeFile(wb, n.note_no + '.xlsx', { bookType: 'xlsx', cellStyles: true }); say('EXPORT ' + n.note_no + '.xlsx ✓'); }
+
+  /* ── 🟣 PASTE JOB NO. : จับคู่ตรงทั้งเลขเท่านั้น (ตัดช่องว่างหัวท้าย · ไม่สนตัวพิมพ์) ค้นจาก JOB ทั้งหมดทุกหน้า · ไม่จับคู่บางส่วน ไม่เดาเลขใกล้เคียง ── */
+  function pasteParse(text){ return String(text || '').split(/[\r\n\t,;]+|\s{1,}/).map(x => x.replace(/\u00a0/g, ' ').trim()).filter(Boolean); }
+  function pasteCheck(text){
+    const tok = pasteParse(text), seen = new Set(), by = new Map(); jobs().forEach(j => { const k = normJob(j.job_no); if (!by.has(k)) by.set(k, []); by.get(k).push(j); });
+    const R = { total: tok.length, ok: [], had: [], dup: [], nf: [], issued: [], amb: [] };
+    for (const t of tok){ const k = normJob(t); if (seen.has(k)){ R.dup.push(t); continue; } seen.add(k);
+      const hit = by.get(k) || []; if (!hit.length){ R.nf.push(t); continue; } if (hit.length > 1){ R.amb.push(t); continue; }
+      const j = hit[0], x = N.byJob.get(String(j.id)); if (x){ R.issued.push({ job: j.job_no, note: x.note.note_no, bill: x.note.bill_no || '' }); continue; }
+      if (N.sel.has(String(j.id))) R.had.push(j.job_no); else R.ok.push(j); }
+    return R;
+  }
+  function pasteMo(){
+    openMo('<h3 style="background:#6D28D9"><span>🟣 PASTE JOB NO. — วางเลข JOB หลายรายการ</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd">วางเลข JOB NO. ที่ COPY จาก Excel / Google Sheets / Notepad / Email (Ctrl + V) — คั่นด้วย ขึ้นบรรทัดใหม่ / Tab / Comma / Semicolon / ช่องว่าง'
+      + '<textarea id="dsvn_ptxt" rows="10" style="margin-top:8px;font-family:Consolas,Menlo,monospace" placeholder="CAT26052436-002&#10;CAT26052518-001&#10;CAT26052492-002" spellcheck="false"></textarea><div id="dsvn_pcnt" style="margin-top:4px;color:#475569;font-weight:700">0 รายการ</div><div class="er" id="dsvn_er"></div><div id="dsvn_pres"></div></div>'
+      + '<div class="ft"><button type="button" class="dsvn-b" id="dsvn_pclr">ล้างข้อมูล</button><button type="button" class="dsvn-b" id="dsvn_cl">ปิด</button><button type="button" class="dsvn-b pur" id="dsvn_pgo">ตรวจสอบและเลือก JOB</button></div>', true);
+    const ta = $('dsvn_ptxt'); ta.focus(); ta.oninput = () => { $('dsvn_pcnt').textContent = pasteParse(ta.value).length + ' รายการ'; };
+    $('dsvn_x').onclick = $('dsvn_cl').onclick = () => { closeMo(); draw(); }; $('dsvn_pclr').onclick = () => { ta.value = ''; ta.oninput(); $('dsvn_pres').innerHTML = ''; moErr(''); ta.focus(); };
+    $('dsvn_pgo').onclick = () => { if (!pasteParse(ta.value).length) return moErr('กรุณาวางเลข JOB NO. อย่างน้อย 1 รายการ');
+      if (N.method !== 'PASTE' && N.sel.size && !window.confirm('มีรายการที่เลือกไว้ด้วยวิธี "' + METHOD[N.method] + '" ' + N.sel.size + ' JOB\n\nกด ตกลง = ล้างรายการเดิมแล้วใช้ PASTE JOB NO.\nกด ยกเลิก = คงรายการเดิม และเพิ่ม JOB ที่วางเข้าไป')) { /* คงรายการเดิม + เพิ่ม */ } else if (N.method !== 'PASTE') N.sel.clear();
+      moErr(''); const R = pasteCheck(ta.value); R.ok.forEach(j => N.sel.set(String(j.id), j)); if (R.ok.length || N.sel.size) N.method = 'PASTE';
+      const bad = [].concat(R.nf.map(x => [x, 'ไม่พบข้อมูล']), R.amb.map(x => [x, 'พบเลข JOB นี้มากกว่า 1 รายการในระบบ — ไม่เลือก (ไม่เดา)']), R.issued.map(x => [x.job, 'ออกใบส่งแล้ว · เลขที่ใบส่ง ' + x.note + (x.bill ? ' · เลขที่ใบวางบิล ' + x.bill : '')]), R.dup.map(x => [x, 'เลข JOB ซ้ำในรายการที่วาง (เลือกครั้งเดียว)']));
+      N.pasteBad = bad.map(b => b[0]);
+      $('dsvn_pres').innerHTML = '<div class="dsvn-pres"><div>จำนวน JOB ที่วางทั้งหมด <b id="dsvn_r_total">' + R.total + '</b> JOB</div><div>🟢 เลือกสำเร็จ <b id="dsvn_r_ok">' + R.ok.length + '</b> JOB' + (R.had.length ? ' <small>(เลือกไว้ก่อนแล้ว ' + R.had.length + ' JOB)</small>' : '') + '</div><div>🔴 ไม่พบข้อมูล <b id="dsvn_r_nf">' + (R.nf.length + R.amb.length) + '</b> JOB</div><div>🟠 ออกใบส่งแล้ว <b id="dsvn_r_iss">' + R.issued.length + '</b> JOB</div><div>🟡 เลข JOB ซ้ำ <b id="dsvn_r_dup">' + R.dup.length + '</b> JOB</div></div>'
+        + (bad.length ? '<div class="dsvn-tw dsvn-scope" style="max-height:170px;margin-top:8px"><table class="dsvn-t"><thead><tr><th>JOB NO. ที่มีปัญหา</th><th>เหตุผล</th></tr></thead><tbody>' + bad.map(b => '<tr><td><b>' + esc(b[0]) + '</b></td><td style="max-width:none">' + esc(b[1]) + '</td></tr>').join('') + '</tbody></table></div>' : '')
+        + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="dsvn-b" id="dsvn_pcopy"' + (bad.length ? '' : ' disabled') + '>คัดลอกเลข JOB ที่มีปัญหา</button><button type="button" class="dsvn-b pri" id="dsvn_pview">ดูรายการที่เลือก (' + N.sel.size + ' JOB · ' + money(selTotal()) + ' บาท)</button></div>';
+      $('dsvn_pcopy').onclick = () => { const t = N.pasteBad.join('\n'); const done = () => say('คัดลอกเลข JOB ที่มีปัญหา ' + N.pasteBad.length + ' รายการแล้ว'); try { navigator.clipboard.writeText(t).then(done, () => { fallbackCopy(t); done(); }); } catch (_) { fallbackCopy(t); done(); } };
+      $('dsvn_pview').onclick = () => { N.onlySel = true; N.pp = 1; closeMo(); draw(); };
+      counts(); };
+  }
+  function fallbackCopy(t){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (_) {} a.remove(); }
+  function autoMo(){
+    openMo('<h3><span>🔵 AUTO MATCH INVOICE</span><button type="button" id="dsvn_x">✕</button></h3><div class="bd"><div style="font-weight:800;color:#B45309">ยังใช้งานไม่ได้ — ยังไม่มีข้อมูล INVOICE ที่เชื่อมกับ JOB ของ DSV LOAD</div><ul style="margin:8px 0 0 18px;padding:0;color:#475569"><li>JOB ของ DSV LOAD ยังไม่มีช่อง INVOICE NO. / INVOICE DATE / ยอดเงิน INVOICE</li><li>ระบบไม่เดาการจับคู่ INVOICE กับ JOB</li><li>ระหว่างนี้ใช้ 🟣 PASTE JOB NO. หรือเลือก Checkbox เพื่อออกใบวางบิลจากยอดใช้เงินจริงได้</li></ul></div><div class="ft"><button type="button" class="dsvn-b" id="dsvn_cl">ปิด</button></div>');
+    $('dsvn_x').onclick = $('dsvn_cl').onclick = closeMo;
+  }
 
   /* ── Event ── */
   function onClick(e){ const t = e.target;
     const pg = t.closest('button[data-pg]'); if (pg){ const [k, v] = pg.dataset.pg.split(':'); if (k === 'p') N.pp = +v; else N.rp = +v; return draw(); }
     const un = t.closest('button[data-un]'); if (un){ N.sel.delete(String(un.dataset.un)); return refreshSum(); }
-    if (t.id === 'dsvn_clr'){ N.sel.clear(); return refreshSum(); }
-    if (t.id === 'dsvn_go') return preview();
+    if (t.id === 'dsvn_clr' || t.id === 'dsvn_clr2'){ N.sel.clear(); N.method = 'MANUAL'; N.onlySel = false; return draw(); }
+    if (t.id === 'dsvn_go' || t.id === 'dsvn_go2') return preview();
+    if (t.id === 'dsvn_paste') return pasteMo(); if (t.id === 'dsvn_auto') return autoMo();
+    if (t.id === 'dsvn_selall'){ pendFiltered().forEach(j => N.sel.set(String(j.id), j)); return draw(); }
+    if (t.id === 'dsvn_only'){ N.onlySel = !N.onlySel; N.pp = 1; return draw(); }
     if (t.id === 'dsvn_pc'){ N.pf = { q: '', mode: '', from: '', to: '' }; N.pp = 1; return draw(); }
     if (t.id === 'dsvn_rc'){ N.rf = { q: '', from: '', to: '', st: '' }; N.rp = 1; return draw(); }
     const ab = t.closest('.dsvn-act button[data-a]'); if (ab){ const n = N.notes.find(x => String(x.id) === ab.parentElement.dataset.n); if (!n) return; const a = ab.dataset.a;
-      if (a === 'view') viewNote(n); else if (a === 'print') printNote(n); else if (a === 'pdf') pdfNote(n); else if (a === 'xls') xlsNote(n);
+      if (a === 'view') viewNote(n); else if (a === 'print') printNote(n); else if (a === 'pdf') pdfNote(n, 'note'); else if (a === 'pdfb') pdfNote(n, 'bill'); else if (a === 'xls') xlsNote(n);
       else if (a === 'att'){ N.fileNote = n; $('dsvn_file').click(); } else if (a === 'dlf'){ const fl = filesOf(n); if (fl.length === 1) dlFile(fl[0]); else viewNote(n); }
       else if (a === 'deliver') deliverMo(n); else if (a === 'cancel'){ if (B().isSuper()) cancelMo(n); else say('ยกเลิกใบส่งได้เฉพาะ SUPER_ADMIN เท่านั้น', 'err'); } } }
   function onChange(e){ const t = e.target;
@@ -327,5 +393,5 @@
     if (N.loading || (N.ok !== null && Date.now() - (N.at || 0) < 1500)) return draw();   /* กันโหลดซ้ำถี่ ๆ ขณะพิมพ์ค้นหา */
     N.at = Date.now(); N.loading = fetchNotes().then(() => { N.loading = null; counts(); draw(); const b = B(); if (b && b.redraw && N.view === 'all') b.redraw(); });
   };
-  window.__dsvNoteTest = { N, docPages, docOfNote, fetchNotes, setView };
+  window.__dsvNoteTest = { N, docPages, docOfNote, fetchNotes, setView, pasteParse, pasteCheck, byOpenDesc };
 })();
