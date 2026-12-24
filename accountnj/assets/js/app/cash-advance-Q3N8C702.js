@@ -215,7 +215,7 @@ function tabsHTML() {   /* V.706 : ปุ่มสถานะหลัก 3 ก
   var c = S.counts || {}, t = function (k, cls) { return '<button type="button" class="ca7-tab ' + cls + (S.tab === k ? " on" : "") + '" data-tab="' + k + '"><i class="ic">' + SI706[k] + "</i><b>" + TABS[k][0] + '</b><span class="m">' + SI706[k] + (c[TABS[k][2]] || 0) + ' รายการ</span><span class="d">(' + (c[TABS[k][2]] || 0) + ")</span></button>"; };   /* V.708 : .m = มือถือ (เดิม) · .ic + .d = Desktop */
   return t("PENDING", "o") + t("APPROVED", "i") + t("DEPOSIT", "dp807");   /* V.807 : ไม่อนุมัติ = ปุ่มประวัติ (SUPER_ADMIN) */
 }
-function sumHTML() { var s = S.sum || {}; return (S.total || 0) + " รายการ · " + ((S.tab === "APPROVED" || S.tab === "DEPOSIT") ? "ยอดอนุมัติ <b>" + fm(s.requested) + "</b> · จ่ายจริง <b>" + fm(s.paid) + "</b> · รอจ่าย <b>" + fm(s.wait) + "</b>" : "ยอดขอเบิก <b>" + fm(s.requested) + "</b>"); }
+function sumHTML() { var s = S.sum || {}; if (S.err && !S.stale1049) return '<span style="color:#b91c1c">โหลดข้อมูลไม่สำเร็จ</span>';/* V.1049 : ไม่แสดง 0 รายการเมื่อโหลดไม่สำเร็จ */ if (S.loading && S.ok1049 == null && !(S.rows || []).length) return "กำลังโหลด…"; return (S.total || 0) + " รายการ · " + ((S.tab === "APPROVED" || S.tab === "DEPOSIT") ? "ยอดอนุมัติ <b>" + fm(s.requested) + "</b> · จ่ายจริง <b>" + fm(s.paid) + "</b> · รอจ่าย <b>" + fm(s.wait) + "</b>" : "ยอดขอเบิก <b>" + fm(s.requested) + "</b>"); }
 function actHTML(x) {   /* V.705 : ปุ่มดำเนินการตามสถานะรายการ (SUPER_ADMIN) · Role อื่น = ดูรายละเอียดเท่านั้น */
   var v = '<button type="button" class="ca7-ib" data-view="' + esc(x.job_id) + '" title="ดูรายละเอียด">' + IC.eye + "</button>", j = esc(x.job_id);
   if (!S.sup || x.job_canceled && x.status !== "PAID") return '<div class="ca7-act">' + v + RC965(x) + CB960(x) + "</div>";
@@ -256,10 +256,10 @@ function headHTML() {   /* V.705 : คอลัมน์ตามภาพล่
   return A + '<th class="r" style="width:96px">ยอดอนุมัติ</th>' + B719 + '<th style="width:100px">สถานะจ่ายเงิน</th><th style="width:130px">INVOICE ADV</th>' + NJH1043()/* V.1043 */ + (S.tab === "DEPOSIT" ? '<th style="width:92px">DATE</th>' : "")/* V.1027 */ + NH960() + '<th class="cs1035-h" style="width:96px;text-align:center">CS ตั้งเบิก</th>'/* V.1035 */ + RVH1043()/* V.1043 */ + '<th style="width:' + (S.tab === "APPROVED" ? 330 : S.sup ? 250 : 70) + 'px">จัดการ</th>';   /* V.960 */
 }
 function bodyHTML() {
-  if (S.err) return '<div class="ca7-tw"><div class="ca7-em">' + esc(S.err) + "</div></div>";
+  if (S.err && !S.stale1049) return ER1049();   /* V.1049 */
   var cols = 15 + (S.tab === "APPROVED" || S.tab === "DEPOSIT" ? 1 : 0) + (S.tab !== "REJECTED" ? 1 : 0)/* V.1035 */ + (S.tab === "APPROVED" ? 2 : 0)/* V.1043 */, rows = S.rows.map(rowHTML).join("");   /* V.960 */   /* V.735 : +ประเภท */
   var from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length;
-  return '<div class="ca7-tw"><table class="ca7-t" data-tb="' + S.tab + '"><thead><tr>' + headHTML() + "</tr></thead><tbody>" +
+  return SB1049()/* V.1049 */ + '<div class="ca7-tw"><table class="ca7-t" data-tb="' + S.tab + '"><thead><tr>' + headHTML() + "</tr></thead><tbody>" +
     (rows || '<tr><td colspan="' + cols + '" class="ca7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody></table></div>" +
     '<div class="ca7-pg">แสดง <select data-lim>' + [10, 20, 50].map(function (n) { return '<option value="' + n + '"' + (S.lim === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select> รายการ / หน้า · " +
     from + " - " + to + " จาก " + (S.total || 0) + ' <button type="button" data-pv' + (S.off <= 0 ? " disabled" : "") + '>‹</button>' + pages() + '<button type="button" data-nx' + (to >= S.total ? " disabled" : "") + ">›</button></div>";
@@ -274,12 +274,44 @@ function paint() {
   var t = S.root.querySelector("[data-tabs]"), u = S.root.querySelector("[data-sub]"), b = S.root.querySelector("[data-body]"), l = S.root.querySelector("[data-dlb]"), sm = S.root.querySelector("[data-sum]"), ro = S.root.querySelector("[data-ro]");
   t && (t.innerHTML = tabsHTML()); sm && (sm.innerHTML = sumHTML()); b && (b.innerHTML = bodyHTML()); l && (l.textContent = TABS[S.tab][1]); ro && (ro.hidden = S.sup); var rj = S.root.querySelector("[data-rj807]"); rj && (rj.innerHTML = RJ807());   /* V.807 */
 }
+/* ═══ V.1049 (local1049) · CASH ADVANCE ทุกเมนูย่อย : การโหลดรายการที่ทนต่อความล้มเหลว (เฉพาะการแสดงผล — ไม่แก้ข้อมูล / เงื่อนไข / สิทธิ์)
+   (1) โหลดไม่สำเร็จ = ไม่แสดง "0 รายการ" และไม่ค้าง "กำลังโหลด…" → แจ้งข้อผิดพลาด + ปุ่ม "ลองใหม่"
+   (2) Refresh / โหลดซ้ำมุมมองเดิมแล้วล้มเหลว = คงข้อมูลล่าสุดที่โหลดสำเร็จไว้ พร้อมแถบแจ้งว่าข้อมูลยังไม่ได้อัปเดต
+   (3) ลองใหม่อัตโนมัติเฉพาะข้อผิดพลาดชั่วคราว แบบจำกัดครั้ง (Timeout / 5xx = 1 ครั้ง · เครือข่ายขาด = 2 ครั้ง) · ข้อผิดพลาดสิทธิ์ / เงื่อนไข = ไม่ลองซ้ำ
+   (4) คำขอที่เงื่อนไขเหมือนกันและกำลังทำงานอยู่ = ใช้คำขอเดิม ไม่ยิงซ้ำซ้อนพร้อมกัน ═══ */
+var LQ1049 = {};
+function TT1049(e) {   /* 2 = Timeout / เซิร์ฟเวอร์ชั่วคราว · 1 = เครือข่าย · 0 = ไม่ใช่ข้อผิดพลาดชั่วคราว */
+  var m = String(e && (e.message || "") || e || "") + " " + String(e && e.code || "") + " " + String(e && e.details || ""), st = Number(e && e.status) || 0;
+  if (/NJACC_/.test(m)) return 0;
+  if (/57014|statement timeout|canceling statement|upstream request timeout|Gateway Time-?out|\b50[234]\b/i.test(m) || st === 502 || st === 503 || st === 504) return 2;
+  if (/Failed to fetch|NetworkError|Load failed|fetch failed|network request failed|ERR_NETWORK|ERR_INTERNET/i.test(m)) return 1;
+  return 0;
+}
+function EM1049(e) { var t = TT1049(e); return t === 2 ? "ฐานข้อมูลตอบช้าเกินกำหนด (Timeout) — ยังไม่ได้ข้อมูลล่าสุด" : t === 1 ? "เชื่อมต่อเครือข่ายไม่ได้ — ยังไม่ได้ข้อมูลล่าสุด" : errMsg(e); }
+function LR1049(q) {
+  var k = JSON.stringify(q); if (LQ1049[k]) return LQ1049[k];
+  var run = async function () {
+    for (var n = 0; ; n++) {
+      try { return await rpc("njacc_cash_adv807_list", { p: q }); }
+      catch (e) { var t = TT1049(e); if (!t || n >= (t === 2 ? 1 : 2)) throw e; await new Promise(function (ok) { setTimeout(ok, n ? 1500 : 700); }); }
+    }
+  };
+  var pr = run(), done = function () { LQ1049[k] === pr && delete LQ1049[k]; }; LQ1049[k] = pr; pr.then(done, done); return pr;
+}
+function ER1049() {   /* กล่องข้อผิดพลาด (ไม่มีข้อมูลเดิมของมุมมองนี้) */
+  return '<div class="ca7-tw"><div class="ca7-em" data-er1049 role="alert" style="padding:26px 18px"><div style="font-size:15px;font-weight:800;color:#b91c1c;margin-bottom:6px">โหลดข้อมูลไม่สำเร็จ</div><div style="color:#475569;margin-bottom:12px">' + esc(S.err) + '</div><button type="button" class="ca7-b" data-rt1049>ลองใหม่</button></div></div>';
+}
+function SB1049() {   /* แถบแจ้ง : ข้อมูลที่แสดงเป็นชุดล่าสุดที่โหลดสำเร็จ */
+  return S.err && S.stale1049 ? '<div data-st1049 role="alert" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 8px;padding:9px 12px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:9px;font-size:13px;font-weight:600"><span>⚠ โหลดข้อมูลล่าสุดไม่สำเร็จ — ข้อมูลที่แสดงยังไม่ได้อัปเดต (' + esc(S.err) + ')</span><button type="button" class="ca7-b" data-rt1049>ลองใหม่</button></div>' : "";
+}
 async function load() {
   if (!S) return;
-  var S0 = S, my = ++S.seq;   /* V.803 : ผลของรอบก่อน (ออก / เข้าหน้าใหม่) ไม่ทับรอบใหม่ */ S.loading = !0; S.err = ""; paint();
+  var S0 = S, my = ++S.seq;   /* V.803 : ผลของรอบก่อน (ออก / เข้าหน้าใหม่) ไม่ทับรอบใหม่ */ S.loading = !0; S.err = ""; S.stale1049 = !1; paint();
+  var q1049 = params(S.lim, S.off), k1049 = JSON.stringify(q1049);
   try {
-    var r = await rpc("njacc_cash_adv807_list", { p: params(S.lim, S.off) });   /* V.807 */
+    var r = await LR1049(q1049);   /* V.807 · V.1049 */
     if (S !== S0 || my !== S.seq) return;
+    S.ok1049 = k1049;
     S.rows = (r && r.rows) || []; S.total = (r && r.total) || 0; S.counts = (r && r.counts) || {}; S.sum = (r && r.sum) || {}; r && r.options && (S.opt = r.options, S.root.querySelector("[data-f]") && S.root.querySelector("[data-f]").__ca760s && S.root.querySelector("[data-f]").__ca760s());   /* V.760 */ r && typeof r.is_super === "boolean" && (S.sup = r.is_super);
     if (FV880(r)) { S.off = 0; S.loading = !1; return load(); }   /* V.880 : ตัวกรองเดิมที่ไม่มีรายการรองรับในแท็บนี้ = ล้างแล้วค้นหาใหม่ */
     var bm = null; try { bm = S.rows.length ? await bill719(S.rows) : {}; } catch (e7) { bm = null; }
@@ -288,7 +320,9 @@ async function load() {
     S.bill = bm;
     if (!S.rows.length && S.off > 0 && S.total > 0) { S.off = Math.max(0, Math.floor((S.total - 1) / S.lim) * S.lim); S.loading = !1; return load(); }
     S.sup && !(S.f.date_from || S.f.date_to || S.f.job_no || S.f.company || S.f.customer || S.f.hbl || S.f.q || S.f.company_x || S.f.customer_x || S.f.ptype || S.f.inv_no || S.f.billed) && badgeSet(S.counts); BG774();   /* V.774 */
-  } catch (e) { if (S !== S0 || my !== S.seq) return; S.rows = []; S.total = 0; S.err = errMsg(e); }
+  } catch (e) { if (S !== S0 || my !== S.seq) return; S.err = EM1049(e);
+    if (S.ok1049 === k1049) S.stale1049 = !0;   /* V.1049 : มุมมองเดิม = คงข้อมูลล่าสุดที่โหลดสำเร็จ */
+    else { S.rows = []; S.total = 0; S.sum = {}; S.ok1049 = null; } }
   S.loading = !1; paint();
 }
 
@@ -597,7 +631,7 @@ async function render(root, args) {
     if (!b) { var tr7 = e.target.closest && e.target.closest(".ca7-t tbody tr[data-row]"); if (tr7 && root.contains(tr7) && !e.target.closest("a,input,select,textarea,label") && !(window.getSelection && String(window.getSelection()).trim())) { openView(tr7.dataset.row); } return; }   /* V.722 : คลิกแถว (ไม่รวมปุ่ม / ลิงก์ / การลากเลือกข้อความ) */
     if (!root.contains(b)) return;
     if (b.dataset.tab) { if (S.tab !== b.dataset.tab && (b.dataset.tab !== "REJECTED" || S.sup)) { S.tab = b.dataset.tab; S.off = 0; RB807(fo); load(); }   /* V.807 */ return; }
-    if (b.hasAttribute("data-rf")) { load(); return; }
+    if (b.hasAttribute("data-rf") || b.hasAttribute("data-rt1049")/* V.1049 : ลองใหม่ */) { load(); return; }
     if (b.hasAttribute("data-xl")) { exportXls(b); return; }
     if (b.hasAttribute("data-clr")) { fo.reset(); S.f = { billed: BD807(S.tab) }; SY960(fo); S.off = 0; load(); return;   /* V.807 · V.960 */ }   /* V.774 */
     if (b.hasAttribute("data-ft")) { fo.classList.toggle("open"); return; }
