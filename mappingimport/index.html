@@ -2076,6 +2076,17 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view .fc-why{font-size:10.5px;line-height:1.35;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:2px 6px;margin:-3px 0 2px;white-space:normal;word-break:break-word}
     #fc-view .fc-why.cost{color:#9a3412;background:#fff7ed;border-color:#fed7aa}
     #fc-view .fc-read{font-size:12px;color:#334155;margin:2px 0 6px}
+    #fc-view .fc-ai-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:11.5px;line-height:1.5;color:#334155;background:#f8fafc;border:1px solid #dbe3ef;border-radius:10px;padding:5px 10px}
+    #fc-view .fc-ai-bar .st{font-weight:800;font-size:12.5px;color:#475569;margin-right:4px;white-space:nowrap}
+    #fc-view .fc-ai-bar.b-ok{background:#f0fdf4;border-color:#bbf7d0} #fc-view .fc-ai-bar.b-ok .st{color:#15803d}
+    #fc-view .fc-ai-bar.b-run{background:#eff6ff;border-color:#bfdbfe} #fc-view .fc-ai-bar.b-run .st{color:#1d4ed8}
+    #fc-view .fc-ai-bar.b-warn{background:#fefce8;border-color:#fde68a} #fc-view .fc-ai-bar.b-warn .st{color:#a16207}
+    #fc-view .fc-ai-bar.b-hold{background:#fff7ed;border-color:#fed7aa} #fc-view .fc-ai-bar.b-hold .st{color:#c2410c}
+    #fc-view .fc-ai-bar.b-bad{background:#fef2f2;border-color:#fecaca} #fc-view .fc-ai-bar.b-bad .st{color:#b91c1c}
+    #fc-view .fc-ai-bar .kv{white-space:nowrap} #fc-view .fc-ai-bar .kv b{color:#0f172a}
+    #fc-view .fc-ai-bar .pg i{display:inline-block;vertical-align:middle;width:70px;height:6px;margin-left:5px;border-radius:4px;background:#e2e8f0;overflow:hidden} #fc-view .fc-ai-bar .pg u{display:block;height:100%;background:#16a34a;text-decoration:none}
+    #fc-view .fc-ai-bar .why{flex-basis:100%;font-size:11px;color:#9a3412}
+    #fc-view .fc-file.sv-hold .s{color:#c2410c} #fc-view .fc-why.hold{color:#9a3412;background:#fff7ed;border-color:#fed7aa}
     #fc-view .fc-file button{border:0;background:transparent;color:#64748b;cursor:pointer;font-size:14px;line-height:1;padding:0;min-width:24px;height:22px;border-radius:6px;flex:none}
     #fc-view .fc-file button:hover:not(:disabled){background:#fee2e2;color:#dc2626}
     #fc-view .fc-file button:disabled{cursor:not-allowed;opacity:.4}  /* [494] ปุ่ม × พื้นที่กดใหญ่ขึ้น */
@@ -2127,6 +2138,7 @@ body.legacy-active .content-area { display: none !important; }
     #fc-view.active{ flex:1 1 0; min-height:0; overflow-y:auto; }   /* พื้นที่เนื้อหาเป็นตัวเลื่อนจริง มี Scrollbar ด้านขวา */
     #fc-view > .fc-panel{ flex:none; min-width:0; }                 /* กล่องอัปโหลด/ผลตรวจไม่ถูกบีบ */
   </style>
+  <div class="fc-ai-bar b-idle" id="fc-ai-bar"><span class="st" id="fc-ai-state">⚪ ยังไม่ได้ตรวจสถานะ AI</span></div>
   <div class="fc-panel">
     <div class="fc-grid">
       <div class="fc-drop" id="fc-drop-bl"><h3>1. B/L <small id="fc-cnt-bl"></small></h3><div class="hint">ลากวาง B/L · SWB · Arrival Notice (PDF / รูป)</div><div id="fc-list-bl"></div></div>
@@ -29336,7 +29348,7 @@ async function doLogin(){
    [VERSION 16/11/2026] รุ่นที่ Deploy — แก้ที่เดียวพอ · ป้ายมุมขวาบนอ่านค่าจากตัวนี้
    ★ เปลี่ยนเลขให้ตรงกับไฟล์ Deploy github local<XXX>.zip ทุกครั้งที่ปล่อยรุ่นใหม่
    ══════════════════════════════════════════════════════════════════════════ */
-const DEPLOY_VERSION = 'local506';
+const DEPLOY_VERSION = 'local507';
 /* Mobile: แตะเพื่อดูชื่อเต็ม แล้วย่อกลับเองใน 3 วินาที — ไม่ค้างทับวันที่/ปุ่ม */
 let _njVerT = null;
 function njVerTap(el){
@@ -36588,7 +36600,10 @@ const WHOLE_MAX = { form:10, invoice:6, bl:100 }, CHUNK = { form:6, invoice:4, b
 const SEM = { n:0, q:[] }; let PROG = null;
 /* [506] AI_NOW = จำนวนงาน AI พร้อมกัน "ขณะนี้" (ลดลงเมื่อวงเงินถูกจอง / ถูกจำกัดอัตรา · คืนค่าเมื่อเริ่มตรวจรอบใหม่) · COST = สถานะวงเงิน AI ของรอบนี้
    FAILC = คำขอที่ AI ตอบว่าอ่านไม่ครบแล้ว (ไฟล์ + รุ่นเดิม) — ไม่ส่งซ้ำในรอบเดียวกัน · CFG = เวลารอ / จำนวนครั้ง (มีขอบเขต ไม่วนไม่สิ้นสุด) */
-let AI_NOW = AI_CONC; const COST = { stop:false, reason:'', msg:'', waits:0 }, FAILC = new Map(), RUN = { t0:0, timer:null }, CFG = { costWait:20000, costTry:3, costWaits:6, rateWait:15000, netWait:2000 };
+let AI_NOW = AI_CONC; const COST = { stop:false, reason:'', msg:'', waits:0 }, FAILC = new Map(), RUN = { t0:0, timer:null }, CFG = { costWait:20000, costTry:3, costWaits:6, rateWait:15000, netWait:2000,
+  /* [507] Session: ต่ออายุเมื่อเหลือ < 3 ชม. · ตรวจทุก 5 นาที · Backoff / จำนวนครั้ง มีขอบเขตทุกค่า */
+  sessRenew:3 * 3600 * 1000, jwtRenew:5 * 60 * 1000, sessEvery:5 * 60 * 1000, tick:5000, wakeGap:60000, probeMin:30000, back:2000, backMax:30000, netTry:3,
+  resumeMax:{ network:8, server:5, budget:3 }, resumeWait:{ network:[15000, 30000, 60000, 120000, 300000], server:[30000, 60000, 120000, 300000], budget:[300000, 900000, 1800000], session:[0], forbidden:[0] } };
 async function slot(fn, e){
   if(SEM.n >= AI_NOW){ if(e){ e.q = true; render(); } await new Promise(r => SEM.q.push(r)); if(e){ e.q = false; render(); } } else SEM.n++;
   try{ return await fn(); } finally{ if(SEM.q.length && SEM.n <= AI_NOW) SEM.q.shift()(); else { SEM.n--; if(SEM.q.length && SEM.n < AI_NOW){ SEM.n++; SEM.q.shift()(); } } } }
@@ -36603,26 +36618,30 @@ const extOf = n => (String(n).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase
 /* ───────── ไฟล์ / หน้าจอ ───────── */
 function setStatus(t, err){ const e = $('fc-status'); if(!e) return; e.textContent = t; e.className = 'fc-status' + (err ? ' err' : ''); }
 function add(slot, list){
-  const S = SLOTS[slot], rej = [];
+  const S = SLOTS[slot], rej = [], fresh = [];
+  if(FCQ.user && FCQ.user !== fcUser()) fcDropMemory();                        /* [507] เปลี่ยนบัญชี = ไม่ปนคิวของผู้ใช้เดิม */
+  if(!FCQ.batch) fcNewBatch();
   Array.from(list || []).forEach(f => {
     const x = extOf(f.name);
     if(S.ext.indexOf(x) < 0){ rej.push(f.name + (x === 'zip' || x === 'rar' ? ' (ไม่รับ ZIP/RAR — ลากไฟล์เอกสารลงช่องโดยตรง)' : ' (ช่อง ' + S.label + ' รับเฉพาะ ' + S.ext.join(' / ').toUpperCase() + ')')); return; }
     const key = f.name + '|' + f.size + '|' + f.lastModified;
     if(FC.files[slot].some(e => e.key === key)) return;                       /* ไฟล์เดิม — ไม่เพิ่มซ้ำ */
-    FC.files[slot].push({ f, slot, key, st:'new', msg:'', res:null, meta:null });
+    const e = { id:fcUid(), f, slot, key, st:'new', msg:'', res:null, meta:null }; FC.files[slot].push(e); fresh.push(e);
   });
-  FC.last = null; render();
+  FC.last = null; if(fresh.length){ FCQ.state = 'idle'; FCQ.redo = false; HOLD.why = ''; HOLD.msg = ''; fcSaveQueue(fresh, true); } render();   /* [507] บันทึกไฟล์ลงคิวทันทีที่อัปโหลด */
   if(rej.length) setStatus('ไม่ได้เพิ่ม ' + rej.length + ' ไฟล์:\n• ' + rej.join('\n• '), true);
   else setStatus(count() + ' ไฟล์ — กด ตรวจสอบ เพื่อให้ AI อ่านและตรวจ (ยังไม่ดาวน์โหลดไฟล์)');
 }
 const count = () => Object.keys(SLOTS).reduce((a, k) => a + FC.files[k].length, 0);
-function remove(slot, i){ if(FC.busy) return; FC.files[slot].splice(i, 1); FC.last = null; render(); setStatus(count() ? count() + ' ไฟล์ — กด ตรวจสอบ' : 'ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ'); }
-function reset(){ if(FC.busy) return; Object.keys(SLOTS).forEach(k => { FC.files[k] = []; }); FC.last = null; render(); setStatus('ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ'); }
+function remove(slot, i){ if(FC.busy) return; const x = FC.files[slot].splice(i, 1)[0]; FC.last = null; if(x && x.id && FCQ.batch){ FCQ.state = 'idle'; FCQ.redo = false; HOLD.why = ''; HOLD.msg = ''; fcDeleteBatch(FCQ.batch, [x.id]); fcSaveQueue(); } render(); setStatus(count() ? count() + ' ไฟล์ — กด ตรวจสอบ' : 'ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ'); }
+function reset(){ if(FC.busy) return; const b = FCQ.batch; Object.keys(SLOTS).forEach(k => { FC.files[k] = []; }); FC.last = null; FC.log = []; FC.fix = null; HOLD.why = ''; HOLD.msg = ''; COST.stop = false; FCQ.batch = ''; FCQ.state = 'idle'; FCQ.redo = false; FCQ.savedAt = 0; if(b) fcDeleteBatch(b);   /* [507] ล้างเฉพาะคิวของชุดงานนี้ (ไม่แตะ Cache กลาง / โหมดอื่น) */
+  render(); setStatus('ลากวางไฟล์ลงช่องตามประเภท แล้วกด ตรวจสอบ'); }
 const ST_TXT = { 'new':'รอตรวจ', run:'AI กำลังอ่าน…', opus:'AI ตรวจซ้ำ…', ok:'อ่านแล้ว', err:'อ่านไม่ได้' };
 /* [506] สถานะรายไฟล์: 🟢 อ่านตรงสำเร็จ · 🟢 AI อ่านสำเร็จ · 🔵 กำลังอ่าน · 🟡 รอคิว AI · 🟠 รอวงเงิน AI · 🔴 อ่านไม่สำเร็จ (พร้อมสาเหตุและเลขหน้า) */
 function stView(e){
   if(e.st === 'ok') return { c:'ok', t:(e.meta && e.meta.direct) ? '🟢 อ่านตรงสำเร็จ' : '🟢 AI อ่านสำเร็จ' };
   if(e.st === 'run' || e.st === 'opus') return e.cw ? { c:'cost', t:'🟠 รอวงเงิน AI' } : e.q ? { c:'wait', t:'🟡 รอคิว AI' } : { c:'run', t:'🔵 กำลังอ่าน' + (e.sec ? ' ' + e.sec + ' วิ' : '') };
+  if(e.st === 'wait') return { c:'hold', t:e.hold === 'budget' ? '🟠 รอวงเงิน AI' : e.hold === 'session' ? '🟠 รอเข้าสู่ระบบ' : e.hold === 'forbidden' ? '🔴 ไม่มีสิทธิ์ใช้ AI' : '🟠 รอเชื่อมต่อ AI' };   /* [507] คิวพัก — ไม่ใช่ Error */
   if(e.st === 'err') return e.cost ? { c:'cost', t:'🟠 รอวงเงิน AI' } : { c:'err', t:'🔴 อ่านไม่สำเร็จ' };
   return { c:'new', t:FC.busy ? '🟡 รอคิว AI' : 'รอตรวจ' };
 }
@@ -36631,7 +36650,7 @@ function render(){
     const el = $('fc-list-' + k); if(!el) return;
     el.innerHTML = FC.files[k].map((e, i) => { const v = stView(e); return '<div class="fc-file st-' + e.st + ' sv-' + v.c + '" title="' + esc(e.msg) + '"><span class="n">' + esc(e.f.name) + '</span><span class="s">' + esc(v.t) + '</span>'
       + '<button type="button" title="นำไฟล์นี้ออก" aria-label="นำไฟล์ ' + esc(e.f.name) + ' ออก" onclick="event.stopPropagation();fcRemove(\'' + k + '\',' + i + ')"' + (FC.busy ? ' disabled' : '') + '>✕</button></div>'
-      + (e.st === 'err' && e.msg ? '<div class="fc-why' + (e.cost ? ' cost' : '') + '">' + esc(e.msg.length > 260 ? e.msg.slice(0, 260) + '…' : e.msg) + '</div>' : ''); }).join('');
+      + ((e.st === 'err' || e.st === 'wait') && e.msg ? '<div class="fc-why' + (e.st === 'wait' ? ' hold' : e.cost ? ' cost' : '') + '">' + esc(e.msg.length > 260 ? e.msg.slice(0, 260) + '…' : e.msg) + '</div>' : ''); }).join('');
     const c = $('fc-cnt-' + k); if(c) c.textContent = FC.files[k].length ? FC.files[k].length + ' ไฟล์' : '';
   });
   const k = $('fc-btn-check'); if(k){ k.disabled = FC.busy || !count(); k.textContent = FC.busy ? '⏳ กำลังตรวจ…' : '🔍 ตรวจสอบ'; }
@@ -36639,7 +36658,8 @@ function render(){
   const b = $('fc-btn-export'); if(b){ const rdy = !!(FC.last && FC.last.rows && FC.last.rows.length); b.disabled = FC.busy || !rdy; b.textContent = '⬇ EXPORT EXCEL';
     b.title = rdy ? 'ดาวน์โหลดผลตรวจที่แสดงบนหน้าจอ (ไม่เรียก AI ซ้ำ)' : 'ยังไม่มีผลตรวจ — กด ตรวจสอบ ก่อน'; }
   const r = $('fc-btn-reset'); if(r) r.disabled = FC.busy;
-  { const rb = $('fc-btn-retry'); if(rb){ const n = Object.keys(SLOTS).reduce((a, x) => a + FC.files[x].filter(e => e.st === 'err').length, 0); rb.style.display = n ? '' : 'none'; rb.disabled = FC.busy; rb.textContent = '🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ' + (n ? ' (' + n + ')' : ''); } }   /* [506] */
+  { const rb = $('fc-btn-retry'); if(rb){ const n = Object.keys(SLOTS).reduce((a, x) => a + FC.files[x].filter(e => e.st === 'err' || e.st === 'wait').length, 0); rb.style.display = n ? '' : 'none'; rb.disabled = FC.busy; rb.textContent = '🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ' + (n ? ' (' + n + ')' : ''); } }   /* [506] */
+  fcBar();                                                                     /* [507] แถบสถานะ AI */
   renderResult();
 }
 /* [501] แบ่งผลตรวจเป็นส่วน: ผิด (บน) → ยังยืนยันไม่ได้ (ถ้ามี) → ถูก (ล่าง)
@@ -36739,9 +36759,11 @@ function logHtml(){
 const AIC = new Map();                                    /* ผลที่อ่านแล้วในรอบการใช้งานนี้ (กันส่งซ้ำ) */
 const STOP = [401, 402, 403, 503];                        /* สิทธิ์ / วงเงิน / ระบบไม่พร้อม = หยุด ไม่ลองต่อ */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* [507] ส่งคำขอไป Edge Function — ตรวจ / ต่ออายุ Session ผ่าน fcEnsureSession() ก่อนส่งทุกครั้ง (ไม่ใช้ Token ที่ค้างในหน่วยความจำ) */
 async function post(body){
-  const a = await txSiteAuth();
-  if(!a.jwt && !a.session) return { status:401, j:{ success:false, error:'unauthorized', msg:'ไม่พบ Session การเข้าสู่ระบบ — กรุณาออกจากระบบแล้วเข้าสู่ระบบเว็บไซต์ใหม่' } };
+  const a = await fcEnsureSession();
+  if(!a.ok) return a.why === 'network' ? { status:0, j:{ success:false, error:'network', msg:a.msg } }
+    : { status:a.why === 'forbidden' ? 403 : 401, j:{ success:false, error:a.why === 'forbidden' ? 'forbidden' : 'unauthorized', msg:a.msg, no_session:true } };
   const ac = new AbortController(), ms = (body && (body.file || body.images)) ? 120000 : 30000, tm = setTimeout(() => ac.abort(), ms);
   let r;
   try{
@@ -36755,42 +36777,69 @@ async function post(body){
   }finally{ clearTimeout(tm); }
   let j = null; try{ j = await r.json(); }catch(e){}
   if(!j) j = { success:false, error:'http', msg:r.status === 404 ? 'ไม่พบ Edge Function ' + FC_FN + ' (ยังไม่ได้ Deploy)' : r.status === 413 ? 'ไฟล์ใหญ่เกินที่เซิร์ฟเวอร์รับได้ (HTTP 413)' : 'เซิร์ฟเวอร์ตอบข้อมูลไม่ถูกต้อง (HTTP ' + r.status + ')' };
-  return { status:r.status, j };
+  let ra = 0; try{ ra = Number(r.headers.get('Retry-After')) || 0; }catch(_){}
+  return { status:r.status, j, retryAfter:ra };
 }
 function b64(u){ let t = ''; const CH = 0x8000; for(let i = 0; i < u.length; i += CH) t += String.fromCharCode.apply(null, u.subarray(i, i + CH)); return btoa(t); }
 async function sha256(u){ const d = await crypto.subtle.digest('SHA-256', u); return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join(''); }
 const LIST = { form:'forms', invoice:'invoices', bl:'documents' };
 /* ส่งงาน 1 ครั้ง + Polling (ไม่เรียก Claude ซ้ำ) → { ok, result, cached } | { ok:false, msg, status, code } */
-/* [506] เรียก Edge Function 1 งาน (ส่ง → Polling) — ตรวจทั้ง HTTP Status และ error code ในเนื้อคำตอบ
-   job_status ตอบ HTTP 200 + success=false ได้ (เช่น cost_stop) → แปลงเป็นสถานะหยุดเดียวกับ HTTP 402 เพื่อให้ทุกจุด "ไม่ลองซ้ำ · ไม่เปลี่ยนเป็น Opus · ไม่แบ่งหน้าส่งซ้ำ"
-   cost_stop: วงเงินถูกจองชั่วคราว (cost_reason = reserved) = พักคิว รอแล้วตรวจใหม่แบบมีขอบเขต · วงเงินไม่พอ / ไม่ทราบสาเหตุ = หยุดเรียก AI ทั้งรอบทันที (คำขอถัดไปไม่ออกจากเครื่อง) */
+/* [506] ตรวจทั้ง HTTP Status และ error code ในเนื้อคำตอบ (job_status ตอบ HTTP 200 + success=false ได้)
+   [507] 401 = หยุดส่งงานใหม่ทั้งคิว → ต่ออายุ Session + Probe 1 ครั้ง → สำเร็จ = ทำต่อ · ไม่สำเร็จ = พักคิว (ไม่เปลี่ยนไฟล์เป็น Error · ไม่ส่งซ้ำทุกไฟล์)
+         403 = หยุด แจ้งสิทธิ์ ไม่วนซ้ำ · 402 / cost_stop = พักคิว รอตรวจวงเงินด้วย Probe (ไม่ปลดล็อกเอง · ไม่สลับ Opus) — รองรับ Edge Function ทั้งรุ่นที่มีและไม่มี cost_reason
+         Network / Timeout / 429 / 5xx = ตรวจงานเดิมก่อน (Job ID เดิม → job_status · ยังไม่มี Job ID → ส่ง idempotency_key เดิม ให้ Server กันงานซ้ำ) · Exponential Backoff · เคารพ Retry-After · จำกัดครั้ง · ครบแล้ว = พักคิว
+         HTTP 202 = บันทึก Job ID ลงคิวทันที · กลับมาเชื่อมต่อแล้วถาม job_status ด้วย Job ID เดิมก่อนเสมอ (success = ใช้ผลเดิม · pending = ติดตามงานเดิม) */
 const ERR_HTTP = { cost_stop:402, budget_off:503, unauthorized:401, forbidden:403 };
 function costHalt(reason){
   COST.stop = true; COST.reason = reason;
-  COST.msg = reason === 'reserved' ? 'วงเงิน AI ถูกจองโดยงานอื่นอยู่ — รอและตรวจใหม่ครบ ' + COST.waits + ' ครั้งแล้วยังไม่ว่าง จึงหยุดเรียก AI ในรอบนี้ (กด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ ภายหลัง)'
+  COST.msg = reason === 'reserved' ? 'วงเงิน AI ถูกจองโดยงานอื่นอยู่ — รอและตรวจใหม่ครบ ' + COST.waits + ' ครั้งแล้วยังไม่ว่าง จึงพักคิวไว้ (ระบบจะตรวจวงเงินด้วย Probe แล้วอ่านต่อเอง)'
     : reason === 'api_limit' ? 'บัญชี Claude API แจ้งว่าถึงวงเงินแล้ว (Cost Guard หยุดการเรียก AI) — กรุณาติดต่อ SUPER_ADMIN'
     : 'วงเงิน AI กลางไม่เพียงพอ (Cost Guard หยุดการเรียก AI) — กรุณาติดต่อ SUPER_ADMIN · ไฟล์ที่อ่านตรงจาก Text Layer ได้ยังทำงานตามปกติ';
 }
-async function job(body, e){
-  const isAI = !!(body && body.action === 'read');
+const fcBackoff = (n, ra) => ra > 0 ? Math.min(ra * 1000, CFG.backMax) : Math.min(CFG.back * Math.pow(2, Math.max(0, n - 1)), CFG.backMax);
+let fcAuthFix = null;                                           /* Single-flight: 401 หลายคำขอพร้อมกัน = ต่ออายุ + Probe ครั้งเดียว */
+function fcRecoverAuth(){ if(!fcAuthFix) fcAuthFix = fcCheckAIReady(true).then(s => s.ai !== 'login' && s.ai !== 'forbidden' && s.ai !== 'offline').catch(() => false).finally(() => { setTimeout(() => { fcAuthFix = null; }, 1500); }); return fcAuthFix; }
+async function job(body, e, jk){
+  const isAI = !!(body && body.action === 'read'), jobs = (e && jk) ? (e.jobs = e.jobs || {}) : null;
+  let net = 0, auth = 0, pollNet = 0;
   for(let attempt = 0; ; attempt++){
-    if(isAI && COST.stop) return { ok:false, msg:COST.msg, status:402, code:'cost_stop', cost:COST.reason, local:true };   /* หยุดแล้ว = ไม่ส่งคำขอ */
-    let { status, j } = await post(body); const t0 = Date.now();
+    if(isAI && HOLD.why) return fcHeld();                                                              /* คิวพัก = ไม่ส่งคำขอ */
+    if(isAI && COST.stop) return { ok:false, msg:COST.msg, status:402, code:'cost_stop', cost:COST.reason, hold:'budget', local:true };
+    let status, j, ra = 0; const known = jobs && jobs[jk];
+    if(known){ const r = await post({ action:'job_status', job_id:known }); status = r.status; j = r.j; ra = r.retryAfter || 0;       /* มี Job ID เดิม: ถามงานเดิมก่อน ไม่สร้างงานใหม่ */
+      if(j && j.error === 'job_not_found'){ delete jobs[jk]; fcSaveQueue(e); continue; } }
+    else { const r = await post(body); status = r.status; j = r.j; ra = r.retryAfter || 0; }
+    const t0 = Date.now();
     while(j && j.success && j.pending && j.job_id){
+      if(jobs && jobs[jk] !== j.job_id){ jobs[jk] = j.job_id; fcSaveQueue(e); }                         /* HTTP 202: บันทึก Job ID ทันที */
       if(Date.now() - t0 > FC_MAXMS) return { ok:false, msg:'AI ใช้เวลานานเกินกำหนด', code:'timeout' };
       if(e){ e.sec = Math.round((Date.now() - t0) / 1000); render(); }
       await sleep(Math.max(30, Number(j.poll_after_ms) || 2000));
-      const r = await post({ action:'job_status', job_id:j.job_id }); if(r.status === 0) continue; status = r.status; j = r.j;
+      const r = await post({ action:'job_status', job_id:j.job_id });
+      if(r.status === 0 || r.status === 429 || (r.status >= 500 && !(r.j && ERR_HTTP[r.j.error]))){              /* ติดตามงานไม่ได้ชั่วคราว: รอแล้วถามงานเดิมซ้ำ (จำกัดครั้ง) */
+        if(++pollNet > CFG.netTry){ status = r.status; j = r.j; ra = r.retryAfter || 0; net = CFG.netTry; break; }
+        await sleep(fcBackoff(pollNet, r.retryAfter)); continue; }
+      pollNet = 0; status = r.status; j = r.j; ra = r.retryAfter || 0;
     }
-    if(j && j.success && j.result) return { ok:true, result:j.result, cached:j.cached === true, model:j.model || '', usage:j.usage || null };   /* [497] usage = จำนวน Token ที่ Claude API รายงาน — ไม่มีการคำนวณค่าใช้จ่ายที่หน้าเว็บ */
+    if(j && j.success && j.result){ if(jobs && jobs[jk]) delete jobs[jk];
+      return { ok:true, result:j.result, cached:j.cached === true, model:j.model || '', usage:j.usage || null }; }   /* [497] usage = จำนวน Token ที่ Claude API รายงาน — ไม่มีการคำนวณค่าใช้จ่ายที่หน้าเว็บ */
     const code = j && j.error; if(code && ERR_HTTP[code]) status = ERR_HTTP[code];
+    if(code === 'job_not_found' && jobs && jobs[jk]){ delete jobs[jk]; fcSaveQueue(e); continue; }
+    if(status === 401){                                                                                  /* Session หลุด */
+      if(!isAI) return { ok:false, msg:(j && j.msg) || 'Session หมดอายุ', status:401, code:'unauthorized' };
+      if(auth < 1 && !HOLD.why){ auth++; if(await fcRecoverAuth()) continue; }
+      fcPauseQueue('session', (FCS.ai === 'login' && FCS.msg) || (j && j.msg) || 'Session หมดอายุ — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่'); return fcHeld(); }
+    if(status === 403){ if(isAI){ fcPauseQueue('forbidden', (j && j.msg) || 'บัญชีนี้ไม่มีสิทธิ์ใช้ AI ของเมนู ตรวจ Form'); return fcHeld(); } return { ok:false, msg:(j && j.msg) || 'ไม่มีสิทธิ์', status:403, code:'forbidden' }; }
     if(status === 402 || code === 'cost_stop'){
       const reason = (j && j.cost_reason) || 'unknown';
       if(isAI && reason === 'reserved' && attempt < CFG.costTry && COST.waits < CFG.costWaits && !COST.stop){      /* วงเงินถูกจองชั่วคราว: ลดงานพร้อมกันเหลือ 1 · รอ · ตรวจใหม่ (จำกัดจำนวนครั้ง) */
         COST.waits++; AI_NOW = 1; if(e){ e.cw = true; render(); } await sleep(CFG.costWait * (attempt + 1)); if(e){ e.cw = false; render(); } continue; }
-      if(isAI) costHalt(reason);
-      return { ok:false, msg:isAI ? COST.msg : ((j && j.msg) || 'วงเงิน AI ไม่เพียงพอ'), status:402, code:'cost_stop', cost:reason };
+      if(isAI){ costHalt(reason); fcPauseQueue('budget', COST.msg); }
+      return { ok:false, msg:isAI ? COST.msg : ((j && j.msg) || 'วงเงิน AI ไม่เพียงพอ'), status:402, code:'cost_stop', cost:reason, hold:isAI ? 'budget' : '' };
     }
+    if(isAI && (status === 0 || status === 429 || status === 408 || (status >= 500 && status !== 501))){   /* ปัญหาชั่วคราวของเครือข่าย / Server */
+      if(net < CFG.netTry){ net++; if(status === 429) AI_NOW = Math.max(1, AI_NOW - 1); await sleep(fcBackoff(net, ra)); continue; }
+      fcPauseQueue(status === 0 ? 'network' : 'server', (j && j.msg) || (status === 0 ? 'เชื่อมต่อ Edge Function ไม่ได้' : 'Server ไม่พร้อม (HTTP ' + status + ')')); return fcHeld(); }
     return { ok:false, msg:(j && j.msg) || 'ไม่ทราบสาเหตุ', status, code };
   }
 }
@@ -36798,17 +36847,17 @@ const covers = (res, n) => { const got = new Set(((res && res.pages) || []).map(
 async function readOnce(type, model, name, mime, bytes, sha, n, e){
   const ck = type + '|' + model + '|' + sha + '|' + n + '|' + (PV_C[type] || ''); if(AIC.has(ck)) return { ok:true, result:JSON.parse(AIC.get(ck)), cached:true, model, usage:{ input_tokens:0, input_base_tokens:0, cache_write_tokens:0, cache_read_tokens:0, output_tokens:0, cached:true } };   /* [497] ผลเดิมในรอบนี้ — ไม่ส่ง AI ซ้ำ จึงไม่มี Token เพิ่ม */
   if(FAILC.has(ck)) return Object.assign({ local:true }, FAILC.get(ck));                                /* [506] AI ตอบว่าอ่านไม่ครบแล้ว — ไม่ส่งไฟล์ / หน้าเดิมให้รุ่นเดิมซ้ำ */
-  const r = await job({ action:'read', doc_type:type, model, name:String(name).slice(-200), mime, file:b64(bytes), idempotency_key:sha, n_pages:n }, e);
+  const r = await job({ action:'read', doc_type:type, model, name:String(name).slice(-200), mime, file:b64(bytes), idempotency_key:sha, n_pages:n }, e, ck);   /* [507] ck = กุญแจของ Job ID ที่บันทึกไว้ (กลับมาแล้วถามงานเดิมก่อน) */
   if(!r.ok){ if(r.code === 'incomplete' || r.code === 'truncated') FAILC.set(ck, { ok:false, msg:r.msg, code:r.code, status:r.status }); return r; }
   if(r.result.complete !== true || !Array.isArray(r.result[LIST[type]]) || !covers(r.result, n)){ const x = { ok:false, msg:'ผลอ่านไม่ครบทุกหน้า', code:'incomplete' }; FAILC.set(ck, x); return x; }
-  AIC.set(ck, JSON.stringify(r.result)); return r;
+  { const js = JSON.stringify(r.result); AIC.set(ck, js); if(e && e.id){ (e.aic = e.aic || {})[ck] = js; fcSaveQueue(e); } } return r;   /* [507] ผลอ่านของชุดหน้านี้ลงคิวทันที — Refresh แล้วไม่อ่านหน้าที่สำเร็จแล้วซ้ำ */
 }
 const logAI = x => { FC.log.push(Object.assign({ no:FC.log.length + 1, at:new Date() }, x)); };
 async function readTry(type, model, name, mime, bytes, n, e, why, pgs){
   const t0 = Date.now(), sha = await sha256(bytes); let r = await slot(() => readOnce(type, model, name, mime, bytes, sha, n, e), e);
   /* ลองซ้ำ 1 ครั้งเฉพาะปัญหาชั่วคราว (เครือข่าย / Rate Limit / Timeout) โดยรอก่อน · [506] ไม่ลองซ้ำเมื่อ: สิทธิ์ · วงเงิน (cost_stop ทั้ง HTTP 402 และ error code) · ระบบไม่พร้อม · ไฟล์ใหญ่ · อ่านไม่ครบ */
-  if(!r.ok && !r.local && STOP.indexOf(r.status) < 0 && r.code !== 'cost_stop' && r.status !== 413 && r.code !== 'incomplete' && r.code !== 'truncated'){
-    if(r.code === 'rate_limit'){ AI_NOW = Math.max(1, AI_NOW - 1); await sleep(CFG.rateWait); } else if(!r.status) await sleep(CFG.netWait);
+  if(!r.ok && !r.local && !r.hold && (r.status || r.code === 'timeout') && STOP.indexOf(r.status) < 0 && r.code !== 'cost_stop' && r.status !== 413 && r.code !== 'incomplete' && r.code !== 'truncated'){   /* [507] เครือข่าย / 429 / 5xx ลองซ้ำแบบ Backoff แล้วใน job() — ไม่ลองซ้อน */
+    if(r.code === 'rate_limit'){ AI_NOW = Math.max(1, AI_NOW - 1); await sleep(CFG.rateWait); }
     r = await slot(() => readOnce(type, model, name, mime, bytes, sha, n, e), e); }
   if(!r.local) logAI({ file:name, slot:SLOTS[type] ? SLOTS[type].label : type, pages:pgs || (n > 1 ? '1–' + n : '1'), model:r.model || (model === 'opus' ? 'Opus' : 'Sonnet'), job:'อ่านเอกสาร', why:why || '', ok:!!r.ok, cached:!!r.cached, msg:r.ok ? '' : (r.msg || ''), ms:Date.now() - t0, usage:r.usage || null });   /* ลองซ้ำ 1 ครั้งเฉพาะปัญหาชั่วคราว */
   return r;
@@ -37136,8 +37185,8 @@ async function readDirect(e){
   if((type !== 'invoice' && type !== 'bl') || MIME[x] !== 'application/pdf') return false;
   const t0 = Date.now(); e.st = 'run'; e.via = 'direct'; e.msg = ''; e.q = false; e.cw = false; render();
   try{
-    const u8 = new Uint8Array(await e.f.arrayBuffer()); e.u8 = u8;
-    const key = (await sha256(u8)) + '|' + type + '|' + DX_VER; let r = DXC.has(key) ? JSON.parse(DXC.get(key)) : null; const hit = !!r;
+    const u8 = new Uint8Array(await e.f.arrayBuffer()); e.u8 = u8; e.sha = await sha256(u8);
+    const key = e.sha + '|' + type + '|' + DX_VER; let r = DXC.has(key) ? JSON.parse(DXC.get(key)) : null; const hit = !!r;
     if(!r){ const pages = await dxText(u8); r = type === 'invoice' ? dxInvoice(pages) : dxTransport(pages); r.n = pages.length; if(r.ok) DXC.set(key, JSON.stringify({ ok:true, check:r.check, result:r.result, n:r.n })); }
     if(!r.ok){ e.dx = { why:r.why || 'อ่านตรงไม่ผ่าน', pages:r.pages || [], n:r.n || 0 }; e.st = 'new'; e.via = ''; render(); return false; }
     e.res = r.result; e.rd = null; e.sendU8 = u8;
@@ -37152,7 +37201,7 @@ async function readDoc(e){
   const M = e.meta, type = e.slot, x = extOf(e.f.name), mime = MIME[x], fail = msg => { e.st = 'err'; e.res = null; e.msg = msg; render(); };
   const useModel = m => { if(M.models.indexOf(m) < 0) M.models.push(m); }, prog = () => { if(PROG) try{ PROG(); }catch(_){} };
   try{
-    let u8 = new Uint8Array(await e.f.arrayBuffer()); e.u8 = u8;
+    let u8 = new Uint8Array(await e.f.arrayBuffer()); e.u8 = u8; if(!e.sha){ try{ e.sha = await sha256(u8); }catch(_){} }
     if(mime !== 'application/pdf'){
       M.pages = 1; prog(); if(u8.length > FC_MAXB) return fail('ไฟล์รูปใหญ่เกิน 8 MB');
       useModel('sonnet'); e.sendU8 = u8; let r = await readTry(type, 'sonnet', e.f.name, mime, u8, 1, e, 'อ่านรอบแรก (Sonnet First)'), by = 'sonnet';
@@ -37463,7 +37512,7 @@ const RANK = { [OK]:0, [MISS]:1, [UNV]:2, [BAD]:3 }, worst = a => a.reduce((w, s
 const ordN = s => { const m = /^\s*(\d+)/.exec(String(s == null ? '' : s)); return m ? +m[1] : Infinity; };
 function compare(fixOut){
   const rows = [], issues = [];
-  const E = FC.files, okOf = k => E[k].filter(e => e.st === 'ok'), failOf = k => E[k].filter(e => e.st === 'err');
+  const E = FC.files, okOf = k => E[k].filter(e => e.st === 'ok'), failOf = k => E[k].filter(e => e.st === 'err' || e.st === 'wait' || e.st === 'new');   /* [507] ไฟล์ที่ยังรออ่าน = ยังยืนยันไม่ได้ (ไม่ใช่ 'ไม่มีเอกสาร') */
   const fv = (o, k) => { const u = !!(o && ((Array.isArray(o.unreadable) && o.unreadable.indexOf(k) >= 0) || (o.__fix && o.__fix[k] && o.__fix[k].st === 'unclear'))); return { v: o && o[k] != null ? T(o[k]) : '', u, o:o && o.__e ? o : null, k }; };
   const pg = a => (Array.isArray(a) && a.length) ? ' หน้า ' + (a.length > 3 ? a[0] + '–' + a[a.length - 1] : a.join(',')) : '';
   const tag = (o, e, kind, page, ctx) => { Object.defineProperty(o, '__e', { value:e, enumerable:false, configurable:true }); Object.defineProperty(o, '__kind', { value:kind, enumerable:false, configurable:true });
@@ -37752,56 +37801,344 @@ async function exportNow(){
   catch(err){ setStatus('สร้างไฟล์ Excel ไม่สำเร็จ: ' + ((err && err.message) || err), true); }
 }
 /* ───────── [499] ปุ่ม ตรวจสอบ: อ่าน → จับคู่ → ตรวจ → แสดงรายงานบนหน้าจอ · ไม่ดาวน์โหลดไฟล์ใด ๆ ───────── */
+/* ═════════ [507] AUTO CONNECT · AUTO REFRESH SESSION · AUTO SAVE QUEUE · AUTO RESUME — เฉพาะโมดูล ตรวจ Form (fc*) ═════════
+   ใช้ระบบเดิมทั้งหมด: Login เดิมของเว็บไซต์ (อ่านอย่างเดียว) · RPC เดิม nj_tx_refresh_session (p_rotate:false) · Edge Function nj-form-check-ai (probe / read / job_status) · nj_ai_jobs · Cost Guard
+   ไม่สร้าง Session เอง · ไม่เก็บ Password / Token ลงคิว · ไม่แก้ฟังก์ชันส่วนกลาง (txSiteAuth / txIssueLocalSession / doLogin / doLogout / initAuth) */
+const FCS = { ai:'idle', ready:false, msg:'', kind:'', exp:0, probeAt:0, sessAt:0, sig:'', ref:null, chk:null, timer:null, tickAt:0, renewing:false, tries:{}, nextTry:0, resuming:false };
+const HOLD = { why:'', msg:'' };                               /* คิวพัก: session · forbidden · budget · network · server */
+const HOLD_HTTP = { session:401, forbidden:403, budget:402, network:503, server:503 };
+const fcUser = () => { try{ return txSiteUser(); }catch(_){ return ''; } };
+const fcIsLocal = () => (typeof _isLocalUser !== 'undefined') && !!_isLocalUser;
+/* Session ของบัญชี Local: อ่านจากระบบ Login เดิม (TX_AI_SESSION_V2) ทุกครั้ง — ไม่ใช้ Token ที่ค้างในหน่วยความจำเมื่อ Session ถูกลบ / หมดอายุ / เปลี่ยนบัญชี */
+function fcLocalSaved(){
+  const u = fcUser(); if(!u) return null; let s = null, readable = true;
+  try{ s = JSON.parse(localStorage.getItem(TX_LOCAL_SESSION_KEY) || 'null'); }catch(_){ readable = false; }
+  if(!readable) s = (typeof _txLocalSession !== 'undefined') ? _txLocalSession : null;      /* เบราว์เซอร์ปิด localStorage: ใช้ค่าที่ Login เดิมถือไว้ */
+  if(!s || !s.token || String(s.username || '') !== u) return null;
+  return { token:String(s.token), username:u, exp:Number(s.exp || 0) };
+}
+/* ต่ออายุ Session (Single-flight: หลายคำขอพร้อมกัน = เรียก Server ครั้งเดียว) */
+function fcRefreshSession(force){
+  if(FCS.ref) return FCS.ref;
+  FCS.ref = (async () => {
+    const u = fcUser(); if(!u) return { ok:false, why:'login', msg:'ยังไม่ได้เข้าสู่ระบบเว็บไซต์' };
+    if(fcIsLocal()){
+      const s = fcLocalSaved(); if(!s) return { ok:false, why:'login', msg:'ไม่พบ Session ของบัญชี ' + u + ' — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่' };
+      const left = s.exp - Date.now(); if(left <= 5000) return { ok:false, why:'login', msg:'Session หมดอายุแล้ว — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่' };
+      if(!force && left >= CFG.sessRenew) return { ok:true, kind:'local', session:s.token, user:u, exp:s.exp };
+      FCS.renewing = true; fcBar();
+      try{
+        const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/nj_tx_refresh_session', { method:'POST', headers:{ 'apikey':SUPABASE_KEY, 'Authorization':'Bearer ' + SUPABASE_KEY, 'Content-Type':'application/json' }, body:JSON.stringify({ p_session:s.token, p_rotate:false }) });
+        const j = await r.json().catch(() => null);
+        if(j && j.success === true && j.session === s.token && String(j.username || '').toLowerCase() === u){
+          const exp = Date.parse(j.expires_at || '') || s.exp, cur = fcLocalSaved();
+          if(cur && cur.token === s.token && exp > cur.exp){                    /* อัปเดตวันหมดอายุเฉพาะ Session เดิมที่ยังตรงกัน */
+            try{ localStorage.setItem(TX_LOCAL_SESSION_KEY, JSON.stringify({ token:s.token, username:u, exp })); }catch(_){}
+            try{ if(typeof _txLocalSession !== 'undefined' && _txLocalSession && _txLocalSession.token === s.token && _txLocalSession.username === u) _txLocalSession.exp = exp; }catch(_){} }
+          return { ok:true, kind:'local', session:s.token, user:u, exp, renewed:exp > s.exp };
+        }
+        if(j && j.success === false && (j.error === 'unauthorized' || j.error === 'inactive')) return { ok:false, why:j.error === 'inactive' ? 'forbidden' : 'login', msg:j.error === 'inactive' ? (j.msg || 'บัญชีนี้ถูกปิดการใช้งาน') : 'Session ถูกยกเลิกหรือหมดอายุที่ Server — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่' };
+        return { ok:true, kind:'local', session:s.token, user:u, exp:s.exp, renewErr:true };       /* Server ต่ออายุไม่ได้ชั่วคราว: Session เดิมยังไม่หมดอายุ ใช้ต่อ */
+      }catch(_){ return { ok:true, kind:'local', session:s.token, user:u, exp:s.exp, renewErr:true }; }
+      finally{ FCS.renewing = false; }
+    }
+    if(typeof sbClient === 'undefined' || !sbClient) return { ok:false, why:'login', msg:'ไม่พบระบบเข้าสู่ระบบ — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่' };
+    try{                                                                        /* บัญชี Supabase Auth: ใช้ getSession / refreshSession ของระบบเดิม */
+      const g = await sbClient.auth.getSession(); let ses = g && g.data && g.data.session;
+      const left = ses ? Number(ses.expires_at || 0) * 1000 - Date.now() : -1;
+      if(!ses || force || left < CFG.jwtRenew){ FCS.renewing = true; fcBar();
+        const rr = await sbClient.auth.refreshSession().catch(() => null), ns = rr && rr.data && rr.data.session;
+        if(ns) ses = ns; else if(!ses || left <= 5000) return { ok:false, why:'login', msg:'Session หมดอายุแล้ว — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่' }; }
+      return { ok:true, kind:'jwt', jwt:ses.access_token, user:u, exp:Number(ses.expires_at || 0) * 1000 };
+    }catch(_){ return { ok:false, why:'network', msg:'ตรวจ Session ไม่ได้ (เครือข่าย)' }; }
+    finally{ FCS.renewing = false; }
+  })().finally(() => { FCS.ref = null; });
+  return FCS.ref;
+}
+async function fcEnsureSession(force){ const s = await fcRefreshSession(!!force); FCS.sessAt = Date.now(); if(s.ok){ FCS.kind = s.kind; FCS.exp = s.exp; } return s; }
+/* ตรวจความพร้อมของ AI ด้วย Probe เท่านั้น (ไม่ส่งเอกสาร) — Single-flight */
+function fcCheckAIReady(force){
+  if(FCS.chk) return FCS.chk;
+  FCS.chk = (async () => {
+    FCS.ai = 'connecting'; FCS.ready = false; fcBar();
+    const s = await fcEnsureSession(force), set = (ai, msg) => { FCS.ai = ai; FCS.ready = ai === 'ready'; FCS.msg = msg || ''; FC.ai = { ready:FCS.ready, msg:FCS.msg, usage_ver:(FC.ai && FC.ai.usage_ver) || '' }; };
+    if(!s.ok){ set(s.why === 'forbidden' ? 'forbidden' : s.why === 'network' ? 'offline' : 'login', s.msg); return FCS; }
+    const p = await post({ action:'probe' }), j = p.j || {}; FCS.probeAt = Date.now();
+    if(p.status === 401 || j.error === 'unauthorized' || (j.success && j.authenticated === false)) set('login', 'Server ไม่รับ Session นี้แล้ว — กรุณาเข้าสู่ระบบเว็บไซต์ใหม่');
+    else if(p.status === 403 || j.error === 'forbidden') set('forbidden', j.msg || 'บัญชีนี้ไม่มีสิทธิ์ใช้เมนู ตรวจ Form');
+    else if(p.status === 402 || j.error === 'cost_stop' || (j.success && j.checks && j.checks.cost_guard === true && j.checks.budget === false)) set('budget', j.msg || 'Cost Guard หยุดการเรียก AI (วงเงินไม่เพียงพอ)');
+    else if(p.status === 0) set('offline', j.msg || 'เชื่อมต่อ Edge Function ไม่ได้');
+    else if(j.success && j.ready === true){ set('ready', ''); FC.ai.usage_ver = j.usage_ver || ''; }
+    else set('server', j.msg || 'ระบบ AI ยังไม่พร้อม (HTTP ' + p.status + ')');
+    return FCS;
+  })().finally(() => { FCS.chk = null; fcBar(); });
+  return FCS.chk;
+}
+/* พักคิว: หยุดส่งงาน AI ใหม่ทั้งคิวทันที (คำขอถัดไปไม่ออกจากเครื่อง) · เก็บผลเดิม · บันทึกคิว · ตั้งเวลาตรวจใหม่แบบมีขอบเขต */
+function fcPauseQueue(why, msg){
+  if(!HOLD.why){ HOLD.why = why; HOLD.msg = msg || ''; FCS.ai = why === 'session' ? 'login' : why === 'network' ? 'offline' : why; FCS.ready = false; FCS.msg = msg || '';
+    const n = (FCS.tries[why] = (FCS.tries[why] || 0)), w = CFG.resumeWait[why] || CFG.resumeWait.server; FCS.nextTry = Date.now() + w[Math.min(n, w.length - 1)]; }
+  fcSaveQueue(); fcBar();
+}
+const fcHeld = () => ({ ok:false, msg:HOLD.msg, status:HOLD_HTTP[HOLD.why] || 503, code:'paused', hold:HOLD.why, local:true });
+const fcWaiting = () => ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k].filter(e => e.st === 'wait' || (FCQ.state === 'started' && e.st === 'new'))), []);
+const fcPending = () => !FC.busy && FCQ.state === 'started' && (fcWaiting().length > 0 || FCQ.redo);     /* redo = รายงานออกแล้วแต่การตรวจซ้ำเฉพาะจุดถูกพักไว้ */
+const fcVisible = () => { const v = $('fc-view'); return !!(v && v.classList.contains('active') && document.visibilityState !== 'hidden'); };
+const fcSig = () => { const u = fcUser(); if(!u) return ''; if(!fcIsLocal()) return 'jwt|' + u; const s = fcLocalSaved(); return 'local|' + u + '|' + (s && s.exp > Date.now() + 5000 ? s.token.slice(0, 8) : '-'); };
+/* เชื่อมต่ออัตโนมัติ: ตรวจผู้ใช้ → Session → ต่ออายุ → Probe → Cost Guard → คิวค้าง → อ่านต่อ */
+async function fcConnect(reason){
+  if(FC.busy || FCS.resuming) return;
+  const u = fcUser();
+  if(FCQ.user && u && FCQ.user !== u){ fcDropMemory(); }                       /* เปลี่ยนบัญชี: ไม่แสดงคิวของผู้ใช้เดิม */
+  FCS.sig = fcSig();
+  if(u && !count() && !FCQ.restoring) await fcRestoreQueue();
+  if(!u){ FCS.ai = 'login'; FCS.ready = false; FCS.msg = 'ยังไม่ได้เข้าสู่ระบบเว็บไซต์'; fcBar(); return; }
+  await fcCheckAIReady(reason === 'login');
+  if(FCQ.state === 'done' && !FC.last && count() && !FC.busy && fcAllFiles().every(e => e.st === 'ok')){ FCS.resuming = true; try{ await check({ resume:true, noFix:true, auto:true }); }finally{ FCS.resuming = false; } }   /* งานที่ตรวจเสร็จแล้ว: แสดงรายงานเดิมจากผลที่เก็บไว้ (ไม่เรียก AI) */
+  else if(FCS.ready && (HOLD.why || fcPending())) await fcResumeQueue(reason);
+  else if(!FCS.ready && fcPending() && !HOLD.why) fcPauseQueue(FCS.ai === 'login' ? 'session' : FCS.ai === 'offline' ? 'network' : FCS.ai, FCS.msg);
+  fcBar();
+}
+/* อ่านต่ออัตโนมัติ: เฉพาะคิวที่เคยเริ่มตรวจแล้ว · เฉพาะส่วนที่ยังขาด · ไม่ล้างผลเดิม */
+async function fcResumeQueue(reason){
+  if(FC.busy || FCS.resuming) return false;
+  if(FCQ.state !== 'started' || !(fcWaiting().length || FCQ.redo)){ HOLD.why = ''; HOLD.msg = ''; fcBar(); return false; }
+  FCS.resuming = true;
+  try{ const was = HOLD.why; HOLD.why = ''; HOLD.msg = ''; COST.stop = false;
+    await check({ resume:true, slow:was === 'budget' || was === 'server', auto:reason !== 'user' }); return true; }
+  finally{ FCS.resuming = false; fcBar(); }
+}
+const fcResumePendingJobs = () => fcResumeQueue('jobs');                       /* Job ID ที่ค้าง: job() ถาม job_status ด้วย Job ID เดิมก่อนเสมอ (ดู job) */
+/* ตัวจับเวลาเดียวของโหมด (สร้างครั้งเดียว) — ตรวจเฉพาะเมื่อเปิดโหมดหรือมีคิวค้าง · ไม่ส่งเอกสารเพื่อทดสอบ */
+function fcTick(){
+  const now = Date.now(), gap = now - (FCS.tickAt || now); FCS.tickAt = now;
+  if(!(fcVisible() || fcPending() || HOLD.why || (count() && FCQ.user && fcUser() && FCQ.user !== fcUser()))) return;
+  const sig = fcSig(), changed = sig !== FCS.sig; FCS.sig = sig;
+  if(changed){ FCS.tries = {}; fcConnect('login'); return; }                   /* เข้าสู่ระบบใหม่ / เปลี่ยนบัญชี / Session ถูกลบ */
+  if(gap > CFG.wakeGap){ FCS.tries.network = 0; fcConnect('wake'); return; }   /* เครื่องกลับจาก Sleep */
+  if(now - FCS.sessAt >= CFG.sessEvery && !FC.busy){ fcEnsureSession().then(s => { if(!s.ok && s.why !== 'network'){ FCS.ai = s.why === 'forbidden' ? 'forbidden' : 'login'; FCS.ready = false; FCS.msg = s.msg; if(fcPending() && !HOLD.why) fcPauseQueue(s.why === 'forbidden' ? 'forbidden' : 'session', s.msg); } fcBar(); }); return; }
+  if(HOLD.why && HOLD.why !== 'session' && HOLD.why !== 'forbidden' && !FC.busy && !FCS.resuming && now >= FCS.nextTry){
+    const why = HOLD.why, n = FCS.tries[why] || 0; if(n >= (CFG.resumeMax[why] || 0)) return;          /* ครบจำนวนครั้ง = พักต่อจนกว่าผู้ใช้จะสั่ง (ไม่วนไม่สิ้นสุด) */
+    FCS.tries[why] = n + 1; const w = CFG.resumeWait[why] || CFG.resumeWait.server; FCS.nextTry = now + w[Math.min(n + 1, w.length - 1)];
+    fcCheckAIReady().then(() => { if(FCS.ready) fcResumeQueue('timer'); else fcBar(); });
+  }
+}
+function fcWire(){
+  if(FCS.timer) return;                                                        /* กันสร้าง Timer / Listener ซ้ำเมื่อสลับเมนู */
+  FCS.tickAt = Date.now(); FCS.sig = fcSig(); FCS.timer = setInterval(fcTick, CFG.tick);
+  const soft = why => { if(!(fcVisible() || fcPending() || HOLD.why)) return; if(why !== 'online' && Date.now() - FCS.probeAt < CFG.probeMin && !HOLD.why) return; if(why === 'online') FCS.tries.network = 0; fcConnect(why); };
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') soft('visible'); });
+  window.addEventListener('focus', () => soft('focus')); window.addEventListener('online', () => soft('online'));
+  window.addEventListener('offline', () => { if(fcVisible()){ FCS.ai = 'offline'; FCS.ready = false; FCS.msg = 'อุปกรณ์ไม่ได้เชื่อมต่ออินเทอร์เน็ต'; fcBar(); } });
+  const v = $('fc-view'); if(v && typeof MutationObserver !== 'undefined'){ let on = v.classList.contains('active'); new MutationObserver(() => { const a = v.classList.contains('active'); if(a && !on) fcConnect('open'); on = a; }).observe(v, { attributes:true, attributeFilter:['class'] }); if(on) fcConnect('open'); }
+}
+/* แถบสถานะ AI (เฉพาะ #fc-view) — เขียวเฉพาะเมื่อ Probe ผ่านจริง · "เก็บคิวแล้ว" เฉพาะเมื่อบันทึกสำเร็จจริง · แสดง Token เท่านั้น ไม่แสดงเงิน */
+function fcBarState(){
+  const saved = count() > 0 && FCQ.ok && FCQ.savedAt > 0, kept = saved ? 'เก็บคิวแล้ว — ' : (count() && !FCQ.ok ? 'บันทึกคิวไม่สำเร็จ — ' : '');
+  const running = ['form', 'invoice', 'bl'].some(k => FC.files[k].some(e => e.st === 'run' || e.st === 'opus'));
+  if(FCS.renewing) return { c:'warn', t:'🟡 กำลังต่ออายุ Session' };
+  if(FC.busy && running && !HOLD.why) return { c:'run', t:'🔵 AI กำลังอ่านเอกสาร' };
+  if(FCS.ai === 'connecting') return { c:'run', t:'🔄 กำลังเชื่อมต่อ AI อัตโนมัติ' };
+  const a = HOLD.why ? (HOLD.why === 'session' ? 'login' : HOLD.why === 'network' ? 'offline' : HOLD.why) : FCS.ai;
+  if(a === 'forbidden') return { c:'bad', t:'🔴 ไม่มีสิทธิ์ใช้งาน AI' };
+  if(a === 'login') return { c:'bad', t:'🔴 กรุณาเข้าสู่ระบบใหม่' + (saved ? ' — เก็บคิวแล้ว' : count() && !FCQ.ok ? ' — บันทึกคิวไม่สำเร็จ' : '') };
+  if(a === 'budget') return { c:'hold', t:'🟠 ' + kept + 'รอวงเงิน AI' };
+  if(a === 'offline' || a === 'server') return { c:'hold', t:'🟠 ' + kept + 'รอเชื่อมต่อ' };
+  if(FCS.ready) return { c:'ok', t:'🟢 AI พร้อมใช้งาน' };
+  return { c:'idle', t:'⚪ ยังไม่ได้ตรวจสถานะ AI' };
+}
+function fcBarStat(){
+  const all = ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k]), []), ok = all.filter(e => e.st === 'ok'), L = FC.log || [];
+  const tok = L.reduce((a, x) => a + (x.usage && !x.usage.cached ? (Number(x.usage.input_tokens) || 0) + (Number(x.usage.output_tokens) || 0) : 0), 0);
+  return { total:all.length, direct:ok.filter(e => e.meta && e.meta.direct).length, ai:ok.filter(e => !(e.meta && e.meta.direct)).length, running:all.filter(e => e.st === 'run' || e.st === 'opus').length,
+    waiting:all.filter(e => e.st === 'new' || e.st === 'wait').length, review:FC.last ? 0 : ok.length, error:all.filter(e => e.st === 'err').length,
+    cache:L.filter(x => x.cached).length + ok.filter(e => e.meta && e.meta.direct && e.meta.cached).length, tokens:tok, pct:all.length ? Math.round(ok.length * 100 / all.length) : 0 };
+}
+function fcBar(){
+  const el = $('fc-ai-bar'); if(!el) return; const s = fcBarState(), n = fcBarStat();
+  el.className = 'fc-ai-bar b-' + s.c; el.title = (HOLD.msg || FCS.msg || '') + (FCQ.err ? ' · คิว: ' + FCQ.err : '');
+  el.innerHTML = '<span class="st" id="fc-ai-state">' + esc(s.t) + '</span>'
+    + '<span class="kv">ไฟล์ทั้งหมด <b>' + n.total + '</b></span><span class="kv">อ่านตรงสำเร็จ <b>' + n.direct + '</b></span><span class="kv">AI อ่านสำเร็จ <b>' + n.ai + '</b></span><span class="kv">กำลังอ่าน <b>' + n.running + '</b></span>'
+    + '<span class="kv">รออ่าน <b>' + n.waiting + '</b></span><span class="kv">รอตรวจสอบ <b>' + n.review + '</b></span><span class="kv">ผิดพลาด <b>' + n.error + '</b></span><span class="kv">ใช้ Cache <b>' + n.cache + '</b></span>'
+    + '<span class="kv">Token <b>' + n.tokens.toLocaleString('en-US') + '</b></span><span class="kv pg">Progress <b>' + n.pct + '%</b><i><u style="width:' + n.pct + '%"></u></i></span>'
+    + ((HOLD.msg || (!FCS.ready && FCS.msg)) ? '<span class="why">' + esc((HOLD.msg || FCS.msg).slice(0, 200)) + '</span>' : '');
+}
+/* ───────── [507] AUTO SAVE QUEUE — IndexedDB "NJL_FORM_CHECK_QUEUE" (เฉพาะโหมดนี้) ─────────
+   แยกตามผู้ใช้ + ชุดงาน (Batch) · เก็บ: ไฟล์ต้นฉบับ (Blob) · SHA-256 · จำนวนหน้า / หน้าที่อ่านแล้ว · ผลอ่านตรง / ผลอ่าน AI / ผลอ่านรายชุดหน้า · Job ID · สถานะ · ผลตรวจซ้ำเฉพาะจุด · Log Token · รุ่นตัวอ่าน
+   ไม่เก็บ Password / API Key / Session Token · อายุ 72 ชั่วโมง · ตรวจพื้นที่ก่อนบันทึกไฟล์ · ล้างไฟล์ = ลบเฉพาะชุดงานนี้ */
+const QDB = 'NJL_FORM_CHECK_QUEUE', QTTL = 72 * 3600 * 1000, QVER = 'q1|' + DX_VER + '|' + JSON.stringify(PV_C);
+const FCQ = { db:null, batch:'', user:'', state:'idle', ok:true, err:'', savedAt:0, chain:Promise.resolve(), restoring:false, created:0, redo:false };
+const fcUid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+function fcDb(){
+  if(FCQ.db) return Promise.resolve(FCQ.db);
+  return new Promise((res, rej) => { let r; try{ r = indexedDB.open(QDB, 1); }catch(e){ return rej(e); }
+    r.onupgradeneeded = () => { const d = r.result;
+      if(!d.objectStoreNames.contains('batches')) d.createObjectStore('batches', { keyPath:'id' }).createIndex('user', 'user');
+      if(!d.objectStoreNames.contains('files')){ const f = d.createObjectStore('files', { keyPath:'id' }); f.createIndex('batch', 'batch'); f.createIndex('user', 'user'); }
+      if(!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs', { keyPath:'id' }).createIndex('batch', 'batch'); };
+    r.onsuccess = () => { FCQ.db = r.result; FCQ.db.onversionchange = () => { try{ FCQ.db.close(); }catch(_){} FCQ.db = null; }; res(FCQ.db); };
+    r.onerror = () => rej(r.error || new Error('เปิด IndexedDB ไม่ได้')); r.onblocked = () => rej(new Error('IndexedDB ถูกแท็บอื่นล็อก')); });
+}
+const fcTx = (stores, mode, fn) => fcDb().then(d => new Promise((res, rej) => { const t = d.transaction(stores, mode); let out; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error || new Error('IndexedDB error')); try{ out = fn(t); }catch(e){ try{ t.abort(); }catch(_){} rej(e); } }));
+const fcAll = (t, store, index, key) => new Promise((res, rej) => { const s = t.objectStore(store), r = index ? s.index(index).getAll(key) : s.getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+/* ผลอ่าน → ข้อความ JSON: ตัดตัวชี้กลับ (__e) · ผลตรวจซ้ำที่ "ไม่สำเร็จ / ถูกข้าม" ไม่เก็บ (ให้ตรวจใหม่ได้) · ผลที่ยืนยันแล้วเก็บ (ไม่ตรวจซ้ำ) */
+const fcPack = o => JSON.stringify(o, (k, v) => { if(k === '__e' || k === '__kind') return undefined;
+  if(k === '__fix' && v && typeof v === 'object'){ const x = {}; Object.keys(v).forEach(f => { if(v[f] && v[f].st !== 'fail' && v[f].st !== 'skip') x[f] = v[f]; }); return x; } return v; });
+const fcState = e => e.st === 'ok' ? 'success' : (e.st === 'run' || e.st === 'opus') ? 'running' : e.st === 'err' ? 'error' : e.st === 'wait' ? 'waiting_' + (e.hold || 'server') : 'pending';
+function fcRec(e){
+  const ok = e.st === 'ok' && e.res;
+  return { id:e.id, batch:FCQ.batch, user:FCQ.user, slot:e.slot, name:e.f.name, key:e.key, size:e.f.size || 0, sha:e.sha || '', pages:(e.meta && e.meta.pages) || 0, done:ok && e.meta && e.meta.done ? e.meta.done : [],
+    st:e.st, state:fcState(e), hold:e.hold || '', via:e.via || '', msg:e.msg || '', res:ok ? fcPack(e.res) : null, meta:ok && e.meta ? fcPack(e.meta) : null,
+    aic:e.aic || {}, jobs:e.jobs || {}, dx:e.dx || null, at:Date.now(), ver:QVER };
+}
+const fcBatchRec = () => ({ id:FCQ.batch, user:FCQ.user, created:FCQ.created, at:Date.now(), state:FCQ.state, redo:!!FCQ.redo, hold:HOLD.why || '', ver:QVER, log:JSON.stringify(FC.log || []), fix:FC.fix ? JSON.stringify(FC.fix) : '' });
+function fcNewBatch(){ FCQ.batch = fcUid(); FCQ.user = fcUser(); FCQ.state = 'idle'; FCQ.redo = false; FCQ.created = Date.now(); }
+/* บันทึกคิว (เรียงลำดับเดียว ไม่ชนกัน) — list = ไฟล์ที่เปลี่ยน (ไม่ส่ง = เฉพาะข้อมูลชุดงาน) · blobs = บันทึกไฟล์ต้นฉบับด้วย (ครั้งแรกที่อัปโหลด) */
+function fcSaveQueue(list, blobs){
+  if(!FCQ.batch || !FCQ.user || typeof indexedDB === 'undefined') return FCQ.chain;
+  const L = (list ? (Array.isArray(list) ? list : [list]) : []).filter(e => e && e.id);
+  FCQ.chain = FCQ.chain.then(async () => {
+    if(FCQ.user !== fcUser() && fcUser()) return;                               /* เปลี่ยนบัญชีแล้ว = ไม่เขียนคิวของผู้ใช้เดิม */
+    if(blobs && L.length && navigator.storage && navigator.storage.estimate){   /* ตรวจพื้นที่ก่อนบันทึกไฟล์ต้นฉบับ */
+      const est = await navigator.storage.estimate().catch(() => null), need = L.reduce((a, e) => a + (e.f.size || 0), 0) * 1.1 + 2e6;
+      if(est && est.quota && est.quota - (est.usage || 0) < need) throw new Error('พื้นที่จัดเก็บของเบราว์เซอร์ไม่พอ (ต้องใช้ ' + Math.ceil(need / 1e6) + ' MB · เหลือ ' + Math.floor((est.quota - (est.usage || 0)) / 1e6) + ' MB)'); }
+    await fcTx(blobs ? ['batches', 'files', 'blobs'] : ['batches', 'files'], 'readwrite', t => { t.objectStore('batches').put(fcBatchRec()); L.forEach(e => { t.objectStore('files').put(fcRec(e)); if(blobs) t.objectStore('blobs').put({ id:e.id, batch:FCQ.batch, blob:e.f }); }); });
+    FCQ.ok = true; FCQ.err = ''; FCQ.savedAt = Date.now();
+  }).catch(err => { FCQ.ok = false; FCQ.err = 'บันทึกคิวไม่สำเร็จ: ' + ((err && err.message) || err); }).then(() => { try{ fcBar(); }catch(_){} });
+  return FCQ.chain;
+}
+const fcAllFiles = () => ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k]), []);
+function fcDropMemory(){ Object.keys(SLOTS).forEach(k => { FC.files[k] = []; }); FC.last = null; FC.log = []; FC.fix = null; FCQ.batch = ''; FCQ.user = ''; FCQ.state = 'idle'; FCQ.redo = false; FCQ.savedAt = 0; HOLD.why = ''; HOLD.msg = ''; COST.stop = false; render(); }
+/* ลบชุดงาน (ล้างไฟล์) — เฉพาะคิวของโหมดนี้และชุดงานนี้เท่านั้น */
+function fcDeleteBatch(id, ids){
+  if(typeof indexedDB === 'undefined') return FCQ.chain;
+  FCQ.chain = FCQ.chain.then(() => fcTx(['batches', 'files', 'blobs'], 'readwrite', t => { if(ids) ids.forEach(x => { t.objectStore('files').delete(x); t.objectStore('blobs').delete(x); });
+    else { t.objectStore('batches').delete(id); ['files', 'blobs'].forEach(s => { const r = t.objectStore(s).index('batch').openKeyCursor(IDBKeyRange.only(id)); r.onsuccess = () => { const c = r.result; if(c){ t.objectStore(s).delete(c.primaryKey); c.continue(); } }; }); } })).catch(() => {});
+  return FCQ.chain;
+}
+/* กู้คืนคิวล่าสุดของ "ผู้ใช้ปัจจุบัน" จากอุปกรณ์ / Browser เดิม — ไฟล์ที่อ่านสำเร็จแล้วคงผลเดิม · งานที่ค้างเป็น "รออ่าน" */
+async function fcRestoreQueue(){
+  const u = fcUser(); if(!u || FC.busy || count() || typeof indexedDB === 'undefined' || FCQ.restoring) return false;
+  FCQ.restoring = true;
+  try{
+    await FCQ.chain; const now = Date.now();
+    const all = await fcTx(['batches'], 'readonly', t => fcAll(t, 'batches'));
+    for(const b of all.filter(b => now - (b.at || 0) > QTTL)) await fcDeleteBatch(b.id);                     /* หมดอายุ 72 ชั่วโมง = ลบ (ทุกผู้ใช้) */
+    const mine = all.filter(b => b.user === u && now - (b.at || 0) <= QTTL).sort((p, q) => (q.at || 0) - (p.at || 0)), b = mine[0];   /* เฉพาะคิวของผู้ใช้นี้ */
+    if(!b) return false;
+    const got = await fcTx(['files', 'blobs'], 'readonly', t => Promise.all([fcAll(t, 'files', 'batch', b.id), fcAll(t, 'blobs', 'batch', b.id)]));
+    const recs = got[0].filter(r => r.user === u), blobs = new Map(got[1].map(x => [x.id, x.blob]));
+    if(count() || FC.busy || fcUser() !== u) return false;
+    let n = 0; const started = b.state === 'started' || b.state === 'done', sameVer = b.ver === QVER;
+    recs.sort((p, q) => String(p.id) < String(q.id) ? -1 : 1).forEach(r => { const bl = blobs.get(r.id); if(!bl || !FC.files[r.slot]) return;
+      const f = (typeof File !== 'undefined' && bl instanceof File) ? bl : new File([bl], r.name, { type:bl.type || '' }), keep = sameVer && r.ver === QVER;
+      const e = { id:r.id, f, slot:r.slot, key:r.key, st:'new', msg:'', res:null, meta:null, sha:r.sha || '', via:'', hold:'', aic:keep ? (r.aic || {}) : {}, jobs:keep ? (r.jobs || {}) : {}, dx:null, restored:true };
+      if(keep && r.st === 'ok' && r.res){ try{ e.res = JSON.parse(r.res); e.meta = r.meta ? JSON.parse(r.meta) : { pages:r.pages, done:r.done }; e.st = 'ok'; e.via = r.via; e.msg = r.msg; }catch(_){ e.st = 'new'; } }   /* ผลคนละรุ่นตัวอ่าน / Prompt = ไม่ใช้ */
+      else if(keep && r.st === 'err'){ e.st = 'err'; e.msg = r.msg; }
+      else if(started){ e.st = 'wait'; e.hold = r.hold || 'server'; e.msg = 'กู้คืนคิวแล้ว — รออ่านต่อ'; }
+      Object.keys(e.aic).forEach(k => { if(!AIC.has(k)) AIC.set(k, e.aic[k]); });                                /* ผลอ่านรายชุดหน้าที่สำเร็จแล้ว — ไม่ส่ง AI ซ้ำ */
+      FC.files[r.slot].push(e); n++; });
+    if(!n) return false;
+    FCQ.batch = b.id; FCQ.user = u; FCQ.created = b.created || b.at; FCQ.state = sameVer ? (b.state || 'idle') : 'idle'; FCQ.redo = sameVer && !!b.redo; FCQ.ok = true; FCQ.savedAt = b.at || now; FC.last = null;
+    try{ FC.log = sameVer ? JSON.parse(b.log || '[]').map(x => Object.assign(x, { at:new Date(x.at) })) : []; }catch(_){ FC.log = []; }
+    try{ FC.fix = b.fix ? JSON.parse(b.fix) : null; }catch(_){ FC.fix = null; }
+    render(); setStatus('กู้คืนคิวงานเดิม ' + n + ' ไฟล์ (อ่านสำเร็จแล้ว ' + fcAllFiles().filter(e => e.st === 'ok').length + ' ไฟล์)' + (FCQ.state === 'idle' ? ' — กด ตรวจสอบ เพื่อเริ่ม' : ' — ระบบจะอ่านต่อเฉพาะส่วนที่ยังขาดโดยอัตโนมัติเมื่อ AI พร้อม'));
+    return true;
+  }catch(err){ FCQ.ok = false; FCQ.err = 'กู้คืนคิวไม่สำเร็จ: ' + ((err && err.message) || err); return false; }
+  finally{ FCQ.restoring = false; fcBar(); }
+}
+/* หลายแท็บ: ตัวควบคุมการประมวลผลชุดเดียวต่อ Batch (Web Locks) — แท็บที่ไม่ได้ล็อกไม่เริ่มงาน AI ซ้อน */
+async function fcWithLock(fn){
+  const name = 'NJL_FC|' + FCQ.user + '|' + FCQ.batch;
+  if(!(typeof navigator !== 'undefined' && navigator.locks && navigator.locks.request)) return { ran:true, out:await fn() };
+  return navigator.locks.request(name, { ifAvailable:true }, async l => l ? { ran:true, out:await fn() } : { ran:false });
+}
+/* ก่อนอ่านต่อ: รับผลที่แท็บอื่นอ่านสำเร็จไว้แล้วจากคิว (ไม่อ่านซ้ำ) */
+async function fcAdopt(){
+  if(!FCQ.batch || typeof indexedDB === 'undefined') return;
+  try{ await FCQ.chain; const recs = await fcTx(['files'], 'readonly', t => fcAll(t, 'files', 'batch', FCQ.batch)), m = new Map(recs.map(r => [r.id, r]));
+    fcAllFiles().forEach(e => { const r = m.get(e.id); if(!r || r.ver !== QVER) return;
+      if(e.st !== 'ok' && r.st === 'ok' && r.res){ try{ e.res = JSON.parse(r.res); e.meta = r.meta ? JSON.parse(r.meta) : null; e.st = 'ok'; e.via = r.via; e.msg = r.msg; e.hold = ''; e.rd = null; }catch(_){} }
+      Object.keys(r.aic || {}).forEach(k => { if(!AIC.has(k)) AIC.set(k, r.aic[k]); (e.aic = e.aic || {})[k] = r.aic[k]; });
+      Object.keys(r.jobs || {}).forEach(k => { (e.jobs = e.jobs || {}); if(!e.jobs[k]) e.jobs[k] = r.jobs[k]; }); });
+  }catch(_){}
+}
 /* [506] สถานะรายไฟล์ + เวลา */
 const fmtSec = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ' นาที ' + (s % 60) + ' วินาที' : s + ' วินาที'; };
-const errFiles = () => ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k].filter(e => e.st === 'err')), []);
+const errFiles = () => ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k].filter(e => e.st === 'err' || e.st === 'wait')), []);
 const pool = (n, list, fn) => { const q = list.slice(); return Promise.all(Array.from({ length:Math.min(n, q.length) }, async () => { while(q.length){ const e = q.shift(); try{ await fn(e); }catch(_){} } })); };
 function readStat(){
   const all = ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k]), []), ok = all.filter(e => e.st === 'ok');
   return { files:all.length, done:all.filter(e => e.st === 'ok' || e.st === 'err').length, direct:ok.filter(e => e.meta && e.meta.direct).length, ai:ok.filter(e => !(e.meta && e.meta.direct)).length,
-    fail:all.filter(e => e.st === 'err' && !e.cost).length, cost:all.filter(e => e.st === 'err' && e.cost).length,
+    fail:all.filter(e => e.st === 'err').length, cost:all.filter(e => e.st === 'wait' && e.hold === 'budget').length, wait:all.filter(e => e.st === 'wait' || e.st === 'new').length,
     pages:all.reduce((a, e) => a + ((e.meta && e.meta.pages) || 0), 0), pagesDone:all.reduce((a, e) => a + ((e.meta && e.meta.done) ? e.meta.done.length : 0), 0), items:FC.files.invoice.reduce((a, e) => a + (e.st === 'ok' && e.res ? (e.res.invoices || []).reduce((s, d) => s + (d.items || []).length, 0) : 0), 0) };
 }
+const HOLD_TXT = { session:'🔴 กรุณาเข้าสู่ระบบใหม่', forbidden:'🔴 ไม่มีสิทธิ์ใช้งาน AI', budget:'🟠 รอวงเงิน AI', network:'🟠 รอเชื่อมต่อ AI', server:'🟠 รอเชื่อมต่อ AI' };
+/* [507] check(opt): retry = ผู้ใช้กด 🔄 · resume = อ่านต่ออัตโนมัติ (ไม่ล้างผลเดิม / Log / Job ID / Cache) · หนึ่งชุดงานประมวลผลได้แท็บเดียว */
 async function check(opt){
-  const retry = !!(opt && opt.retry);
+  opt = (opt && typeof opt === 'object' && !opt.type && !opt.target) ? opt : {};            /* เรียกจากปุ่ม (ไม่มีตัวเลือก) */
   if(FC.busy) return;                                                         /* กดซ้ำ = ไม่สร้างงานซ้อน */
   if(!count()){ setStatus('ยังไม่มีไฟล์ — ลากวางไฟล์ลงช่องตามประเภทก่อน', true); return; }      /* 1) ตรวจไฟล์ที่อัปโหลด */
   const lack = ['form', 'bl', 'invoice'].filter(k => !FC.files[k].length).map(k => SLOTS[k].label);      /* [495] เอกสารที่ต้องใช้ตามตาราง X ต้องครบก่อนตรวจ — ไม่สร้างผลตรวจปลอม */
   if(lack.length){ setStatus('เอกสารไม่ครบ — ยังไม่ได้อัปโหลด: ' + lack.join(' / ') + '\nตรวจ Form ต้องใช้ Form (MASTER) · B/L · Invoice ครบทั้ง 3 ประเภท จึงยังไม่ตรวจและไม่สร้างรายงาน', true); return; }
-  if(retry && !errFiles().length){ setStatus('ไม่มีไฟล์ที่อ่านไม่สำเร็จ — ไม่มีอะไรต้องอ่านใหม่'); render(); return; }
+  const keep = !!(opt.retry || opt.resume);
+  if(opt.retry && !errFiles().length){ setStatus('ไม่มีไฟล์ที่อ่านไม่สำเร็จ — ไม่มีอะไรต้องอ่านใหม่'); render(); return; }
   /* ไฟล์ไม่เปลี่ยน = ไม่ตรวจซ้ำ ไม่เรียก AI ใหม่ · [506] ปุ่ม 🔄 อ่านใหม่ ไม่ถูก FC.last ขวาง */
-  if(!retry && FC.last && FC.last.rows){ setStatus('มีผลตรวจบนหน้าจอแล้ว — กด EXPORT EXCEL เพื่อดาวน์โหลด' + (errFiles().length ? ' · กด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ เพื่ออ่านไฟล์ที่ยังอ่านไม่ได้ (ไฟล์ที่สำเร็จแล้วไม่อ่านซ้ำ)' : '') + ' หรือกด ล้างไฟล์ เพื่อตรวจชุดใหม่'); render(); return; }
-  FC.busy = true; FC.last = null; FC.fix = null; if(!retry) FC.log = [];
-  COST.stop = false; COST.reason = ''; COST.msg = ''; COST.waits = 0; AI_NOW = AI_CONC; FAILC.clear(); RUN.t0 = Date.now(); render();
+  if(!keep && FC.last && FC.last.rows){ setStatus('มีผลตรวจบนหน้าจอแล้ว — กด EXPORT EXCEL เพื่อดาวน์โหลด' + (errFiles().length ? ' · กด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ เพื่ออ่านไฟล์ที่ยังอ่านไม่ได้ (ไฟล์ที่สำเร็จแล้วไม่อ่านซ้ำ)' : '') + ' หรือกด ล้างไฟล์ เพื่อตรวจชุดใหม่'); render(); return; }
+  if(FCQ.user && FCQ.user !== fcUser()){ fcDropMemory(); setStatus('เปลี่ยนบัญชีผู้ใช้แล้ว — คิวของผู้ใช้เดิมไม่แสดงในบัญชีนี้ กรุณาลากวางไฟล์ของชุดงานใหม่', true); return; }
+  if(!FCQ.batch) fcNewBatch();
+  FC.busy = true; render();
+  let lk;
+  try{ lk = await fcWithLock(() => fcRun(opt, keep)); }
+  catch(err){ console.error(err); setStatus('สร้างรายงานไม่สำเร็จ: ' + ((err && err.message) || err), true); }
+  finally{ PROG = null; if(RUN.timer){ clearInterval(RUN.timer); RUN.timer = null; } FC.busy = false; render(); }      /* กัน FC.busy ค้าง + ยกเลิก Timer */
+  if(lk && lk.ran === false){ setStatus('ชุดงานนี้กำลังประมวลผลอยู่ในแท็บอื่น — แท็บนี้ไม่เริ่มงาน AI ซ้อน (ดูผลที่แท็บเดิม หรือรอให้แท็บนั้นทำงานเสร็จ)', true); FCS.nextTry = Date.now() + 60000; }
+}
+async function fcRun(opt, keep){
+  const retry = !!opt.retry;
+  FC.last = null; FC.fix = keep ? FC.fix : null; if(!keep) FC.log = [];                    /* อ่านต่อ / อ่านใหม่เฉพาะไฟล์ = เก็บ Log Token เดิม */
+  HOLD.why = ''; HOLD.msg = ''; COST.stop = false; COST.reason = ''; COST.msg = ''; COST.waits = 0; AI_NOW = opt.slow ? 1 : AI_CONC; FAILC.clear(); RUN.t0 = Date.now();
+  if(!opt.auto) FCS.tries = {};
   try{
+    if(keep) await fcAdopt();                                                 /* ผลที่แท็บอื่น / รอบก่อนอ่านสำเร็จแล้ว = ใช้เลย */
+    FCQ.state = 'started'; FCQ.redo = false;
     const docs = ['form', 'invoice', 'bl'].reduce((a, k) => a.concat(FC.files[k].filter(e => e.st !== 'ok')), []);   /* ไฟล์ที่อ่านสำเร็จแล้วไม่อ่านซ้ำ (เก็บผลเดิมไว้) */
-    docs.forEach(e => { e.st = 'new'; e.msg = ''; e.cost = false; e.q = false; e.cw = false; e.via = ''; e.dx = null; e.res = null; e.meta = null; });
+    docs.forEach(e => { e.st = 'new'; e.msg = ''; e.cost = false; e.hold = ''; e.q = false; e.cw = false; e.via = ''; e.dx = null; e.res = null; e.meta = null; });   /* e.jobs / e.aic คงไว้ */
+    await fcSaveQueue(docs);
     const anyDoc = ['form', 'invoice', 'bl'].some(k => FC.files[k].length);
-    const tick = () => { const s = readStat(); setStatus((retry ? 'อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ' : 'กำลังอ่านเอกสาร') + ' — เสร็จ ' + s.done + '/' + s.files + ' ไฟล์ (🟢 อ่านตรง ' + s.direct + ' · 🟢 AI ' + s.ai + (s.fail + s.cost ? ' · ไม่สำเร็จ ' + (s.fail + s.cost) : '') + ') · อ่านแล้ว ' + s.pagesDone + '/' + s.pages + ' หน้า · ใช้เวลา ' + fmtSec(Date.now() - RUN.t0) + ' · เรียก AI พร้อมกันไม่เกิน ' + AI_NOW + ' งาน…'); };
+    const tick = () => { const s = readStat(); setStatus((opt.resume ? 'อ่านต่ออัตโนมัติ (เฉพาะส่วนที่ยังขาด)' : retry ? 'อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ' : 'กำลังอ่านเอกสาร') + ' — เสร็จ ' + s.done + '/' + s.files + ' ไฟล์ (🟢 อ่านตรง ' + s.direct + ' · 🟢 AI ' + s.ai + (s.fail ? ' · ไม่สำเร็จ ' + s.fail : '') + ') · อ่านแล้ว ' + s.pagesDone + '/' + s.pages + ' หน้า · ใช้เวลา ' + fmtSec(Date.now() - RUN.t0) + ' · เรียก AI พร้อมกันไม่เกิน ' + AI_NOW + ' งาน…'); };
     PROG = tick; tick(); RUN.timer = setInterval(tick, 1000);
-    /* 2) คิวอ่านตรง (Text Layer · ไม่ใช้ AI) — แยกจากคิว AI · ทำงานได้แม้ระบบ AI / วงเงินไม่พร้อม */
-    await pool(3, docs.filter(e => e.slot !== 'form'), async e => { await readDirect(e); tick(); });
+    /* 2) คิวอ่านตรง (Text Layer · ไม่ใช้ AI) — แยกจากคิว AI · ทำงานได้แม้ Session / AI / วงเงินไม่พร้อม */
+    await pool(3, docs.filter(e => e.slot !== 'form'), async e => { await readDirect(e); if(e.st === 'ok') fcSaveQueue(e); tick(); });
     const aiDocs = docs.filter(e => e.st !== 'ok');
     FC.ai = { ready:true, msg:'' };
-    if(anyDoc){                                                               /* 3) Session ผู้ใช้ + AI Probe (ตรวจที่ Server: สิทธิ์ · Key · รุ่น · nj_ai_jobs · Cost Guard) */
-      const p = await post({ action:'probe' });
-      if(!p.j || !p.j.success || p.j.ready !== true){ FC.ai = { ready:false, msg:(p.j && p.j.msg) || 'ระบบ AI ยังไม่พร้อม' };
-        if(p.status === 402 || (p.j && (p.j.error === 'cost_stop' || (p.j.checks && p.j.checks.cost_guard === true && p.j.checks.budget === false)))) costHalt((p.j && p.j.cost_reason) || 'limit'); }
-      FC.ai.usage_ver = (p.j && p.j.usage_ver) || '';                        /* [497] ว่าง = Edge Function ที่ Deploy อยู่ยังไม่ส่ง Token กลับ (Log แสดง "—" ไม่ใส่ตัวเลขสมมติ) */
-    }
-    if(aiDocs.length){                                                        /* 4) คิว AI: เฉพาะไฟล์ที่อ่านตรงไม่ได้ (FORM สแกน / เอกสารที่ตัวอ่านตรงไม่รองรับหรือตรวจไม่ผ่าน) */
-      if(!FC.ai.ready) aiDocs.forEach(e => { e.st = 'err'; e.res = null; e.meta = null; e.cost = COST.stop; e.msg = (COST.stop ? COST.msg : 'ระบบ AI ไม่พร้อม — ไฟล์นี้ยังไม่ได้รับการตรวจด้วย AI (' + FC.ai.msg + ')') + (e.dx ? ' · อ่านตรงจาก Text Layer ไม่ผ่าน: ' + e.dx.why + (e.dx.pages.length ? ' (หน้า ' + e.dx.pages.join(', ') + ')' : '') : ''); });
-      else await pool(AI_CONC + 2, aiDocs, async e => { await readDoc(e); if(e.st === 'err' && COST.stop){ e.cost = true; if(e.dx) e.msg += ' · อ่านตรงจาก Text Layer ไม่ผ่าน: ' + e.dx.why; } tick(); });
+    if(anyDoc) await fcCheckAIReady();                                        /* 3) Session (ต่ออายุถ้าเข้าเกณฑ์) + AI Probe ก่อนส่งเอกสาร — ใช้ Probe เท่านั้น */
+    const holdOf = () => HOLD.why || (COST.stop ? 'budget' : '');
+    const park = e => { e.st = 'wait'; e.hold = holdOf() || 'server'; e.res = null; e.meta = null; e.msg = (HOLD.msg || COST.msg || FCS.msg || 'รออ่านต่อ') + (e.dx ? ' · อ่านตรงจาก Text Layer ไม่ผ่าน: ' + e.dx.why + (e.dx.pages.length ? ' (หน้า ' + e.dx.pages.join(', ') + ')' : '') : ''); };
+    if(aiDocs.length){                                                        /* 4) คิว AI: เฉพาะไฟล์ที่อ่านตรงไม่ได้ */
+      if(!FCS.ready && anyDoc){                                               /* [507] Probe ไม่ผ่าน = พักคิว (สถานะรอ) — ไม่เปลี่ยนทุกไฟล์เป็น Error */
+        fcPauseQueue(FCS.ai === 'login' ? 'session' : FCS.ai === 'offline' ? 'network' : (HOLD_HTTP[FCS.ai] ? FCS.ai : 'server'), FCS.msg); aiDocs.forEach(park); await fcSaveQueue(aiDocs); }
+      else await pool(AI_CONC + 2, aiDocs, async e => {
+        if(holdOf()) park(e); else { await readDoc(e); if(e.st === 'err' && holdOf()) park(e); }
+        fcSaveQueue(e); tick(); });
     }
     PROG = null; clearInterval(RUN.timer); RUN.timer = null; render();
-    const S0 = readStat(), tRead = Date.now() - RUN.t0, aiOn = FC.ai.ready && !COST.stop;
+    const S0 = readStat(), tRead = Date.now() - RUN.t0, waitN = fcAllFiles().filter(e => e.st === 'wait').length;
+    const waitTxt = () => (FCQ.ok ? '🟠 เก็บคิวแล้ว — ' : '⚠ บันทึกคิวไม่สำเร็จ (' + FCQ.err + ') — ') + (holdOf() === 'budget' ? 'รอวงเงิน AI' : holdOf() === 'session' ? 'รอเชื่อมต่อ AI (กรุณาเข้าสู่ระบบใหม่)' : holdOf() === 'forbidden' ? 'บัญชีนี้ไม่มีสิทธิ์ใช้ AI' : 'รอเชื่อมต่อ AI')
+      + '\nอ่านสำเร็จ ' + (S0.direct + S0.ai) + '/' + S0.files + ' · รออ่าน ' + waitN + ' ไฟล์ · ผิดพลาด ' + S0.fail + ' ไฟล์ · ใช้เวลา ' + fmtSec(tRead)
+      + '\n' + (HOLD.msg || COST.msg || FCS.msg || '') + '\nไม่ต้องโยนไฟล์ใหม่ — เมื่อระบบพร้อมจะอ่านต่อเฉพาะส่วนที่ยังขาดโดยอัตโนมัติ (ไฟล์ที่อ่านสำเร็จแล้วไม่อ่านซ้ำ)';
     if(!FC.files.form.some(e => e.st === 'ok')){                              /* FORM เป็น MASTER — ไม่มี FORM ที่อ่านสำเร็จ = ยังไม่สร้างรายงาน (ไม่สร้างผลตรวจปลอม) · ผลอ่านที่สำเร็จเก็บไว้ */
-      setStatus('ยังไม่สร้างรายงาน: ไม่มีไฟล์ Form ที่อ่านสำเร็จ (FORM เป็น MASTER) — ' + (COST.stop ? COST.msg : !FC.ai.ready ? 'ระบบ AI ไม่พร้อม: ' + (FC.ai.msg || '-') : 'ดูสาเหตุที่รายการไฟล์')
-        + '\nอ่านสำเร็จ ' + (S0.direct + S0.ai) + '/' + S0.files + ' ไฟล์ (อ่านตรง ' + S0.direct + ' · AI ' + S0.ai + ') · ใช้เวลา ' + fmtSec(tRead) + ' — ผลที่อ่านสำเร็จเก็บไว้แล้ว กด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ เมื่อระบบ AI พร้อม', true); return; }
+      await fcSaveQueue(fcAllFiles());
+      if(waitN) setStatus(waitTxt(), true);
+      else setStatus('ยังไม่สร้างรายงาน: ไม่มีไฟล์ Form ที่อ่านสำเร็จ (FORM เป็น MASTER) — ดูสาเหตุที่รายการไฟล์\nอ่านสำเร็จ ' + (S0.direct + S0.ai) + '/' + S0.files + ' ไฟล์ (อ่านตรง ' + S0.direct + ' · AI ' + S0.ai + ') · ใช้เวลา ' + fmtSec(tRead) + ' — กด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ', true);
+      return; }
+    if(waitN && FC.files.form.some(e => e.st === 'wait')){ await fcSaveQueue(fcAllFiles()); setStatus(waitTxt(), true); return; }   /* ยังมี FORM รออ่าน = ยังไม่ตัดสิน รออ่านต่อให้ครบก่อน */
+    for(const e of fcAllFiles()) if(e.st === 'ok' && !e.u8){ try{ e.u8 = new Uint8Array(await e.f.arrayBuffer()); }catch(_){} }      /* ไฟล์ที่กู้คืนจากคิว: เตรียมต้นฉบับสำหรับตรวจซ้ำเฉพาะจุด */
     setStatus('กำลังจับคู่เอกสารและตรวจ 14 หัวข้อ (FORM เป็น MASTER)…');                 /* 5) จับคู่ + ตรวจ */
-    if(anyDoc && aiOn) await opusFull();                                      /* [496] รายการไม่ครบ / ไม่ต่อเนื่อง → Opus อ่านซ้ำเฉพาะช่วงหน้าที่มีปัญหา */
+    const aiOn = () => FCS.ready && !holdOf();
+    if(anyDoc && aiOn() && !opt.noFix) await opusFull();                      /* [496] รายการไม่ครบ / ไม่ต่อเนื่อง → Opus อ่านซ้ำเฉพาะช่วงหน้าที่มีปัญหา */
     const agg = { asked:0, calls:0, confirmed:0, changed:0, absent:0, unclear:0, failed:0, skipped:0, rounds:0, halted:false };
-    for(let round = 1; round <= FIX_ROUNDS && anyDoc && FC.ai.ready && !COST.stop; round++){   /* 6) Opus ยืนยันเฉพาะค่าที่ทำให้ผลไม่ใช่ "ถูก" — ไม่เกิน 2 รอบ · วงเงินหยุด = ไม่เรียก */
+    for(let round = 1; round <= FIX_ROUNDS && anyDoc && aiOn() && !opt.noFix; round++){   /* 6) Opus ยืนยันเฉพาะค่าที่ทำให้ผลไม่ใช่ "ถูก" — ไม่เกิน 2 รอบ · คิวพัก = ไม่เรียก */
       const targets = []; compare(targets); if(!targets.length) break;
       setStatus('Opus ตรวจซ้ำจากต้นฉบับ รอบ ' + round + ': ' + targets.length + ' ช่อง…');
       const st = await runFix(targets); agg.rounds = round;
@@ -37812,22 +38149,23 @@ async function check(opt){
     setStatus('กำลังตรวจ HS CODE กับ MASTER 2017…'); await hsMaster(R);          /* [504] Database Batch ครั้งเดียว · ไม่เรียก AI · โหลด MASTER ไม่ได้ = 🟠 ไม่ใช่เขียว */
     if(agg.failed || agg.halted) R.issues.unshift('Opus ตรวจซ้ำไม่สำเร็จ ' + agg.failed + ' ช่อง' + (agg.halted ? ' (ระบบ AI หยุดระหว่างตรวจซ้ำ)' : '') + ' — รายการที่ยังไม่ยืนยันแสดงสถานะ – และยังไม่ตัดสินถูก/ผิด');
     if(agg.skipped) R.issues.unshift('Opus ไม่ได้ตรวจซ้ำ ' + agg.skipped + ' ช่อง (เกินจำนวนหน้าต่อรอบ) — รายการที่เกี่ยวข้องแสดงสถานะ –');
-    if(COST.stop) R.issues.unshift('🟠 ' + COST.msg + ' — ค่าที่ต้องให้ AI ยืนยันแสดงสถานะ – (ยังยืนยันไม่ได้)');
-    else if(!FC.ai.ready) R.issues.unshift('ระบบ AI ไม่พร้อม (' + (FC.ai.msg || '-') + ') — ค่าที่ต้องให้ AI ยืนยันแสดงสถานะ – (ยังยืนยันไม่ได้)');
+    if(holdOf()) R.issues.unshift((HOLD_TXT[holdOf()] || '🟠 คิวพัก') + ': ' + (HOLD.msg || COST.msg || '') + ' — ค่าที่ต้องให้ AI ยืนยันแสดงสถานะ – (ยังยืนยันไม่ได้) · ระบบจะตรวจต่อเองเมื่อพร้อม');
+    else if(!FCS.ready) R.issues.unshift('ระบบ AI ไม่พร้อม (' + (FCS.msg || '-') + ') — ค่าที่ต้องให้ AI ยืนยันแสดงสถานะ – (ยังยืนยันไม่ได้)');
     const S = readStat(); R.read = Object.assign(S, { ms:Date.now() - RUN.t0, msRead:tRead });
-    R.fix = FC.fix; FC.last = R; render();                                    /* 7) แสดงรายงาน ถูก / ผิด บนหน้าจอ */
+    R.fix = FC.fix; FC.last = R;
+    FCQ.redo = !!holdOf() && !S.wait; FCQ.state = (holdOf() || S.wait) ? 'started' : 'done'; await fcSaveQueue(fcAllFiles()); render();      /* 7) แสดงรายงาน ถูก / ผิด บนหน้าจอ + บันทึกผลตรวจซ้ำเฉพาะจุดลงคิว */
     /* [499] ห้าม EXPORT / ดาวน์โหลดอัตโนมัติ — ผู้ใช้ต้องกดปุ่ม EXPORT EXCEL เองเท่านั้น */
     const c = R.counts;
     setStatus((c[S_NG] ? '⚠ ' : '✓ ') + 'ตรวจเสร็จแล้ว — ถูก ' + c[S_OK] + ' · ผิด ' + c[S_NG] + (c.na ? ' · ยังยืนยันไม่ได้ ' + c.na : '') + ' · รวม ' + c.total + ' รายการตรวจ'
       + (R.issues.length ? ' · ปัญหาที่ต้องตรวจสอบ ' + R.issues.length + ' รายการ' : '')
       + ' · AI: Sonnet ' + FC.log.filter(x => /sonnet/i.test(x.model)).length + ' ครั้ง / Opus ' + FC.log.filter(x => /opus/i.test(x.model)).length + ' ครั้ง'
-      + '\nไฟล์ ' + (S.direct + S.ai) + '/' + S.files + ' อ่านสำเร็จ (🟢 อ่านตรง ' + S.direct + ' · 🟢 AI ' + S.ai + (S.cost ? ' · 🟠 รอวงเงิน AI ' + S.cost : '') + (S.fail ? ' · 🔴 ไม่สำเร็จ ' + S.fail : '') + ') · ' + S.pages + ' หน้า · ใช้เวลา ' + fmtSec(R.read.ms)
-      + ((S.cost + S.fail) ? '\nกด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ เพื่ออ่านเฉพาะไฟล์ที่ยังอ่านไม่ได้' : '')
-      + '\nตรวจผลบนหน้าจอให้เรียบร้อย แล้วกดปุ่ม ⬇ EXPORT EXCEL เพื่อดาวน์โหลดไฟล์', c[S_NG] + c.na > 0 || (S.cost + S.fail) > 0);
-  }catch(err){ console.error(err); setStatus('สร้างรายงานไม่สำเร็จ: ' + ((err && err.message) || err), true); }
-  finally{ PROG = null; if(RUN.timer){ clearInterval(RUN.timer); RUN.timer = null; } FC.busy = false; render(); }
+      + '\nไฟล์ ' + (S.direct + S.ai) + '/' + S.files + ' อ่านสำเร็จ (🟢 อ่านตรง ' + S.direct + ' · 🟢 AI ' + S.ai + (S.wait ? ' · 🟠 รออ่าน ' + S.wait : '') + (S.fail ? ' · 🔴 ไม่สำเร็จ ' + S.fail : '') + ') · ' + S.pages + ' หน้า · ใช้เวลา ' + fmtSec(R.read.ms)
+      + (holdOf() ? '\n' + (FCQ.ok ? '🟠 เก็บคิวแล้ว — ' : '') + 'ส่วนที่ต้องใช้ AI จะตรวจต่ออัตโนมัติเมื่อพร้อม' : '')
+      + (S.fail ? '\nกด 🔄 อ่านใหม่เฉพาะไฟล์ที่ไม่สำเร็จ เพื่ออ่านเฉพาะไฟล์ที่ยังอ่านไม่ได้' : '')
+      + '\nตรวจผลบนหน้าจอให้เรียบร้อย แล้วกดปุ่ม ⬇ EXPORT EXCEL เพื่อดาวน์โหลดไฟล์', c[S_NG] + c.na > 0 || (S.wait + S.fail) > 0);
+  }catch(err){ console.error(err); try{ fcSaveQueue(fcAllFiles()); }catch(_){} setStatus('สร้างรายงานไม่สำเร็จ: ' + ((err && err.message) || err), true); }
 }
-const retryFailed = () => check({ retry:true });
+const retryFailed = () => { FCS.tries = {}; return check({ retry:true }); };
 
 /* ───────── ผูกหน้าจอ ───────── */
 function init(){
@@ -37842,8 +38180,9 @@ function init(){
     drop.addEventListener('drop', ev => { ev.preventDefault(); drop.classList.remove('over'); if(!FC.busy && ev.dataTransfer) add(k, ev.dataTransfer.files); });
   });
   render();
+  fcWire();                                                                    /* [507] เชื่อมต่อ AI / ต่ออายุ Session / กู้คืนคิว อัตโนมัติ */
 }
-window.fcRetry = retryFailed; window.fcRemove = remove; window.fcReset = reset; window.fcCheck = check; window.fcExport = exportNow; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo, gapOf, FLAB, hsD, m17Index, m17Judge, m17Need, hsMaster, hsDetail, compare, buildXlsx, sections, renderResult, M17_LAB, U, nA, dateP, dateK, dateEq, leadApply, gapPages, readDoc, opusFull, runFix, slot, SEM, AIC, WHOLE_MAX, CHUNK, AI_CONC, dxText, dxInvoice, dxTransport, dxLines, readDirect, DXC, COST, CFG, FAILC, job, check, stView, readStat, DX_VER, aiNow:() => AI_NOW }; window.fcGapOf = gapOf;
+window.fcRetry = retryFailed; window.fcRemove = remove; window.fcReset = reset; window.fcCheck = check; window.fcExport = exportNow; window.__FC = FC; FC.t = { mergeParts, artK, artZ, hs6, pdfInfo, gapOf, FLAB, hsD, m17Index, m17Judge, m17Need, hsMaster, hsDetail, compare, buildXlsx, sections, renderResult, M17_LAB, U, nA, dateP, dateK, dateEq, leadApply, gapPages, readDoc, opusFull, runFix, slot, SEM, AIC, WHOLE_MAX, CHUNK, AI_CONC, dxText, dxInvoice, dxTransport, dxLines, readDirect, DXC, COST, CFG, FAILC, job, check, stView, readStat, DX_VER, aiNow:() => AI_NOW, FCS, FCQ, HOLD, post, fcEnsureSession, fcRefreshSession, fcCheckAIReady, fcSaveQueue, fcRestoreQueue, fcPauseQueue, fcResumeQueue, fcResumePendingJobs, fcConnect, fcTick, fcBarStat, fcBarState, fcState, fcLocalSaved, fcDropMemory, QDB, QVER }; window.fcGapOf = gapOf;
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
