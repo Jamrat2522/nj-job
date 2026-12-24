@@ -42,7 +42,7 @@
   window.njAiClearTokens = function(){
     clearScanToken();
     clearTimeout(reconnectTimer);
-    S.authEpoch++; S.gen++; S.connP = null; S.halt = null; S.probed = false;
+    S.authEpoch++; S.gen++; S.lastProbe = 0; S.connP = null; S.halt = null; S.probed = false;
     S.queue = []; S.rows = []; S.tok = { in: 0, out: 0, calls: 0, cache: 0 };
     S.conn = 'off'; S.connMsg = ''; S.connCode = '';
     if (S.pv) pvClose();
@@ -82,7 +82,7 @@
   const stamp = (d = new Date()) => { const t = new Date(d.getTime() + 7 * 3600 * 1000); return t.getUTCFullYear() + pad(t.getUTCMonth() + 1) + pad(t.getUTCDate()) + '_' + pad(t.getUTCHours()) + pad(t.getUTCMinutes()) + pad(t.getUTCSeconds()); };
 
   const S = { rows: [], seq: 0, gen: 0, queue: [], active: 0, halt: null, filter: '', q: '', master: new Map(), masterRows: [], masterOk: null, masterErr: '', role: '',
-              tok: { in: 0, out: 0, calls: 0, cache: 0 }, domKey: null, probed: false, authEpoch: 0, connCode: '', conn: 'off', connMsg: '', connP: null, connTry: 0, t0: 0, batchN: 0, lastMs: 0, lastN: 0, adding: Promise.resolve(), pv: null };
+              tok: { in: 0, out: 0, calls: 0, cache: 0 }, domKey: null, probed: false, lastProbe: 0, authEpoch: 0, connCode: '', conn: 'off', connMsg: '', connP: null, connTry: 0, t0: 0, batchN: 0, lastMs: 0, lastN: 0, adding: Promise.resolve(), pv: null };
 
   /* ── Library ── */
   let PDFLIB_P = null, PDFJS_P = null;
@@ -166,7 +166,12 @@
   function evalAll(){
     for (const r of S.rows){
       const v = r.v = { st: r.st, why: [], cell: {}, nameOK: false }; r.short = ''; r.newName = '';
-      if (r.st === 'wait' && S.conn !== 'ready') v.why.push(S.conn === 'fail' ? 'รอเชื่อมต่อ AI — ' + (S.connMsg || 'เชื่อมต่อไม่ได้') + ' (ไฟล์ยังอยู่ในคิว · กด “ลองเชื่อมต่อใหม่”)' : 'รอเชื่อมต่อ AI');
+      if (r.st === 'wait'){
+        if (!r.firstSha) v.why.push('กำลังเตรียมหน้าแรกในเครื่อง');
+        else if (S.conn !== 'ready') v.why.push(HOLD_RE.test(S.connCode)
+          ? 'เตรียมหน้าแรกแล้ว · รอวงเงินกลาง'
+          : 'เตรียมหน้าแรกแล้ว · ' + (S.connMsg || 'รอเชื่อมต่อ Sonnet'));
+      }
       if (r.st === 'wait' || r.st === 'read') continue;
       if (r.st === 'bad'){ v.st = 'err'; v.why.push(r.err || 'อ่านไม่ได้'); continue; }
       r.short = r.comp ? (S.master.get(norm(r.comp)) || '') : ''; const sh = shown(r);
@@ -205,7 +210,10 @@
     const done = c.all - c.wait - c.read, pct = c.all ? Math.round(done * 100 / c.all) : 0;
     $('sr-bar').style.width = pct + '%'; $('sr-prog-p').textContent = pct + '%';
     $('sr-prog-t').textContent = !c.all ? 'ยังไม่มีไฟล์' : (c.wait + c.read) ? 'กำลังประมวลผล ' + done + ' / ' + c.all + ' ไฟล์ (กำลังอ่าน ' + c.read + ' · รอคิว ' + c.wait + ')' : 'ประมวลผลครบ ' + done + ' / ' + c.all + ' ไฟล์';
-    if (c.wait && !c.read && S.conn !== 'ready') $('sr-prog-t').textContent = 'รออ่าน ' + c.wait + ' ไฟล์ · ทำแล้ว ' + done + ' / ' + c.all + ' · โปรดเปิดหน้านี้ไว้';
+    if (c.wait && !c.read){
+      const prepared = S.rows.filter(r => r.st === 'wait' && r.firstSha).length;
+      $('sr-prog-t').textContent = 'เตรียมหน้าแรกแล้ว ' + prepared + '/' + c.wait + ' ไฟล์ในคิว · ประมวลผลแล้ว ' + done + '/' + c.all + ' · โปรดเปิดแท็บนี้ไว้';
+    }
     $('sr-ai-tok2').textContent = 'Input ' + S.tok.in.toLocaleString('en-US') + ' · Output ' + S.tok.out.toLocaleString('en-US') + ' · เรียก AI ' + S.tok.calls + ' ครั้ง · ใช้ Cache ' + S.tok.cache + ' ครั้ง';
     $('sr-ai-time').textContent = S.lastMs ? 'เวลาอ่านรอบล่าสุด ' + (S.lastMs / 1000).toFixed(1) + ' วินาที (' + S.lastN + ' ไฟล์)' : '';
     showConn();
@@ -268,32 +276,54 @@
     if (!cu()){ msg('กรุณาเข้าสู่ระบบก่อนใช้งาน', 'err'); return; }
     const freshBatch = !S.active && !S.queue.length;
     if (freshBatch){ await masterLoad(); if (gen !== S.gen) return; S.t0 = performance.now(); S.batchN = 0; }   /* โหลด MASTER ล่าสุดก่อนเริ่มรอบใหม่ (ผู้ใช้อื่นอาจเพิ่มชื่อย่อไว้) */
+    const pending = [];
     for (const c of fresh){ const r = { id: ++S.seq, name: c.name, src: c.src, bytes: c.bytes, sha: c.sha, size: c.bytes.length, pages: 0, st: 'wait', inv: '', decl: '', po: '', comp: '', draft: null, unc: [], err: '', edited: false, aiDone: false, sel: false, gen: S.gen };
-      S.rows.push(r); S.queue.push(r); S.batchN++; }
+      S.rows.push(r); S.queue.push(r); pending.push(r); S.batchN++; }
     msg('เพิ่ม ' + fresh.length + ' ไฟล์ (รวม ' + S.rows.length + ' / ' + MAX_FILES + ') — เพิ่มเข้าคิวแล้ว' + (notes.length ? ' | ' + notes.join(' | ') : ''), notes.length ? 'warn' : 'ok');
     render();
-    if (freshBatch || S.conn !== 'ready') connect(); else pump();
+    // Parse in the tab while the server checks access. Do not send a file until ready.
+    if (freshBatch || S.conn !== 'ready') connect();
+    const prepare = async () => {
+      while (gen === S.gen && pending.length){
+        const r = pending.shift();
+        if (!S.rows.includes(r)) continue;
+        try { await firstPage(r); }
+        catch (e) {
+          if (gen !== S.gen) return;
+          S.queue = S.queue.filter(x => x !== r); r.st = 'bad';
+          r.code = e.code || 'bad_file'; r.err = e.message || 'เปิด PDF ไม่ได้';
+        }
+        if (gen !== S.gen) return;
+        render(); pump();
+      }
+    };
+    await Promise.all([prepare(), prepare()]);
   }
 
   /* ── คิวงาน AI: พร้อมกันสูงสุด 2 ไฟล์ · ไฟล์ใดเสร็จ เริ่มไฟล์ถัดไปทันที ── */
   /* เชื่อมต่อ AI ไม่ได้ → เก็บไฟล์ไว้ในคิว (สถานะรอเชื่อมต่อ AI) ไม่เปลี่ยนเป็นผิดพลาด ไม่นำออกจากรายการ */
   // Keep paused rows in the current tab. A status check sends no document.
+  const canResume = () => !!(cu() && S.queue.length && S.conn === 'fail' && !S.connP && $('tab-scanrename')?.classList.contains('active'));
+  const retryStatus = () => HOLD_RE.test(S.connCode) || TEMP_RE.test(S.connCode) || S.connCode === 'budget_off';
+  function resumeVisible(){
+    if (document.hidden || !canResume() || !retryStatus() || Date.now()-S.lastProbe < 2500) return;
+    connect();
+  }
   function holdQueued(){
     render(); clearTimeout(reconnectTimer);
-    if (!S.queue.length || !HOLD_RE.test(S.connCode) || !cu()) return;
+    if (!S.queue.length || !retryStatus() || !cu()) return;
     reconnectTimer = setTimeout(function watch(){
-      const tab = $('tab-scanrename');
-      if (!S.queue.length || !cu() || S.conn !== 'fail' || !HOLD_RE.test(S.connCode)) return;
-      if (document.hidden || (tab && !tab.classList.contains('active'))) {
-        reconnectTimer = setTimeout(watch, 60000); return;
-      }
+      if (!canResume() || !retryStatus()) return;
+      // Browsers can throttle background timers. Recheck on visibility/focus as well.
       connect();
     }, 60000);
   }
   function pump(){
     if (S.conn !== 'ready' || S.halt || S.connP) return;
     while (S.active < POOL && S.queue.length){
-      const r = S.queue.shift();
+      const i = S.queue.findIndex(r => r.firstSha || r.manualRetry);
+      if (i < 0) break;
+      const r = S.queue.splice(i, 1)[0];
       if (r.gen !== S.gen || !S.rows.includes(r) || r.st !== 'wait') continue;
       S.active++; r.st = 'read'; render();
       runRow(r).catch(e => {
@@ -309,7 +339,7 @@
         } else r.st = 'bad';
       }).finally(() => {
         S.active--;
-        if (r.st !== 'wait') r.reread = false;
+        if (r.st !== 'wait') { r.reread = false; r.manualRetry = false; }
         if (r.gen === S.gen && !S.active && !S.queue.length){
           S.lastMs = performance.now() - S.t0; S.lastN = S.batchN;
           masterLoad().then(() => render());
@@ -329,7 +359,7 @@
       const D0 = new Date(0); d.setCreationDate(D0); d.setModificationDate(D0); d.setProducer('njl-scan-rename'); d.setCreator('njl-scan-rename'); bytes = await d.save({ useObjectStreams: false }); }
     catch (_){ throw cErr(BAD, 'bad_file'); }
     if (bytes.length > MAX_FIRST) throw cErr('หน้าแรกมีขนาดใหญ่เกิน 8 MB — ส่งให้ AI ไม่ได้', 'too_large');
-    r.first = bytes; r.firstSha = await sha(bytes);
+    const digest = await sha(bytes); r.first = bytes; r.firstSha = digest;
   }
   async function post(body, ms){   /* ทุก Request มี Timeout */
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 30000);
@@ -353,7 +383,8 @@
   function showConn(){
     const rb = $('sr-ai-retry'); if (rb) rb.style.display = S.conn === 'fail' ? '' : 'none';
     if (S.conn === 'fail' && HOLD_RE.test(S.connCode)){
-      return aiSt('🟠 ' + S.connMsg + (S.queue.length ? ' · เก็บคิวแล้ว ตรวจใหม่ทุก 1 นาทีเมื่อเปิดโหมดนี้' : ''), 'o');
+      const last = S.lastProbe ? ' · ตรวจล่าสุด ' + new Date(S.lastProbe).toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok'}) : '';
+      return aiSt('🟠 ' + S.connMsg + (S.queue.length ? ' · รออ่าน ' + S.queue.length + ' ไฟล์' : '') + last, 'o');
     } if (S.conn === 'ready' && S.active) return aiSt('🔵 AI กำลังอ่านเอกสาร (' + S.active + ' ไฟล์ · รอคิว ' + S.queue.length + ')', 'b');
     const c = CONN_TXT[S.conn] || CONN_TXT.off; aiSt(c[0] + (S.conn === 'reconnect' && S.connTry ? ' (ครั้งที่ ' + S.connTry + ' / ' + CONN_WAIT.length + ')' + (S.connMsg ? ' — ' + S.connMsg : '') : '') + (S.conn === 'fail' && S.connMsg ? ' — ' + S.connMsg : ''), c[1]);
   }
@@ -366,7 +397,7 @@
     const again = S.conn === 'fail' || S.conn === 'reconnect';
     S.conn = again ? 'reconnect' : 'connecting'; S.connMsg = ''; S.connTry = 0; showConn();
     let temp = false;
-    const fail = (m, t, code = '') => { if (epoch !== S.authEpoch) return false; S.connCode = code; S.conn = 'fail'; S.connMsg = m; temp = !!t; return false; };
+    const fail = (m, t, code = '') => { if (epoch !== S.authEpoch) return false; S.connCode = code || (t ? 'network' : ''); S.conn = 'fail'; S.connMsg = m; temp = !!t; return false; };
     const once = async () => {
       if (!cu()) return fail('Session หมดอายุ — กรุณาเข้าสู่ระบบใหม่');
       if (MINT_P){ try { await MINT_P; } catch (_){} }
@@ -377,6 +408,11 @@
           await window.njAiMintTokens(c.username, c.password); if (!valid()) return false; S.conn = 'reconnect'; tok = aiTok(); if (!tok){ const m = aiErr(); return fail(m || 'Session หมดอายุ — กรุณาเข้าสู่ระบบใหม่', /Network Error|Server Error/.test(m)); } }
         const { status, j } = await post({ token: tok, action: 'probe' }, 20000);
         if (!valid()) return false;
+        if (status > 0) S.lastProbe = Date.now();
+        if (j?.auth === true && j.cost_guard?.blocked === true){
+          const code = j.cost_guard.reason === 'provider_block' || j.error === 'provider_block' ? 'provider_block' : 'cost_stop';
+          return fail(causeOf(code,j.msg), false, code);
+        }
         if (status === 401 && round === 0){ try { sessionStorage.removeItem(TOK_KEY); } catch (_){} continue; }   /* Token หมดอายุ → ยืนยันตัวตนใหม่ 1 ครั้งตามระบบเดิม */
         if (!j || !j.success){ const code = j && j.error || ('http_' + status); return fail(causeOf(code, j && j.msg), TEMP_RE.test(code), code); }
         if (j.ready === true && j.auth === true && j.cost_guard?.blocked === false && j.models?.sonnet?.ok === true && j.jobs === true && j.cache === true){
@@ -470,7 +506,7 @@
     list = list.filter(fin); if (!list.length) return;
     if (!window.confirm('ให้ AI (Sonnet) อ่านหน้าแรกใหม่ ' + list.length + ' รายการ ?\n\n• ใช้ Token ใหม่ตามจำนวนรายการ\n• ข้อมูลที่แก้ไขด้วยมือในรายการเหล่านี้จะถูกแทนที่ด้วยผลที่ AI อ่านใหม่')) return;
     if (!S.active && !S.queue.length){ S.t0 = performance.now(); S.batchN = 0; } S.halt = null;
-    for (const r of list){ r.reread = !!r.aiDone; r.draft = null; r.st = 'wait'; r.err = ''; r.jobId = null; S.queue.push(r); S.batchN++; }
+    for (const r of list){ r.reread = !!r.aiDone; r.manualRetry = true; r.draft = null; r.st = 'wait'; r.err = ''; r.jobId = null; S.queue.push(r); S.batchN++; }
     msg('เข้าคิวอ่านใหม่ ' + list.length + ' รายการ', 'ok'); render(); connect();
   }
 
@@ -569,9 +605,10 @@
     view.addEventListener('dragenter', e => { e.preventDefault(); dn++; dz.classList.add('on'); }); view.addEventListener('dragover', e => { e.preventDefault(); });
     view.addEventListener('dragleave', () => { dn = Math.max(0, dn - 1); if (!dn) dz.classList.remove('on'); });
     view.addEventListener('drop', e => { e.preventDefault(); dn = 0; dz.classList.remove('on'); addFiles(e.dataTransfer && e.dataTransfer.files); });
-    window.addEventListener('online', () => {
-      if (cu() && S.queue.length && S.conn === 'fail' && !HOLD_RE.test(S.connCode) && $('tab-scanrename')?.classList.contains('active')) connect();
-    });
+    document.addEventListener('visibilitychange', resumeVisible);
+    window.addEventListener('focus', resumeVisible);
+    window.addEventListener('pageshow', resumeVisible);
+    window.addEventListener('online', () => { if (canResume() && retryStatus()) connect(); });
     { const rb = $('sr-ai-retry'); if (rb) rb.onclick = () => { connect(true); }; }
     $('sr-btn-master').onclick = mOpen; $('sr-btn-dlall').onclick = () => dlZip(false); $('sr-btn-dlsel').onclick = () => dlZip(true);
     $('sr-btn-clear').onclick = () => { if (!S.rows.length || !window.confirm('ล้างรายการทั้งหมด ' + S.rows.length + ' ไฟล์ ?\n(ไฟล์ต้นฉบับในเครื่องของคุณไม่ถูกลบ)')) return; clearTimeout(reconnectTimer); S.gen++; S.halt = null; S.rows = []; S.queue = []; S.filter = ''; $('sr-f').value = ''; msg('ล้างรายการชั่วคราวของโหมดนี้แล้ว (ไฟล์ต้นฉบับและ MASTER ไม่ถูกลบ)', 'ok'); render(); };
