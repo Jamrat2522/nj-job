@@ -51,6 +51,19 @@ function css() {
     ".ex910{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:10px;margin:0 0 12px}",   /* V.934 */
     ".ex910 button{border:0;border-radius:10px;padding:12px 10px;font-family:inherit;font-size:16px;font-weight:800;line-height:1.2;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.55;transition:opacity .15s,box-shadow .15s}",
     ".ex910 button.g{background:#15803d}.ex910 button.r{background:#dc2626}",
+    ".ex910 button.b{background:#1d4ed8}.ex910 button.b.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d4ed8,0 2px 8px rgba(15,23,42,.25)}",   /* V.1048 : แท็บ DSV (น้ำเงิน) */
+    ".ex7-ab.e1048{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.ex7-ab.e1048:hover{background:#1e40af}",
+    ".e1048-ov{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:14px}",
+    ".e1048-md{background:#fff;border-radius:14px;width:min(720px,100%);max-height:calc(100vh - 28px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.35);font-family:inherit}",
+    ".e1048-h{background:#1d4ed8;color:#fff;border-radius:14px 14px 0 0;padding:13px 18px;font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:10px}.e1048-h small{font-weight:600;opacity:.85;font-size:12px}",
+    ".e1048-b{padding:16px 18px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.e1048-b label{display:block;font-size:12.5px;font-weight:700;color:#334155;min-width:0}.e1048-b label.w{grid-column:1 / -1}",
+    ".e1048-b input{font:inherit;font-size:14px;font-weight:500;color:#0f172a;border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 10px;min-width:0;box-sizing:border-box;width:100%;background:#fff;display:block;margin-top:4px}.e1048-b input:focus{outline:0;border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.15)}",
+    ".e1048-b input[readonly]{background:#f1f5f9;color:#475569;border-style:dashed}.e1048-b input.r{text-align:right}.e1048-b em{font-style:normal;font-weight:500;color:#64748b;font-size:11.5px}",
+    ".e1048-n{grid-column:1 / -1;font-size:12px;color:#475569;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px;line-height:1.5}",
+    ".e1048-e{grid-column:1 / -1;color:#b91c1c;font-size:13px;font-weight:700;min-height:18px}",
+    ".e1048-f{padding:12px 18px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px}.e1048-f button{border:0;border-radius:9px;padding:9px 22px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;color:#fff}",
+    ".e1048-f button[data-sv]{background:#16a34a}.e1048-f button[data-sv]:hover{background:#15803d}.e1048-f button[data-no]{background:#6b7280}.e1048-f button[data-no]:hover{background:#4b5563}.e1048-f button:disabled{opacity:.55;cursor:not-allowed}",
+    "@media(max-width:640px){.e1048-b{grid-template-columns:1fr}}",
     ".ex910 button.on{opacity:1;box-shadow:0 2px 8px rgba(15,23,42,.25)}",
     /* V.934 : ปุ่ม 200 x 36 px · ปุ่มที่เลือก = ทึบ + กรอบวงแหวนสีเดียวกับปุ่ม · ปุ่มที่ไม่ได้เลือก = จางตามเดิม */
     ".ex910 button{flex:none;width:200px;height:36px;padding:0 12px;font-size:15px;box-sizing:border-box;white-space:nowrap}.ex910 button:not(.on):hover{opacity:.8}",
@@ -94,7 +107,7 @@ function css() {
   document.head.appendChild(s);
 }
 function rpc(n, a) { return RPC(n, a); }
-function params(lim, off) { var f = S.f; return { company_id: f.company_id || null, date_from: f.date_from || null, date_to: f.date_to || null, status: f.status || "ALL", cc_tab: (S.tab === "CC" ? "UNCOLLECTIBLE" : "COLLECTIBLE")/* V.910 */, q: f.q || null, limit: lim, offset: off }; }
+function params(lim, off) { var f = S.f; return { company_id: f.company_id || null, date_from: f.date_from || null, date_to: f.date_to || null, status: f.status || "ALL", cc_tab: (S.tab === "DSV" ? "DSV" : S.tab === "CC" ? "UNCOLLECTIBLE" : "COLLECTIBLE")/* V.910 · V.1048 */, dsv1048: !0/* V.1048 : หน้าเว็บรู้จักแท็บ DSV */, q: f.q || null, limit: lim, offset: off }; }
 /* V.905 : สถานะวางบิลจาก ACCOUNTING — SERVICE (MATCH = วางบิลแล้ว · DIFF = วางบิลแล้วไม่ตรง · NONE = ยังไม่วางบิล · CC = เก็บลูกค้าไม่ได้)
    ค่า bill_st มาจาก njacc_exp723_list (RUN-905) · ถ้ายังไม่ได้รัน SQL จะคำนวณจาก billed / inv_nos เดิมให้ผลเดียวกัน */
 function bs905(x) { return x.cannot_collect ? "CC" : x.bill_st || (x.billed ? "MATCH" : x.inv_nos ? "DIFF" : "NONE"); }
@@ -126,13 +139,15 @@ var CSS995 = ".ex7-ab.c995{background:#0f766e;color:#fff;border-color:#0f766e}.e
   ".ex95-f button{height:36px;padding:0 16px;border-radius:8px;font-weight:800;cursor:pointer;border:1px solid #cbd5e1;background:#fff}.ex95-f button.p{background:#0f766e;border-color:#0f766e;color:#fff}.ex95-f button.p.d{background:#b91c1c;border-color:#b91c1c}.ex95-f button.p.a{background:#15803d;border-color:#15803d}.ex95-f button[disabled]{opacity:.55;cursor:default}";
 function ON995(x) { return !!x && Object.prototype.hasOwnProperty.call(x, "appr995"); }   /* ฐานข้อมูลติดตั้ง RUN-995 แล้ว */
 function CAN995(x) { var b = bs905(x); return ON995(x) && (b !== "NONE" || SUP971()); }   /* ยังไม่วางบิล = ลบ JOB ทุกโหมด → แสดงปุ่มเฉพาะ SUPER_ADMIN */
+function CC1048() { return S.tab === "CC" || S.tab === "DSV"; }   /* V.1048 : แท็บ DSV = รูปแบบเดียวกับแท็บเก็บลูกค้าไม่ได้ */
 function ACT995(x) {
   var h = "";
+  if (S.tab === "DSV" && x && x.can1048 && x.cannot_collect) h += '<button type="button" class="ex7-ab e1048" data-a="e1048" title="แก้ไขรายการนี้ (SUPER_ADMIN)">แก้ไข</button>';   /* V.1048 */
   if (ON995(x) && x.cannot_collect && SUP971() && !x.appr995) h += '<button type="button" class="ex7-ab a995" data-a="ap995" title="อนุมัติรายการเก็บลูกค้าไม่ได้ (SUPER_ADMIN)">อนุมัติ</button>';
   if (CAN995(x)) h += '<button type="button" class="ex7-ab c995" data-a="c995" title="ปิดงานรายการนี้">ปิดงาน</button>';
   return h;
 }
-function W995() { var w = 84, r0 = (S.rows || [])[0]; if (!ON995(r0)) return w; w += 76; if (S.tab === "CC" && SUP971()) w += 76; return SUP971() ? w : Math.max(84, w - 84 + 8); }
+function W995() { var w = 84, r0 = (S.rows || [])[0]; if (!ON995(r0)) return w; w += 76; if (CC1048() && SUP971()) w += 76; if (S.tab === "DSV" && (S.rows || []).some(function (r) { return r && r.can1048; })) w += 70;/* V.1048 : ปุ่มแก้ไข */ return SUP971() ? w : Math.max(84, w - 84 + 8); }
 function DLG995(o) {   /* หน้าต่างยืนยัน — คืนค่า { status, reason } เมื่อดำเนินการสำเร็จ (o.run เป็นผู้เรียกฐานข้อมูล) · null = ยกเลิก */
   return new Promise(function (done) {
     var ov = document.createElement("div"); ov.className = "ex95-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
@@ -195,6 +210,49 @@ async function APPR995(x, btn) {
   x.appr995 = res.appr995 || { by: "", at: new Date().toISOString() }; paint();   /* แสดง "อนุมัติแล้ว" ทันที */
   toast("อนุมัติแล้ว", "ok");
 }
+/* ═══ V.1048 (local1048 · RUN-1048) · EXPENSES → แท็บ DSV → ปุ่ม "แก้ไข" (SUPER_ADMIN)
+   บันทึกด้วยรหัสรายการค่าใช้จ่าย (item_id) ผ่าน njacc_exp1048_save — UPDATE รายการเดิมรายการเดียว ไม่สร้างรายการใหม่ ไม่แตะรายการอื่นของ JOB เดียวกัน
+   รายละเอียด / ยอดเงิน / เก็บลูกค้าได้ = ข้อมูลของรายการ · JOB No. / วันที่ JOB / Company / Customer / House B/L = ค่าที่แก้เฉพาะรายการนี้ (แสดงเฉพาะใน EXPENSES · JOB ต้นทางและโหมดอื่นไม่เปลี่ยน)
+   สถานะวางบิล / INVOICE NJ = ระบบคำนวณ (แสดงอย่างเดียว) · บันทึกสำเร็จ = ปิดหน้าต่าง + โหลดรายการและจำนวนทุกแท็บใหม่ · ไม่สำเร็จ = แจ้งสาเหตุจริงและคงข้อมูลที่กำลังแก้ไว้ ═══ */
+function EM1048(e) {
+  var m = String((e && e.message) || e || "");
+  if (/njacc_exp1048/i.test(m) && /(PGRST202|Could not find)/i.test(m)) return "ระบบแก้ไขรายการ EXPENSES ยังไม่พร้อม (ยังไม่ได้รัน RUN-1048)";
+  var k = /NJACC_EXP1048_[A-Z_]+:\s*(.+)$/.exec(m); if (k) return k[1];
+  return errMsg(e);
+}
+function EDIT1048(x) {
+  if (!x || document.querySelector(".e1048-ov")) return;
+  var ov = document.createElement("div"); ov.className = "e1048-ov";
+  var F = [["job_no", "JOB No.", "text", x.job_no, 60], ["job_date", "วันที่ JOB", "date", /^\d{4}-\d{2}-\d{2}/.test(String(x.job_date || "")) ? String(x.job_date).slice(0, 10) : "", 0], ["company", "Company", "text", x.company, 200], ["customer", "Customer", "text", x.customer, 200],
+    ["hbl", "House B/L", "text", x.hbl, 120], ["description", "รายละเอียด", "text", x.description, 300], ["pay_amount", "ยอดเงิน", "num", x.pay_amount, 0], ["collect_amount", "เก็บลูกค้าได้", "num", x.collect_amount, 0]];
+  var n2 = function (v) { var n = Number(v); return isFinite(n) ? n.toFixed(2) : "0.00"; };
+  ov.innerHTML = '<div class="e1048-md" role="dialog" aria-modal="true" aria-label="แก้ไขรายการ EXPENSES"><div class="e1048-h"><span>แก้ไขรายการ DSV</span><small>' + esc(x.job_no || "") + "</small></div><div class=\"e1048-b\">" +
+    F.map(function (f) { return '<label' + (f[0] === "description" ? ' class="w"' : "") + ">" + f[1] + (f[0] === "description" || f[0] === "pay_amount" ? " <i style=\"color:#dc2626;font-style:normal\">*</i>" : "") +
+      '<input data-k="' + f[0] + '" type="' + (f[2] === "date" ? "date" : "text") + '"' + (f[2] === "num" ? ' inputmode="decimal" class="r"' : "") + (f[4] ? ' maxlength="' + f[4] + '"' : "") + ' value="' + esc(f[2] === "num" ? n2(f[3]) : (f[3] == null ? "" : f[3])) + '" autocomplete="off"></label>'; }).join("") +
+    '<label>สถานะวางบิล <em>(ระบบคำนวณ — แก้ไขไม่ได้)</em><input type="text" readonly tabindex="-1" data-ro="st" value="' + esc(TX905[bs905(x)] || "") + '"></label>' +
+    '<label>INVOICE NJ <em>(ระบบคำนวณ — แก้ไขไม่ได้)</em><input type="text" readonly tabindex="-1" data-ro="inv" value="' + esc(String(invNo(x) || "-")) + '"></label>' +
+    '<div class="e1048-n">JOB No. / วันที่ JOB / Company / Customer / House B/L ที่แก้ในหน้านี้ เก็บเฉพาะรายการค่าใช้จ่ายนี้และแสดงเฉพาะใน EXPENSES — ข้อมูล JOB ต้นทาง รายการอื่นของ JOB เดียวกัน และโหมดอื่นไม่เปลี่ยน · ล้างช่องให้ว่าง = กลับไปใช้ข้อมูลของ JOB</div>' +
+    '<div class="e1048-e" data-e role="alert"></div></div><div class="e1048-f"><button type="button" data-sv>บันทึก</button><button type="button" data-no>ยกเลิก</button></div></div>';
+  var q = function (z) { return ov.querySelector(z); }, busy = !1, er = q("[data-e]"), sv = q("[data-sv]"), no = q("[data-no]");
+  var close = function () { document.removeEventListener("keydown", key, !0); ov.remove(); };
+  var key = function (e) { if (e.key === "Escape" && !busy) { e.stopPropagation(); close(); } };
+  document.addEventListener("keydown", key, !0);
+  no.addEventListener("click", function () { busy || close(); });   /* ยกเลิก = ปิดโดยไม่บันทึก */
+  ov.addEventListener("mousedown", function (e) { if (e.target === ov && !busy) close(); });
+  sv.addEventListener("click", async function () {
+    if (busy) return; er.textContent = "";
+    var v = {}; Array.prototype.forEach.call(ov.querySelectorAll("input[data-k]"), function (i) { v[i.getAttribute("data-k")] = String(i.value == null ? "" : i.value).trim(); });
+    var num = function (k, lb) { var t = v[k].replace(/,/g, ""); if (!/^\d{1,10}(\.\d{1,2})?$/.test(t)) { er.textContent = "กรอก" + lb + "ให้ถูกต้อง (ตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง)"; q('[data-k="' + k + '"]').focus(); return null; } return t; };
+    if (!v.description) { er.textContent = "กรอกรายละเอียด"; q('[data-k="description"]').focus(); return; }
+    var pa = num("pay_amount", "ยอดเงิน"); if (pa == null) return; var ca = num("collect_amount", "ยอดเก็บลูกค้าได้"); if (ca == null) return;
+    busy = !0; sv.disabled = !0; no.disabled = !0; sv.textContent = "กำลังบันทึก…";
+    try {
+      await rpc("njacc_exp1048_save", { p: { item_id: x.item_id, job_no: v.job_no, job_date: v.job_date, company: v.company, customer: v.customer, hbl: v.hbl, description: v.description, pay_amount: pa, collect_amount: ca } });
+      close(); toast("บันทึกข้อมูลสำเร็จ", "ok"); load();   /* โหลดรายการ + จำนวนทุกแท็บใหม่ (แยกเมนูตาม Customer ล่าสุด) */
+    } catch (e) { busy = !1; sv.disabled = !1; no.disabled = !1; sv.textContent = "บันทึก"; er.textContent = "บันทึกไม่สำเร็จ — " + EM1048(e); }
+  });
+  document.body.appendChild(ov); var f0 = q('[data-k="description"]'); f0 && f0.focus();
+}
 function shell() {
   var mob = typeof window !== "undefined" && window.__NJ_MOBILE;
   return '<div class="ex7"><div class="ex7-hd"><span class="ex7-ic">' + IC.coin + '</span><div class="ex7-tt"><b>EXPENSES</b><small>รายงานค่าใช้จ่ายนอกราคาขายจาก DOCUMENT → SERVICE</small></div>' +
@@ -203,6 +261,7 @@ function shell() {
     '<div class="ex910" role="tablist">' +
     '<button type="button" class="g on" data-tab910="OK" role="tab" aria-selected="true">เก็บลูกค้าได้<span class="n" data-n910="OK"></span></button>' +
     '<button type="button" class="r" data-tab910="CC" role="tab" aria-selected="false">เก็บลูกค้าไม่ได้<span class="n" data-n910="CC"></span></button>' +
+    '<button type="button" class="b" data-tab910="DSV" role="tab" aria-selected="false" style="display:none" title="รายการเก็บลูกค้าไม่ได้ที่ชื่อ Customer ขึ้นต้นด้วย DSV">DSV<span class="n" data-n910="DSV"></span></button>' +   /* V.1048 */
     '</div>' +
     '<div class="ex7-fc"><h3>' + IC.q + 'ค้นหา / ตัวกรองข้อมูล</h3><form class="ex7-f" data-f autocomplete="off">' +
     '<label class="co">บริษัท (Company)<select name="company_id"><option value="">- ทุกบริษัท -</option></select></label>' +
@@ -236,19 +295,19 @@ function dj1042(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? 
 function rowHTML(x, i) {
   var nf = (x.files || []).length, no = S.off + i + 1;
   return '<tr data-i="' + i + '" tabindex="0"><td class="c">' + no + '</td><td class="nw"><a href="#/job/' + esc(x.job_id) + '" data-lk>' + esc(x.job_no) + "</a></td>" + '<td class="c nw ex1042">' + esc(dj1042(x.job_date)) + "</td>" +   /* V.1042 : วันที่ JOB */
-    td802(x.company) + td802(x.customer) + (S.tab === "CC" ? td934(x.hbl) : '<td class="nw">' + esc(x.hbl || "-") + "</td>") +   /* V.934 */
+    td802(x.company) + td802(x.customer) + (CC1048() ? td934(x.hbl) : '<td class="nw">' + esc(x.hbl || "-") + "</td>") +   /* V.934 */
     '<td><span class="ex7-el">' + esc(x.description) + '</span></td><td class="r">' + fm(x.pay_amount) + '</td><td class="r">' + fm(x.collect_amount) + '</td><td class="c">' + badge(x) + '</td><td class="nw c">' + (x.cannot_collect && x.appr995 ? '<span class="ex7-bd g" data-ap995 title="' + esc("อนุมัติโดย " + (x.appr995.by || "-") + (x.appr995.at ? " · " + dts(x.appr995.at) : "")) + '">✓ ' + TX995.AP + "</span>" : esc(invNo(x) || "")) + "</td>" +
     '<td><div class="ex7-act">' + ACT995(x) +   /* V.727 : List View แสดงเฉพาะปุ่มลบ — ดูไฟล์ / โหลดไฟล์ อยู่ในหน้าต่างรายละเอียด EXPENSES */
     (SUP971() ? '<button type="button" class="ex7-ab x" data-a="x" title="ลบออกจาก EXPENSES">' + IC.del + "ลบ</button>" : (ACT995(x) ? "" : '<span class="t-xs t-3">—</span>')) + "</div></td></tr>";   /* V.971 : ลบ = SUPER_ADMIN เท่านั้น */
 }
 function bodyHTML() {
   var H = ["#", "JOB No.", "วันที่ JOB"/* V.1042 */, "Company", "Customer", "House B/L", "รายละเอียด", "ยอดเงิน", "เก็บลูกค้าได้", "สถานะวางบิล", "INVOICE NJ", "จัดการ"];
-  var W = [44, 112, 90/* V.1042 : + วันที่ JOB 90px · JOB No. 130 → 112 · INVOICE NJ 130 → 120 (ลดการบีบช่องรายละเอียด) */, 120, 120, S.tab === "CC" ? 120 : 130/* V.934 */, 0, 110, 110, 130, 120, W995()];   /* V.802 : Company / Customer = 120px (10 ตัวอักษร + ...) */   /* V.727 : คอลัมน์จัดการ = ปุ่มลบปุ่มเดียว */
+  var W = [44, 112, 90/* V.1042 : + วันที่ JOB 90px · JOB No. 130 → 112 · INVOICE NJ 130 → 120 (ลดการบีบช่องรายละเอียด) */, 120, 120, CC1048() ? 120 : 130/* V.934 */, 0, 110, 110, 130, 120, W995()];   /* V.802 : Company / Customer = 120px (10 ตัวอักษร + ...) */   /* V.727 : คอลัมน์จัดการ = ปุ่มลบปุ่มเดียว */
   var rows = S.rows.map(rowHTML).join(""), sm = S.sum || {};
   var n = Math.max(1, Math.ceil((S.total || 0) / S.lim)), c = Math.floor(S.off / S.lim) + 1, from = S.total ? S.off + 1 : 0, to = S.off + S.rows.length, pg = [], k;
   for (k = 1; k <= n; k++) if (k === 1 || k === n || Math.abs(k - c) <= 2) pg.push(k); else if (pg[pg.length - 1] !== "…") pg.push("…");
   return (S.err ? '<div class="ex7-err">' + esc(S.err) + "</div>" : "") +
-    '<div class="ex7-tw"><table class="ex7-t"><thead><tr>' + H.map(function (h, j) { return "<th" + (j === 5/* V.1042 : House B/L เลื่อนไป 1 ช่อง */ && S.tab === "CC" ? ' class="ex934"' : "")/* V.934 */ + (W[j] ? ' style="width:' + W[j] + 'px"' : "") + ">" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    '<div class="ex7-tw"><table class="ex7-t"><thead><tr>' + H.map(function (h, j) { return "<th" + (j === 5/* V.1042 : House B/L เลื่อนไป 1 ช่อง */ && CC1048() ? ' class="ex934"' : "")/* V.934 */ + (W[j] ? ' style="width:' + W[j] + 'px"' : "") + ">" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
     (rows || '<tr><td colspan="12" class="ex7-em">' + (S.loading ? "กำลังโหลด…" : "ไม่มีรายการ") + "</td></tr>") + "</tbody>" +
     '<tfoot><tr><td colspan="7" class="c">รวม</td><td class="r">' + fm(sm.pay) + '</td><td class="r">' + fm(sm.collect) + '</td><td class="r" title="ยอดเก็บลูกค้าได้ที่ตรงกับ INVOICE แล้ว">' + fm(sm.billed) + "</td><td></td><td></td></tr></tfoot></table></div>" +
     '<div class="ex7-pg">แสดง <select data-lim>' + [10, 20, 50, 100].map(function (v) { return '<option value="' + v + '"' + (S.lim === v ? " selected" : "") + ">" + v + "</option>"; }).join("") + "</select> รายการต่อหน้า" +
@@ -264,7 +323,8 @@ function TB910() {
     var k = b.getAttribute("data-tab910"), on = (S.tab || "OK") === k;
     b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false");
     var n = b.querySelector("[data-n910]"); if (!n) return;
-    var v = t ? (k === "CC" ? t.cc : t.ok) : null;
+    var v = t ? (k === "DSV" ? t.dsv : k === "CC" ? t.cc : t.ok) : null;
+    if (k === "DSV") { if (t) S.dsv1048 = t.dsv != null; b.style.display = S.dsv1048 ? "" : "none"; }   /* V.1048 : ฐานข้อมูลยังไม่รัน RUN-1048 = ไม่แสดงแท็บ DSV (หน้าทำงานแบบเดิม) */
     n.textContent = v == null ? "" : Number(v).toLocaleString("en-US");
     n.style.display = v == null ? "none" : "";
   });
@@ -462,7 +522,7 @@ async function render(root, args) {
     var b = e.target.closest("button");
     if (!b) { var tr = e.target.closest("tr[data-i]"); if (tr && root.contains(tr) && !(window.getSelection && String(window.getSelection()).trim())) { S.lastTr = tr; detail(S.rows[Number(tr.dataset.i)]); } return; }
     if (b.hasAttribute("data-tab910")) {   /* V.910 : สลับแท็บ = ล้างตัวกรองและโหลดข้อมูลทันที */
-      var k910 = b.getAttribute("data-tab910") === "CC" ? "CC" : "OK"; if (k910 === (S.tab || "OK")) return;
+      var k910 = b.getAttribute("data-tab910") === "CC" ? "CC" : b.getAttribute("data-tab910") === "DSV" ? "DSV"/* V.1048 */ : "OK"; if (k910 === (S.tab || "OK")) return;
       S.tab = k910;
       ["company_id", "date_from", "date_to", "q"].forEach(function (k) { fo.elements[k] && (fo.elements[k].value = ""); });
       fo.elements.status && (fo.elements.status.value = "ALL");
@@ -474,6 +534,7 @@ async function render(root, args) {
     if (b.dataset.pg) { var p = Number(b.dataset.pg), n = Math.max(1, Math.ceil((S.total || 0) / S.lim)); p = Math.min(Math.max(1, p), n); S.off = (p - 1) * S.lim; load(); return; }
     var a = b.dataset.a, tr2 = b.closest("tr[data-i]"), x = tr2 && S.rows[Number(tr2.dataset.i)];
     if (!x || b.disabled) return;
+    if (a === "e1048") { EDIT1048(x); return; }   /* V.1048 */
     if (a === "v") viewFile(x); else if (a === "d") dlFile(x); else if (a === "x") hide(x); else if (a === "c995") CLOSE995(x); else if (a === "ap995") APPR995(x, b);
   });
   window.addEventListener("hashchange", function hc() { if (OFF803(me)) { window.removeEventListener("hashchange", hc); return; } closeDetail(); });
