@@ -1,4 +1,4 @@
-/* ═══ ★ [local318] TRANSPORT — โหมด SCAN & RENAME PDF — Module อิสระ (ไฟล์แยก scan-rename.js · IIFE · id sr-* · ไม่ใช้ State / Function ของ DSV LOAD หรือโหมดอื่น)
+/* ═══ ★ [local319] TRANSPORT — โหมด SCAN & RENAME PDF — Module อิสระ (ไฟล์แยก scan-rename.js · IIFE · id sr-* · ไม่ใช้ State / Function ของ DSV LOAD หรือโหมดอื่น)
    READ MODE: OCR + AI SONNET AUTO
    (1) OCR AUTO READ ในเครื่องผู้ใช้ (PDF TEXT → Tesseract.js ใน Web Worker) อ่านเฉพาะหน้าแรก · ไม่ส่งเอกสารออกนอกเครื่อง · ไม่ใช้ Token AI · ไม่รอการเชื่อมต่อ AI
    (2) AI SONNET AUTO FALLBACK เฉพาะไฟล์ที่ OCR ไม่ผ่านเงื่อนไข ผ่าน Edge Function nj-invoice-ai-scan-rename เดิม (API Key ที่ Server · COST GUARD · Cache 72 ชม. · สำเนาหน้าแรก 1 หน้า · พร้อมกันสูงสุด 2 ไฟล์)
@@ -9,6 +9,7 @@
   'use strict';
   const FN_NAME = 'nj-invoice-ai-scan-rename';
   const MAX_FILES = 20, POOL = 2, MAX_FIRST = 8 * 1024 * 1024, POLL_MAX_MS = 4 * 60 * 1000;
+  const OLD_BE_MSG = 'Backend (Edge Function nj-invoice-ai-scan-rename) ยังเป็นรุ่นเก่า — ยังไม่รองรับข้อมูล 8 ช่อง · พักคิวไว้ (ไม่ส่งเอกสาร · ไม่ใช้ Token) และจะอ่านต่ออัตโนมัติเมื่อ Backend พร้อม';
   const LIMIT_MSG = 'รองรับสูงสุด 20 ไฟล์ต่อรอบ';
   const RETRY_WAIT = [2500];
   const CONN_WAIT = [2000, 5000, 10000];   /* เชื่อมต่อ AI ใหม่อัตโนมัติสูงสุด 3 ครั้ง (2 / 5 / 10 วินาที) เฉพาะปัญหาชั่วคราว */
@@ -649,7 +650,7 @@
   /* เชื่อมต่อ AI ไม่ได้ → เก็บไฟล์ไว้ในคิว (สถานะรอเชื่อมต่อ AI) ไม่เปลี่ยนเป็นผิดพลาด ไม่นำออกจากรายการ */
   // Keep paused rows in the current tab. A status check sends no document.
   const canResume = () => !!(cu() && S.queue.length && S.conn === 'fail' && !S.connP && $('tab-scanrename')?.classList.contains('active'));
-  const retryStatus = () => HOLD_RE.test(S.connCode) || TEMP_RE.test(S.connCode) || S.connCode === 'budget_off';
+  const retryStatus = () => HOLD_RE.test(S.connCode) || TEMP_RE.test(S.connCode) || S.connCode === 'budget_off' || S.connCode === 'old_backend';
   function resumeVisible(){
     if (document.hidden || !canResume() || !retryStatus() || Date.now()-S.lastProbe < 2500) return;
     connect();
@@ -760,6 +761,9 @@
         }
         if (status === 401 && round === 0){ try { sessionStorage.removeItem(TOK_KEY); } catch (_){} continue; }   /* Token หมดอายุ → ยืนยันตัวตนใหม่ 1 ครั้งตามระบบเดิม */
         if (!j || !j.success){ const code = j && j.error || ('http_' + status); return fail(causeOf(code, j && j.msg), TEMP_RE.test(code), code); }
+        /* ★ [local319] Backend ต้องยืนยันว่ารองรับข้อมูล 8 ช่อง (supports_8_fields) ก่อนส่งเอกสาร — รุ่นเก่า = พักคิว ไม่ส่ง PDF ไม่ใช้ Token แล้วตรวจซ้ำอัตโนมัติ */
+        S.backend = { prompt_ver: j.prompt_ver || '', schema_ver: j.schema_ver || '', model: j.model || (j.models && j.models.sonnet && j.models.sonnet.id) || '', ok8: j.supports_8_fields === true };
+        if (j.supports_8_fields !== true) return fail(OLD_BE_MSG, false, 'old_backend');
         if (j.ready === true && j.auth === true && j.cost_guard?.blocked === false && j.models?.sonnet?.ok === true && j.jobs === true && j.cache === true){
           S.halt = null; S.connCode = ''; S.conn = 'ready'; S.connMsg = ''; S.probed = true; return true; }
         const ms = j.models && j.models.sonnet ? (j.models.sonnet.status || (j.models.sonnet.ok ? 'ok' : 'unknown')) : 'unknown';
@@ -844,12 +848,13 @@
     const x = j.result || {}; r.aiDone = true; r.compSure = r.custSure = true; r.by = 'ai'; r.edited = false; r.draft = r.cdraft = null; r.code = '';
     const blank = () => { for (const k of ['inv', 'job', 'cust', 'comp'].concat(SLOTS)) r[k] = ''; r.lab = { tl: '', tr: '', bl: '', br: '' }; r.unc = []; };
     if (x.is_invoice === false){ r.st = 'bad'; r.err = 'หน้าแรกไม่ใช่ INVOICE'; blank(); return; }
-    if (!('job_no' in x) || !('top_left_value' in x)){ r.st = 'bad'; r.code = 'old_fn'; r.err = 'Edge Function ' + FN_NAME + ' ยังเป็นรุ่นเก่า (ยังไม่ได้ Deploy รุ่น local318) — AI อ่านรูปแบบชื่อไฟล์ 8 ช่องไม่ได้'; blank(); return; }
+    if (!('job_no' in x) || !('top_left_value' in x)){ blank(); r.aiDone = false; r.by = ''; r.stage = 'ai'; r.st = 'wait'; r.jobId = null; r.reread = false; if (!S.queue.includes(r)) S.queue.push(r);
+      S.conn = 'fail'; S.connCode = 'old_backend'; S.connMsg = OLD_BE_MSG; S.lastProbe = Date.now(); holdQueued(); return; }
     /* AI ส่งค่าตามต้นฉบับ (หัวข้อ + ค่า ของทั้ง 4 ตำแหน่ง) — ชื่อย่อและชื่อไฟล์สร้างที่หน้าเว็บภายหลัง */
     const sv = t => { t = typeof t === 'string' ? clean(t) : ''; return isNA(t) ? 'N/A' : t; }, U = Array.isArray(x.uncertain) ? x.uncertain : []; r.unc = []; r.lab = {};
     for (const k of Object.keys(AIKEY)){ r[k] = typeof x[AIKEY[k]] === 'string' ? clean(x[AIKEY[k]]) : ''; if (U.includes(AIKEY[k])) r.unc.push(k); }
     for (const k of SLOTS){ r[k] = sv(x[SLOT_AI[k] + '_value']); r.lab[k] = aiLabel(x[SLOT_AI[k] + '_label']); if (U.includes(SLOT_AI[k] + '_value') || U.includes(SLOT_AI[k] + '_label')) r.unc.push(k); }
-    r.st = 'done'; r.err = '';
+    r.ocrWhy = []; r.st = 'done'; r.err = '';   /* AI อ่านสำเร็จ → ล้างข้อความ OCR ไม่ผ่านเดิม */
   }
   function reread(list){
     list = list.filter(fin); if (!list.length) return;
