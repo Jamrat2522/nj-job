@@ -11,12 +11,12 @@
   var LEAFLET_CSS = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
   var REFRESH_MS = 15000;
   var FRESH_MS = 60000, SLOW_MS = 3 * 60000, COARSE_M = 50;
-  var TIER_TH = { fresh: "อัปเดตล่าสุด", slow: "อัปเดตช้า", lost: "ขาดการอัปเดต", none: "ไม่มีตำแหน่ง" };
-  var TIER_ICO = { fresh: "🟢", slow: "🟠", lost: "⚪", none: "⚪" };
+  var TIER_TH = { fresh: "อัปเดตล่าสุด", slow: "อัปเดตช้า", lost: "ขาดการอัปเดต", none: "ยังไม่มีพิกัด" };
+  var TIER_ICO = { fresh: "🟢", slow: "🟠", lost: "⚪", none: "🔴" };
   var GREY = "#94A3B8";
   var GRP_TH = { MESSENGER: "Messenger", SHIPPING: "Shipping" };
   var GRP_COLOR = { MESSENGER: "#10B981", SHIPPING: "#3B82F6" };
-  var G = { rows: [], dept: "ALL", emp: "", st: "", map: null, layer: null, markers: {}, circles: {}, mkSig: {}, loadedAt: null, loadedClient: 0, timer: null, busy: false, err: "",
+  var G = { rows: [], dept: "ALL", emp: "", st: "", q: "", map: null, layer: null, markers: {}, circles: {}, mkSig: {}, loadedAt: null, loadedClient: 0, timer: null, busy: false, err: "",
             follow: false, route: null, routeLayer: null, routeBusy: false };
   window.__njGps = G;
 
@@ -54,7 +54,7 @@
     if (w.ended_at) return { k: "off", tx: "เลิกงาน " + _t(w.client_stopped_at || w.ended_at) + (why || "") };
     return { k: "off", tx: "เลิกงาน (เซสชันแอปสิ้นสุด)" };
   }
-  function _acc(r) { return r && r.accuracy != null ? "±" + Math.round(r.accuracy) + " ม." + (r.accuracy > COARSE_M ? " (คลาดเคลื่อน)" : "") : "-"; }
+  function _acc(r) { return r && r.accuracy != null ? "±" + Math.round(r.accuracy) + " ม." + (r.accuracy > COARSE_M ? " (ตำแหน่งโดยประมาณ)" : "") : "-"; }
   function _src(r) { return r && r.source === "app" ? "แอปมือถือ" : r && r.source ? "เว็บ" : "-"; }
   function _ago(ms) {
     if (ms == null) return "";
@@ -84,6 +84,7 @@
     return G.rows.filter(function (r) {
       if (G.dept !== "ALL" && r.grp !== G.dept) return false;
       if (G.emp && r.id !== G.emp) return false;
+      if (G.q && String(r.name || "").toLowerCase().indexOf(G.q) < 0) return false;
       if (!noSt && G.st && G.st !== "work" && _tier(r) !== G.st) return false;
       if (!noSt && G.st === "work" && !(r.work && r.work.live)) return false;
       return true;
@@ -128,7 +129,10 @@
       ".njgps-item .wk{font-size:12px;font-weight:600}.njgps-item .wk.on{color:#34D399}.njgps-item .wk.gap{color:#FBBF24}.njgps-item .wk.off,.njgps-item .wk.none{color:var(--muted)}" +
       ".njgps-item .lost{font-size:12px;color:#CBD5E1;font-weight:600}" +
       ".njgps-route{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px;font-size:13px;color:var(--text)}" +
-      ".njgps-route select{min-width:260px;height:36px;border-radius:10px;border:1px solid #CBD5E1;background:#fff;color:#111827;padding:0 10px;font-family:inherit}";
+      ".njgps-route select{min-width:260px;height:36px;border-radius:10px;border:1px solid #CBD5E1;background:#fff;color:#111827;padding:0 10px;font-family:inherit}" +
+      ".njgps-q{height:40px;min-width:180px;padding:0 12px;border:1px solid #CBD5E1;border-radius:10px;font-family:inherit;font-size:14px;color:#111827;background:#fff}" +
+      ".njgps-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.njgps-acts .btn{height:30px;padding:0 10px;font-size:12px}" +
+      ".njgps-jobs b{color:var(--text)}.njgps-total{font-size:13px;color:var(--muted)}";
     document.head.appendChild(st);
   }
 
@@ -136,6 +140,8 @@
     if (!_ok()) return _block();
     _style();
     var host = document.getElementById("view-root"); if (!host) return;
+    var _mc = document.getElementById("njgps-map");
+    if (G.map && _mc && host.contains(_mc) && G.map.getContainer && G.map.getContainer() === _mc) { _paint(false); _ensureTimer(); return; } /* local400 */
     if (G.map) { try { G.map.remove(); } catch (_) {} }
     G.map = null; G.layer = null; G.markers = {}; G.circles = {}; G.mkSig = {}; G.needFit = true; G.routeLayer = null; G.route = null;
     var seq = G.seq = (G.seq || 0) + 1; /* render ซ้อนกัน → ให้ callback ของรอบล่าสุดสร้าง Map เท่านั้น (กัน Map container already initialized) */
@@ -147,13 +153,15 @@
       '<label>แผนก</label><select id="njgps-dept" onchange="_njGpsSetDept(this.value)">' +
       '<option value="ALL">ทั้งหมด</option><option value="MESSENGER">MESSENGER</option><option value="SHIPPING">SHIPPING</option></select>' +
       '<label>พนักงาน</label><select id="njgps-emp" onchange="_njGpsSetEmp(this.value)"><option value="">ทุกคน</option></select>' +
+      '<input id="njgps-q" class="njgps-q" type="search" placeholder="🔍 ค้นหาชื่อ" oninput="_njGpsSetQ(this.value)" autocomplete="off">' +
+      '<button class="btn btn-secondary" onclick="_njGpsClear()" title="ล้างตัวกรองทั้งหมด · ดูทุกคน">✖ ล้างตัวกรอง / ดูทุกคน</button>' +
       '<div class="njgps-ctl"><label title="เลื่อนแผนที่ตามพนักงานที่เลือกเมื่อมีพิกัดใหม่"><input type="checkbox" id="njgps-follow" onchange="_njGpsFollow(this.checked)"> 🎯 เลื่อนตาม</label>' +
       '<button class="btn btn-secondary" id="njgps-route-btn" onclick="_njGpsRoute()">🛣 เส้นทาง</button></div>' +
       '<div class="njgps-stat" id="njgps-stat"></div></div>' +
       '<div class="njgps-route" id="njgps-route" style="display:none"></div>' +
       '<div class="njgps-wrap"><div id="njgps-map"></div><div class="panel njgps-list" id="njgps-list"></div></div>' +
       '</div>';
-    document.getElementById("njgps-dept").value = G.dept;
+    document.getElementById("njgps-dept").value = G.dept; var _qi = document.getElementById("njgps-q"); if (_qi) _qi.value = G.q;
     _leaflet().then(function () {
       if (seq !== G.seq || S.view !== "gps" || !document.getElementById("njgps-map")) return;
       G.map = L.map("njgps-map", { zoomControl: true }).setView([13.2, 100.9], 9);
@@ -165,15 +173,20 @@
       var m = document.getElementById("njgps-map"); if (m) m.innerHTML = '<div class="njgps-err">' + _e(e.message) + "</div>";
     });
     _njGpsReload(false);
-    if (G.timer) clearInterval(G.timer);
+    if (G.timer) { clearInterval(G.timer); G.timer = null; }
+    _ensureTimer();
+  };
+  function _ensureTimer() {
+    if (G.timer) return;
     G.timer = setInterval(function () {
-      if (S.view !== "gps" || !_ok()) { clearInterval(G.timer); G.timer = null; return; }
+      if (S.view !== "gps" || !_ok()) { clearInterval(G.timer); G.timer = null; return; } /* ออกจากเมนู → หยุดดึงข้อมูล */
       if (!document.hidden) _njGpsReload(false);
     }, REFRESH_MS);
-  };
+  }
 
   window._njGpsReload = function (manual) {
     if (!_ok()) return _block();
+    if (S.view !== "gps") return; /* local400: ไม่ดึงเมื่อไม่ได้อยู่หน้า GPS */
     if (G.busy) return; G.busy = true;
     var btn = document.getElementById("njgps-refresh"); if (btn) btn.disabled = true;
     withTimeout(sb.rpc("nj_gps_latest", { p_token: _msTok() }), 20000, "nj_gps_latest").then(function (r) {
@@ -196,7 +209,11 @@
   };
 
   window._njGpsSetDept = function (v) { G.dept = v || "ALL"; G.emp = ""; G.follow = false; _clearRoute(); _paint(true); };
-  window._njGpsSetEmp = function (v) { G.emp = v || ""; if (!G.emp) G.follow = false; if (!G.route || G.route.uid !== G.emp) _clearRoute(); _paint(true); };
+  window._njGpsSetEmp = function (v) { G.emp = v || ""; if (G.emp) G.st = ""; /* local400: ล้างตัวกรองสถานะที่ค้าง (เช่น กำลังทำงาน 0 · อัปเดตช้า 1) */ if (!G.emp) G.follow = false; if (!G.route || G.route.uid !== G.emp) _clearRoute(); _paint(true); };
+  window._njGpsSetQ = function (v) { G.q = String(v || "").trim().toLowerCase(); if (G.emp && !_filtered(true).some(function (r) { return r.id === G.emp; })) { G.emp = ""; G.follow = false; _clearRoute(); } _paint(false); };
+  window._njGpsClear = function () { G.dept = "ALL"; G.emp = ""; G.st = ""; G.q = ""; G.follow = false; _clearRoute(); var d = document.getElementById("njgps-dept"); if (d) d.value = "ALL"; var q = document.getElementById("njgps-q"); if (q) q.value = ""; _paint(true); };
+  window._njGpsShow = function (id) { window._njGpsSetEmp(id); };
+  window._njGpsRouteOf = function (id) { if (G.emp !== id) window._njGpsSetEmp(id); _loadRoute(id, null, true); };
   /* Status filter: กดซ้ำ = ยกเลิก · กรองจาก Dataset เดิม (ไม่ยิง API) · คงไว้ข้ามรอบ Poll */
   window._njGpsSetSt = function (v) { G.st = (G.st === v ? "" : (v || "")); _paint(false); };
   window._njGpsFollow = function (on) {
@@ -251,14 +268,16 @@
       (ss.length ? '<select onchange="_njGpsRouteSel(this.value)">' + ss.map(function (s) {
         return '<option value="' + _e(s.id) + '"' + (s.id === R.sid ? " selected" : "") + ">" + _e(_t(s.started_at)) + " → " + (s.live ? "ยังทำงานอยู่" : s.ended_at ? _e(_t(s.ended_at)) : "สิ้นสุด") + " · " + (s.points || 0) + " จุด</option>";
       }).join("") + "</select>" : "<span>ยังไม่มีรอบงานจากแอปใน 30 วัน</span>") +
-      "<span>" + pts.length + " จุด" + (d.truncated ? " (แสดง 6,000 จุดแรก)" : "") + "</span>" +
+      "<span>" + pts.length + " จุด" + (d.truncated ? " (แสดง 6,000 จุดแรก)" : "") + (pts.length > 1 ? " · ช่วงที่ขาดข้อมูลเกิน 5 นาทีไม่ลากเส้น" : "") + "</span>" +
       '<span style="color:#F59E0B">● จุดที่ส่งย้อนหลัง (ไม่มีเน็ตตอนจับ)</span>' +
       '<button class="btn btn-secondary" onclick="_njGpsRouteClose()">✕ ปิดเส้นทาง</button>';
     if (!G.routeLayer || !G.map) return;
     G.routeLayer.clearLayers();
     if (!pts.length) return;
     var ll = pts.map(function (q) { return [q[0], q[1]]; });
-    L.polyline(ll, { color: "#2563EB", weight: 4, opacity: 0.85 }).addTo(G.routeLayer);
+    var segs = [[]], GAP = 5 * 60000; pts.forEach(function (q, i) { if (i && q[3] - pts[i - 1][3] > GAP) segs.push([]); segs[segs.length - 1].push([q[0], q[1]]); });
+    segs.forEach(function (sg) { if (sg.length > 1) L.polyline(sg, { color: "#2563EB", weight: 4, opacity: 0.85 }).addTo(G.routeLayer); }); /* local400: เว้นช่วงไม่มีข้อมูล */
+    var stepN = Math.max(1, Math.ceil(pts.length / 150)); pts.forEach(function (q, i) { if (i && i < pts.length - 1 && i % stepN === 0) L.circleMarker([q[0], q[1]], { radius: 3, color: "#1D4ED8", weight: 1, fillOpacity: 0.8 }).bindTooltip(_t(q[3]) + " · ±" + Math.round(q[2]) + " ม.").addTo(G.routeLayer); });
     pts.forEach(function (q, i) {
       if (q[4] > 60) L.circleMarker([q[0], q[1]], { radius: 4, color: "#F59E0B", weight: 2, fillOpacity: 0.9 })
         .bindTooltip("ส่งย้อนหลัง · จับ " + _t(q[3]) + " · รับช้า " + Math.round(q[4] / 60) + " นาที").addTo(G.routeLayer);
@@ -280,6 +299,22 @@
     var rb = document.getElementById("njgps-route-btn"); if (rb) rb.disabled = !G.emp;
   }
 
+  /* จำนวนงานต่อคน (ข้อมูลในเครื่องของ SUPER_ADMIN · ไม่ยิง API เพิ่ม) */
+  function _jobCounts() {
+    var key = (typeof _jobsVersion !== "undefined" ? _jobsVersion : 0) + "|" + ((typeof DOC !== "undefined" && DOC.documents) ? DOC.documents.length : 0) + "|" + new Date().toDateString();
+    if (G._jc && G._jcKey === key) return G._jc;
+    var m = {}, tdy = new Date().toDateString(), uname = {};
+    try { (S.users || []).forEach(function (u) { uname[u.username] = u.id; }); } catch (_) {}
+    function o(id) { return m[id] || (m[id] = { w: 0, g: 0, d: 0, dr: 0, dd: 0 }); }
+    try { (S.jobs || []).forEach(function (j) { if (!j.assigned_to) return; if (j.status === "WAIT") o(j.assigned_to).w++; else if (j.status === "GOING") o(j.assigned_to).g++; else if (j.status === "DONE" && j.closed_at && new Date(j.closed_at).toDateString() === tdy) o(j.assigned_to).d++; }); } catch (_) {}
+    try { if (typeof DOC !== "undefined") (DOC.documents || []).forEach(function (d) { var id = uname[d.assigned_user]; if (!id) return; if (["RECEIVED", "POSTPONED", "CLEARED", "BOXED", "OFFICE", "TRUCK"].indexOf(d.doc_status) >= 0) o(id).dr++; else if (d.doc_status === "COMPLETED" && d.completed_at && new Date(d.completed_at).toDateString() === tdy) o(id).dd++; }); } catch (_) {}
+    G._jc = m; G._jcKey = key; return m;
+  }
+  function _jobsLine(r) {
+    var c = _jobCounts()[r.id] || { w: 0, g: 0, d: 0, dr: 0, dd: 0 };
+    if (r.grp === "SHIPPING") return '<div class="sb njgps-jobs">📄 เอกสารกำลังดำเนินการ <b>' + c.dr + "</b> · เสร็จวันนี้ <b>" + c.dd + "</b></div>";
+    return '<div class="sb njgps-jobs">📋 รอรับ (มอบหมาย) <b>' + c.w + "</b> · กำลังดำเนินการ <b>" + c.g + "</b> · เสร็จวันนี้ <b>" + c.d + "</b></div>";
+  }
   function _pinIcon(r, tr, c) {
     var col = tr === "lost" ? GREY : c;
     /* ไม่สด → แสดงเวลาจับพิกัดใต้ชื่อเสมอ (ไม่ให้เข้าใจว่ายังอยู่ตรงนี้แน่นอน) */
@@ -298,10 +333,11 @@
     var upd = document.getElementById("njgps-upd"); if (upd) upd.textContent = G.loadedAt ? "อัปเดตล่าสุด " + _t(G.loadedAt) : "กำลังโหลด...";
     var st = document.getElementById("njgps-stat");
     var chip = function (k, color, label, n, id) {
-      return '<span' + (id ? ' id="' + id + '"' : "") + ' data-st="' + k + '" class="' + (G.st === k ? "on" : "") + '" onclick="_njGpsSetSt(\'' + k + '\')" title="กดเพื่อกรอง · กดซ้ำเพื่อยกเลิก"><span class="njgps-dot" style="background:' + color + '"></span>' + label + ' <b data-n="' + n + '">' + n + "</b></span>";
+      return '<span' + (id ? ' id="' + id + '"' : "") + ' data-st="' + k + '" class="' + (G.st === k ? "on" : "") + '" onclick="_njGpsSetSt(\'' + k + '\')" title="กดเพื่อกรอง · กดซ้ำเพื่อยกเลิก">' + label + ' <b data-n="' + n + '">' + n + "</b></span>";
     };
-    if (st) st.innerHTML = chip("work", "#0EA672", "กำลังทำงาน", cnt.work) + chip("fresh", "#10B981", "อัปเดตล่าสุด", cnt.fresh, "njgps-have") +
-      chip("slow", "#F59E0B", "อัปเดตช้า", cnt.slow) + chip("lost", GREY, "ขาดการอัปเดต", cnt.lost) + chip("none", "#475569", "ไม่มีตำแหน่ง", cnt.none, "njgps-none") +
+    if (st) st.innerHTML = chip("fresh", "#10B981", "🟢 อัปเดตล่าสุด", cnt.fresh, "njgps-have") +
+      chip("slow", "#F59E0B", "🟠 อัปเดตช้า", cnt.slow) + chip("lost", GREY, "⚪ ขาดการอัปเดต", cnt.lost) + chip("none", "#DC2626", "🔴 ยังไม่มีพิกัด", cnt.none, "njgps-none") +
+      chip("work", "#2563EB", "🔵 เปิดรอบติดตามในแอป", cnt.work) + '<span class="njgps-total">ทั้งหมด <b>' + base.length + "</b> คน</span>" +
       (G.err ? '<span style="color:#FCA5A5">⚠ ' + _e(G.err) + "</span>" : "");
     _empOptions();
     var lst = document.getElementById("njgps-list");
@@ -316,7 +352,10 @@
           '<div class="wk ' + wk.k + '">' + (wk.k === "on" ? "▶ " : wk.k === "gap" ? "⚠ " : "■ ") + _e(wk.tx) + "</div>" +
           '<div class="' + cls + '">' + TIER_ICO[tr] + " " + TIER_TH[tr] + (ag != null && tr !== "none" ? " · " + _ago(ag) : "") + "</div>" +
           (tr !== "none" ? '<div class="sb">' + (tr === "fresh" ? "จับพิกัด " : "ตำแหน่งล่าสุดที่ทราบ · จับ ") + _e(_t(_cap(r))) + "</div>" +
-            '<div class="sb">รับ ' + _e(_t(r.received_at || r.recorded_at)) + " · " + _e(_acc(r)) + "</div>" : "") +
+            '<div class="sb">รับ ' + _e(_t(r.received_at || r.recorded_at)) + " · " + _e(_acc(r)) + " · ส่งจาก " + _e(_src(r)) + "</div>" : "") +
+          _jobsLine(r) +
+          '<div class="njgps-acts">' + (_has(r) ? '<button class="btn btn-secondary" onclick="event.stopPropagation();_njGpsShow(\'' + _e(r.id) + '\')">📍 ตำแหน่งล่าสุด</button>' : "") +
+          '<button class="btn btn-secondary" onclick="event.stopPropagation();_njGpsRouteOf(\'' + _e(r.id) + '\')">🛣 เส้นทางย้อนหลัง</button></div>' +
           "</div></div>";
       }).join("") : '<div style="padding:14px;color:var(--muted)">' + (G.loadedAt ? "ไม่มีพนักงานในเงื่อนไขนี้" : "กำลังโหลด...") + "</div>";
     }
@@ -331,7 +370,7 @@
         "<br>" + TIER_ICO[tr] + " " + TIER_TH[tr] + " (" + _ago(_age(r)) + ")" +
         (tr === "fresh" ? "" : "<br><b>ตำแหน่งล่าสุดที่ทราบ</b> — ไม่ใช่ตำแหน่งปัจจุบัน") +
         "<br>เวลาจับพิกัด " + _e(_t(_cap(r))) + (r.received_at ? "<br>เวลารับข้อมูล " + _e(_t(r.received_at)) : "") +
-        "<br>ความแม่นยำ " + _e(_acc(r)) + "<br>ส่งจาก " + _e(_src(r)) +
+        "<br>ความแม่นยำ " + _e(_acc(r)) + "<br>ส่งจาก " + _e(_src(r)) + "<br>" + _jobsLine(r).replace(/<\/?div[^>]*>/g, "") +
         (tr === "lost" ? "<br><i>ไม่มีพิกัดใหม่เกิน 3 นาที (อาจไม่มีสัญญาณ/เน็ต/แอปถูกปิด) — ไม่ได้แปลว่าปิด GPS</i>" : "");
       var sig = r.name + "|" + c + "|" + tr + "|" + (tr === "lost" ? _cap(r) : "");
       var m = G.markers[r.id];
@@ -359,10 +398,10 @@
     if (G.loadedAt) G.needFit = false;
     if (G.emp) {
       var one = have.filter(function (r) { return r.id === G.emp; })[0];
-      if (one) { G.map.setView([one.lat, one.lng], 16); try { G.markers[one.id].openPopup(); } catch (_) {} }
+      if (one) { G.map.setView([one.lat, one.lng], Math.max(16, G.map.getZoom()), { animate: false }); try { G.markers[one.id].openPopup(); } catch (_) {} }
       else { try { toast("พนักงานคนนี้ไม่มีตำแหน่งในช่วง 30 วัน", "info"); } catch (_) {} }
     } else if (have.length) {
-      G.map.fitBounds(L.latLngBounds(have.map(function (r) { return [r.lat, r.lng]; })).pad(0.2), { maxZoom: 15 });
+      G.map.fitBounds(L.latLngBounds(have.map(function (r) { return [r.lat, r.lng]; })).pad(0.2), { maxZoom: 15, animate: false });
     }
   }
 })();
