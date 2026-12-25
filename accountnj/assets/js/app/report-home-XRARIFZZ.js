@@ -260,7 +260,7 @@ function MI697(t, o) {
   IE697(t, "rpt2-co697", { getItems: coList, openOnClick: !0, clickShowsAll: !0, fixedList: !0, matchWidth: !0, onChange: pick(coH, coI, coList, "\u0E17\u0E38\u0E01\u0E1A\u0E23\u0E34\u0E29\u0E31\u0E17", fixCu) });
   IE697(t, "rpt2-cu697", { getItems: cuList, openOnClick: !0, clickShowsAll: !0, fixedList: !0, matchWidth: !0, onChange: pick(cuH, cuI, cuList, "\u0E25\u0E39\u0E01\u0E04\u0E49\u0E32\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14", fixCo) });
   t.__m697 = { coList, cuList, coH, cuH, coI, cuI, pCo: pick(coH, coI, coList, "\u0E17\u0E38\u0E01\u0E1A\u0E23\u0E34\u0E29\u0E31\u0E17", fixCu), pCu: pick(cuH, cuI, cuList, "\u0E25\u0E39\u0E01\u0E04\u0E49\u0E32\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14", fixCo) };   /* V.762 : ให้ Dropdown กลางเลือกผ่าน pick เดิม */
-  LO697().catch((e) => C(e, "\u0E42\u0E2B\u0E25\u0E14\u0E23\u0E32\u0E22\u0E0A\u0E37\u0E48\u0E2D\u0E1A\u0E23\u0E34\u0E29\u0E31\u0E17 / \u0E25\u0E39\u0E01\u0E04\u0E49\u0E32\u0E44\u0E21\u0E48\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08"));
+  /* V.1053 : ไม่ดึงรายชื่อบริษัท / ลูกค้าตอนเปิดหน้า — ดึงเมื่อผู้ใช้เปิด Dropdown (CB762 onOpen) */
   let cl = t.querySelector("#rpt2-clear");
   cl && cl.addEventListener("click", () => { set(coH, coI, "", "", "\u0E17\u0E38\u0E01\u0E1A\u0E23\u0E34\u0E29\u0E31\u0E17"); set(cuH, cuI, "", "", "\u0E25\u0E39\u0E01\u0E04\u0E49\u0E32\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14"); coI.value = ""; cuI.value = ""; });
   let xn = t.querySelector("#rpt2-xn");
@@ -774,7 +774,7 @@ function CB762(t, host, label, after) {
   let m = t.__m697; if (!m) return null;
   let co = host.classList.contains("co697"), list = co ? m.coList : m.cuList, H = co ? m.coH : m.cuH, I = co ? m.coI : m.cuI, pk = co ? m.pCo : m.pCu;
   let a = DD762({ label, all: () => (list()[0] || {}).name || "ทั้งหมด", items: () => list().filter((x) => x.id).map((x) => ({ v: x.id, t: x.name })),
-    get: () => H.value, set: (v) => { I.value = ""; I.dataset && (I.dataset.id = ""); pk(v); }, loading: () => !OP697, txt: (v) => H.dataset.lb697 || v, after });
+    get: () => H.value, set: (v) => { I.value = ""; I.dataset && (I.dataset.id = ""); pk(v); }, loading: () => !OP697, onOpen: () => { OP697 || LO697().then(() => { try { a.sync(); a.w.classList.contains("open") && (a.close(), a.open()); } catch (_) {} }, (x) => C(x, "โหลดรายชื่อบริษัท / ลูกค้าไม่สำเร็จ")); }/* V.1053 */, txt: (v) => H.dataset.lb697 || v, after });
   host.parentNode.insertBefore(a.w, host); host.classList.add("u762-native");
   return a;
 }
@@ -784,7 +784,8 @@ function RG762(e, o) {
     let is12 = o && o.src === "do757", go = e.querySelector(is12 ? "#d757-go" : "#rpt2-go"), clr = e.querySelector(is12 ? "#d757-clear" : "#rpt2-clear"), F = [], ch = null;
     let syncAll = () => F.forEach((f) => f && f.sync && f.sync());
     let apply = () => { go && !go.disabled && go.click(); };
-    let after = (why) => { syncAll(); why === "clear" && apply(); };
+    let wipe = (keep) => { try { let msg = "ล้างเงื่อนไขแล้ว — กด “แสดงรายงาน” เพื่อดึงข้อมูล"; if (is12) { HD778(e); return; } if (o && o.key === "open-jobs") { HJ777(e, keep === !0 ? "" : msg); return; } c.data = null; let rs = e.querySelector("#rpt2-res"), kp = e.querySelector("#rpt2-kpi"), st = e.querySelector("#rpt2-status"); rs && (rs.hidden = !0); kp && (kp.hidden = !0); ["#rpt2-xls", "#rpt2-pdf", "#rpt2-xn"].forEach((k) => { let x = e.querySelector(k); x && (x.disabled = !0); }); keep === !0 || (st && (st.textContent = msg)); } catch (_) {} };   /* V.1053 : ล้างเงื่อนไข = ล้างผลลัพธ์ ไม่ดึงข้อมูลใหม่ */
+    let after = (why) => { syncAll(); why === "clear" && wipe(); };
     fg.classList.add("u762-bar");
     fg.querySelectorAll(":scope > label.r4-f").forEach((lb) => {
       let s = lb.querySelector(":scope > span"), t = s ? s.textContent.trim() : "", ctl = lb.querySelector(":scope > select, :scope > input:not([type=hidden]), :scope > .co697, :scope > .cu697");
@@ -794,11 +795,10 @@ function RG762(e, o) {
       else if (ctl.matches(".co697,.cu697")) F.push(CB762(e, ctl, t, after));
       else { let d = ctl.type === "date"; lb.classList.add(d ? "u762-d" : "u762-w"); F.push(TX762(ctl, t, d)); }
     });
-    ch = CH762(fg, () => F, apply);
+    ch = CH762(fg, () => F, wipe);
     let rf = () => { syncAll(); ch.refresh(); };
-    go && go.addEventListener("click", rf); clr && clr.addEventListener("click", () => setTimeout(rf, 0));
+    go && go.addEventListener("click", rf); clr && clr.addEventListener("click", () => setTimeout(() => { rf(); is12 || wipe(!0); }, 0));
     is12 && (fg.addEventListener("change", rf), fg.addEventListener("input", rf));
-    o && o.key === "invoice-all" && typeof LO697 === "function" && LO697().then(syncAll, () => {});
   } catch (x) { try { console.warn("RG762", x); } catch (_) {} }
 }
 function DR757(e) {
@@ -1210,7 +1210,8 @@ function FJ780(e, o) {
       + fld("สถานะ INVOICE", `<select class="sel" data-f="doc_state" title="สถานะ INVOICE"><option value="">ทั้งหมด</option><option value="posted">POST</option><option value="wait">ไม่ POST</option></select>`)
       + fld("วันที่เริ่มต้น", `<input class="inp" type="date" data-f="from" title="วันที่เริ่มต้น">`)
       + fld("วันที่สิ้นสุด", `<input class="inp" type="date" data-f="to" title="วันที่สิ้นสุด">`));
-    OJ780(e);
+    let go1053 = () => { fg.removeEventListener("pointerdown", go1053, !0); fg.removeEventListener("focusin", go1053, !0); OJ780(e).then(() => { try { fg.querySelectorAll("select").forEach((s) => { let a = s.__u762; a && (a.sync(), a.w.classList.contains("open") && (a.close(), a.open())); }); } catch (_) {} }, () => {}); };   /* V.1053 : ตัวเลือกตัวกรอง 1.1 ดึงเมื่อผู้ใช้เริ่มใช้แถวค้นหา (ไม่ดึงตอนเปิดหน้า) */
+    fg.addEventListener("pointerdown", go1053, !0); fg.addEventListener("focusin", go1053, !0);
   } catch (x) { try { console.warn("FJ780", x); } catch (_) {} }
 }
 async function OJ780(e) {   /* ตัวเลือกจาก JOB จริงในขอบเขตรายงาน 1.1 (ไม่ดึงรายการรายงาน) */
