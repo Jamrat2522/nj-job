@@ -962,6 +962,7 @@ function CB960(x) {
   if (S.tab !== "APPROVED" && !dep986) return "";
   if (dep986 && !S.sup) return "";    /* V.986 : ปิดงานมัดจำตู้ = SUPER_ADMIN เท่านั้น (Backend ตรวจซ้ำอีกชั้น) */
   ST960();
+  if (x.auto1051) return '<span class="ca7-cl960" data-au1051 style="background:#dbeafe;color:#1e40af;border-color:#93c5fd" title="ซ่อนอัตโนมัติ — มีเลข INVOICE ADV และ INVOICE NJ ครบทั้ง 2 ช่อง (ยังไม่ได้กดปิดงาน) · หากเลขไม่ครบ รายการจะกลับมาแสดงเอง">ครบ INVOICE</span>';   /* V.1051 (RUN-1051) : เห็นเฉพาะเมื่อติ๊ก แสดงงานปิดแล้ว */
   if (x.closed_at960) {
     return '<span class="ca7-cl960" title="ปิดงานเมื่อ ' + esc(dtm(x.closed_at960)) + (x.closed_by960 ? " โดย " + esc(x.closed_by960) : "") + '">ปิดงานแล้ว</span>'
       + (S.sup ? '<button type="button" class="ca7-b" data-ro960="' + esc(x.req_id) + '" title="เปิดงานอีกครั้ง (SUPER_ADMIN)">↩ เปิดงานอีกครั้ง</button>' : "");
