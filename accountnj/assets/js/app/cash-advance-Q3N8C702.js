@@ -965,6 +965,7 @@ function CB960(x) {
   if (x.auto1051) return '<span class="ca7-cl960" data-au1051 style="background:#dbeafe;color:#1e40af;border-color:#93c5fd" title="ซ่อนอัตโนมัติ — มีเลข INVOICE ADV และ INVOICE NJ ครบทั้ง 2 ช่อง (ยังไม่ได้กดปิดงาน) · หากเลขไม่ครบ รายการจะกลับมาแสดงเอง">ครบ INVOICE</span>';   /* V.1051 (RUN-1051) : เห็นเฉพาะเมื่อติ๊ก แสดงงานปิดแล้ว */
   if (x.closed_at960) {
     return '<span class="ca7-cl960" title="ปิดงานเมื่อ ' + esc(dtm(x.closed_at960)) + (x.closed_by960 ? " โดย " + esc(x.closed_by960) : "") + '">ปิดงานแล้ว</span>'
+      + (x.keep1052 ? '<span class="ca7-cl960" data-kp1052 style="background:#ffedd5;color:#9a3412;border-color:#fdba74" title="เก็บลูกค้าแล้ว = ยอดไม่ตรงกัน (ยอดรวมเก็บลูกค้า ≠ Grand Total) — รายการยังแสดงจนกว่ายอดจะตรงกัน แล้วจึงซ่อนตามการปิดงานเดิม">ยอดไม่ตรง — ยังแสดง</span>' : "")   /* V.1052 (RUN-1052) */
       + (S.sup ? '<button type="button" class="ca7-b" data-ro960="' + esc(x.req_id) + '" title="เปิดงานอีกครั้ง (SUPER_ADMIN)">↩ เปิดงานอีกครั้ง</button>' : "");
   }
   return WB1043(x)/* V.1043 */ + '<button type="button" class="ca7-b" data-cl960="' + esc(x.req_id) + '" title="ปิดงาน — ซ่อนจากรายงานติดตาม (ไม่เปลี่ยนสถานะการเงิน)">✔ ปิดงาน</button>';
@@ -1048,8 +1049,8 @@ function PK1043(id) {   /* หน้าต่างเลือกประเ�
         if (r && r.changed) { x.ctype_at1043 = new Date().toISOString(); x.ctype_by1043 = r.type_by || x.ctype_by1043 || null; }
         if (r && r.closed) {
           x.closed_at960 = r.closed_at || new Date().toISOString(); x.closed_by960 = r.closed_by || x.closed_by960 || null;
-          if (!(S.f && S.f.sc960)) KP960(x);
-          paint(); toast("ปิดงานแล้ว (" + x.ctype1043 + ") — " + (x.job_no || ""), "ok");
+          if (x.diff1052) x.keep1052 = !0; else if (!(S.f && S.f.sc960)) KP960(x);   /* V.1052 : ยอดไม่ตรงกัน = ไม่หายจากตาราง */
+          paint(); toast("ปิดงานแล้ว (" + x.ctype1043 + ") — " + (x.job_no || "") + (x.diff1052 ? " · ยอดไม่ตรงกัน รายการยังแสดงจนกว่ายอดจะตรง" : ""), "ok");
         } else { paint(); toast("บันทึกปิดงานแบบ SER แล้ว — " + (x.job_no || "") + " รอ INVOICE NJ (รายการจะปิดเองเมื่อออกเลข)", "ok"); }
         return !1;
       } catch (e) { toast("ปิดงานไม่สำเร็จ — " + (e && e.message || e), "err"); return !0; }
@@ -1071,7 +1072,7 @@ function OC960(id, close) {
       var r = await rpc("njacc_adv960_close", { p: { req_id: id, close: !!close } });
       if (close) {
         x.closed_at960 = (r && r.closed_at) || new Date().toISOString(); x.closed_by960 = (r && r.closed_by) || null;
-        if (!(S.f && S.f.sc960)) KP960(x);   /* ไม่ได้ติ๊ก "แสดงงานปิดแล้ว" = หายจากตารางทันที */
+        if (x.diff1052) x.keep1052 = !0; else if (!(S.f && S.f.sc960)) KP960(x);   /* V.1052 : ยอดไม่ตรงกัน = ไม่หายจากตาราง */   /* ไม่ได้ติ๊ก "แสดงงานปิดแล้ว" = หายจากตารางทันที */
         paint(); toast("ปิดงานแล้ว — " + (x.job_no || ""), "ok");
       } else { x.ctype1043 !== void 0 && (x.ctype1043 = null); toast("เปิดงานอีกครั้งแล้ว — " + (x.job_no || ""), "ok"); load(); }
       return !1;
