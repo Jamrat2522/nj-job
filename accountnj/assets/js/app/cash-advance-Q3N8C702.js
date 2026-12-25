@@ -1095,7 +1095,7 @@ function BQ960() {
     + '<label class="ca7-c960" data-c960 hidden><input type="checkbox" name="sc960"><span>แสดงงานปิดแล้ว</span></label>';
 }
 var BL807 = [["follow", "รายการที่ต้องติดตาม"], ["none", "ไม่วางบิล"], ["match", "วางบิลแล้ว"], ["diff", "ยอดไม่ตรงกัน"], ["check", "รอตรวจสอบข้อมูล"]];
-function BD807(t) { return "";   /* V.960 : ค่าเริ่มต้นทุกแท็บ = "ทั้งหมด" · แท็บอนุมัติแล้วซ่อนรายการที่ครบ 4 เงื่อนไขด้วยกติกา V.960 แทน */ }
+function BD807(t) { return "";   /* V.960 : ค่าเริ่มต้นทุกแท็บ = "ทั้งหมด" · V.1050 (RUN-1050) : แท็บอนุมัติแล้ว "ทั้งหมด" = ทุกรายการที่ยังไม่ได้ปิดงาน CASH ADVANCE (ไม่ซ่อนตามสถานะจ่ายเงิน / วางบิลอีกต่อไป · รายการหายเฉพาะเมื่อกดปิดงาน AD / SER) */ }
 function RB807(fo) {   /* ค่าเริ่มต้นตัวกรอง "เก็บลูกค้าแล้ว" ของแท็บปัจจุบัน */
   try { if (!S) return; var v = BD807(S.tab), h = fo && fo.elements && fo.elements.billed; h && (h.value = v, h.defaultValue = v); S.f = Object.assign({}, S.f || {}, { billed: v, bil_date960: "", sc960: "" }); fo && fo.__ca760s && fo.__ca760s(); SY960(fo);   /* V.960 */ } catch (e) {}
 }
