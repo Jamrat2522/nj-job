@@ -6458,7 +6458,7 @@ table.njr-tb tbody td.st{text-align:center;font-weight:700;background:#fee2e2;co
 .gr-view > .actions{margin:11px 0 12px;flex-wrap:nowrap}
 @media (max-width:1100px){.gr-view > .actions{flex-wrap:wrap}}
 </style>
-<div id="njDeployVer">Deploy github local100</div>
+<div id="njDeployVer">Deploy github local101</div>
 <script id="grohe-core">
 /* ═══════════════════════════════════════════════════════════════════════════
  * REPORT ALL — GROHE (local001) · CORE (ตรรกะล้วน ไม่แตะ DOM / เครือข่าย)
@@ -13679,7 +13679,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const COLN = ['INVOICE NO', 'INVOICE DATE', 'Item No.', 'PO No.', 'PRODUCT CODE', 'PRODUCT DESCRIPTION 1', 'Origin', 'Shipping Mark', 'NW', 'Nw. Unit', 'Inv Qty', 'Inv Qty Unit', 'Qty', 'Qty Unit', 'TARIFF CODE', 'CARTON (Origin Criteria)', 'Permit Number', 'Permit Issue Date', 'PermitIssueAuthority1'];
   const WIDTH = [16, 13, 9, 16, 15.5, 51.7, 8, 16, 10, 9, 10, 11, 10, 9, 13, 8.5, 34, 17.4, 21];
   const str = v => (v == null ? '' : String(v)).trim(), an = v => str(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const raw = v => str(v).replace(/[\u00a0\s]+/g, ' ');                                   // Reference No. ตามต้นฉบับ (คงเครื่องหมาย / ช่องว่างภายใน)
+  const raw = v => str(v);                                   // Reference No. ตามต้นฉบับ (คงเครื่องหมาย / ช่องว่างภายใน)
   const dmy = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(v)); if(!m) return ''; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
   // รหัสหน่วยมาตรฐานเดิมของ PROJECT DECATHLON (DECA_CORE.UNIT) · หน่วยอื่น = ตามที่พิมพ์
   const UNIT = { C62:['C62', 'PIECE', 'PIECES', 'PCS', 'PC', 'PCE'], PR:['PR', 'PAIR', 'PAIRS', 'PRS'], SET:['SET', 'SETS'], KGM:['KGM', 'KG', 'KGS'] };
@@ -13690,64 +13690,288 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const QT = ['"', "'", '\u201c', '\u201d', '\u2018', '\u2019'];
   const crit = v => { let s = str(v).replace(/\\(["'])/g, '$1').replace(/\\/g, '').trim(); for(let i = 0; i < 4 && s.length >= 2 && QT.includes(s[0]) && QT.includes(s[s.length - 1]); i++) s = s.slice(1, -1).trim(); return s; };
   const qtyS = v => { const t = str(v); return /^\d+\.\d+$/.test(t) ? t.replace(/0+$/, '').replace(/\.$/, '') : t; };   // 510.000 → 510 · 310.50 → 310.5 (ค่าเดิม ไม่ปัดเศษ)
-  const itemNo = v => { const t = str(v).replace(/[.)\s]+$/, ''); return /^\d{1,9}$/.test(t) ? Number(t) : t; };                  // "1." → 1
+  const itemNo = v => { const t = str(v).replace(/[.)\s]+$/, ''); return /^(?:0|[1-9]\d{0,8})$/.test(t) ? Number(t) : t; };                  // "1." → 1
   const iso2 = v => { const s = str(v).toUpperCase(); return /^[A-Z]{2}$/.test(s) ? s : ''; };
   const uniq = a => [...new Set(a.map(str).filter(Boolean))];
-  const isNet = it => { const t = str(it.qty_text) + ' ' + str(it.unit); return /(^|[^A-Z])(N\.?\s?W\.?|NET(\s+WEIGHT)?)([^A-Z]|$)/i.test(t) && !/G\.?\s?W|GROSS/i.test(t) && unitCode(it.unit) === 'KGM'; };
-  // หัวข้อที่ Sonnet / Opus อ่านไม่ตรงและยืนยันไม่ได้ (DECA_CORE.applyMerge → it._unv) → คอลัมน์ที่ต้องปล่อยว่าง
-  const UNV = { invoice:[0, 1], tcinv:[0, 1], po:[3], codes:[4], description:[5], qty:[8, 10, 12], unit:[9, 11, 13], hs6:[14], criteria:[15], marks:[7], nw:[8, 9] };
-  const HDR = { ref:[16], date:[17], iso:[18], inv:[0, 1] };
-  /* ents = [{ name, nPages, result, hdr?:Map(key → ผลตรวจ Header ของ DECA_CORE.hdrDecide), refAlt?:Map }] → { rows, warns, forms, items, formPages }
-     1 ITEM = 1 แถว (PO หลายเลข = เซลล์เดียว แยกบรรทัดตามลำดับต้นฉบับ) · ลำดับ = ไฟล์ → ใบรับรอง → ITEM ตามที่พิมพ์ */
-  function rows(ents){ const out = [], warns = [], seen = new Map(); let forms = 0, formPages = 0;
-    const warn = (file, page, item, field, msg) => warns.push({ file, page:page || '', item:item || '', field, msg });
-    for(const e of (ents || [])){ const r = e.result || {}, pages = r.pages || [];
-      formPages += pages.filter(p => p && ['certificate', 'continuation'].includes(p.kind)).length;
-      for(const c of (r.certificates || [])){ const key = an(c.reference_no), items = c.items || [], cpg = (pages.find(p => p && p.kind === 'certificate' && an(p.reference_no) === key) || {}).pg || (items[0] && items[0].pg) || '';
-        if(!key){ warn(e.name, cpg, '', 'Permit Number', 'อ่าน Reference No. ไม่ได้'); }
-        else if(seen.has(key)){ warn(e.name, cpg, '', 'Permit Number', `Reference No. ${raw(c.reference_no)} ซ้ำกับไฟล์ ${seen.get(key)} — ไม่นำมารวมซ้ำ`); continue; } else seen.set(key, e.name);
+  const formPg = p => p && ['certificate','continuation'].includes(p.kind);
+  const poOf = x => str(x && typeof x==='object' ? x.po : x);
+  const noKey = n => str(n).replace(/[.)\s]+$/,'');
+  const numbers = xs => uniq((xs||[]).map(poOf));
+  const clean = v => str(v).replace(/\s+/g,' ').toUpperCase();
+  const digits = v => /^[\d\s.-]+$/.test(str(v)) ? str(v).replace(/\D/g,'') : '';
+  const check = (ok,msg) => { if(!ok) throw new Error(msg); };
+  const notice = (o,field,msg,page) => (o._warn||(o._warn=[])).push({field,msg,page});
+  const scalar = (o,k,v,field,cmp=clean) => {
+    if(!str(v) || (o._blocked||[]).includes(k)) return;
+    if(!str(o[k])) o[k]=v;
+    else if(cmp(v)!==cmp(o[k])) {
+      (o._blocked||(o._blocked=[])).push(k); o[k]='';
+      notice(o,field,'ค่าที่พิมพ์ในหน้าต่อไม่ตรงกัน');
+    }
+  };
+  const fields = {description:5,hs_text:14,qty:10,unit:11,criteria:15,marks:7,net_weight:8,net_weight_unit:9,invoice_no:0,item_invoice_date:1,third_country_invoice_no:0,third_country_invoice_date:1};
+  const headFields = {origin_country_iso2:6,certification_date:17,issued_country_iso2:18};
+  const canon = k => ({hs_text:digits,unit:unitCode,net_weight_unit:unitCode,qty:qtyS,net_weight:qtyS,criteria:v=>clean(crit(v)).replace(/\s/g,''),reference_no:raw,invoice_no:str,third_country_invoice_no:str}[k] || clean);
+  function join(parts,n) {
+    const pages=new Map(), certs=new Map(), reasons=[];
+    const ordered=parts.slice().sort((a,b)=>a.own[0]-b.own[0]);
+    for(const part of ordered){
+      const {result:r,map,own}=part;
+      check(r && r.complete===true && r.pages?.length===map.length && Array.isArray(r.certificates),'ข้อมูลหน้าไม่ครบ');
+      for(const p of r.pages){
+        const pg=map[p.pg-1]; if(!own.includes(pg)) continue;
+        check(!pages.has(pg) && Array.isArray(p.printed_items) && ['certificate','continuation','other','duplicate'].includes(p.kind),'ตรวจสอบหน้า '+pg+' ไม่ได้');
+        const q={...p,pg,reference_no:raw(p.reference_no),printed_items:p.printed_items.map(noKey)};
+        pages.set(pg,q);
+        if(formPg(q)){
+          const ref=q.reference_no;
+          if(!ref && q.kind==='continuation' && formPg(pages.get(pg-1))) q.key=pages.get(pg-1).key;
+          else q.key=ref || '@'+pg;
+          if(!certs.has(q.key)) certs.set(q.key,{reference_no:ref,pg,items:[],invoices:[],indexed_orders:[],po_numbers:[],_pg:[]});
+          const c=certs.get(q.key);
+          c._pg.push(pg);
+        }
+      }
+      if(str(r.remarks) && /unclear|ambiguous|obscured|illegible|cannot (read|identify)|unreadable|not legible/i.test(r.remarks)) reasons.push({page:own[0],field:'FORM',msg:str(r.remarks)});
+      for(const source of r.certificates){
+        const ref=raw(source.reference_no);
+        const srcPages=r.pages.filter(p=>formPg(p)&&raw(p.reference_no)===ref);
+        const owned=srcPages.filter(p=>own.includes(map[p.pg-1]));
+        if(!owned.length) continue;
+        const key=pages.get(map[owned[0].pg-1])?.key, c=certs.get(key);
+        check(c && owned.every(p=>pages.get(map[p.pg-1])?.key===key),'แยกใบรับรองไม่ชัดที่หน้า '+own[0]);
+        for(const [k,i] of Object.entries(headFields)) scalar(c,k,source[k],COLN[i]);
+        c.form_type ||= source.form_type;
+        c.third_party_invoicing ||= source.third_party_invoicing===true;
+        for(const v of source.invoices||[]){
+          if(!str(v.number)) continue;
+          let inv=c.invoices.find(x=>str(x.number)===str(v.number));
+          if(!inv){inv={number:str(v.number)}; c.invoices.push(inv);}
+          inv.third_country ||= v.third_country===true;
+          scalar(inv,'date',v.date,COLN[1]);
+        }
+        for(const v of source.indexed_orders||[]){
+          const pg=map[v.pg-1]; if(!pg || !own.includes(pg)) continue;
+          if(str(v.po)) c.indexed_orders.push({...v,pg});
+        }
+        for(const v of source.items||[]){
+          const pg=map[v.pg-1], no=noKey(v.item_no), p=pages.get(pg);
+          check(p && p.key===key && no && p.printed_items.includes(no),'ตรวจเลข ITEM หน้า '+pg+' อีกครั้ง');
+          let it=c.items.find(x=>noKey(x.item_no)===no);
+          if(own.includes(pg)){
+            check(!it,'ITEM '+no+' ซ้ำในใบเดียวกัน หน้า '+pg);
+            it={...v,item_no:no,pg,po_numbers:numbers(v.po_numbers),product_codes:uniq(v.product_codes||[])};
+            c.items.push(it);
+          } else {
+            check(it && pg===it.pg,'จับคู่ ITEM ที่ต่อจากหน้า '+pg+' ไม่ได้');
+            it.po_numbers=uniq(it.po_numbers.concat(numbers(v.po_numbers)));
+            it.product_codes=uniq(it.product_codes.concat(v.product_codes||[]));
+            for(const [k,i] of Object.entries(fields)){
+              if(k==='description' && str(it[k]) && clean(v[k]).startsWith(clean(it[k]))){it[k]=v[k];continue;}
+              scalar(it,k,v[k],COLN[i],canon(k));
+            }
+          }
+        }
+      }
+    }
+    const pp=Array.from({length:n},(_,i)=>pages.get(i+1));
+    pp.forEach((p,i)=>check(p,'ขาดหน้า '+(i+1)));
+    for(const p of pp){
+      if(!formPg(p)){ check(!p.printed_items.length,'หน้า '+p.pg+' มี ITEM ที่ยังไม่จัดกลุ่ม'); continue; }
+      const its=certs.get(p.key).items.filter(it=>it.pg===p.pg);
+      check(its.length===p.printed_items.length && its.every((it,i)=>it.item_no===p.printed_items[i]),'ITEM หน้า '+p.pg+' ไม่ครบ');
+    }
+    for(const c of certs.values()){
+      const its=c.items, ps=c._pg.map(pg=>pages.get(pg));
+      check(its.length,'หน้า '+c.pg+' ไม่มี ITEM ที่ยืนยันได้');
+      const paginated=ps.filter(p=>p.page_x>0 && p.page_y>0);
+      if(paginated.length && paginated.length===ps.length && paginated.every(p=>p.page_y===paginated[0].page_y)){
+        const y=paginated[0].page_y;
+        check(ps.length===y && ps.every((p,i)=>p.page_x===i+1),'หน้า '+c.pg+' มีหน้า FORM ไม่ครบตามเลขหน้าที่พิมพ์');
+      }
+      for(let j=1;j<its.length;j++){
+        const a=its[j-1].item_no,b=its[j].item_no;
+        if(/^\d+$/.test(a)&&/^\d+$/.test(b)) check(Number(b)===Number(a)+1,'หน้า '+its[j].pg+' เลข ITEM ไม่ต่อเนื่อง '+a+' ถึง '+b);
+      }
+      const index=new Map();
+      for(const x of c.indexed_orders){
+        const no=noKey(x.item_no),po=str(x.po);
+        if(!no||!po||!its.some(t=>t.item_no===no)) continue;
+        if(!index.has(po)) index.set(po,new Set());
+        index.get(po).add(no);
+      }
+      // A numbered order list can be printed inside the last item's area.
+      for(const it of its) it.po_numbers=it.po_numbers.filter(po=>!index.has(po)||index.get(po).has(it.item_no));
+      for(const x of c.indexed_orders){
+        const no=noKey(x.item_no);
+        const it=no?its.find(t=>t.item_no===no):its.length===1?its[0]:null;
+        if(!it){notice(c,COLN[3],'ยืนยัน ITEM ของ PO '+str(x.po)+' ไม่ได้',x.pg); continue;}
+        if(str(x.qty) && str(it.qty) && Number(x.qty)>Number(it.qty)){
+          notice(it,COLN[3],'จำนวนในตาราง PO สูงกว่าจำนวนของ ITEM',x.pg);continue;
+        }
+        it.po_numbers=uniq(it.po_numbers.concat(str(x.po)));
+      }
+      for(const it of its){
+        it.product_codes=it.product_codes.filter(x=>!it.po_numbers.includes(x));
+        if(str(it.note) && /unclear|uncertain|ambiguous|obscured|illegible|cannot|unreadable|check|not legible/i.test(it.note)) notice(it,'ITEM',str(it.note));
+      }
+    }
+    return {pages:pp,certificates:[...certs.values()],complete:true,_warn:reasons};
+  }
+  function whole(result,n){
+    const map=Array.from({length:n},(_,i)=>i+1);
+    return join([{result,map,own:map}],n);
+  }
+  function labelCheck(r,text){
+    // Never infer the type of a stand-alone number from a pattern or a different file.
+    for(const c of r.certificates) for(const it of c.items){
+      const desc=str(it.description).replace(/^(?:(?:[A-Z -]+ )?\(\d+\) |\d+ )?(?:CARTONS?|CTNS?) (?:OF|ONLY,?|CONTAINING,?)\s+/i,'').trim();
+      if(desc) it.description=desc;
+      const page=str(text?.[it.pg-1]);
+      if(!page || !/CERTIFICATE\s+OF\s+ORIGIN/i.test(page)) continue;
+      const tags=Array.from(page.matchAll(/\b(P\.?\s*O\.?|PURCHASE\s+ORDER|ORDER|PRODUCT|ARTICLE|MODEL|STYLE|SKU|ITEM\s+CODE)\s*(?:(?:NO|NUMBER|CODE)\.?)?\s*[:#./ -]*\s*(\d{8,16})\b/ig));
+      const known=new Set(tags.map(m=>m[2]));
+      const standalone=str(it.description).match(/\b\d{8,16}\b/g)||[];
+      const unknown=uniq([...it.product_codes,...it.po_numbers,...standalone]).filter(t=>/^\d{8,16}$/.test(t)&&page.includes(t)&&!known.has(t)&&
+        !c.indexed_orders.some(x=>str(x.po)===t) && !/\b(?:PO|P\.O\.|ORDER|PRODUCT\s+CODE|ARTICLE|MODEL|STYLE|SKU|ITEM\s+CODE)\b/i.test(page));
+      if(unknown.length){
+        it.product_codes=it.product_codes.filter(v=>!unknown.includes(v));
+        it.po_numbers=it.po_numbers.filter(v=>!unknown.includes(v));
+        notice(it,'PO No. / PRODUCT CODE','ไม่พบป้ายกำกับเลข '+unknown.join(', ')+' ใน FORM โปรดตรวจต้นฉบับ');
+      }
+    }
+  }
+  // Resolve each field separately. Only compare items anchored to the same printed page and item.
+  function invoice(c,it) {
+    const list=c.invoices||[], t=list.filter(x=>x.third_country===true), third=str(it.third_country_invoice_no), b=str(it.invoice_no);
+    const choose=(n,date)=>{
+      const links=list.filter(x=>str(x.number)===n), dates=uniq([date,...links.map(x=>x.date)].map(dmy));
+      return [n,dates.length===1?dates[0]:'',dates.length>1?'วันที่ Invoice ไม่ตรงกัน':''];
+    };
+    if(third) return choose(third,it.third_country_invoice_date);
+    if(t.length){
+      if(b && t.some(x=>str(x.number)===b)) return choose(b,it.item_invoice_date);
+      if(t.length===1) return choose(str(t[0].number),t[0].date);
+      return ['','','พบ Third Country Invoice หลายเลข แต่ระบุเลขของ ITEM นี้ไม่ได้'];
+    }
+    if(b && (!c.third_party_invoicing || list.length<=1)) return choose(b,it.item_invoice_date);
+    if(list.length===1) return choose(str(list[0].number),list[0].date);
+    return ['','',list.length?'พบหลาย Invoice แต่ระบุเลขของ ITEM นี้ไม่ได้':''];
+  }
+  function reconcile(a,b,third){
+    const result=JSON.parse(JSON.stringify(a)), doubts=new Set();
+    const key=c=>JSON.stringify(c._pg);
+    const at=(read,c)=>read?.certificates.find(t=>key(t)===key(c));
+    const agree=(o,x,y,z,k,i,pg,fmt=canon(k))=>{
+      const vals=[x?.[k],y?.[k],z?.[k]].filter(v=>str(v));
+      const eq=v=>fmt(v), u=uniq(vals.map(eq));
+      if(u.length<=1) return vals[0]??'';
+      const win=vals.find(v=>vals.filter(w=>eq(w)===eq(v)).length>=2);
+      if(win!==undefined) return win;
+      doubts.add(pg);
+      notice(o,COLN[i],'ผลอ่านไม่ตรงกัน จึงเว้นช่องนี้ไว้',pg);
+      return '';
+    };
+    const checkList=(o,x,y,z,k,i,pg)=>{
+      const values=[x,y,z].map(v=>v&&v[k]).filter(v=>v?.length);
+      const tokens=new Set(values.flat());
+      // A label read as part of the order must have an independent bare-number reading.
+      const all=values.map(xs=>uniq(xs.map(v=>{
+        const match=k==='po_numbers' && /^P[O0][ .:#-]*(\d+)$/i.exec(v);
+        return match&&tokens.has(match[1])?match[1]:v;
+      })));
+      const big=all.slice().sort((a,b)=>b.length-a.length)[0]||[];
+      if(all.every(v=>v.every(t=>big.includes(t)))) return big;
+      const enc=l=>l?{[k]:l.join('\n')}:null;
+      return uniq(agree(o,enc(all[0]),enc(all[1]),enc(all[2]),k,i,pg,str).split('\n'));
+    };
+    check(a.pages.length===b.pages.length && a.certificates.length===b.certificates.length,'AI ตรวจพบจำนวนใบไม่ตรงกัน');
+    for(const c of result.certificates){
+      const x=at(a,c),y=at(b,c),z=at(third,c);
+      check(x&&y&&x.items.length===y.items.length,'จำนวน ITEM หรือหน้าของใบรับรองไม่ตรงกัน หน้า '+c.pg);
+      for(const [k,i] of Object.entries({...headFields,reference_no:16})) c[k]=agree(c,x,y,z,k,i,c.pg);
+      for(const it of c.items){
+        const find=t=>t?.items.find(p=>p.pg===it.pg&&p.item_no===it.item_no), s=find(x),o=find(y),q=find(z);
+        check(s&&o,'ยืนยันเลข ITEM '+it.item_no+' หน้า '+it.pg+' ไม่ได้');
+        const candidates=[[x,s],[y,o],[z,q]].filter(pair=>pair[1]);
+        const invs=candidates.map(([cert,v])=>invoice(cert,v));
+        // One distinct, shared box 10 value takes precedence over an uncorroborated supplier reference.
+        const shared=x.invoices.length===1&&y.invoices.length===1&&str(x.invoices[0].number)===str(y.invoices[0].number)?str(x.invoices[0].number):'';
+        if(shared && invs.some(iv=>iv[0]===shared)){
+          candidates.forEach(([cert,v],i)=>{
+            const suspect=str(v.third_country_invoice_no);
+            if(suspect&&suspect!==shared&&str(v.invoice_no)===shared&&!candidates.some(([c,w],j)=>i!==j&&str(w.third_country_invoice_no)===suspect))
+              invs[i]=invoice(cert,{...v,third_country_invoice_no:null,third_country_invoice_date:null});
+          });
+        }
+        while(invs.length<3)invs.push([]);
+        const msg=invs.find(t=>t[2])?.[2];
+        const inv=invs.map(r=>({no:r[0],date:r[1]}));
+        const multi=[x,y,z].some(t=>t?.invoices?.filter(iv=>iv.third_country).length>1);
+        const number=agree(it,...inv,'no',0,it.pg,str);
+        const no=multi&&inv.filter(t=>number&&t.no===number).length<2?'':number;
+        if(!no && multi)notice(it,COLN[0],'หลาย Third Country Invoice ไม่มีหลักฐานยืนยันเลขเฉพาะ ITEM ที่ตรงกัน');
+        const date=no?agree(it,...inv.map(t=>t.no===no?t:null),'date',1,it.pg,str):'';
+        it._inv=[no,date,!no&&msg?msg:''];
+        for(const [k,i] of Object.entries(fields)){
+          if(k.includes('invoice')) continue;
+          if(k==='description'){
+            const norm=v=>clean(v).replace(/^[\s\w-]*?\(\d+\)\s*(CARTONS?|CTNS?|PACKAGES?)\s*(ONLY,?|OF)?\s*/,'').replace(/^(CARTONS?|CTNS?)\s*(ONLY,?|OF)\s*/,'').replace(/[\s.,]/g,'');
+            if(norm(s[k])&&norm(o[k])&&(norm(s[k]).includes(norm(o[k]))||norm(o[k]).includes(norm(s[k])))){
+              it[k]=norm(s[k])===norm(o[k])?(str(s[k]).length<=str(o[k]).length?s[k]:o[k]):norm(s[k]).length>norm(o[k]).length?s[k]:o[k];
+              continue;
+            }
+            it[k]=agree(it,s,o,q,k,i,it.pg,norm); continue;
+          }
+          it[k]=agree(it,s,o,q,k,i,it.pg);
+        }
+        it.po_numbers=checkList(it,s,o,q,'po_numbers',3,it.pg);
+        it.product_codes=checkList(it,s,o,q,'product_codes',4,it.pg);
+        const both=it.po_numbers.filter(t=>it.product_codes.includes(t));
+        if(both.length){
+          it.po_numbers=it.po_numbers.filter(t=>!both.includes(t));it.product_codes=it.product_codes.filter(t=>!both.includes(t));
+          notice(it,'PO No. / PRODUCT CODE','ไม่พบหลักฐานแยกประเภทของเลข '+both.join(', '));
+        }
+        if(str(it.hs_text)&&!digits(it.hs_text)){it.hs_text='';notice(it,COLN[14],'รูปแบบพิกัดไม่ชัดเจน');}
+      }
+    }
+    return {result,doubts:[...doubts]};
+  }
+  function rows(ents){
+    const out=[],warns=[], seen=new Map(), captured=new Set(); let forms=0,formPages=0;
+    for(const e of ents){
+      const r=e.result;
+      check(r.complete && r.pages.length===e.nPages,'อ่านหน้าไม่ครบ '+e.name);
+      formPages+=r.pages.filter(formPg).length;
+      const warn=(page,item,field,msg)=>{
+        const v={file:e.name,page:page||'',item:item||'',field,msg},k=JSON.stringify(v);
+        if(!captured.has(k)){captured.add(k);warns.push(v);}
+      };
+      for(const w of r._warn||[])warn(w.page,'',w.field,w.msg);
+      for(const c of r.certificates){
         forms++;
-        const h = e.hdr && e.hdr.get(key), hOk = !h || h.status === 'ok', blankH = new Set();
-        if(h && !hOk){ const fl = (h.fields || []).map(x => x.f).filter(f => HDR[f]); for(const f of (fl.length ? fl : ['ref', 'date', 'iso'])) HDR[f].forEach(i => blankH.add(i));
-          warn(e.name, cpg, '', (fl.length ? fl : ['ref', 'date', 'iso']).map(f => COLN[HDR[f][0]]).join(' / '), 'FORM Header ยืนยันไม่ได้: ' + (h.why || 'Opus ตรวจซ้ำไม่สำเร็จ')); }
-        // Reference No. ตามต้นฉบับ: ผลอ่านอื่นของใบเดียวกัน (Opus) ที่เครื่องหมาย / ช่องว่างต่างกัน = ยืนยันไม่ได้
-        let ref = raw(c.reference_no); const alt = uniq(((e.refAlt && e.refAlt.get(key)) || []).map(raw)).filter(x => an(x) === key);
-        if(ref && alt.some(x => x !== ref) && !blankH.has(16)){ blankH.add(16); warn(e.name, cpg, '', 'Permit Number', `Reference No. อ่านเครื่องหมาย / ช่องว่างไม่ตรงกัน ("${[ref, ...alt.filter(x => x !== ref)].join('" · "')}")`); }
-        const date = hOk && h ? h.date : c.certification_date, iso = hOk && h ? h.iso : c.issued_country_iso2, invC = uniq(c.invoice_numbers || []);
-        // Invoice (A / B): Third Country Invoice ที่ FORM ระบุของรายการนั้น → Invoice ช่อง 10 บนบรรทัดของรายการ → Invoice ของทั้งใบเมื่อมีใบเดียว (หรือ Third Country Invoice ใบเดียว) · หลายใบที่ผูกกับ ITEM ไม่ได้ = ไม่จับคู่เอง
-        const invL = (c.invoices || []).filter(x => x && str(x.number)), invD = n => { const x = invL.find(x => an(x.number) === an(n)); return x ? dmy(x.date) : ''; }, tcL = invL.filter(x => x.third_country === true);
-        const TP = c.third_party_invoicing === true, many = n => `ช่อง 10 มี Invoice ${n.length} เลข (${n.join(', ')})`;
-        const pickInv = it => { const t = str(it.third_country_invoice_no), b = str(it.invoice_no), all = invL.length ? invL.map(x => str(x.number)) : invC;
-          const one = n => [n, invD(n) || (all.length <= 1 ? dmy(c.invoice_date) : ''), ''];
-          if(t) return one(t);                                                                  // Third Country Invoice ที่ FORM พิมพ์ของรายการนี้
-          if(TP){ if(b && tcL.some(x => an(x.number) === an(b))) return one(b);
-            if(tcL.length === 1) return [str(tcL[0].number), dmy(tcL[0].date), ''];
-            if(tcL.length > 1) return ['', '', `FORM ระบุ Third Country Invoice ${tcL.length} เลข (${tcL.map(x => str(x.number)).join(', ')}) แต่ยืนยันไม่ได้ว่าเลขใดเป็นของ ITEM นี้ — ไม่จับคู่เอง`];
-            if(all.length > 1) return ['', '', `Third Country Invoicing: ${many(all)} — ยืนยันไม่ได้ว่าเลขใดเป็น Third Country Invoice ของ ITEM นี้ (ไม่ใช้เลข Supplier Invoice แทน)`]; }
-          if(b) return one(b);
-          if(all.length === 1) return one(all[0]);
-          if(!all.length) return ['', '', ''];
-          return ['', '', `${many(all)} ยืนยันไม่ได้ว่าเลขใดเป็น Invoice ของ ITEM นี้ — ไม่เลือกเอง`]; };
-        if(!items.length) warn(e.name, cpg, '', 'Item No.', `FORM ${ref || '(ไม่มีเลข)'} ไม่มีรายการสินค้าที่อ่านได้`);
-        if(c._unvOrigin) warn(e.name, cpg, '', 'Origin', `AI อ่านไม่ตรงกันและยืนยันไม่ได้ (Sonnet "${str(c._unvOrigin.sonnet)}" · Opus "${str(c._unvOrigin.opus)}") — ปล่อยว่าง`);
-        const cpo = uniq((c.po_numbers || []).map(p => p && p.po));
-        if(cpo.length && items.length > 1 && items.some(it => !(it.po_numbers || []).length)) warn(e.name, cpg, '', 'PO No.', `PO ที่พิมพ์รวมท้าย FORM (${cpo.join(', ')}) ระบุ ITEM ไม่ได้ — ไม่เติม`);
-        for(const it of items){ const po = uniq((it.po_numbers || []).map(p => p && p.po)), q = qtyS(it.qty), u = unitCode(it.unit), nw = qtyS(it.net_weight) || (isNet(it) ? q : ''), iv = pickInv(it);
-          const row = [iv[0], iv[1], itemNo(it.item_no),
-            (po.length ? po : items.length === 1 ? cpo : []).join('\n'), uniq(it.product_codes || []).join('\n'), str(it.description), c._unvOrigin ? '' : iso2(c.origin_country_iso2), str(it.marks),
-            nw, nw ? (unitCode(it.net_weight_unit) || (str(it.net_weight) ? '' : 'KGM')) : '', q, q ? u : '', q, q ? u : '', str(it.hs_text).replace(/[^0-9]/g, ''), crit(it.criteria), ref, dmy(date), iso2(iso)];
-          for(const i of blankH) row[i] = '';
-          const tell = [];
-          for(const x of (it._unv || [])){ if(x.field === 'cartons') continue;
-            if(x.field === 'item'){ tell.push(['Item No.', `ITEM นี้อ่านได้จาก AI เพียงโมเดลเดียว (${str(x.sonnet) || '-'} / ${str(x.opus) || '-'}) — ตรวจกับ PDF`]); continue; }
-            for(const i of (UNV[x.field] || [])) row[i] = '';
-            tell.push([(UNV[x.field] || []).map(i => COLN[i]).join(' / ') || x.field, `AI อ่านไม่ตรงกันและยืนยันไม่ได้ (Sonnet "${str(x.sonnet).slice(0, 80)}" · Opus "${str(x.opus).slice(0, 80)}") — ปล่อยว่าง`]); }
-          if(iv[2]) tell.push(['INVOICE NO / INVOICE DATE', iv[2]]);
-          if(!str(it.item_no)) tell.push(['Item No.', 'ไม่พบเลข ITEM ที่พิมพ์']);
-          for(const [i, nm] of [[5, 'PRODUCT DESCRIPTION 1'], [10, 'Qty'], [14, 'TARIFF CODE'], [15, 'CARTON (Origin Criteria)'], [16, 'Permit Number'], [17, 'Permit Issue Date'], [0, 'INVOICE NO'], [1, 'INVOICE DATE']]) if(row[i] === '' && !tell.some(t => t[0].includes(nm))) tell.push([nm, 'ไม่พบข้อมูลใน FORM / อ่านไม่ชัด — ปล่อยว่าง']);
-          for(const t of tell) warn(e.name, it.pg, String(itemNo(it.item_no)), t[0], t[1]);
-          out.push(row); } } }
-    return { rows:out, warns, forms, items:out.length, formPages }; }
+        const ref=raw(c.reference_no), dt=dmy(c.certification_date),country=iso2(c.issued_country_iso2);
+        for(const w of c._warn||[])warn(w.page||c.pg,'',w.field,w.msg);
+        for(const it of c.items){
+          const no=itemNo(it.item_no), inv=it._inv||invoice(c,it), po=numbers(it.po_numbers),q=qtyS(it.qty),u=q?unitCode(it.unit):'';
+          const nw=qtyS(it.net_weight),nu=nw?unitCode(it.net_weight_unit):'';
+          const code=uniq(it.product_codes||[]).filter(t=>!po.includes(t));
+          const v=[inv[0],inv[1],no,po.join('\n'),code.join('\n'),str(it.description),iso2(c.origin_country_iso2),str(it.marks),
+            nw,nu,q,u,q,u,digits(it.hs_text),crit(it.criteria),ref,dt,country];
+          if(ref){
+            const k=JSON.stringify([ref,no]);
+            if(seen.has(k))throw new Error('พบเลข FORM และ ITEM ซ้ำในไฟล์ที่เนื้อหาต่างกัน '+ref+' ITEM '+no+' ('+seen.get(k)+' / '+e.name+')');
+            seen.set(k,e.name);
+          }
+          if(inv[2])warn(it.pg,no,'INVOICE NO / INVOICE DATE',inv[2]);
+          for(const w of it._warn||[])warn(w.page||it.pg,no,w.field,w.msg);
+          for(const i of [0,1,3,5,6,7,10,11,14,15,16,17,18]) if(!str(v[i]) && !(it._warn||[]).some(w=>w.field.includes(COLN[i])) && !(inv[2] && i<2))warn(it.pg,no,COLN[i],'ไม่พบข้อมูลที่ยืนยันได้ใน FORM จึงเว้นว่าง');
+          out.push(v);
+        }
+      }
+    }
+    return {rows:out,warns,forms,items:out.length,formPages};
+  }
   /* Excel: 1 Sheet ชื่อ Sheet1 · หัวตารางแถว 1 · ข้อมูลเริ่มแถว 2 · 19 คอลัมน์ A–S · ทุกเซลล์เป็น TEXT (กันเลขยาวถูกปัด / เลข 0 หน้าหาย) ยกเว้น Item No. ที่เป็นเลขล้วน (ตามไฟล์ตัวอย่าง) */
   function workbook(XLSX, rs){ const ws = {}, F = { name:'Tahoma', sz:11 };
     HEAD.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r:0, c })] = { t:'s', v:h, s:{ font:{ ...F, bold:true } } }; });
@@ -13756,32 +13980,22 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(rs.length, 1), c:HEAD.length - 1 } }); ws['!cols'] = WIDTH.map(w => ({ wch:w }));
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); return wb; }
   const bytes = (XLSX, rs) => new Uint8Array(XLSX.write(workbook(XLSX, rs), { bookType:'xlsx', type:'array' }));
-  // ไฟล์ที่ต้องให้ Opus อ่านซ้ำทั้งไฟล์ (ไม่มี NETBAY ให้เทียบ → ใช้ความเสี่ยงจากตัว FORM เอง): FORM หลายหน้า / รายการข้ามหน้า · เลขรายการซ้ำ / ขาด · หัวข้อหลักว่าง
-  function risky(result, audit){ const why = [], pages = (result && result.pages) || [];
-    if(pages.some(p => p && p.kind === 'continuation')) why.push('FORM มีหน้าต่อ');
-    for(const c of ((result && result.certificates) || [])){ const its = c.items || [];
-      if(!its.length) why.push('ไม่มีรายการ'); if(new Set(its.map(it => it.pg)).size > 1) why.push('รายการหลายหน้า');
-      if(its.some(it => !str(it.item_no) || !str(it.hs_text) || !str(it.qty) || !str(it.unit) || !str(it.criteria) || !str(it.description))) why.push('หัวข้อว่าง');
-      if(!an(c.reference_no) || !dmy(c.certification_date) || !(c.invoice_numbers || []).length) why.push('Header ว่าง');
-      if((c.invoice_numbers || []).length > 1 || (c.invoices || []).length > 1) why.push('Invoice หลายเลข'); }
-    for(const a of ((audit && audit.certs) || [])) if((a.dup && a.dup.length) || (a.gaps && a.gaps.length) || (a.empty && a.empty.length)) why.push('เลขรายการซ้ำ / ขาด / หน้า FORM ไม่มีรายการ');
-    return [...new Set(why)]; }
-  return { HEAD, COLN, WIDTH, rows, workbook, bytes, risky, unitCode, dmy, crit, raw, an, qtyS, itemNo };
+  return { HEAD, COLN, WIDTH, join, whole, reconcile, labelCheck, rows, workbook, bytes, unitCode, dmy, crit, raw, an, qtyS, itemNo };
 });
 </script>
 <script id="formpdf-ui">
 /* ===== REPORT ALL — โหมด FORM PDF (local098 · local099: FORM D / FORM E / FORM AI · จำนวนไฟล์สำเร็จ / ไม่สำเร็จ · Token) · UI + AI =====
    โยนไฟล์ FORM PDF / ZIP → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกไฟล์ ทุกหน้า ทุก ITEM → ดาวน์โหลด Excel 1 Sheet 19 คอลัมน์ทันที
    • ไม่เรียก AI ตอนโยนไฟล์ (นับหน้า / SHA-256 ในเครื่องเท่านั้น) · AI เริ่มเมื่อกด EXPORT EXCEL · กดซ้ำระหว่างทำงาน = ไม่ทำซ้ำ · ไฟล์ชุดเดิมที่อ่านสำเร็จแล้ว = ใช้ผลเดิม ไม่เรียก AI
-   • ระบบ AI กลางเดิมของ PROJECT DECATHLON: Edge Function nj-invoice-ai-decathlon · Token จากการ Login เดิม · Cost Guard / nj_ai_jobs / Cache 72 ชม. เดิม · Sonnet อ่าน → Opus ตรวจซ้ำ (หลักเดียวกัน)
+   • ระบบ AI กลางเดิมของ PROJECT DECATHLON: Edge Function nj-invoice-ai-formpdf · Token จากการ Login เดิม · Cost Guard / nj_ai_jobs / Cache 72 ชม. เดิม · Sonnet อ่าน → Opus ตรวจซ้ำ (หลักเดียวกัน)
    • แยกอิสระ: closure / state (window.formPdfState) / คิวงาน / DOM (fp*) ของตัวเอง — ไม่อ่านไม่เขียน decaState · ใช้เฉพาะฟังก์ชันล้วนของ DECA_CORE */
 (() => {
   const C = DECA_CORE, P = FORMPDF_CORE, $ = id => document.getElementById(id);
-  const FN_NAME = 'nj-invoice-ai-decathlon', TOK_KEY = 'report_decathlon_ai_token_v1';
-  const MAX_BYTES = 8 * 1024 * 1024, SRV_PAGES = 100, CONCURRENCY = 4;
+  const FN_NAME = 'nj-invoice-ai-formpdf', TOK_KEY = 'report_decathlon_ai_token_v1';
+  const MAX_BYTES = 8 * 1024 * 1024, SRV_PAGES = 100;
   let srvMax = 0; const maxB = () => (srvMax >= MAX_BYTES ? srvMax : MAX_BYTES);
-  let DOC = 'form';   // 'formpdf' เมื่อ Edge Function รองรับ (probe.prompt_ver.formpdf) · รุ่นเดิม = 'form' (ไม่มี Origin / Shipping Mark / Net Weight)
-  const pollMax = () => Number(window.__DECA_POLL_MAX_MS) > 0 ? Number(window.__DECA_POLL_MAX_MS) : 4 * 60000;
+  const DOC="formpdf";
+  const pollMax = () => Number(window.__DECA_POLL_MAX_MS) > 0 ? Number(window.__DECA_POLL_MAX_MS) : 7 * 60000;
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
   const say = (m, t) => { try{ toast(m, t || 'info'); } catch(e){} };
   const sleep = ms => new Promise(r => setTimeout(r, ms)), emsg = e => (e && e.message) || String(e);
@@ -13797,18 +14011,17 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   async function sha256(u8){ const d = await crypto.subtle.digest('SHA-256', u8); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
   async function pageCount(u8){ const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise; const n = doc.numPages; try{ doc.destroy(); } catch(e){} return n; }
   // local085: จำนวนหน้า + หน้าที่ Text Layer ผิดเพี้ยน (DECA_CORE.textJunk) — ใช้ตัดสินว่าจะส่ง "ภาพของหน้า" อย่างเดียวให้ AI (ไม่ใช้ข้อความในไฟล์เป็นข้อมูล) · หน้าไม่มีข้อความ (สแกน) = ปกติ
-  async function pdfInfo(u8){ const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise, n = doc.numPages, junk = [];
-    try{ for(let p = 1; p <= n; p++){ let t = ''; try{ t = (await (await doc.getPage(p)).getTextContent()).items.map(x => x.str || '').join(''); } catch(e){ t = ''; } if(C.textJunk(t).bad) junk.push(p); } }
-    finally{ try{ doc.destroy(); } catch(e){} } return { pages:n, junk }; }
+  async function pdfInfo(u8){ const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise, n = doc.numPages, junk = [], text=[];
+    try{ for(let p = 1; p <= n; p++){ let t = ''; try{ t = (await (await doc.getPage(p)).getTextContent()).items.map(x => x.str || '').join(' '); } catch(e){ t = ''; } if(C.textJunk(t).bad){junk.push(p);text.push('');}else text.push(t); } }
+    finally{ try{ doc.destroy(); } catch(e){} } return { pages:n, junk, text }; }
   const isPdf = u8 => u8 && u8.length > 4 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
   function unzipAll(buf, want, from, depth, pre){ const out = []; const z = fflate.unzipSync(buf);
     for(const n of Object.keys(z)){ if(junk(n) || n.endsWith('/')) continue; const base = n.split('/').pop(), full = (pre ? pre + ' › ' : '') + n;
       if(want.test(base)) out.push({ name:base, path:full, from, buf:z[n] });
-      else if(/\.zip$/i.test(base) && (depth || 0) < 5){ try{ out.push(...unzipAll(z[n], want, from, (depth || 0) + 1, full)); } catch(e){} } }
+      else if(/\.zip$/i.test(base)){ try{ if((depth||0)>=8) throw new Error('zip');out.push(...unzipAll(z[n], want, from, (depth || 0) + 1, full)); } catch(e){out.push({name:base,path:full,from,error:'เปิด ZIP ย่อยไม่ได้ กรุณาตรวจไฟล์'});} } }
     return out; }
   function token(){ try{ const t = JSON.parse(sessionStorage.getItem(TOK_KEY) || 'null');
     if(t && t.token && Date.parse(t.exp) > Date.now() + 60000 && String(t.user || '').toLowerCase() === curUser().toLowerCase()) return t.token; } catch(e){} return null; }
-  const dropToken = () => { try{ sessionStorage.removeItem(TOK_KEY); } catch(e){} };
   const cancelMsg = () => (D.stopped ? 'หยุดโดยผู้ใช้ (กดหยุด AI)' : 'ยกเลิกแล้ว (ล้างไฟล์แนบ)');
   async function api(body, timeoutMs){
     const tok = token(); if(!tok) return { status:401, j:{ success:false, error:'unauthorized', msg:'ยังไม่ได้รับสิทธิ์ AI — กรุณาเข้าสู่ระบบ REPORT ALL ใหม่' } };
@@ -13822,7 +14035,6 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       if(e && e.name === 'AbortError'){ clearTimeout(tm); if(run) run.signal.removeEventListener('abort', onCancel); return { status:0, j:{ success:false, error:'network', msg:'ติดต่อระบบ AI ไม่ได้ (Timeout ระหว่างรับผล)' } }; } }   // local096: Timeout ครอบคลุมการรับผลและอ่าน JSON
     finally{ clearTimeout(tm); if(run) run.signal.removeEventListener('abort', onCancel); }
     if(!res.ok || !j) j = { success:false, error:(j && j.error) || 'http_' + res.status, msg:(j && j.msg) || (res.status === 404 ? `ไม่พบ Edge Function ${FN_NAME} (ยังไม่ได้ Deploy)` : `ระบบ AI ตอบผิดพลาด (${res.status})`) };
-    if(res.status === 401) dropToken();
     return { status:res.status, j };
   }
   function b64(u8){ let s = ''; for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
@@ -13869,7 +14081,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     finally{ D.act.delete(a); gateOut(); paint(); } }
   // ctx = จำนวนหน้าประกอบที่อยู่หน้าสุดของ PDF ชุดนี้ (หน้า Header / หน้าก่อนหน้า) — Edge Function รุ่น local096 ไม่ถอดรายการของหน้าประกอบซ้ำ (รุ่นเดิมไม่รู้จักค่านี้ = ถอดซ้ำ แล้ว mergeParts ตัดซ้ำ)
   async function readOnce(model, name, bytes, sha, nPages, info, ctx){
-    const ck = `${DOC}|${model}|${sha}|${nPages}|${ctx || 0}`; if(AIC.has(ck)){ if(D.stat) D.stat.cache++; return { ok:true, result:AIC.get(ck), cached:true }; }   // ข้อมูลชุดเดิม → ไม่เรียก AI ซ้ำ
+    const ck = `${curUser()}|${DOC}|${model}|${sha}|${nPages}|${ctx || 0}`; if(AIC.has(ck)){ if(D.stat) D.stat.cache++; return { ok:true, result:AIC.get(ck), cached:true }; }   // ข้อมูลชุดเดิม → ไม่เรียก AI ซ้ำ
     D.sent.push({ sha, model, name }); if(D.sent.length > 500) D.sent.shift();
     const r = await aiJob({ name, model, ...(info || {}) }, () => ({ action:'read', doc:DOC, model, name, mime:'application/pdf', pdf:b64(bytes), idempotency_key:sha, n_pages:nPages, ...(ctx ? { part:{ ctx } } : {}) }));
     if(!r.ok) return r;
@@ -13887,16 +14099,17 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   // local085: ข้อความในไฟล์ผิดเพี้ยน (Text Layer เป็นอักขระเพี้ยน) → สร้าง PDF ที่มีเฉพาะ "ภาพของหน้า" (pdf.js วาดหน้าต้นฉบับ → JPEG → pdf-lib หน้าละ 1 ภาพ ขนาดหน้าเดิม ลำดับหน้าเดิม)
   //   AI จึงอ่านจากภาพเท่านั้น ไม่เห็นอักขระผิดเพี้ยน · ไม่ใช่ OCR (ไม่มีการถอดข้อความในหน้าเว็บ) · ไฟล์สแกนที่ไม่มีข้อความ / ข้อความปกติ = ส่งต้นฉบับเหมือนเดิม
   const VIS_PX = 2000, VIS_MAX = 1400000;
-  async function visionPdf(f){ if(f.vis) return f.vis;
+  async function visionPdf(f,selected){ if(f.vis && !selected) return f.vis;
     if(!window.PDFLib) throw new Error('โหลดตัวสร้าง PDF ไม่ได้');
     const doc = await pdfjsLib.getDocument({ data:f.buf.slice(0) }).promise, out = await PDFLib.PDFDocument.create({ updateMetadata:false });
-    try{ for(let n = 1; n <= doc.numPages; n++){ const page = await doc.getPage(n), v1 = page.getViewport({ scale:1 }), s = Math.min(4, VIS_PX / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale:s }), cv = document.createElement('canvas');
+    const list=selected||Array.from({length:f.pages},(_,i)=>i+1);
+    try{ for(const n of list){ const page = await doc.getPage(n), v1 = page.getViewport({ scale:1 }), s = Math.min(4, VIS_PX / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale:s }), cv = document.createElement('canvas');
         cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext:ctx, viewport:vp }).promise;
-        let b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); if(b && b.size > VIS_MAX) b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); cv.width = cv.height = 0; if(!b) throw new Error(`วาดหน้า ${n} ไม่ได้`);
+        let b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.81)); if(b && b.size > VIS_MAX) b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); cv.width = cv.height = 0; if(!b) throw new Error(`วาดหน้า ${n} ไม่ได้`);
         const img = await out.embedJpg(new Uint8Array(await b.arrayBuffer())), pg = out.addPage([v1.width, v1.height]); pg.drawImage(img, { x:0, y:0, width:v1.width, height:v1.height }); } }
     finally{ try{ doc.destroy(); } catch(e){} }
-    const buf = new Uint8Array(await out.save()); if(await pageCount(buf) !== f.pages) throw new Error('จำนวนหน้าของภาพไม่เท่าต้นฉบับ');
-    f.vis = { buf, sha:await sha256(buf) }; return f.vis; }
+    const buf = new Uint8Array(await out.save()); if(await pageCount(buf) !== list.length) throw new Error('จำนวนหน้าของภาพไม่เท่าต้นฉบับ');
+    const v={buf,sha:await sha256(buf)};if(!selected)f.vis=v;return v; }
   // local096: อ่านเป็นชุดหน้า (ชุดละไม่เกิน maxPg หน้า · ปรับตามขนาดไฟล์จริง) · ชุดที่ไม่สำเร็จ → แบ่งเป็นชุดย่อยทีละหน้าทันที (ไม่ส่งชุดเดิมซ้ำ) · หน้าที่ยังไม่สำเร็จ = คืนเลขหน้า (ไม่ทิ้งผลของหน้าที่สำเร็จ)
   //   resume = { parts, pages } → อ่านเฉพาะหน้าที่ระบุ (หน้าที่โมเดลก่อนหน้าอ่านไม่สำเร็จ) พร้อมหน้าประกอบ แล้วรวมกับผลเดิม · ทุกหน้าต้องสำเร็จจึงรวมผล (ไม่ใช้ผลบางส่วน)
   async function readBatches(f, buf, model, lim, maxPg, st, resume){
@@ -13906,14 +14119,15 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
     const range = (a, b) => Array.from({ length:b - a + 1 }, (_, i) => a + i), span = l => (l.length > 1 ? `${l[0] + 1}–${l[l.length - 1] + 1}` : String(l[0] + 1));
     // ส่ง 1 ชุดหน้า (pre = หน้าประกอบ: หน้า Header ของใบรับรองที่ยังต่อเนื่อง + หน้าก่อนหน้า) · สำเร็จ = เก็บผลพร้อมเลขหน้าต้นฉบับ (map) + นับหน้าที่อ่านแล้ว
     const send = async (pre, own) => { const list = pre.concat(own); let bytes = await cut(list), l2 = list;
-      if(bytes.length > lim && pre.length){ l2 = own; bytes = await cut(own); }   // แนบหน้าประกอบแล้วเกิน → ส่งเฉพาะหน้าของชุดนี้ (ไม่ข้ามหน้า)
+      if(bytes.length > lim && pre.length){return {ok:false,code:'context_size',msg:'ต้องย่อภาพโดยคงหน้าประกอบไว้'};}
       if(bytes.length > lim) return { ok:false, msg:`หน้า ${own.map(n => n + 1).join(', ')} ใหญ่ ${(bytes.length / 1048576).toFixed(2)} MiB เกินขนาดต่อคำขอ (${(lim / 1048576).toFixed(0)} MiB) — ส่ง AI ไม่ได้`, status:413 };
       const nc = l2.length - own.length, r = await readOnce(model, f.name, bytes, await sha256(bytes), l2.length, { pages:span(own), what:resume ? 'recheck' : 'read' }, nc); if(!r.ok) return r;
       const m = l2.map(n => n + 1), got = new Set((r.result.pages || []).map(x => x && x.pg)); if(m.some((_, k) => !got.has(k + 1))) return { ok:false, msg:'ผลจำแนกหน้าไม่ครบ', code:'incomplete' };
       parts.push({ result:r.result, nPages:l2.length, map:m, own:own.map(n => n + 1), model }); own.forEach(n => { st.done.add(n + 1); st.failed.delete(n + 1); }); renderFst(); paint();
       const pg = r.result.pages || [], last = pg.find(x => x.pg === l2.length); let h = null;
       if(last && ['certificate', 'continuation'].includes(last.kind) && anR(last.reference_no)){ const hh = pg.find(x => x.kind === 'certificate' && anR(x.reference_no) === anR(last.reference_no)); if(hh && Number.isInteger(l2[hh.pg - 1])) h = l2[hh.pg - 1]; }
-      return { ok:true, hdr:h }; };
+      if(h==null && last?.kind==="other" && pg.filter(p=>p.kind==="certificate").length===1) h=l2[pg.find(p=>p.kind==="certificate").pg-1];
+      return { ok:true, hdr:h==null?l2[l2.length-1]:h }; };
     // ใบรับรองที่ยังต่อเนื่องข้ามชุด → แนบหน้า Header + หน้าก่อนหน้า (local094) เพื่อเชื่อม PO / HS CODE ข้ามหน้ากลับ ITEM เดิม (mergeParts ไม่นับซ้ำ)
     const ctx = (h, n) => (h != null && h < n ? [...new Set([h, n - 1])].filter(x => x >= 0 && x < n).sort((x, y) => x - y) : []);
     const failPg = (n, x) => { st.failed.set(n + 1, x.msg || 'อ่านไม่สำเร็จ'); renderFst(); };
@@ -13938,9 +14152,9 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
         a = b + 1; } }
     if(st.failed.size){ const why = [...new Set(st.failed.values())]; return { ok:false, partial:true, parts, failed:[...st.failed.keys()].sort((a, b) => a - b), msg:`หน้า ${pgList(st.failed.keys())} จาก ${f.pages} หน้า อ่านไม่สำเร็จ (${why.slice(0, 3).join(' · ')})`, code:'pages' }; }
     parts.sort((x, y) => Math.min(...x.own) - Math.min(...y.own));
-    const merged = C.mergeParts(parts), miss = C.pagesMissing(merged, f.pages);
+    const merged = P.join(parts,f.pages), miss = C.pagesMissing(merged, f.pages);
     if(miss.length){ miss.forEach(n => st.failed.set(n, 'ไม่มีผลจำแนกหน้า')); return { ok:false, msg:`หน้า ${pgList(miss)} ไม่มีผลจำแนกหลังรวมทุกชุด — ไม่นำผลบางส่วนมาใช้`, code:'pages' }; }
-    return { ok:true, result:merged, batches:parts.length, opusPages:model === 'opus' && !resume ? null : parts.filter(p => p.model === 'opus').flatMap(p => p.own) };
+    return { ok:true, result:merged, parts, batches:parts.length, opusPages:model === 'opus' && !resume ? null : parts.filter(p => p.model === 'opus').flatMap(p => p.own) };
   }
   // local096: ไฟล์ 1–BATCH หน้า = อ่านครั้งเดียวทั้งไฟล์ · มากกว่านั้น = แบ่งชุดละ BATCH หน้าตั้งแต่เริ่ม (ไม่รอให้อ่านทั้งไฟล์ล้มเหลวก่อน) · ไม่ส่งคำขอเดิมซ้ำเมื่อผลไม่ครบ
   //   resume = ผลของโมเดลก่อนหน้า (parts + failed) → อ่านเฉพาะหน้าที่ไม่สำเร็จ · ข้อความในไฟล์ผิดเพี้ยน → ส่งภาพของหน้า (local085)
@@ -13954,85 +14168,17 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
       renderFst(); paint(); return r; };
     let buf = f.buf, sha = f.sha;
     if(f.junk && f.junk.length){ try{ const v = await visionPdf(f); buf = v.buf; sha = v.sha; st.vision = true; } catch(e){ return fin({ ok:false, msg:`ข้อความในไฟล์ผิดเพี้ยน (หน้า ${pgList(f.junk)}) และแปลงหน้าเป็นภาพไม่สำเร็จ: ${emsg(e)}` }); } }
-    if(resume){ const b = await readBatches(f, buf, model, MAX_BYTES, 1, st, resume); if(b.ok) f.batches = b.batches; return fin(b); }
+    if(resume){for(const p of resume.parts) for(const n of p.own)st.done.add(n); const b = await readBatches(f, buf, model, maxB(), 1, st, resume); if(b.ok) f.batches = b.batches; return fin(b); }
     if(f.pages <= BATCH && buf.length <= maxB()){ const r = await readOnce(model, f.name, buf, sha, f.pages, { pages:f.pages > 1 ? `1–${f.pages}` : '1', what:quiet ? 'recheck' : 'read' }, 0);
-      if(r.ok){ for(let n = 1; n <= f.pages; n++) st.done.add(n); return fin({ ok:true, result:r.result, opusPages:[] }); }
+      if(r.ok){ for(let n = 1; n <= f.pages; n++) st.done.add(n); const map=Array.from({length:f.pages},(_,i)=>i+1);
+        return fin({ ok:true, result:P.whole(r.result,f.pages), parts:[{map,own:map,result:r.result,model}],opusPages:[] }); }
       if(STOP.includes(r.status)) return fin(r);
       if(f.pages === 1 && r.status !== 413){ st.failed.set(1, r.msg || 'อ่านไม่สำเร็จ'); return fin({ ok:false, partial:true, parts:[], failed:[1], msg:r.msg, code:r.code || 'pages' }); } }
-    const b = await readBatches(f, buf, model, MAX_BYTES, f.pages <= BATCH ? 1 : BATCH, st);   // ไฟล์เล็กที่อ่านทั้งไฟล์ไม่ครบ → ชุดย่อยทีละหน้า
+    const b = await readBatches(f, buf, model, maxB(), f.pages <= BATCH ? 1 : BATCH, st);   // ไฟล์เล็กที่อ่านทั้งไฟล์ไม่ครบ → ชุดย่อยทีละหน้า
     if(b.ok) f.batches = b.batches;
     return fin(b);
   }
-  /* ── local018: OPUS DOUBLE CHECK — FORM HEADER (Reference No. · Certification Date · Issued Country · Invoice No.) ──
-     Opus 5.5 อ่าน 4 หัวข้อในคำขอเดียวต่อใบรับรอง อย่างอิสระ (ไม่ส่งผล Sonnet) จากภาพหน้าใบรับรอง: ครึ่งบน + ครึ่งล่าง + มุมขวาบนขยาย + หน้าต่อเนื่อง
-     (pdf.js วาดหน้า PDF เป็นภาพ — ไม่ใช่ OCR / ไม่อ่าน Text Layer) · ตรงกัน → ใช้ · ไม่ตรง → Opus ตรวจซ้ำเฉพาะหัวข้อ/ตำแหน่งที่ต่าง
-     ยังยืนยันไม่ได้ / ตรวจไม่สำเร็จ → ไม่เติม Permit ของใบนั้น (UNVERIFIED) · Cache 72 ชม. ที่ Server (ภาพเดิม = ไม่เรียก AI ซ้ำ) · Cost Guard เดิม */
-  const REF_MP = 1150000, REF_MAX = 3600000, MAX_CONT = 6, anR = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  async function hdrImgs(f, pg, cont){
-    const doc = await pdfjsLib.getDocument({ data:f.buf.slice(0) }).promise, pages = new Map();
-    const pageOf = async n => { if(!pages.has(n)) pages.set(n, await doc.getPage(n)); return pages.get(n); };
-    const rend = async (n, s, x, y, w, h, type) => { const page = await pageOf(n), vp = page.getViewport({ scale:s }), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * s)); cv.height = Math.max(1, Math.round(h * s));
-      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext:ctx, viewport:vp, transform:[1, 0, 0, 1, -x * s, -y * s] }).promise;
-      const enc = (t, q) => new Promise(r => cv.toBlob(r, t, q)); let t = type, b = await enc(t, 0.95); if(b && b.size > REF_MAX && t === 'image/png'){ t = 'image/jpeg'; b = await enc(t, 0.95); }
-      if(!b || b.size > REF_MAX){ t = 'image/jpeg'; b = await enc(t, 0.85); } const u8 = new Uint8Array(await b.arrayBuffer()); cv.width = cv.height = 0; return { media_type:t, u8 }; };
-    const fit = (w, h, max) => Math.min(max, Math.sqrt(REF_MP / (w * h)));
-    const v = (await pageOf(pg)).getViewport({ scale:1 }), W = v.width, Hh = v.height, hh = Hh / 2, bx = W * 0.35, bw = W - bx, bh = Hh * 0.35;
-    const top = await rend(pg, fit(W, hh, 5), 0, 0, W, hh, 'image/jpeg'), bottom = await rend(pg, fit(W, hh, 5), 0, hh, W, hh, 'image/jpeg'), band = await rend(pg, fit(bw, bh, 6), bx, 0, bw, bh, 'image/png'), more = [];
-    const contImg = async n => { const vv = (await pageOf(n)).getViewport({ scale:1 }); return rend(n, fit(vv.width, vv.height, 4), 0, 0, vv.width, vv.height, 'image/jpeg'); };
-    for(const n of cont.slice(0, MAX_CONT)) more.push(await contImg(n));   // ชุดแรก · local094: หน้าต่อเนื่องที่เหลือส่งเป็นชุดถัดไปจนครบ (rest) — ไม่ตัดทิ้ง
-    return { all:[top, bottom, band, ...more], base:[top, bottom, band], rest:async list => { const o = []; for(const n of list) o.push(await contImg(n)); return o; },
-      // ภาพขยายรอบตำแหน่ง Reference No. ที่ Opus ระบุ (ตำแหน่งไม่สมเหตุผล → ใช้ภาพมุมขวาบนเดิม)
-      crop:async box => { const ok = box && ['top', 'bottom', 'detail'].includes(box.image) && [box.x0, box.y0, box.x1, box.y1].every(n => Number.isFinite(n) && n >= 0 && n <= 1) && box.x1 > box.x0 && box.y1 > box.y0;
-        if(!ok) return band; const [ox, oy, sw, sh] = box.image === 'detail' ? [bx, 0, bw, bh] : box.image === 'top' ? [0, 0, W, hh] : [0, hh, W, hh];
-        let x0 = ox + box.x0 * sw, x1 = ox + box.x1 * sw, y0 = oy + box.y0 * sh, y1 = oy + box.y1 * sh; if(x1 - x0 < 8 || y1 - y0 < 3) return band;
-        const pw = (x1 - x0) * 0.15 + 6, ph = (y1 - y0) * 0.8 + 4; x0 = Math.max(0, x0 - pw); x1 = Math.min(W, x1 + pw); y0 = Math.max(0, y0 - ph); y1 = Math.min(Hh, y1 + ph);
-        return rend(pg, fit(x1 - x0, y1 - y0, 8), x0, y0, x1 - x0, y1 - y0, 'image/png'); },
-      close:() => { try{ doc.destroy(); } catch(e){} } };
-  }
-  // ภาพทั้งหน้า (สำหรับ Opus ตรวจรายการที่อ่านไม่ตรงกัน) — วาดจาก PDF ต้นฉบับด้วย pdf.js
-  async function pageImgs(f, pages){
-    const doc = await pdfjsLib.getDocument({ data:f.buf.slice(0) }).promise, out = [];
-    try{ for(const n of pages){ const page = await doc.getPage(n), v = page.getViewport({ scale:1 }), s = Math.min(4, Math.sqrt(REF_MP / (v.width * v.height))), vp = page.getViewport({ scale:s }), cv = document.createElement('canvas');
-        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext:ctx, viewport:vp }).promise;
-        let b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)); if(b && b.size > REF_MAX) b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); out.push({ media_type:'image/jpeg', u8:new Uint8Array(await b.arrayBuffer()) }); cv.width = cv.height = 0; } }
-    finally{ try{ doc.destroy(); } catch(e){} }
-    return out;
-  }
-  async function hdrJob(doc, x, name){
-    const params = doc === 'hdr' ? { doc, pg:x.pg } : { doc, pg:x.pg, fields:x.fields }, tail = new TextEncoder().encode('|' + JSON.stringify(params));
-    const all = new Uint8Array(x.images.reduce((a, b) => a + b.u8.length, 0) + tail.length); let o = 0; for(const im of x.images){ all.set(im.u8, o); o += im.u8.length; } all.set(tail, o);
-    const body = { action:'read', doc, model:'opus', name, pg:x.pg, images:x.images.map(im => ({ media_type:im.media_type, data:b64(im.u8) })), idempotency_key:await sha256(all), ...(doc !== 'hdr' ? { fields:x.fields } : {}) };
-    let msg = 'Opus ตรวจ FORM Header ไม่สำเร็จ'; const ck = doc + '|opus|' + body.idempotency_key; if(AIC.has(ck)) return { ok:true, result:AIC.get(ck), cached:true };   // ข้อมูลชุดเดิม → ไม่เรียก AI ซ้ำ
-    const r = await aiJob({ name, model:'opus', pages:String(x.pg), what:doc }, () => body);   // local096: คิวงาน AI กลาง (พร้อมกันสูงสุด 4 รวมทุกโมเดล) · Timeout / Retry ชุดเดียวกับการอ่าน PDF
-    if(r.ok){ AIC.set(ck, r.result); return { ok:true, result:r.result, cached:r.cached === true }; }
-    return { ok:false, msg:r.msg || msg, status:r.status };
-  }
-  // local094: เก็บข้อความ Reference No. ตามต้นฉบับจากผลอ่านอื่นของใบเดียวกัน (key เดียวกัน) — ใช้เทียบเครื่องหมาย / ช่องว่าง · ต่างกัน = ยืนยันไม่ได้ (ตัดสินใน formMatch)
-  const altAdd = (ent, raw) => { const r = C.refRaw(raw), k = anR(r); if(!k || r.includes('?')) return; if(!ent.refAlt) ent.refAlt = new Map(); if(!ent.refAlt.has(k)) ent.refAlt.set(k, []); if(!ent.refAlt.get(k).includes(r)) ent.refAlt.get(k).push(r); };
-  async function hdrDouble(fs, formRes){
-    const jobs = [];
-    for(const ent of formRes){ const f = fs.find(x => x.id === ent.fid), src = ent.sonnet || ent.result; ent.hdrChk = new Map(); ent.hdrLog = []; ent.refAlt = new Map();
-      for(const c of ((src && src.certificates) || [])){ const k = anR(c.reference_no); if(!k) continue;
-        const hp = ((src.pages || []).filter(p => p && p.kind === 'certificate' && anR(p.reference_no) === k).map(p => p.pg)), ip = (c.items || []).map(it => it && it.pg).filter(Number.isInteger);
-        const fpg = (src.pages || []).filter(p => p && ['certificate', 'continuation'].includes(p.kind) && anR(p.reference_no) === k).map(p => p.pg).filter(Number.isInteger);   // local094: รวมหน้าของใบรับรองที่ไม่มี ITEM ใหม่ (PO / HS CODE / REMARKS ต่อเนื่อง · ตาราง PO ท้าย FORM)
-        const pg = hp.length ? Math.min(...hp) : ip.length ? Math.min(...ip) : null, cont = [...new Set([...ip, ...fpg])].filter(n => n !== pg).sort((a, b) => a - b);
-        jobs.push({ ent, f, c, k, pg, cont }); } }
-    if(!jobs.length) return; let n = 0;
-    await pool(jobs.map(j => async () => { let d, im = null;
-      try{ if(!j.f || !Number.isInteger(j.pg) || j.pg < 1 || j.pg > j.f.pages) d = C.hdrDecide(j.c, null);
-        else { const chunks = C.chunk(j.cont.filter(x => x >= 1 && x <= j.f.pages), MAX_CONT); im = await hdrImgs(j.f, j.pg, chunks[0] || []); let r1 = await hdrJob('hdr', { images:im.all, pg:j.pg }, j.f.name);
-          // local094: หน้าต่อเนื่องเกิน MAX_CONT หน้า → ตรวจต่อเป็นชุดจนครบทุกหน้า (Invoice No. ช่อง 10 รวมทุกชุด) · ชุดใดไม่สำเร็จ = Header ยังยืนยันไม่ได้ (ไม่ข้ามหน้า)
-          if(r1.ok && chunks.length > 1){ const rs = [r1.result]; for(const ch of chunks.slice(1)){ const rx = await hdrJob('hdr', { images:im.base.concat(await im.rest(ch)), pg:j.pg }, j.f.name); if(!rx.ok){ r1 = { ok:false, msg:`ตรวจหน้าต่อเนื่อง ${ch.join(', ')} ไม่สำเร็จ: ${rx.msg}` }; break; } rs.push(rx.result); } if(r1.ok) r1 = { ok:true, result:C.hdrMerge(rs) }; }
-          if(r1.ok && r1.result && r1.result.found === true) altAdd(j.ent, r1.result.reference_no_raw);   // local094: Reference No. ตามต้นฉบับ (รวมเครื่องหมาย) ที่ Opus อ่านอิสระ
-          d = C.hdrDecide(j.c, r1.ok ? r1.result : null); if(!r1.ok) d.why += ` (${r1.msg})`;
-          if(d.status === 'need'){ const refAsk = d.ask.some(a => a.field === 'reference_no'), other = d.ask.some(a => a.field !== 'reference_no');
-            const imgs = (refAsk ? [await im.crop(r1.result.box)] : []).concat(other ? im.all : refAsk ? [im.all[2]] : []);
-            const r2 = await hdrJob('hdrfix', { images:imgs, pg:j.pg, fields:d.ask }, j.f.name); d = C.hdrDecide(j.c, r1.result, r2.ok ? r2.result : null); if(!r2.ok) d.why += ` (${r2.msg})`; } } }
-      catch(e){ d = C.hdrDecide(j.c, null); d.why += ` (${(e && e.message) || e})`; }
-      finally{ if(im) im.close(); }
-      j.ent.hdrChk.set(j.k, d); if(d.status === 'ok') j.ent.hdrChk.set(anR(d.value), d); j.ent.hdrLog.push({ page:j.pg, ref:j.k, ...d });
-      n++; }), CONCURRENCY);
-  }
+  const anR=P.raw;
   async function pool(tasks, n){ let i = 0; const run = async () => { while(i < tasks.length){ const t = tasks[i++]; await t(); } }; await Promise.all(Array.from({ length:Math.min(n, tasks.length) }, run)); }
   /* ───────── โหมด FORM PDF ───────── */
   const mmss = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
@@ -14040,7 +14186,7 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   const WHAT = { read:'กำลังอ่าน', recheck:'กำลังตรวจซ้ำ', hdr:'ตรวจ Header', hdrfix:'ตรวจซ้ำ Header', itemfix:'ตรวจซ้ำรายการ' };
   const num = n => Number(n || 0).toLocaleString('en-US');
   const ready = () => D.files.filter(f => f.buf && !f.error && f.pages && !f.notForm);
-  const fingerprint = () => ready().map(f => f.sha + ':' + f.pages).sort().join('|');
+  const fingerprint = () => curUser()+'|'+ready().map(f=>f.sha+':'+f.pages).join('|');
   // ความคืบหน้าจริง: สถานะของแต่ละไฟล์ (รอ → กำลังอ่าน → สำเร็จ / ไม่สำเร็จ / ไม่ใช่ FORM) · เปอร์เซ็นต์ = ไฟล์ที่ทำเสร็จทั้งขั้นตอน ÷ ไฟล์ทั้งหมดที่ส่ง AI (ไม่ใช่ค่าประมาณ)
   function progress(){ const fs = D.run || [], L = D.fst ? [...D.fst.values()] : [], c = k => fs.filter(f => f.pipe === k).length, ok = c('ok'), fail = c('fail'), skip = c('skip'), run = c('run'), wait = c('wait'), end = ok + fail + skip;
     return { files:fs.length, ok, fail, skip, run, wait, end, pt:L.reduce((a, x) => a + (x.pages || 0), 0), pd:L.reduce((a, x) => a + x.done.size, 0), pct:fs.length ? Math.floor(end * 100 / fs.length) : 0 }; }
@@ -14063,109 +14209,167 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   function download(bytes, name){ const url = URL.createObjectURL(new Blob([bytes], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
   const fileName = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `FORM PDF_${p(d.getDate())}.${p(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`; };
 
-  // ใช้ Text Layer ที่อ่านได้จริงช่วยคัดไฟล์: ทุกหน้ามีข้อความจริง (ไม่ผิดเพี้ยน) และไม่มีคำของใบรับรองถิ่นกำเนิดเลยทั้งไฟล์ = เอกสารอื่น (Invoice / Packing List / B/L) → ไม่ส่ง AI
-  //   หน้าใดไม่มีข้อความ (สแกน) / ข้อความผิดเพี้ยน = ไม่ตัดสินจากข้อความ ให้ AI จำแนกจากภาพ · ไม่ใช้ชื่อไฟล์ตัดสิน
-  const FORM_WORD = /certificate\s+of\s+origin|reference\s*no|preferential\s+tariff|origin\s+criteri|\bform\s*(d|e|ai|ak|aj|aanz|rcep)\b|third\s+(country|party)\s+invoicing/i;
-  async function notFormByText(u8, info){ if(info.junk && info.junk.length) return false; const doc = await pdfjsLib.getDocument({ data:u8.slice(0) }).promise;
-    try{ for(let p = 1; p <= doc.numPages; p++){ let t = ''; try{ t = (await (await doc.getPage(p)).getTextContent()).items.map(x => x.str || '').join(' '); } catch(e){ return false; }
-        if(t.replace(/\s/g, '').length < 80 || FORM_WORD.test(t)) return false; } return true; }
-    finally{ try{ doc.destroy(); } catch(e){} } }
   /* ── เพิ่มไฟล์: PDF / ZIP (โฟลเดอร์ย่อย · ZIP ซ้อน) — นับหน้า + SHA-256 ในเครื่อง · ไม่เรียก AI ── */
   window.fpAdd = async function(list){
-    if(D.busy){ say('AI กำลังอ่าน — เพิ่มไฟล์หลังจากเสร็จ', 'err'); return; }
-    let bad = 0, dup = 0, other = 0; D.prep++; render();
+    if(D.busy||D.prep){ say('AI กำลังอ่าน — เพิ่มไฟล์หลังจากเสร็จ', 'err'); return; }
+    let bad = 0, dup = 0, other = 0; D.prep++; D.retry=false;D.warns=[];render();
     try{ for(const f of [...(list || [])]){ if(!f || !/\.(pdf|zip)$/i.test(f.name)){ bad++; continue; }
-        let buf; try{ buf = new Uint8Array(await f.arrayBuffer()); } catch(e){ bad++; continue; }
+        let buf; try{ buf = new Uint8Array(await f.arrayBuffer()); } catch(e){ D.files.push({id:++D.seq,name:f.name,path:f.name,error:'อ่านไฟล์ไม่ได้'});continue; }
         let recs = [];
         if(/\.zip$/i.test(f.name)){ try{ recs = unzipAll(buf, PDF, f.name); try{ const all = unzipAll(buf, /./, f.name).length; if(all > recs.length) other += all - recs.length; } catch(e){} if(!recs.length) recs = [{ name:f.name, path:f.name, buf:null, error:'ZIP ไม่มีไฟล์ PDF' }]; } catch(e){ recs = [{ name:f.name, path:f.name, buf:null, error:'เปิด ZIP ไม่ได้' }]; } }
         else recs = [{ name:f.name, path:f.name, buf }];
         for(const r of recs){ const x = { id:++D.seq, name:r.name, path:r.path || r.name, from:r.from || '', buf:r.buf, error:r.error || '', pages:0, sha:'', junk:[] };
           if(x.buf && !isPdf(x.buf)){ x.error = 'ไม่ใช่ไฟล์ PDF'; x.buf = null; }
-          if(x.buf) try{ x.sha = await sha256(x.buf); if(D.files.some(o => o.sha === x.sha)){ dup++; continue; } const i = await pdfInfo(x.buf); x.pages = i.pages; x.junk = i.junk; x.notForm = await notFormByText(x.buf, i); } catch(e){ x.error = 'เปิด PDF ไม่ได้ (ไฟล์เสียหาย / มีรหัสผ่าน)'; }
+          if(x.buf) try{ x.sha = await sha256(x.buf); const same=D.files.find(o=>o.sha===x.sha && !o.error);if(same){(same.copies ||= []).push(x.path);dup++;continue;} const i = await pdfInfo(x.buf); x.pages = i.pages; x.junk = i.junk; x.text=i.text; x.notForm=false; } catch(e){ x.error = 'เปิด PDF ไม่ได้ (ไฟล์เสียหาย / มีรหัสผ่าน)'; }
           D.files.push(x); render(); } }
     } finally{ D.prep--; render(); }
     if(bad) say(`ข้าม ${bad} ไฟล์ที่ไม่ใช่ PDF / ZIP`, 'info'); D.dup = (D.dup || 0) + dup; D.other = (D.other || 0) + other;
     if(dup || other) say([dup ? `ไฟล์ PDF ซ้ำ ${dup} ไฟล์ (เนื้อหาเหมือนกันทุกประการ) อ่านครั้งเดียว` : '', other ? `ข้ามไฟล์ชนิดอื่นใน ZIP ${other} ไฟล์ (ไม่ใช่ PDF)` : ''].filter(Boolean).join(' · '), 'info');
   };
-  window.fpDel = function(id, ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } if(D.busy) return; D.files = D.files.filter(f => f.id !== id); if(D.fst) D.fst.delete(id); if(D.run) D.run = D.run.filter(f => f.id !== id); render(); };
-  window.fpClear = function(){ if(D.busy){ say('AI กำลังอ่าน — กด ⏹ หยุด AI ก่อนล้างไฟล์', 'err'); return; } D.files = []; D.fst = null; D.run = null; D.last = null; D.warns = []; D.dup = 0; D.other = 0; note(''); if(onView()) fpRenderView(); };
+  window.fpDel = function(id, ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } if(D.busy||D.prep) return; D.retry=false; D.last=null;D.warns=[]; D.files = D.files.filter(f => f.id !== id); if(D.fst) D.fst.delete(id); if(D.run) D.run = D.run.filter(f => f.id !== id); render(); };
+  window.fpClear = function(){ if(D.busy){ say('AI กำลังอ่าน — กด ⏹ หยุด AI ก่อนล้างไฟล์', 'err'); return; } D.retry=false;AIC.clear();D.files = []; D.fst = null; D.run = null; D.last = null; D.warns = []; D.dup = 0; D.other = 0; note(''); if(onView()) fpRenderView(); };
   window.fpStop = function(){ const ac = D.ac; if(!D.busy || !ac || ac.signal.aborted) return; D.stopped = true; ac.abort(); gateFlush(); say('กำลังหยุด AI — ผลที่อ่านสำเร็จแล้วเก็บไว้ · กด EXPORT EXCEL อีกครั้งเพื่ออ่านต่อ', 'info'); paint(); };
 
-  // หัวข้อเฉพาะโหมด FORM PDF (Origin / Shipping Mark / Net Weight): Sonnet กับ Opus ต้องตรงกัน — ต่าง = ปล่อยว่าง + แจ้งเตือน (ไม่เลือก AI ตัวใดตัวหนึ่งเอง)
-  function extraCheck(res, o){ const an = P.an, oc = new Map(((o && o.certificates) || []).map(c => [an(c.reference_no), c]));
-    for(const c of (res.certificates || [])){ const x = oc.get(an(c.reference_no)); if(!x) continue;
-      if(an(c.origin_country_iso2) !== an(x.origin_country_iso2)) c._unvOrigin = { sonnet:c.origin_country_iso2 || '', opus:x.origin_country_iso2 || '' };
-      const tc = v => ((v && v.invoices) || []).filter(i => i && i.third_country === true).map(i => an(i.number) + '@' + (i.date || '')).sort().join('|'); if(tc(c) !== tc(x)) for(const it of (c.items || [])) if(!an(it.third_country_invoice_no)) (it._unv = it._unv || []).push({ field:'tcinv', sonnet:tc(c) || '(ไม่พบ)', opus:tc(x) || '(ไม่พบ)' });
-      const om = new Map((x.items || []).map(it => [an(it.item_no), it]));
-      for(const it of (c.items || [])){ const y = om.get(an(it.item_no)); if(!y || !an(it.item_no)) continue;
-        if(an(it.marks) !== an(y.marks)) (it._unv = it._unv || []).push({ field:'marks', sonnet:it.marks || '', opus:y.marks || '' });
-        if(an(it.third_country_invoice_no) !== an(y.third_country_invoice_no)) (it._unv = it._unv || []).push({ field:'tcinv', sonnet:it.third_country_invoice_no || '', opus:y.third_country_invoice_no || '' });
-        if(!C.numEq(it.net_weight, y.net_weight) && (String(it.net_weight || '') || String(y.net_weight || ''))) (it._unv = it._unv || []).push({ field:'nw', sonnet:it.net_weight || '', opus:y.net_weight || '' }); } } }
-
-  /* ── EXPORT EXCEL: ปุ่มเดียวจบ — ตรวจสิทธิ์ AI → Sonnet อ่านทุกไฟล์ → Opus ตรวจ Header ทุกใบ + อ่านซ้ำไฟล์ที่เสี่ยง → ตรวจซ้ำเฉพาะจุดที่ต่าง → สร้าง Excel → ดาวน์โหลด ── */
   window.fpExport = async function(){
-    if(D.busy || D.prep) return;                                         // กดซ้ำระหว่างประมวลผล = ไม่ทำซ้ำ
+    if(D.busy || D.prep) return;
+    const broken=D.files.filter(f=>f.error);
+    if(broken.length){D.warns=broken.map(f=>({file:f.name,field:'ไฟล์',msg:f.error}));note('พบไฟล์ที่เปิดไม่ได้ ตรวจสอบไฟล์ก่อนส่งออก','err');renderWarn();return;}
+    if(!token()){note('กรุณาเข้าสู่ระบบ REPORT ALL ก่อนเริ่มอ่าน FORM PDF','err');return;}                                         // กดซ้ำระหว่างประมวลผล = ไม่ทำซ้ำ
     const fs = ready(); if(!fs.length){ note(D.files.some(f => f.notForm) ? 'ไฟล์ที่โยนมาไม่มี FORM (ตรวจจาก Text Layer: เป็นเอกสารอื่นทั้งหมด) — ไม่มีไฟล์ให้ AI อ่าน' : 'ยังไม่มีไฟล์ FORM PDF ที่อ่านได้ — โยนไฟล์ PDF หรือ ZIP ก่อน', 'err'); return; }
     const fp = fingerprint();
     if(D.last && D.last.fp === fp && D.last.complete){ download(D.last.bytes, D.last.name); note(`ไฟล์ชุดเดิม — ใช้ผลอ่านเดิม ไม่เรียก AI ซ้ำ · ดาวน์โหลด ${D.last.name} (${num(D.last.forms)} FORM · ${num(D.last.items)} ITEM)`, D.last.warns ? 'info' : 'ok'); return; }
-    const ac = D.ac = new AbortController(); D.busy = true; D.stopped = false; D.halt = ''; D.noFix = false; D.act = new Set(); D.stat = newStat(); D.jobLog = []; D.phase = ''; D.warns = []; GATE.lim = AI_MAX; note(''); setProg('กำลังตรวจสิทธิ์และความพร้อมของ AI...'); render();
+    const ac = D.ac = new AbortController(); D.busy = true; D.stopped = false; D.halt = '';  D.act = new Set(); D.stat = newStat(); D.jobLog = []; D.phase = ''; D.warns = []; GATE.lim = AI_MAX; note(''); setProg('กำลังตรวจสิทธิ์และความพร้อมของ AI...'); render();
     const errs = [], ents = new Map(); let done = false;
     try{
       if(!token()){ note('EXPORT ไม่ได้: ยังไม่ได้รับสิทธิ์ AI — กรุณาออกจากระบบแล้วเข้าสู่ระบบ REPORT ALL ใหม่', 'err'); return; }
       const pr = await api({ action:'probe' }, 30000);
       if(!pr || !pr.j || pr.j.success !== true || pr.j.ready !== true){ note('EXPORT ไม่ได้: ระบบ AI ไม่พร้อม (' + ((pr && pr.j && pr.j.msg) || (pr ? `HTTP ${pr.status}` : 'Probe ไม่ผ่าน')) + ')', 'err'); return; }
       if(Number(pr.j.max_bytes) > 0) srvMax = Number(pr.j.max_bytes);
-      DOC = pr.j.prompt_ver && pr.j.prompt_ver.formpdf ? 'formpdf' : 'form'; D.doc = DOC;
+      const versions=pr.j.prompt_ver||{};
+      if(pr.j.fn!==FN_NAME || versions.formpdf!=='decathlon|formpdf|p4|m1|s4'){
+        note('ตัวอ่าน FORM PDF ยังไม่พร้อม กรุณาตรวจรุ่นบริการก่อนส่งออก','err');return;
+      }
+      D.doc=DOC;D.retry=false;
       D.fst = new Map(); fs.forEach(f => { fst(f); f.pipe = 'wait'; }); D.run = fs.slice(); renderFst(); tickOn(); D.phase = 'AI กำลังอ่าน';
       await pool(fs.map(f => async () => { let r, sMsg = ''; f.pipe = 'run'; paint();
         try{ await one(f); } catch(e){ errs.push({ file:f.name, msg:emsg(e) }); f.pipe = 'fail'; } finally{ if(f.pipe === 'run') f.pipe = 'fail'; paint(); renderFst(); } }), Math.max(AI_MAX, 6));
-      async function one(f){ let r, sMsg = '';
-        try{ r = await readFile(f, 'sonnet');
-          if(!r.ok && r.partial && !D.halt && !ac.signal.aborted){ sMsg = r.msg; r = await readFile(f, 'opus', false, { parts:r.parts || [], pages:r.failed }); } }
-        catch(e){ r = { ok:false, msg:emsg(e) || 'อ่าน PDF ไม่สำเร็จ' }; stFail(f, r.msg); }
-        if(!r.ok){ errs.push({ file:f.name, msg:sMsg ? `Sonnet ${sMsg} · Opus ${r.msg}` : r.msg }); f.pipe = 'fail'; return; }
-        const ent = { fid:f.id, name:f.name, nPages:f.pages, result:r.result, sonnet:r.result, opusPages:new Set(r.opusPages || []), checked:false }; ents.set(f.id, ent);
-        if(!((r.result && r.result.certificates) || []).length){ const st0 = fst(f); st0.state2 = 'ไม่พบ FORM ในไฟล์นี้ (เอกสารอื่น) — ข้าม'; ent.checked = true; f.pipe = 'skip'; return; }   /* AI จำแนกจากเนื้อหาจริงทุกหน้าแล้วไม่พบใบรับรอง */
-        try{ await hdrDouble([f], [ent]); } catch(e){ errs.push({ file:f.name, msg:`Opus ตรวจ FORM Header ไม่สำเร็จ (${emsg(e)})` }); }
-        const hdrBad = (ent.hdrLog || []).some(x => x.status !== 'ok'), why = P.risky(ent.sonnet, C.formAudit(ent.sonnet, f.pages)).concat(hdrBad ? ['Header ยังยืนยันไม่ได้'] : []).concat(ent.opusPages.size ? ['Sonnet อ่านบางหน้าไม่สำเร็จ'] : []);
-        ent.why = why; if(!why.length){ ent.checked = true; f.pipe = errs.some(e => e.file === f.name) ? 'fail' : 'ok'; return; }
-        if(D.halt || ac.signal.aborted){ f.pipe = 'fail'; return; }
-        const st = fst(f); st.state2 = 'Opus ตรวจซ้ำ'; renderFst();
-        let o; try{ o = await readFile(f, 'opus', true); } catch(e){ o = { ok:false, msg:emsg(e) || 'ตรวจซ้ำไม่สำเร็จ' }; }
-        if(!o.ok){ st.state2 = 'ยังไม่ผ่านการตรวจซ้ำ'; renderFst(); errs.push({ file:f.name, msg:`Opus อ่านซ้ำทั้งไฟล์ไม่สำเร็จ (${o.msg}) — ใช้ผลอ่านของ Sonnet ที่ยังไม่ผ่านการตรวจซ้ำ` }); f.pipe = 'fail'; return; }
-        ent.opusFull = o.result; for(const c of (o.result.certificates || [])) altAdd(ent, c && c.reference_no);
-        for(const x of (ent.hdrLog || []).filter(x => x.status !== 'ok')){ const c = (ent.sonnet.certificates || []).find(c => anR(c.reference_no) === x.ref), cf = (o.result.certificates || []).find(c => anR(c.reference_no) === x.ref);
-          const d2 = C.hdrFull(x, c, cf); if(d2 !== x){ Object.assign(x, d2); ent.hdrChk.set(x.ref, d2); if(d2.status === 'ok') ent.hdrChk.set(anR(d2.value), d2); } }
-        const cmp = C.compareReads(ent.sonnet, o.result); cmp.disputes = cmp.disputes.filter(d => d.field !== 'cartons');   // จำนวนกล่องไม่อยู่ใน 19 คอลัมน์ — ไม่เสีย Token ตรวจซ้ำ
-        let q = null;
-        if(cmp.disputes.length){ const fpg = new Set([...(ent.sonnet.pages || []), ...(o.result.pages || [])].filter(p => p && ['certificate', 'continuation'].includes(p.kind)).map(p => p.pg));
-          const bs = C.fixBatches(cmp.disputes, f.pages, 6, 60, n => (fpg.has(n + 1) ? [n + 1] : [])), checks = []; let bad = 0;
-          for(const b of bs){ if(D.noFix) break;   /* Edge Function รุ่นเดิมไม่มีงานตรวจซ้ำเฉพาะจุด → ไม่ส่งซ้ำ · จุดที่ต่าง = ปล่อยว่าง + แจ้งเตือนรายจุด */
-            try{ const im = await pageImgs(f, b.pages), r2 = await hdrJob('itemfix', { images:im, pg:b.pages[0] || 1, fields:b.fields }, f.name); if(r2.ok) checks.push(...((r2.result && r2.result.checks) || [])); else if(r2.status === 400 && /ชนิดเอกสาร/.test(r2.msg || '')){ D.noFix = true; break; } else { bad++; errs.push({ file:f.name, msg:`Opus ตรวจซ้ำเฉพาะจุดไม่สำเร็จ หน้า ${b.pages.join(', ') || '-'} (${r2.msg})` }); } }
-            catch(e){ bad++; errs.push({ file:f.name, msg:`Opus ตรวจซ้ำเฉพาะจุดไม่สำเร็จ หน้า ${b.pages.join(', ') || '-'} (${emsg(e)})` }); } }
-          q = checks.length ? { checks, batches:bs.length, failed:bad } : null; }
-        ent.result = C.applyMerge(ent.sonnet, o.result, cmp, q); if(DOC === 'formpdf') extraCheck(ent.result, o.result);
-        ent.itemCheck = { disputes:cmp.disputes.length, onlyS:cmp.onlyS.length, onlyO:cmp.onlyO.length }; ent.checked = true; st.state2 = cmp.disputes.length ? `Opus ตรวจซ้ำ ${cmp.disputes.length} จุด` : 'Opus ตรวจซ้ำตรงกัน'; st.opus = true;
-        const cs = ent.result.certificates || []; st.certs = cs.length; st.items = cs.reduce((a, c) => a + ((c && c.items) || []).length, 0); f.pipe = errs.some(e => e.file === f.name) ? 'fail' : 'ok'; renderFst();
+      async function one(f){
+        const st=fst(f), report=(r)=>{
+          f.pipe='fail';st.state='fail';st.why=r.msg||'ยังตรวจไม่ครบ';
+          errs.push({file:f.name,page:pgList(st.failed.keys()),msg:st.why});
+        };
+        const finish=r=>{
+          const ent={name:f.name,nPages:f.pages,result:r};
+          ents.set(f.id,ent); st.state='ok'; st.refs=r.certificates.map(c=>({ref:c.reference_no,pg:c.pg,items:c.items.length})); st.done=new Set(r.pages.map(p=>p.pg));
+          st.failed.clear(); st.certs=r.certificates.length;
+          st.items=r.certificates.reduce((n,c)=>n+c.items.length,0);
+          f.pipe=st.certs?'ok':'skip';
+          st.state2=st.certs?'ตรวจแล้ว '+st.done.size+'/'+f.pages+' หน้า':'เอกสารอื่น ไม่มี ITEM';
+          f.verified={owner:curUser(),entry:ent};
+          f.vis=null;
+        };
+        if(f.verified && f.verified.owner===curUser()){
+          D.stat.cache++;finish(f.verified.entry.result);return;
+        }
+        const attempt=async(model,quiet)=>{
+          const saved=f.pending?.[model];
+          const read=async(resume)=>{
+            try{return await readFile(f,model,quiet,resume);}
+            catch(e){return {ok:false,structural:true,msg:emsg(e)};}
+          };
+          let r=await read(saved);
+          if(r.ok){ if(f.pending) delete f.pending[model];return r; }
+          const have=r.parts||saved?.parts||[], small=new Set(have.flatMap(p=>p.own));
+          const pages=Array.from({length:f.pages},(_,i)=>i+1).filter(n=>!small.has(n));
+          if(have.length && pages.length){(f.pending ||= {})[model]={parts:have,pages};}
+          if(D.halt || ac.signal.aborted || STOP.includes(r.status)) return r;
+          if(r.partial && r.failed?.length){
+            const alt=model==='sonnet'?'opus':'sonnet';
+            const fixed=await readFile(f,alt,quiet,{parts:have,pages});
+            if(fixed.ok){if(f.pending) delete f.pending[model];return fixed;}
+            if(fixed.parts?.length) (f.pending ||= {})[model]={parts:fixed.parts,pages:fixed.failed};
+            r=fixed;
+          }
+          if(!D.halt&&!ac.signal.aborted&&(r.structural||r.partial)){
+            const pic=await picture(f);
+            const retry=await readFile(pic,model,true,f.pending?.[model]);
+            if(retry.ok){if(f.pending) delete f.pending[model];return retry;}
+          }
+          return r;
+        };
+        async function reviewParts(read,pgs){
+          const parts=read.parts.map(p=>({...p}));
+          for(const p of parts){
+            if(!p.own.some(n=>pgs.includes(n)))continue;
+            const v=await visionPdf(f,p.map);
+            if(v.buf.length>maxB())throw new Error('ภาพหน้าตรวจซ้ำใหญ่เกินกำหนด');
+            const r=await readOnce('opus',f.name,v.buf,v.sha,p.map.length,{pages:pgList(p.own),what:'itemfix'},p.map.length-p.own.length);
+            if(!r.ok)throw new Error(r.msg||'ตรวจซ้ำไม่สำเร็จ');
+            p.result=r.result;
+          }
+          return {ok:true,result:P.join(parts,f.pages)};
+        }
+        async function picture(file){
+          const v=await visionPdf(file);
+          return {...file,buf:v.buf,sha:v.sha,junk:[],recheck:true};
+        }
+        try{
+          const first=await attempt('sonnet',false);
+          if(!first.ok)return report(first);
+          if(ac.signal.aborted||D.halt) return report({msg:D.halt||cancelMsg()});
+          st.state2='Opus กำลังตรวจเลข FORM, ITEM และหน้าต่อ';renderFst();
+          const second=await attempt('opus',true);
+          if(!second.ok)return report(second);
+          let result,review,struct;
+          try{review=P.reconcile(first.result,second.result);result=review.result;}
+          catch(e){struct=e;}
+          if((struct||review.doubts.length) && !D.halt && !ac.signal.aborted){
+            st.state2=struct?'กำลังตรวจจำนวนหน้าและ ITEM จากภาพซ้ำ':'กำลังอ่านจุดที่ต่างกันจากภาพซ้ำ หน้า '+pgList(review.doubts);
+            renderFst();
+            try{
+              const check=struct?await readFile(await picture(f),'opus',true):await reviewParts(second,review.doubts);
+              if(check.ok && !struct)result=P.reconcile(first.result,second.result,check.result).result;
+              if(check.ok && struct){
+                try{result=P.reconcile(first.result,check.result).result;}
+                catch(e){result=P.reconcile(second.result,check.result).result;}
+              }
+            }catch(e){
+              if(!result)throw e;
+              result._warn.push({page:pgList(review.doubts),field:'ตรวจซ้ำ',msg:'ตรวจซ้ำจากภาพไม่สำเร็จ ช่องที่ยังยืนยันไม่ได้จะเว้นว่าง'});
+            }
+          }
+          if(!result) throw struct||new Error('ยืนยันจำนวน ITEM ไม่ได้');
+          if(D.halt||ac.signal.aborted) return report({msg:D.halt||cancelMsg()});
+          P.labelCheck(result,f.text);
+          finish(result);
+        }catch(e){report({msg:emsg(e)});}
       }
       tickOff();
-      if(D.stopped){ fs.forEach(f => { if(f.pipe === 'run') f.pipe = 'wait'; }); note(`หยุด AI แล้ว — อ่านสำเร็จ ${ents.size}/${fs.length} ไฟล์ · ยังไม่สร้าง Excel · กด EXPORT EXCEL อีกครั้งเพื่ออ่านต่อ (ส่วนที่อ่านแล้วไม่เรียก AI ซ้ำ)`, 'err'); return; }
+      if(D.stopped){ D.retry=true;fs.forEach(f => { if(f.pipe === 'run') f.pipe = 'wait'; }); note(`หยุด AI แล้ว — อ่านสำเร็จ ${ents.size}/${fs.length} ไฟล์ · ยังไม่สร้าง Excel · กด EXPORT EXCEL อีกครั้งเพื่ออ่านต่อ (ส่วนที่อ่านแล้วไม่เรียก AI ซ้ำ)`, 'err'); return; }
       if(D.halt && !errs.some(e => e.msg.includes(D.halt))) errs.push({ file:'', msg:'ระบบ AI หยุดทำงาน: ' + D.halt });
       for(const f of fs) if(!ents.has(f.id) && !errs.some(e => e.file === f.name)){ errs.push({ file:f.name, msg:'AI อ่านไม่สำเร็จ' }); f.pipe = 'fail'; }
       if(fingerprint() !== fp){ note('ไฟล์มีการเปลี่ยนแปลงระหว่างอ่าน — ไม่ใช้ผลชุดเดิม · กด EXPORT EXCEL อีกครั้ง', 'err'); return; }
       const list = fs.filter(f => ents.has(f.id)).map(f => { const e = ents.get(f.id); return { name:e.name, nPages:e.nPages, result:e.result, hdr:e.hdrChk, refAlt:e.refAlt }; });
-      if(!list.length){ D.warns = errs.map(e => ({ file:e.file, page:'', item:'', field:'ไฟล์', msg:e.msg })); note('EXPORT ไม่ได้: AI อ่านไม่สำเร็จทุกไฟล์ — ' + (errs[0] ? errs[0].msg : ''), 'err'); return; }
-      setProg('กำลังสร้าง Excel...'); await sleep(10);
-      const R = P.rows(list), bytes = P.bytes(window.XLSX, R.rows), name = fileName();
-      const warns = errs.map(e => ({ file:e.file, page:'', item:'', field:'ไฟล์', msg:e.msg })).concat(R.warns);
-      if(D.noFix) warns.unshift({ file:'', page:'', item:'', field:'ตรวจซ้ำเฉพาะจุด', msg:'Edge Function รุ่นที่ใช้งานอยู่ยังไม่รองรับการให้ Opus ตรวจซ้ำเฉพาะจุดจากภาพ — จุดที่ Sonnet กับ Opus อ่านไม่ตรงกันถูกปล่อยว่าง (ต้อง Deploy Edge Function รุ่น local099)' });
-      if(DOC !== 'formpdf') warns.unshift({ file:'', page:'', item:'', field:'Origin / Shipping Mark / NW', msg:'Edge Function รุ่นที่ใช้งานอยู่ยังไม่มี Schema ของโหมด FORM PDF — คอลัมน์ G H I J ปล่อยว่าง และแยก Third Country Invoice ไม่ได้ (ต้อง Deploy Edge Function รุ่น local099)' });
+      if(errs.length || list.length!==fs.length){
+        D.retry=true; D.last=null;
+        D.warns=errs.map(e=>({file:e.file,page:e.page||'',item:'',field:'ไฟล์ / หน้า',msg:e.msg}));
+        note('ยังไม่สร้าง Excel ตรวจได้ '+list.length+'/'+fs.length+' ไฟล์ กดทำต่อเพื่ออ่านส่วนที่ขาด','err'); return;
+      }
+      setProg('กำลังสร้างและตรวจ Excel...');await sleep(10);
+      const R=P.rows(list);
+      if(!R.items){note('ไม่พบ ITEM ใน FORM จึงยังไม่สร้าง Excel','err');return;}
+      const bytes=P.bytes(window.XLSX,R.rows),name=fileName();
+      const wb=XLSX.read(bytes,{type:'array'}), ws=wb.Sheets.Sheet1;
+      if(wb.SheetNames.length!==1 || !ws || ws['!ref']!=='A1:S'+(R.items+1) ||
+        [P.HEAD,...R.rows].some((row,i)=>row.length!==19 || row.some((v,j)=>String(v??'')!==String(ws[XLSX.utils.encode_cell({r:i,c:j})]?.v??'')))) throw new Error('Excel หลังเขียนไม่ตรงกับข้อมูลที่ตรวจแล้ว');
+      for(const f of fs){ const cnt=R.warns.filter(w=>w.file===f.name).length;if(cnt){fst(f).state2+=' · รอตรวจ '+cnt+' จุด';fst(f).review=true;} }
+      const warns=R.warns;
       const g = progress(), S = D.stat; S.ms = Date.now() - S.t0;
       const ai = `AI: Sonnet ${num(S.sonnet)} ครั้ง · Opus ${num(S.opus)} ครั้ง · ใช้ Cache ${num(S.cache)} · Token เข้า ${num(S.tin)} / ออก ${num(S.tout)} · ใช้เวลา ${mmss(S.ms)} นาที`;
-      D.warns = warns; D.last = { fp, bytes, name, forms:R.forms, items:R.items, formPages:R.formPages, rows:R.rows, warns:warns.length, complete:!errs.length && !D.noFix, doc:DOC, stat:S, files:list.length, pages:fs.reduce((a, f) => a + f.pages, 0), prog:g, ai };
+      D.warns = warns; D.last = { fp, bytes, name, forms:R.forms, items:R.items, formPages:R.formPages, rows:R.rows, warns:warns.length, complete:true, doc:DOC, stat:S, files:list.length, pages:fs.reduce((a, f) => a + f.pages, 0), prog:g, ai };
       download(bytes, name); done = true;
-      note(`ดาวน์โหลด ${name} — FORM ${num(R.forms)} ใบ · หน้า FORM ${num(R.formPages)} หน้า · ${num(R.items)} ITEM · ไฟล์อ่านสำเร็จ ${num(g.ok)} / ไม่สำเร็จ ${num(g.fail)}${g.skip ? ` / ไม่พบ FORM ${num(g.skip)}` : ''} จาก ${num(fs.length)} ไฟล์` + (warns.length ? ` · ⚠ ผลยังไม่ครบ ${num(warns.length)} จุด (ดูรายการด้านล่าง)` : ' · อ่านครบทุกไฟล์') + `\n${ai}`, warns.length ? 'err' : 'ok');
-    } catch(e){ note('EXPORT ไม่สำเร็จ: ' + emsg(e), 'err'); }
+      note(`ดาวน์โหลด ${name} — FORM ${num(R.forms)} ใบ · หน้า FORM ${num(R.formPages)} หน้า · ${num(R.items)} ITEM · ไฟล์อ่านสำเร็จ ${num(g.ok)} / ไม่สำเร็จ ${num(g.fail)}${g.skip ? ` / ไม่พบ FORM ${num(g.skip)}` : ''} จาก ${num(fs.length)} ไฟล์` + (warns.length ? ` · ⚠ มีค่ารอตรวจ ${num(warns.length)} จุด (ดูรายการด้านล่าง)` : ' · อ่านครบทุกไฟล์') + `\n${ai}`, warns.length ? 'err' : 'ok');
+    } catch(e){ D.retry=true;note('EXPORT ไม่สำเร็จ: ' + emsg(e), 'err'); }
     finally{ tickOff(); gateFlush(); D.busy = false; D.prog0 = ''; D.ac = null; if(onView()) render(); }
     return done;
   };
@@ -14174,20 +14378,21 @@ if(typeof module !== 'undefined') module.exports = DECA_CORE;
   function renderList(){ const el = $('fpList'); if(!el) return; const fs = D.files, cnt = $('fpCnt');
     if(cnt) cnt.textContent = `${num(fs.length)} ไฟล์ · ${num(fs.reduce((a, f) => a + (f.pages || 0), 0))} หน้า${D.dup ? ` · ตัดไฟล์ซ้ำ ${num(D.dup)}` : ''}${D.prep ? ' · กำลังเตรียมไฟล์...' : ''}`;
     if(!fs.length){ el.innerHTML = '<div class="fp-empty">ยังไม่มีไฟล์ — ลากไฟล์ FORM PDF หรือ ZIP มาวางที่ช่องด้านบน</div>'; return; }
-    el.innerHTML = `<table class="fp-tb"><thead><tr><th class="n">#</th><th>ไฟล์</th><th class="n">หน้า</th><th>สถานะ</th><th class="n">FORM</th><th class="n">ITEM</th><th></th></tr></thead><tbody>${fs.map((f, i) => { const st = D.fst && D.fst.get(f.id), s = f.error ? ['ใช้ไม่ได้', 'f'] : f.notForm ? ['ไม่ใช่ FORM', 'w'] : f.pipe === 'skip' ? ['ไม่พบ FORM', 'w'] : f.pipe === 'ok' ? ['สำเร็จ', 'k'] : f.pipe === 'fail' ? ['ไม่สำเร็จ', 'f'] : f.pipe === 'run' ? ['กำลังอ่าน', 'r'] : st ? ST[st.state] || ST.wait : ['พร้อม', 'w'];
+    el.innerHTML = `<table class="fp-tb"><thead><tr><th class="n">#</th><th>ไฟล์</th><th class="n">หน้า</th><th>สถานะ</th><th class="n">FORM</th><th class="n">ITEM</th><th></th></tr></thead><tbody>${fs.map((f, i) => { const st = D.fst && D.fst.get(f.id), s = f.error ? ['ใช้ไม่ได้', 'f'] : f.notForm ? ['ไม่ใช่ FORM', 'w'] : f.pipe === 'skip' ? ['ไม่พบ FORM', 'w'] : f.pipe==='ok' ? (st?.review?['รอตรวจค่า','w']:['สำเร็จ','k']) : f.pipe === 'fail' ? ['ไม่สำเร็จ', 'f'] : f.pipe === 'run' ? ['กำลังอ่าน', 'r'] : st ? ST[st.state] || ST.wait : ['พร้อม', 'w'];
       const more = f.error ? f.error : f.notForm ? 'Text Layer ไม่มีข้อความของใบรับรองถิ่นกำเนิด — ไม่ส่ง AI' : st ? [f.pipe === 'run' || st.state === 'run' ? `${st.done.size}/${f.pages} หน้า` : '', st.state2 || '', st.state === 'fail' ? st.why : ''].filter(Boolean).join(' · ') : '';
-      return `<tr class="${f.error ? 'bad' : ''}"><td class="n">${i + 1}</td><td class="nm" title="${esc(f.path)}">${esc(f.name)}${f.from ? `<small>${esc(f.from)}</small>` : ''}</td><td class="n">${f.pages || '-'}</td><td><b class="fp-st ${s[1]}">${s[0]}</b>${more ? ` <span class="fp-more" title="${esc(more)}">${esc(more)}</span>` : ''}</td><td class="n">${st && st.state === 'ok' && f.pipe !== 'skip' ? st.certs : ''}</td><td class="n">${st && st.state === 'ok' && f.pipe !== 'skip' ? st.items : ''}</td><td class="x"><button type="button" title="นำไฟล์นี้ออก" onclick="fpDel(${f.id},event)" ${D.busy ? 'disabled' : ''}>✕</button></td></tr>`; }).join('')}</tbody></table>`; }
+      const refs=st?.refs?.length?'<details><summary>เลข FORM ('+st.refs.length+')</summary>'+st.refs.map(t=>'<div style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:text">'+esc(t.ref||'รอตรวจเลข FORM')+' · หน้า '+num(t.pg)+' · '+num(t.items)+' ITEM</div>').join('')+'</details>':'';
+      return `<tr class="${f.error ? 'bad' : ''}"><td class="n">${i + 1}</td><td class="nm" title="${esc(f.path)}">${esc(f.name)}${refs}${f.from ? `<small>${esc(f.from)}</small>` : ''}</td><td class="n">${f.pages || '-'}</td><td><b class="fp-st ${s[1]}">${s[0]}</b>${more ? ` <span class="fp-more" title="${esc(more)}">${esc(more)}</span>` : ''}</td><td class="n">${st && st.state === 'ok' && f.pipe !== 'skip' ? st.certs : ''}</td><td class="n">${st && st.state === 'ok' && f.pipe !== 'skip' ? st.items : ''}</td><td class="x"><button type="button" title="นำไฟล์นี้ออก" onclick="fpDel(${f.id},event)" ${D.busy ? 'disabled' : ''}>✕</button></td></tr>`; }).join('')}</tbody></table>`; }
   function renderWarn(){ const el = $('fpWarn'); if(!el) return; const W = D.warns || [];
     if(!W.length){ el.style.display = 'none'; el.innerHTML = ''; return; } el.style.display = '';
     el.innerHTML = `<div class="fp-wh">⚠ ข้อมูลยังไม่ครบ / ต้องตรวจกับ PDF <b>${num(W.length)} จุด</b> — ช่องที่ยืนยันไม่ได้ถูกปล่อยว่างใน Excel</div><div class="fp-ww"><table class="fp-tb"><thead><tr><th>ไฟล์</th><th class="n">หน้า</th><th class="n">ITEM</th><th>หัวข้อ</th><th>รายละเอียด</th></tr></thead><tbody>${W.slice(0, 500).map(w => `<tr><td class="nm">${esc(w.file || '-')}</td><td class="n">${esc(w.page || '-')}</td><td class="n">${esc(w.item || '-')}</td><td>${esc(w.field)}</td><td class="ms">${esc(w.msg)}</td></tr>`).join('')}</tbody></table></div>${W.length > 500 ? `<div class="fp-more">แสดง 500 จาก ${num(W.length)} จุด</div>` : ''}`; }
   function render(){ if(!onView()) return; renderList(); renderWarn(); paint();
     const ex = $('fpExport'), cl = $('fpClear'), lock = D.busy || D.prep > 0;
-    if(ex){ ex.disabled = lock; ex.innerHTML = D.busy ? '<span class="fp-spin"></span> กำลังอ่านด้วย AI...' : '<span>📥</span> EXPORT EXCEL'; }
+    if(ex){ ex.disabled = lock; ex.innerHTML = D.busy ? '<span class="fp-spin"></span> กำลังอ่านด้วย AI...' : D.retry?'ทำต่อเฉพาะส่วนที่ขาด · EXPORT EXCEL':'<span>📥</span> EXPORT EXCEL'; }
     if(cl) cl.disabled = lock; const dz = $('fpDrop'); if(dz) dz.classList.toggle('lock', D.busy);
     const nt = $('fpNote'); if(nt){ nt.textContent = D.note; nt.className = 'fp-note ' + (D.noteT || 'info'); nt.style.display = D.note ? '' : 'none'; } }
   window.fpRenderView = function(){
     $('pageTitle').textContent = 'FORM PDF';
-    $('pageSub').textContent = 'โยนไฟล์ FORM D / FORM E (PDF หรือ ZIP) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกหน้า ทุก ITEM → ดาวน์โหลด Excel 19 คอลัมน์';
+    $('pageSub').textContent = 'โยนไฟล์ FORM D / FORM E / FORM AI INDIA (PDF หรือ ZIP) → กด EXPORT EXCEL ครั้งเดียว → AI อ่านทุกหน้า ทุก ITEM → ดาวน์โหลด Excel 19 คอลัมน์';
     $('pageActions').innerHTML = '';
     $('content').innerHTML = `<div class="fp-view" id="fpView"><div class="fp-card">
       <h3 class="fp-title"><span class="fp-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14.5h7M9 18h4"/></svg></span> FORM PDF</h3>
