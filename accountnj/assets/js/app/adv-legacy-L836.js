@@ -433,7 +433,7 @@ async function DT(id) {
 /* ── ออก RECEIPT ADVANCE (ADV) จากรายการ Excel ที่เลือก ── */
 async function RO(host) {
   let ids = [...SEL.keys()]; if (!ids.length) return;
-  if (ids.length > 3000) { TOAST("เลือกได้สูงสุด 3,000 รายการต่อครั้ง", "err"); return; }
+  /* V.1055 (RUN-1055) : ยกเลิกข้อจำกัด 3,000 รายการต่อครั้ง (Server ไม่จำกัดจำนวนแล้ว) */
   let dp = CTX.deps, st = { pv: null, seen: !1, req: RQ("radv836"), busy: !1, done: null };
   let body = document.createElement("div"); body.className = "radv788-m";
   body.innerHTML = `<div id="r836-form"><div class="radv788-f"><label>วันที่เอกสาร <span class="req">*</span><input type="date" class="inp" id="r836-date" value="${TD()}" min="2026-11-01"></label>
@@ -1441,13 +1441,14 @@ async function XD1045L(b) {
 
 /* ═══ V.1054 · FINANCE → ADVANCE → รอรับชำระ : หน้าต่าง 📋 PASTE — วางเลข INVOICE ADV หลายรายการ (ใช้ร่วม ระบบใหม่ / ระบบเก่า แยกตามแท็บที่เปิด)
    หน้าตาเดียวกับ PASTE ของ FINANCE — RECEIPT (V.969 · ชุด CSS เดียวกัน) · รองรับ COPY จาก Excel / Enter / Tab / Comma · ตัดช่องว่าง + เลขซ้ำ · สูงสุด 3,000 เลขต่อครั้ง
-   ค้นหาทุกหน้า (ครั้งละ 4 หน้าพร้อมกัน · หยุดเมื่อพบครบ) · จับคู่ตรงทั้งเลข (ไม่สนตัวพิมพ์) · เลือกด้วยเงื่อนไข Checkbox เดิมของแต่ละระบบ · ไม่เลือกซ้ำ ไม่ล้างรายการเดิม
+   V.1055 : ไม่จำกัดจำนวน · วางแล้วค้นหา + ติ๊กทันที · Progress % · ล้มเหลวทำต่อจากจุดเดิมได้ · ค้นหาทุกหน้า (ครั้งละ 6 หน้าพร้อมกัน · หยุดเมื่อพบครบ) · จับคู่ตรงทั้งเลข (ไม่สนตัวพิมพ์) · เลือกด้วยเงื่อนไข Checkbox เดิมของแต่ละระบบ · ไม่เลือกซ้ำ ไม่ล้างรายการเดิม
    ไม่ออกเอกสาร · ไม่เปลี่ยนสถานะ — แค่ติ๊ก Checkbox ให้ แล้วผู้ใช้กด ADVANCE PDF ตามขั้นตอนเดิม ═══ */
-var MAX1054 = 3000;
+/* V.1055 : ไม่จำกัดจำนวนเลขต่อครั้ง (เดิม 3,000) */
 function ST1054() {
   if (!document.getElementById("st1054-css")) { let s = document.createElement("style"); s.id = "st1054-css";
     s.textContent = ".btn.pst1054-btn{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important;font-weight:700;white-space:nowrap;flex:0 0 auto}.btn.pst1054-btn:hover{background:#B91C1C!important;border-color:#B91C1C!important}.btn.pst1054-btn[hidden]{display:none!important}"
       + ".sm969 span.o1054{border-color:#FDBA74;background:#FFF7ED;color:#9A3412}.sm969 span.m1054{border-color:#93C5FD;background:#EFF6FF;color:#1E3A8A}"
+      + ".pb1055{height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden;margin:10px 0 0}.pb1055>i{display:block;height:100%;width:0;background:#DC2626;transition:width .15s linear}.pb1055[hidden]{display:none}"
       + "@media (max-width:640px){.ov969{padding:8px}.bx969 textarea{min-height:140px}.bx969 .ft .btn{flex:1 1 auto}}";
     document.head.appendChild(s); }
   if (document.getElementById("st969-css")) return;   /* ชุดเดียวกับ ST969 ของ FINANCE — RECEIPT ทุกตัวอักษร (หน้านั้นยังไม่ถูกโหลด = ใส่ให้ · โหลดแล้ว = ใช้ของเดิม) */
@@ -1481,22 +1482,28 @@ export function PK1054(raw) {   /* แยกเลข : Enter / Tab / Comma / �
   });
   return { list: out, raw: raw_n, dup: dup };
 }
-async function RUN1054(o, nos, prog) {
+
+async function RUN1054(o, nos, prog, S) {   /* V.1055 : S = สถานะการอ่าน (หน้าที่อ่านแล้ว / รายการที่พบ) — ล้มเหลวกลางทาง เรียกซ้ำด้วย S เดิม = ทำต่อจากจุดเดิม ไม่อ่านหน้าที่สำเร็จแล้วซ้ำ */
   let want = new Map(); nos.forEach((v) => want.set(v.toUpperCase(), v));
-  let hit = new Map(), ids = new Set(), uq = new Set(), total = 0, seen = 0, pages = 0, sz = o.size || 100;
-  let take = (r) => { let rows = (r && r.rows) || []; seen += rows.length; pages++;
-    rows.forEach((x) => { let no = String(o.noOf(x) || "").trim().toUpperCase(), id = String(o.idOf(x) || ""); id && uq.add(id); if (!no || !want.has(no)) return; if (id && ids.has(id)) return; id && ids.add(id); hit.has(no) ? hit.get(no).push(x) : hit.set(no, [x]); });
-    return rows.length; };
-  let say = () => prog("กำลังค้นหา… อ่านแล้ว " + N(seen) + (total ? " / " + N(total) : "") + " รายการ");
-  prog("กำลังค้นหา…");
-  let r1 = await o.fetchPage(1, sz); total = Number(r1 && r1.total) || 0; let n1 = take(r1); say();
-  let last = n1 ? Math.ceil(total / sz) : 1;
-  for (let pg = 2; pg <= last && pg <= 2000 && hit.size < want.size; pg += 4) {   /* ครั้งละ 4 หน้าพร้อมกัน */
-    let bt = []; for (let k = pg; k < pg + 4 && k <= last; k++) bt.push(o.fetchPage(k, sz));
-    (await Promise.all(bt)).forEach(take); say();
+  let sz = o.size || 100, CC = 6;
+  S.hit || (S.hit = new Map(), S.ids = new Set(), S.uq = new Set(), S.pg = new Set(), S.total = 0, S.seen = 0, S.last = 0);
+  let hit = S.hit;
+  let take = (pg, r) => { if (S.pg.has(pg)) return; S.pg.add(pg); let rows = (r && r.rows) || []; S.seen += rows.length;
+    rows.forEach((x) => { let no = String(o.noOf(x) || "").trim().toUpperCase(), id = String(o.idOf(x) || ""); id && S.uq.add(id); if (!no || !want.has(no)) return; if (id && S.ids.has(id)) return; id && S.ids.add(id); hit.has(no) ? hit.get(no).push(x) : hit.set(no, [x]); }); };
+  let get = async (pg) => {   /* ลองใหม่อัตโนมัติ 2 ครั้งต่อหน้า (เว้นช่วง) ก่อนถือว่าล้มเหลว */
+    for (let a = 0; ; a++) { try { return await o.fetchPage(pg, sz); } catch (e) { if (a >= 2) throw e; await new Promise((z) => setTimeout(z, 600 * (a + 1))); } } };
+  let say = () => prog(S.last ? Math.min(S.pg.size, S.last) : 0, S.last || 0, S.seen, S.total);
+  say();
+  if (!S.pg.has(1)) { let r1 = await get(1); S.total = Number(r1 && r1.total) || 0; take(1, r1); S.last = S.seen ? Math.max(1, Math.ceil(S.total / sz)) : 1; say(); }
+  let todo = []; for (let pg = 2; pg <= S.last && pg <= 5000; pg++) S.pg.has(pg) || todo.push(pg);
+  while (todo.length && hit.size < want.size) {   /* ครั้งละ CC หน้าพร้อมกัน · หยุดทันทีเมื่อพบครบ */
+    let bt = todo.splice(0, CC);
+    (await Promise.all(bt.map((pg) => get(pg).then((r) => [pg, r])))).forEach((z) => take(z[0], z[1])); say();
+    await new Promise((z) => setTimeout(z, 0));   /* คืนจังหวะให้หน้าจอ — ไม่ค้าง */
   }
-  if (hit.size < want.size && uq.size < total) {   /* ลำดับรายการขยับระหว่างอ่าน (มีรายการเข้า / ออกพอดี) = อ่านซ้ำทีละหน้าอีก 1 รอบ ให้ครบทุกรายการ */
-    for (let pg = 1; pg <= last && pg <= 2000 && hit.size < want.size; pg++) { take(await o.fetchPage(pg, sz)); say(); }
+  if (hit.size < want.size && S.uq.size < S.total && !S.again) {   /* ลำดับรายการขยับระหว่างอ่าน = อ่านซ้ำทีละหน้าอีก 1 รอบ ให้ครบทุกรายการ */
+    S.again = 1; S.pg = new Set();
+    for (let pg = 1; pg <= S.last && pg <= 5000 && hit.size < want.size; pg++) { take(pg, await get(pg)); say(); }
   }
   /* ติ๊กเลือก — เงื่อนไข Checkbox เดิม · ไม่เลือกซ้ำ · ไม่แตะรายการนอกชุดที่วาง · ไม่ล้างรายการที่เลือกไว้ก่อน */
   let added = 0, already = [], bad = [];
@@ -1510,7 +1517,7 @@ async function RUN1054(o, nos, prog) {
   let miss = []; want.forEach((v, k) => { hit.has(k) || miss.push(v); });
   o.done && o.done();
   let sum = 0; o.sel.forEach((x) => { sum += Math.round(Number(o.amt(x) || 0) * 100); });
-  return { added: added, already: already, bad: bad, miss: miss, pages: pages, scanned: seen, total: total, sum: sum / 100, count: o.sel.size };
+  return { added: added, already: already, bad: bad, miss: miss, pages: S.pg.size, scanned: S.seen, total: S.total, sum: sum / 100, count: o.sel.size };
 }
 export function paste1054(o) {
   ST1054();
@@ -1518,33 +1525,36 @@ export function paste1054(o) {
   ov.innerHTML = '<div class="bx969" role="dialog" aria-modal="true">'
     + '<div class="hd">📋 PASTE — วางเลข INVOICE ADV หลายรายการ</div>'
     + '<div class="bd"><textarea id="pa969" placeholder="วางเลข INVOICE ADV ที่นี่ เช่น&#10;NJAD2612-00002&#10;NJAD2612-00003&#10;NJAD2612-00004" spellcheck="false"></textarea>'
-    + '<p class="n969">คั่นด้วย Enter / Tab / Comma หรือวางจาก Excel ได้โดยตรง · ตัดช่องว่างเกินและเลขซ้ำให้อัตโนมัติ · รองรับถึง ' + N(MAX1054) + ' เลขต่อครั้ง'
-    + '<br>ค้นหาจากรายการรอรับชำระ (' + n(o.where || "") + ') ทุกหน้า โดยยึดคอลัมน์ INVOICE ADV · ไม่จำกัดเฉพาะหน้าที่แสดง และไม่ขึ้นกับช่องค้นหา / ตัวกรองบนจอ · การวางและติ๊กเลือกไม่ออกเอกสารและไม่เปลี่ยนสถานะ</p>'
-    + '<div id="rs969"></div></div>'
+    + '<p class="n969">คั่นด้วย Enter / Tab / Comma หรือวางจาก Excel ได้โดยตรง · ตัดช่องว่างเกินและเลขซ้ำให้อัตโนมัติ · ไม่จำกัดจำนวนรายการ (1,000 / 5,000 / 10,000 ขึ้นไป)'
+    + '<br>วางแล้วระบบค้นหาและติ๊กเลือกให้อัตโนมัติทันที · ค้นหาจากรายการรอรับชำระ (' + n(o.where || "") + ') ทุกหน้า โดยยึดคอลัมน์ INVOICE ADV · ไม่ขึ้นกับช่องค้นหา / ตัวกรองบนจอ · วางเพิ่มได้โดยไม่ล้างรายการเดิม · การวางและติ๊กเลือกไม่ออกเอกสารและไม่เปลี่ยนสถานะ</p>'
+    + '<div class="pb1055" id="pb1055" hidden><i></i></div><div id="rs969"></div></div>'
     + '<div class="ft"><span class="pg969" id="pg969">ยังไม่ได้วางเลข</span>'
     + '<span style="flex:1 1 auto"></span>'
     + '<button type="button" class="btn btn-sm btn-o" id="cl969">ปิด</button>'
     + '<button type="button" class="btn btn-sm rcp969-btn" id="go969">🔍 ค้นหาและเลือกอัตโนมัติ</button></div></div>';
   document.body.appendChild(ov);
-  let ta = ov.querySelector("#pa969"), pg = ov.querySelector("#pg969"), rs = ov.querySelector("#rs969"), go = ov.querySelector("#go969"), cl = ov.querySelector("#cl969"), busy = !1;
-  let close = () => { if (busy) return; ov.remove(); document.removeEventListener("keydown", esc, !0); };
+  let ta = ov.querySelector("#pa969"), pg = ov.querySelector("#pg969"), rs = ov.querySelector("#rs969"), go = ov.querySelector("#go969"), cl = ov.querySelector("#cl969"), pb = ov.querySelector("#pb1055"), bar = pb.firstChild;
+  let busy = !1, tm = 0, doneKey = "", S = null, SK = "", again = !1;
+  let close = () => { if (busy) return; clearTimeout(tm); ov.remove(); document.removeEventListener("keydown", esc, !0); };
   let esc = (e) => { e.key === "Escape" && close(); };
   document.addEventListener("keydown", esc, !0);
   ov.addEventListener("click", (e) => { e.target === ov && close(); });
   cl.onclick = close;
   let count = () => { let p = PK1054(ta.value), k = p.list.length;
-    pg.textContent = k ? "วางแล้ว " + N(k) + " เลข (ตัดซ้ำแล้ว" + (p.dup.length ? " " + N(p.dup.length) + " เลข" : "") + ")" : "ยังไม่ได้วางเลข";
-    go.disabled = !k; };
-  ta.addEventListener("input", count); count();
-  setTimeout(() => ta.focus(), 30);
-  go.onclick = async function () {
-    let p = PK1054(ta.value), nos = p.list;
-    if (!nos.length || busy) return;
-    if (nos.length > MAX1054) { rs.innerHTML = '<div class="sm969"><span class="d">วางเกิน ' + N(MAX1054) + ' เลข — กรุณาแบ่งเป็นหลายครั้ง</span></div>'; return; }
-    busy = !0; go.disabled = !0; cl.disabled = !0;
+    busy || (pg.textContent = k ? "วางแล้ว " + N(k) + " เลข (ตัดซ้ำแล้ว" + (p.dup.length ? " " + N(p.dup.length) + " เลข" : "") + ")" : "ยังไม่ได้วางเลข");
+    go.disabled = !k || busy; return p; };
+  let run = async function (force) {
+    if (busy) { again = !0; return; }
+    let p = PK1054(ta.value), nos = p.list; if (!nos.length) return;
+    let key = nos.map((v) => v.toUpperCase()).join("\n");
+    if (!force && key === doneKey) return;   /* ชุดเดิมที่ค้นจบแล้ว = ไม่ค้นซ้ำ */
+    if (key !== SK) { S = {}; SK = key; }   /* ชุดเลขเปลี่ยน = เริ่มอ่านใหม่ · ชุดเดิมที่ล้มเหลว = ทำต่อจากจุดเดิม */
+    busy = !0; again = !1; go.disabled = !0; cl.disabled = !0; pb.hidden = !1; bar.style.width = "0%";
     try {
-      let r = await RUN1054(o, nos, (m) => { pg.textContent = m; });
-      pg.textContent = "ค้นหาจบ · อ่าน " + N(r.scanned) + " รายการ (" + N(r.pages) + " หน้า)";
+      let r = await RUN1054(o, nos, (dn, all, seen, total) => { let pc = all ? Math.floor(dn * 100 / all) : 0; bar.style.width = pc + "%";
+        pg.textContent = "กำลังค้นหา… อ่านแล้ว " + N(seen) + (total ? " / " + N(total) : "") + " รายการ (" + pc + "%)"; }, S);
+      bar.style.width = "100%"; doneKey = key; S = null; SK = "";
+      pg.textContent = "ค้นหาจบ 100% · อ่าน " + N(r.scanned) + " รายการ (" + N(r.pages) + " หน้า)";
       let dupN = p.dup.length + r.already.length, badN = r.miss.length + r.bad.length;
       let h = '<div class="sm969">'
         + '<span data-k1054="pasted">✅ วางทั้งหมด : ' + N(p.raw) + ' เลข</span>'
@@ -1561,11 +1571,21 @@ export function paste1054(o) {
       rs.innerHTML = h;
       (o.toast || TOAST)("PASTE : เลือกเพิ่ม " + N(r.added) + " รายการ · รวมที่เลือก " + N(r.count) + " รายการ · ADVANCE รวม " + M(r.sum), r.added || r.already.length ? "ok" : "err");
     } catch (e) {
-      rs.innerHTML = '<div class="sm969"><span class="d">ค้นหาไม่สำเร็จ — ' + n((e && e.message) || e) + "</span></div>";
-      pg.textContent = "ค้นหาไม่สำเร็จ";
+      let dn = S && S.pg ? S.pg.size : 0, all = S && S.last || 0;
+      rs.innerHTML = '<div class="sm969"><span class="d" data-k1054="fail">ค้นหาไม่สำเร็จ — ' + n((e && e.message) || e) + '</span></div>'
+        + '<div class="ls969"><h4>อ่านสำเร็จแล้ว ' + N(dn) + (all ? " / " + N(all) : "") + ' หน้า · ยังไม่มีการติ๊กเลือกจากชุดนี้ · รายการที่เลือกไว้ก่อนหน้ายังอยู่ครบ</h4>'
+        + '<button type="button" class="btn btn-sm rcp969-btn" id="rt1055">↻ ทำต่อจากจุดเดิม</button></div>';
+      pg.textContent = "ค้นหาไม่สำเร็จ — กด “ทำต่อจากจุดเดิม”";
+      let rt = rs.querySelector("#rt1055"); rt && (rt.onclick = () => run(!0));
     }
-    busy = !1; go.disabled = !1; cl.disabled = !1;
+    busy = !1; cl.disabled = !1; go.disabled = !PK1054(ta.value).list.length;   /* คงข้อความผลการค้นหาไว้ (ไม่เขียนทับด้วยจำนวนที่วาง) */
+    if (again) { again = !1; run(!1); }
   };
+  ta.addEventListener("paste", () => { clearTimeout(tm); tm = setTimeout(() => { count(); run(!1); }, 60); });   /* วางแล้วค้นหา + ติ๊กทันที */
+  ta.addEventListener("input", () => { count(); clearTimeout(tm); tm = setTimeout(() => run(!1), 1200); });   /* พิมพ์เอง = รอหยุดพิมพ์ 1.2 วินาที */
+  count();
+  setTimeout(() => ta.focus(), 30);
+  go.onclick = () => { clearTimeout(tm); run(!0); };
 }
 function PL1054(host) {   /* ระบบเก่า : รายการรอรับชำระทั้งหมด (njacc_ax836_pending เดิม · ไม่ใส่คำค้น / ตัวกรอง) */
   if (!PERM.issue) { TOAST("ไม่มีสิทธิ์ออกใบเสร็จ", "err"); return; }
