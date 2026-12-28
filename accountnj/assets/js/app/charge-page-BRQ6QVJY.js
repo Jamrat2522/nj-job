@@ -1467,7 +1467,7 @@ function FZ959(root, o) {
   } catch (x) {}
 }
 function RB788() {   /* V.917 : ชื่อปุ่มสั้นลง (การทำงาน / Tooltip เดิม) · V.921 : ย้าย Comment ออกจากสตริง HTML (เดิมหลุดมาแสดงบนหน้าจอ) + วาง ⬆ UPLOAD EXCEL ไว้ขวาของปุ่มทันที (แถวเดียวกัน · เงื่อนไขแสดงเดิม) */
-  ST788(); return '<span class="radv788-bar" id="radv788-bar" hidden><button type="button" class="btn btn-sm radv788-btn" id="radv788-btn" disabled title="ออก RECEIPT ADVANCE จากรายการที่เลือก">🧾 ADVANCE PDF</button></span>' + UB836() + '<span class="radv788-bar" id="radv788-bar2" hidden><span class="radv788-info" id="radv788-info"></span><button type="button" class="btn btn-sm btn-o" id="radv788-clear" disabled>ล้างรายการที่เลือก</button></span>'; }
+  ST788(); return '<span class="radv788-bar" id="radv788-bar" hidden><button type="button" class="btn btn-sm radv788-btn" id="radv788-btn" disabled title="ออก RECEIPT ADVANCE จากรายการที่เลือก">🧾 ADVANCE PDF</button><button type="button" class="btn btn-sm pst1054-btn" id="pst1054" hidden title="วางเลข INVOICE ADV หลายรายการ แล้วค้นหาและติ๊กเลือกให้อัตโนมัติ (ทุกหน้า · ไม่ออกเอกสาร)">📋 PASTE</button></span>' + UB836() + '<span class="radv788-bar" id="radv788-bar2" hidden><span class="radv788-info" id="radv788-info"></span><button type="button" class="btn btn-sm btn-o" id="radv788-clear" disabled>ล้างรายการที่เลือก</button></span>'; }
 function RS788(t) {   /* sync แถบสรุป + หัวตาราง */
   if (!t) return;
   let bar = t.querySelector("#radv788-bar"), btn = t.querySelector("#radv788-btn"), info = t.querySelector("#radv788-info"), clr = t.querySelector("#radv788-clear");
@@ -1476,6 +1476,7 @@ function RS788(t) {   /* sync แถบสรุป + หัวตาราง *
   if (bar) bar.hidden = !can;
   let bar2 = t.querySelector("#radv788-bar2"); if (bar2) bar2.hidden = !can;   /* V.921 */
   if (btn) { btn.disabled = !cnt; btn.textContent = "🧾 ADVANCE PDF"/* V.917 */ + (cnt ? " (" + cnt + ")" : ""); }
+  let pb1054 = t.querySelector("#pst1054"); if (pb1054) { CS1054(); pb1054.hidden = !can || !t.querySelector(".radv789-tab.radv789-pending.active"); }   /* V.1054 : PASTE เฉพาะแถบ รอรับชำระ · สิทธิ์เดียวกับ Checkbox */
   if (clr) clr.disabled = !cnt;
   if (info) info.textContent = cnt ? "เลือก " + cnt.toLocaleString("th-TH") + " รายการ · ADVANCE รวม " + M788(sum / 100) : "";
   let all = t.querySelector("#radv788-all"), cbs = [...t.querySelectorAll("#ch-tbody .radv788-cb[data-radv]")];
@@ -1517,8 +1518,9 @@ function RA788(t, ctx) {   /* ผูก event ครั้งเดียวต�
     RS788(t);
   });
   t.addEventListener("click", (ev) => {
-    let b = ev.target.closest && ev.target.closest("#radv788-btn,#radv788-clear,[data-radv-doc]"); if (!b || !t.contains(b)) return;
+    let b = ev.target.closest && ev.target.closest("#radv788-btn,#radv788-clear,#pst1054,[data-radv-doc]"); if (!b || !t.contains(b)) return;
     ev.preventDefault();
+    if (b.id === "pst1054") { PA1054(t); return; }   /* V.1054 */
     if (b.id === "radv788-clear") { SEL788.clear(); t.querySelectorAll(".radv788-cb").forEach((x) => { x.checked = false; }); RS788(t); return; }
     if (b.id === "radv788-btn") { if (!b.disabled) RO788(t); return; }
     if (b.dataset.radvDoc) RG788([b.dataset.radvDoc]);
@@ -4579,3 +4581,27 @@ async function CX1017(jobId, btn, refresh) {
 /* V.1036 : \u0e1a\u0e23\u0e34\u0e1a\u0e17\u0e02\u0e2d\u0e07\u0e41\u0e17\u0e47\u0e1a \u0e09\u0e1a\u0e31\u0e1a\u0e23\u0e48\u0e32\u0e07 (DRAFT) \u2014 FINANCE \u2014 ADVANCE */
 function OD1036(t) { return { rpc: (nm, a) => RPC710(nm, a), toast: y, xls: () => SRC836 === "xls", open: (g) => RO788(t, null, g),
   clearSel: () => { SEL788.clear(); t.querySelectorAll(".radv788-cb").forEach((x) => { x.checked = false; x.indeterminate = false; }); RS788(t); } }; }
+
+/* ═══ V.1054 · FINANCE → ADVANCE → รอรับชำระ (ระบบใหม่) : ปุ่ม 📋 PASTE — วางเลข INVOICE ADV หลายรายการ แล้วค้นหา + ติ๊กเลือกอัตโนมัติ
+   หน้าตา / ขั้นตอนเดียวกับ PASTE ของ FINANCE — RECEIPT (V.969) · ตัวหน้าต่างใช้ร่วมกับระบบเก่า (paste1054 ใน adv-legacy-L836.js)
+   ค้นหาจากรายการรอรับชำระทุกหน้า (njacc_list_charges เดิม · สิทธิ์ view เดิม) โดยล้างช่องค้นหา / ตัวกรองบนจอ · จับคู่กับคอลัมน์ INVOICE ADV ตรงทั้งเลข
+   เลือกด้วยกลไกเดิมทั้งหมด : OK788() (PAID / SETTLED / ออก RECEIPT ADVANCE แล้ว / ไม่มี INVOICE ADV / ยังไม่ POST / ไม่มีสิทธิ์ = เลือกไม่ได้) · SEL788 (Map ตาม JOB = ไม่ซ้ำ ไม่รวมยอดซ้ำ) · RS788()
+   ไม่ออกเอกสาร · ไม่เปลี่ยนสถานะ · ไม่แตะสูตร / PDF เดิม — ออกเอกสารด้วยปุ่ม ADVANCE PDF เดิมเท่านั้น ═══ */
+function CS1054() { try { if (document.getElementById("st1054b-css")) return; let e = document.createElement("style"); e.id = "st1054b-css"; e.textContent = ".btn.pst1054-btn{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important;font-weight:700;white-space:nowrap;flex:0 0 auto}.btn.pst1054-btn:hover{background:#B91C1C!important;border-color:#B91C1C!important}.btn.pst1054-btn[hidden]{display:none!important}"; document.head.appendChild(e); } catch (x) {} }
+async function PA1054(t) {
+  let q = t.__q734;
+  if (!q || !t.querySelector(".radv789-tab.radv789-pending.active")) { y("ยังโหลดรายการรอรับชำระไม่เสร็จ — กรุณาลองใหม่", "err"); return; }
+  if (!(PERM788 && PERM788.invoice)) { y("ไม่มีสิทธิ์ออกเอกสาร", "err"); return; }
+  let f = {}; Object.keys(q.filters || {}).forEach((k) => { let v = q.filters[k]; f[k] = typeof v === "string" ? "" : Array.isArray(v) ? [] : v; }); f.radv789 = "pending";   /* ไม่ผูกกับช่องค้นหา / ตัวกรองบนจอ */
+  let base = Object.assign({}, q, { withOptions: !1, withKpi: !1, filters: f, sort: "job_no", dir: "desc" });   /* เรียงตามเลข JOB (ไม่ซ้ำ) = ลำดับหน้าคงที่ อ่านครบทุกรายการ — เรียงตามวันที่อย่างเดียวรายการวันเดียวกันสลับหน้าได้ */
+  try {
+    let m = await import("./adv-legacy-L836.js");
+    m.paste1054({ sel: SEL788, size: 100, where: "ระบบใหม่",
+      fetchPage: (pg, sz) => LC734(Object.assign({}, base, { page: pg, size: sz })),
+      idOf: (r) => String((r && r.id) || ""),
+      noOf: (r) => { let no = String((r && r.invoice_no) || "").trim(); return r && r.invoice_id && no && !/^DRAFT-/i.test(no) ? no : ""; },   /* กติกาเดียวกับคอลัมน์ INVOICE ADV (IC791) */
+      why: (r) => OK788(r, PERM788), amt: (r) => r.advance_amount, keep: (id, r) => { ROW788.set(id, r); },
+      done: () => { t.querySelectorAll("#ch-tbody .radv788-cb[data-radv]").forEach((x) => { x.checked = SEL788.has(x.dataset.radv); }); RS788(t); },
+      toast: y });
+  } catch (e) { y("เปิดหน้าต่าง PASTE ไม่สำเร็จ — " + ((e && e.message) || e), "err"); }
+}

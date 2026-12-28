@@ -209,7 +209,8 @@ function HP() {
     + `<button type="button" class="btn btn-sm xl734 dsv1006" data-dsv1006 title="EXCEL SOA DSV — เลือกลูกค้าและวันที่สรุปยอด แล้วดึง INVOICE ค้างชำระทั้งหมดของลูกค้าอัตโนมัติ (ฟอร์มสรุปอินวอยค้างจ่าย SOA ตามแบบฟอร์ม DSV)">⬇ EXCEL SOA DSV</button>`
     + `<button type="button" class="btn btn-sm xl734 dsv1006" data-kn1029 title="SOA KN — BILLING STATEMENT (ADVANCE DAY 7) ตามแบบฟอร์ม KN · ดาวน์โหลดทันทีตามคำค้น / ตัวกรองปัจจุบัน (ทุกหน้า)">⬇ SOA KN</button>`   /* V.1029 */
     + `<button type="button" class="btn btn-sm xl734 dsv1006" data-mk1045 title="SOA MAERSK — แบบฟอร์ม SOA ของ Maersk (INVOICE ADV) · ดาวน์โหลดทันทีตามคำค้น / ตัวกรองปัจจุบัน (ทุกหน้า)">⬇ SOA MAERSK</button>`   /* V.1045 */   /* V.1006 · V.1007 */
-    + `<button type="button" class="btn btn-sm rp836" id="l836-rp" disabled hidden>🧾 ADVANCE PDF</button>`   /* V.917 : ชื่อปุ่มสั้นลง · V.921 : ย้าย Comment ออกจากสตริง HTML (เดิมหลุดมาแสดงบนหน้าจอ) */
+    + `<button type="button" class="btn btn-sm rp836" id="l836-rp" disabled hidden>🧾 ADVANCE PDF</button>`
+    + `<button type="button" class="btn btn-sm pst1054-btn" id="l836-pst" hidden title="วางเลข INVOICE ADV หลายรายการ แล้วค้นหาและติ๊กเลือกให้อัตโนมัติ (ทุกหน้า · ไม่ออกเอกสาร)">📋 PASTE</button>`   /* V.1054 */   /* V.917 : ชื่อปุ่มสั้นลง · V.921 : ย้าย Comment ออกจากสตริง HTML (เดิมหลุดมาแสดงบนหน้าจอ) */
     + `<button type="button" class="btn btn-sm cu836" id="l836-cu" title="ตรวจสอบ / แก้ไข CUSTOMER ของรายการที่เลือก (หรือของลูกค้าที่กรอง)">ตรวจสอบ / แก้ไข CUSTOMER</button>`
     + `<span class="sel836" id="l836-si"></span><button type="button" class="btn btn-sm btn-o" id="l836-clr" disabled>ล้างรายการที่เลือก</button></div>`
     + `<div class="sum836" id="l836-sum"></div><div class="card mt-2" id="l836-pgn"></div>`
@@ -269,6 +270,7 @@ function sync(host) {
   let cnt = SEL.size, sum = 0; SEL.forEach((r) => { sum += Math.round(Number(r.advance_amount || 0) * 100); });
   let rp = host.querySelector("#l836-rp"), si = host.querySelector("#l836-si"), cl = host.querySelector("#l836-clr");
   rp && (rp.hidden = !PERM.issue, rp.disabled = !cnt, rp.textContent = "🧾 ADVANCE PDF"/* V.917 */ + (cnt ? " (" + cnt + ")" : ""));
+  let ps1054 = host.querySelector("#l836-pst"); ps1054 && (ST1054(), ps1054.hidden = !PERM.issue);   /* V.1054 : สิทธิ์เดียวกับ Checkbox */
   si && (si.textContent = cnt ? "เลือก " + N(cnt) + " รายการ · ADVANCE รวม " + M(sum / 100) : "");
   cl && (cl.disabled = !cnt);
   let cbs = [...host.querySelectorAll(".l836-cb")], all = host.querySelector("#l836-all");
@@ -318,8 +320,9 @@ function AP(host) {
     on(ev);
   });
   host.addEventListener("click", (ev) => {
-    let b = ev.target.closest && ev.target.closest("[data-clr836],[data-xl836],[data-dsv1006],[data-kn1029],[data-mk1045],#l836-rp,#l836-cu,#l836-clr,#l836-hd,[data-rf884]"); if (!b) return;
+    let b = ev.target.closest && ev.target.closest("[data-clr836],[data-xl836],[data-dsv1006],[data-kn1029],[data-mk1045],#l836-rp,#l836-pst,#l836-cu,#l836-clr,#l836-hd,[data-rf884]"); if (!b) return;
     ev.preventDefault();
+    if (b.id === "l836-pst") { PL1054(host); return; }   /* V.1054 */
     if (b.hasAttribute("data-rf884")) { clearTimeout(tm); RF884(host, b); return; }   /* V.884 */
     if (b.hasAttribute("data-clr836")) { host.querySelectorAll("[data-a836]").forEach((e) => { e.value = ""; }); Object.assign(S, { q: "", view: "all", customer_key: "", from: "", to: "", page: 1 }); LP(host); }
     else if (b.hasAttribute("data-xl836")) XP(b);
@@ -1435,3 +1438,141 @@ async function XD1045L(b) {
   document.addEventListener("keydown", function (ev) { ev.key === "Escape" && close(); });
   window.addEventListener("resize", close); window.addEventListener("scroll", close, !0); window.addEventListener("hashchange", close);
 })();
+
+/* ═══ V.1054 · FINANCE → ADVANCE → รอรับชำระ : หน้าต่าง 📋 PASTE — วางเลข INVOICE ADV หลายรายการ (ใช้ร่วม ระบบใหม่ / ระบบเก่า แยกตามแท็บที่เปิด)
+   หน้าตาเดียวกับ PASTE ของ FINANCE — RECEIPT (V.969 · ชุด CSS เดียวกัน) · รองรับ COPY จาก Excel / Enter / Tab / Comma · ตัดช่องว่าง + เลขซ้ำ · สูงสุด 3,000 เลขต่อครั้ง
+   ค้นหาทุกหน้า (ครั้งละ 4 หน้าพร้อมกัน · หยุดเมื่อพบครบ) · จับคู่ตรงทั้งเลข (ไม่สนตัวพิมพ์) · เลือกด้วยเงื่อนไข Checkbox เดิมของแต่ละระบบ · ไม่เลือกซ้ำ ไม่ล้างรายการเดิม
+   ไม่ออกเอกสาร · ไม่เปลี่ยนสถานะ — แค่ติ๊ก Checkbox ให้ แล้วผู้ใช้กด ADVANCE PDF ตามขั้นตอนเดิม ═══ */
+var MAX1054 = 3000;
+function ST1054() {
+  if (!document.getElementById("st1054-css")) { let s = document.createElement("style"); s.id = "st1054-css";
+    s.textContent = ".btn.pst1054-btn{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important;font-weight:700;white-space:nowrap;flex:0 0 auto}.btn.pst1054-btn:hover{background:#B91C1C!important;border-color:#B91C1C!important}.btn.pst1054-btn[hidden]{display:none!important}"
+      + ".sm969 span.o1054{border-color:#FDBA74;background:#FFF7ED;color:#9A3412}.sm969 span.m1054{border-color:#93C5FD;background:#EFF6FF;color:#1E3A8A}"
+      + "@media (max-width:640px){.ov969{padding:8px}.bx969 textarea{min-height:140px}.bx969 .ft .btn{flex:1 1 auto}}";
+    document.head.appendChild(s); }
+  if (document.getElementById("st969-css")) return;   /* ชุดเดียวกับ ST969 ของ FINANCE — RECEIPT ทุกตัวอักษร (หน้านั้นยังไม่ถูกโหลด = ใส่ให้ · โหลดแล้ว = ใช้ของเดิม) */
+  let s = document.createElement("style"); s.id = "st969-css";
+  s.textContent = ".btn.rcp969-btn{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important;font-weight:700}"
+    + ".btn.rcp969-btn:hover{background:#B91C1C!important;border-color:#B91C1C!important}"
+    + ".ov969{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px}"
+    + ".bx969{background:#fff;border-radius:14px;width:min(760px,100%);max-height:min(88vh,860px);display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(15,23,42,.3)}"
+    + ".bx969 .hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E2E8F0;font-weight:700;font-size:16px;color:#0F172A}"
+    + ".bx969 .bd{padding:14px 18px;overflow:auto;flex:1 1 auto}"
+    + ".bx969 .ft{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid #E2E8F0;flex-wrap:wrap}"
+    + ".bx969 textarea{width:100%;min-height:190px;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;resize:vertical}"
+    + ".n969{font-size:12.5px;color:#64748B;line-height:1.6;margin:6px 0 0}"
+    + ".sm969{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}"
+    + ".sm969 span{border:1px solid #E2E8F0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;background:#F8FAFC;color:#334155}"
+    + ".sm969 span.g{border-color:#86EFAC;background:#F0FDF4;color:#166534}.sm969 span.d{border-color:#FCA5A5;background:#FEF2F2;color:#991B1B}"
+    + ".sm969 span.w{border-color:#FCD34D;background:#FFFBEB;color:#92400E}"
+    + ".ls969{margin:12px 0 0}.ls969 h4{margin:0 0 5px;font-size:13px;font-weight:700;color:#334155}"
+    + ".ls969 textarea{min-height:88px;background:#F8FAFC}"
+    + ".pg969{font-size:13px;color:#475569;font-weight:600}";
+  document.head.appendChild(s);
+}
+export function PK1054(raw) {   /* แยกเลข : Enter / Tab / Comma / ช่องว่าง · ตัดช่องว่างเกิน · ตัดซ้ำ (ไม่สนตัวพิมพ์) — กติกาเดียวกับ PK969 + นับเลขที่วางซ้ำ */
+  let out = [], seen = new Set(), dup = [], raw_n = 0;
+  String(raw || "").split(/[\r\n\t,;]+|\s{2,}/).forEach((p) => {
+    String(p).trim().split(/\s+/).forEach((w) => {
+      let v = w.trim(); if (!v) return; raw_n++;
+      let k = v.toUpperCase(); if (seen.has(k)) { dup.push(v); return; }
+      seen.add(k); out.push(v);
+    });
+  });
+  return { list: out, raw: raw_n, dup: dup };
+}
+async function RUN1054(o, nos, prog) {
+  let want = new Map(); nos.forEach((v) => want.set(v.toUpperCase(), v));
+  let hit = new Map(), ids = new Set(), uq = new Set(), total = 0, seen = 0, pages = 0, sz = o.size || 100;
+  let take = (r) => { let rows = (r && r.rows) || []; seen += rows.length; pages++;
+    rows.forEach((x) => { let no = String(o.noOf(x) || "").trim().toUpperCase(), id = String(o.idOf(x) || ""); id && uq.add(id); if (!no || !want.has(no)) return; if (id && ids.has(id)) return; id && ids.add(id); hit.has(no) ? hit.get(no).push(x) : hit.set(no, [x]); });
+    return rows.length; };
+  let say = () => prog("กำลังค้นหา… อ่านแล้ว " + N(seen) + (total ? " / " + N(total) : "") + " รายการ");
+  prog("กำลังค้นหา…");
+  let r1 = await o.fetchPage(1, sz); total = Number(r1 && r1.total) || 0; let n1 = take(r1); say();
+  let last = n1 ? Math.ceil(total / sz) : 1;
+  for (let pg = 2; pg <= last && pg <= 2000 && hit.size < want.size; pg += 4) {   /* ครั้งละ 4 หน้าพร้อมกัน */
+    let bt = []; for (let k = pg; k < pg + 4 && k <= last; k++) bt.push(o.fetchPage(k, sz));
+    (await Promise.all(bt)).forEach(take); say();
+  }
+  if (hit.size < want.size && uq.size < total) {   /* ลำดับรายการขยับระหว่างอ่าน (มีรายการเข้า / ออกพอดี) = อ่านซ้ำทีละหน้าอีก 1 รอบ ให้ครบทุกรายการ */
+    for (let pg = 1; pg <= last && pg <= 2000 && hit.size < want.size; pg++) { take(await o.fetchPage(pg, sz)); say(); }
+  }
+  /* ติ๊กเลือก — เงื่อนไข Checkbox เดิม · ไม่เลือกซ้ำ · ไม่แตะรายการนอกชุดที่วาง · ไม่ล้างรายการที่เลือกไว้ก่อน */
+  let added = 0, already = [], bad = [];
+  hit.forEach((rows, no) => { rows.forEach((x) => {
+    let id = String(o.idOf(x) || ""); if (!id) { bad.push([want.get(no), "ไม่พบรหัสรายการ"]); return; }
+    o.keep && o.keep(id, x);
+    let why = o.why(x); if (why) { bad.push([want.get(no), why]); return; }
+    if (o.sel.has(id)) { already.push(want.get(no)); return; }
+    o.sel.set(id, x); added++;
+  }); });
+  let miss = []; want.forEach((v, k) => { hit.has(k) || miss.push(v); });
+  o.done && o.done();
+  let sum = 0; o.sel.forEach((x) => { sum += Math.round(Number(o.amt(x) || 0) * 100); });
+  return { added: added, already: already, bad: bad, miss: miss, pages: pages, scanned: seen, total: total, sum: sum / 100, count: o.sel.size };
+}
+export function paste1054(o) {
+  ST1054();
+  let ov = document.createElement("div"); ov.className = "ov969"; ov.id = "ov1054";
+  ov.innerHTML = '<div class="bx969" role="dialog" aria-modal="true">'
+    + '<div class="hd">📋 PASTE — วางเลข INVOICE ADV หลายรายการ</div>'
+    + '<div class="bd"><textarea id="pa969" placeholder="วางเลข INVOICE ADV ที่นี่ เช่น&#10;NJAD2612-00002&#10;NJAD2612-00003&#10;NJAD2612-00004" spellcheck="false"></textarea>'
+    + '<p class="n969">คั่นด้วย Enter / Tab / Comma หรือวางจาก Excel ได้โดยตรง · ตัดช่องว่างเกินและเลขซ้ำให้อัตโนมัติ · รองรับถึง ' + N(MAX1054) + ' เลขต่อครั้ง'
+    + '<br>ค้นหาจากรายการรอรับชำระ (' + n(o.where || "") + ') ทุกหน้า โดยยึดคอลัมน์ INVOICE ADV · ไม่จำกัดเฉพาะหน้าที่แสดง และไม่ขึ้นกับช่องค้นหา / ตัวกรองบนจอ · การวางและติ๊กเลือกไม่ออกเอกสารและไม่เปลี่ยนสถานะ</p>'
+    + '<div id="rs969"></div></div>'
+    + '<div class="ft"><span class="pg969" id="pg969">ยังไม่ได้วางเลข</span>'
+    + '<span style="flex:1 1 auto"></span>'
+    + '<button type="button" class="btn btn-sm btn-o" id="cl969">ปิด</button>'
+    + '<button type="button" class="btn btn-sm rcp969-btn" id="go969">🔍 ค้นหาและเลือกอัตโนมัติ</button></div></div>';
+  document.body.appendChild(ov);
+  let ta = ov.querySelector("#pa969"), pg = ov.querySelector("#pg969"), rs = ov.querySelector("#rs969"), go = ov.querySelector("#go969"), cl = ov.querySelector("#cl969"), busy = !1;
+  let close = () => { if (busy) return; ov.remove(); document.removeEventListener("keydown", esc, !0); };
+  let esc = (e) => { e.key === "Escape" && close(); };
+  document.addEventListener("keydown", esc, !0);
+  ov.addEventListener("click", (e) => { e.target === ov && close(); });
+  cl.onclick = close;
+  let count = () => { let p = PK1054(ta.value), k = p.list.length;
+    pg.textContent = k ? "วางแล้ว " + N(k) + " เลข (ตัดซ้ำแล้ว" + (p.dup.length ? " " + N(p.dup.length) + " เลข" : "") + ")" : "ยังไม่ได้วางเลข";
+    go.disabled = !k; };
+  ta.addEventListener("input", count); count();
+  setTimeout(() => ta.focus(), 30);
+  go.onclick = async function () {
+    let p = PK1054(ta.value), nos = p.list;
+    if (!nos.length || busy) return;
+    if (nos.length > MAX1054) { rs.innerHTML = '<div class="sm969"><span class="d">วางเกิน ' + N(MAX1054) + ' เลข — กรุณาแบ่งเป็นหลายครั้ง</span></div>'; return; }
+    busy = !0; go.disabled = !0; cl.disabled = !0;
+    try {
+      let r = await RUN1054(o, nos, (m) => { pg.textContent = m; });
+      pg.textContent = "ค้นหาจบ · อ่าน " + N(r.scanned) + " รายการ (" + N(r.pages) + " หน้า)";
+      let dupN = p.dup.length + r.already.length, badN = r.miss.length + r.bad.length;
+      let h = '<div class="sm969">'
+        + '<span data-k1054="pasted">✅ วางทั้งหมด : ' + N(p.raw) + ' เลข</span>'
+        + '<span class="g" data-k1054="picked">✅ เลือกสำเร็จ : ' + N(r.added) + ' รายการ</span>'
+        + '<span class="' + (dupN ? "o1054" : "") + '" data-k1054="dup">🟠 ซ้ำ : ' + N(dupN) + ' รายการ</span>'
+        + '<span class="' + (badN ? "d" : "") + '" data-k1054="bad">🔴 ไม่พบ / เลือกไม่ได้ : ' + N(badN) + ' รายการ</span>'
+        + '<span class="m1054" data-k1054="sum">💰 ยอด ADVANCE รวมที่เลือก : ' + M(r.sum) + ' (' + N(r.count) + ' รายการ)</span></div>';
+      if (r.miss.length) h += '<div class="ls969"><h4>🔴 ไม่พบในรายการรอรับชำระของแท็บนี้ (อาจออกเอกสาร / PAID / ยกเลิกไปแล้ว หรืออยู่คนละระบบ) — COPY ไปตรวจสอบได้</h4>'
+        + '<textarea readonly spellcheck="false" data-l1054="miss">' + n(r.miss.join("\n")) + "</textarea></div>";
+      if (r.bad.length) h += '<div class="ls969"><h4>🔴 พบแล้วแต่เลือกไม่ได้ พร้อมเหตุผล — COPY ไปตรวจสอบได้</h4>'
+        + '<textarea readonly spellcheck="false" data-l1054="bad">' + n(r.bad.map((x) => x[0] + "  —  " + x[1]).join("\n")) + "</textarea></div>";
+      if (dupN) h += '<div class="ls969"><h4>🟠 รายการซ้ำ (ไม่เลือกซ้ำ · ไม่รวมยอดซ้ำ) — COPY ไปตรวจสอบได้</h4>'
+        + '<textarea readonly spellcheck="false" data-l1054="dup">' + n(p.dup.map((x) => x + "  —  วางซ้ำในชุดนี้").concat(r.already.map((x) => x + "  —  เลือกไว้แล้วก่อนหน้านี้")).join("\n")) + "</textarea></div>";
+      rs.innerHTML = h;
+      (o.toast || TOAST)("PASTE : เลือกเพิ่ม " + N(r.added) + " รายการ · รวมที่เลือก " + N(r.count) + " รายการ · ADVANCE รวม " + M(r.sum), r.added || r.already.length ? "ok" : "err");
+    } catch (e) {
+      rs.innerHTML = '<div class="sm969"><span class="d">ค้นหาไม่สำเร็จ — ' + n((e && e.message) || e) + "</span></div>";
+      pg.textContent = "ค้นหาไม่สำเร็จ";
+    }
+    busy = !1; go.disabled = !1; cl.disabled = !1;
+  };
+}
+function PL1054(host) {   /* ระบบเก่า : รายการรอรับชำระทั้งหมด (njacc_ax836_pending เดิม · ไม่ใส่คำค้น / ตัวกรอง) */
+  if (!PERM.issue) { TOAST("ไม่มีสิทธิ์ออกใบเสร็จ", "err"); return; }
+  paste1054({ sel: SEL, size: 500, where: "ระบบเก่า",
+    fetchPage: (pg, sz) => RPC("njacc_ax836_pending", { p: { q: null, view: "all", customer_key: null, from: null, to: null, page: pg, size: sz } }),
+    idOf: (r) => String((r && r.id) || ""), noOf: (r) => String((r && r.invoice_no) || "").trim(),
+    why: (r) => (r && r.reason) || (PERM.issue ? "" : "ไม่มีสิทธิ์ออกใบเสร็จ"), amt: (r) => r.advance_amount,
+    done: () => { host.querySelectorAll(".l836-cb").forEach((x) => { x.checked = SEL.has(x.dataset.ax836); }); sync(host); },
+    toast: TOAST });
+}
